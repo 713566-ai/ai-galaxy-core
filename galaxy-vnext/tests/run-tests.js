@@ -35,6 +35,7 @@ const { runSwarmNodeBridgeTests } = require('./network-swarm-node-bridge');
 const { runNetworkCompositionBridgeTests } = require('./network-composition-bridge');
 const { runNetworkRuntimeSwarmBridgeTests } = require('./network-runtime-swarm-bridge');
 const { runSwarmTaskReceiptStoreTests } = require('./network-task-receipt-store');
+const { runNetworkTransportManagerTests } = require('./network-transport-manager');
 
 function mkTmp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-vnext-'));
@@ -310,6 +311,7 @@ function sysAuth() { return { role: 'system', sourceKind: 'system', sourceId: 't
   results.push(await test('Domain 11 composition-root Agent Factory/Swarm bridge lifecycle', runNetworkCompositionBridgeTests));
   results.push(await test('Domain 11 runtime opt-in Agent Factory/Swarm bridge lifecycle', runNetworkRuntimeSwarmBridgeTests));
   results.push(await test('Domain 11 durable Swarm task receipts and crash recovery', runSwarmTaskReceiptStoreTests));
+  results.push(await test('Domain 11 transport abstraction, manager and real secure UDP adapter', runNetworkTransportManagerTests));
 
   console.log('--- Phase 4.1 suites ---');
   results.push(...await phase41RuntimeTests());
