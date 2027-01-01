@@ -262,7 +262,7 @@ try {
     id: 'decision-pool-organization-resources', civilizationId: 'execution-civ',
     topic: 'pool surplus resources for joint production',
     options: ['organization:pool_resources', 'task:share_knowledge'],
-    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+    quorum: 3, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-a', 'execution-agent-b', 'execution-agent-c']);
   governance.vote(poolDecision.id, 'execution-agent-a', 'organization:pool_resources', 7);
   governance.vote(poolDecision.id, 'execution-agent-b', 'organization:pool_resources', 7);
