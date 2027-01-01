@@ -68,7 +68,9 @@ separate integration work.
 ## Security and deployment boundary
 
 The loopback test proves local process discovery and authenticated handshake,
-not public-network discovery, NAT traversal or multi-host resilience. The
+not public-network discovery, NAT traversal or multi-host resilience. Current
+CI evidence is from a Linux runner; Android/Termux and independently operated
+Linux VPS qualification have not been performed. The
 identity and consent code is a local prototype and has not received independent
 cryptographic review. Owner-key enrollment/recovery, hardware-backed custody,
 external anti-rollback anchoring, distributed revocation propagation and
