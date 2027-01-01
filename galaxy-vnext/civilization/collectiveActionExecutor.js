@@ -185,7 +185,7 @@ function createCollectiveActionExecutor(options = {}) {
         coordinatorId: organization.leaderId, applied: 1, results: [{ applied: true }] });
     }
 
-    if (isGroup) {
+    if (isGroup || (isOrganization && actionType === 'form')) {
       const coordinatorId = targets.slice().sort((a, b) =>
         activeTaskLoad(state.agentCivilization, a) - activeTaskLoad(state.agentCivilization, b) || a.localeCompare(b))[0];
       const groupId = collectiveGroupId(decision.id);
