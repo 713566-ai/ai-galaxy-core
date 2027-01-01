@@ -118,6 +118,10 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(await waitFor(() => swarmA.listMembers().find((member) =>
       member.id === 'node:' + bIdentity.nodeId)?.trust === 'revoked'), true,
       'revocation updates the canonical Swarm roster trust state');
+    assert.equal(a.secureChannels.has(bIdentity.nodeId), false,
+      'verified revocation tears down the existing secure peer channel');
+    await assert.rejects(() => a.connectSecure(bIdentity.nodeId),
+      (error) => error.code === 'galaxy_net.peer_revoked');
     await assert.rejects(() => bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-2', kind: 'dev_test', payload: { target: 'revoked-worker' },
     }), (error) => error.code === 'galaxy_net.remote_node_revoked');
