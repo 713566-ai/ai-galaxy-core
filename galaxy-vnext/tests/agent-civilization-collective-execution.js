@@ -343,11 +343,18 @@ try {
     op: 'organization', action: 'contribute_resources', groupId: organizationId, amount: 10,
   });
   assert.equal(researchResourceContribution.applied.status, 'applied', researchResourceContribution.applied.code);
-  const researchStarted = scheduler.command('execution-agent-a', 'agent.command', {
-    op: 'organization', action: 'start_research', groupId: organizationId,
-    project: { techId: 'tech_basic_tooling' },
-  });
-  assert.equal(researchStarted.applied.status, 'applied', JSON.stringify(researchStarted.applied));
+  const researchDecision = governance.create({
+    id: 'decision-launch-organization-research', civilizationId: 'execution-civ',
+    topic: 'research foundational engineering technology',
+    options: ['organization:launch_research', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(researchDecision.id, 'execution-agent-a', 'organization:launch_research', 9);
+  const researchStarted = governance.vote(researchDecision.id, 'execution-agent-b', 'organization:launch_research', 9);
+  assert.equal(researchStarted.execution.action, 'launch_organization_research');
+  assert.equal(researchStarted.execution.techId, 'tech_basic_tooling');
+  const researchProjectId = researchStarted.execution.projectId;
+  assert.ok(kernel.getState().agentCivilization.groups[organizationId].org.projects[researchProjectId].decisionId === researchDecision.id);
   // Advance real Kernel ticks while the autonomous organization scheduler
   // completes its funded project portfolio, production chain, and research.
   for (let tick = 0; tick < 8; tick += 1) {
@@ -365,7 +372,7 @@ try {
   assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
   assert.ok(organizationState.groups[organizationId].org.tech.unlocked.tech_basic_tooling);
   const budgetProjectOutcome = executor.reconcile();
-  assert.ok(budgetProjectOutcome.organizationProjects.published >= 1);
+  assert.ok(budgetProjectOutcome.organizationProjects.published >= 3);
   const budgetProjectEvidence = memory.query({
     civilizationId: 'execution-civ', kind: 'measured_learning', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
@@ -373,6 +380,12 @@ try {
     entry.content.includes(`decision=${budgetDecision.id}`) &&
     entry.content.includes('action=organization_project') &&
     entry.content.includes('success=true')));
+  assert.ok(budgetProjectEvidence.some(entry =>
+    entry.content.includes(`decision=${researchDecision.id}`) &&
+    entry.content.includes('action=organization_research') &&
+    entry.content.includes('techId=tech_basic_tooling') &&
+    entry.content.includes('success=true')));
+  assert.equal(executor.execute(researchDecision.id).projectId, researchProjectId);
 
   // Establish a second autonomous organization and form an inter-organization
   // alliance only after both organization leaders affirm the collective decision.
