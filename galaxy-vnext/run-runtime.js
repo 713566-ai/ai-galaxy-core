@@ -120,6 +120,7 @@ async function main() {
     compositionRootFactory = (rootOptions) => createCivilizationCompositionRoot({
       ...rootOptions,
       legacyAgents,
+      enableDownstreamEventRoutes: true,
       startServices: ['galaxyNetwork'],
       network: {
         host: process.env.GALAXY_NETWORK_HOST || process.env.GALAXY_NET_HOST || '127.0.0.1',
