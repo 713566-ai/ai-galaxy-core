@@ -22,88 +22,32 @@ test file alone does not establish operational completion.
 
 ## C1–C20 contract-to-code-to-test traceability
 
-The canonical domain-level source is
-`docs/SUBSYSTEM_SPECIFICATIONS.md` under `AGENT-CIV`: it defines identity,
-lifecycle, personality/DNA, needs/goals, skills/knowledge, memory/history,
-relationships/reputation, bounded autonomy/learning, organizations,
-governance, collective decisions and social/economic interactions. It also
-requires the C1–C20 map, deterministic social/economic tests, persistence/
-replay, consent/access and population/resource bounds. It does not define
-individual C1–C20 identifiers or acceptance criteria.
+The detailed evidence-backed matrix is maintained in
+`docs/AGENT_CIVILIZATION_C1_C20_TRACEABILITY.md`, with the machine-readable
+registry at `civilization/contracts/c1-c20-traceability.json` and executable
+structural/evidence-path checks at `tests/agent-civilization-traceability.js`.
 
-`docs/DEVELOPMENT_ROADMAP.md` independently records the C1–C20 map as
-incomplete. The original C18–C20 specifications are explicitly recorded as
-absent. Therefore the matrix below records only what can be tied to named
-implementation/test evidence and explicitly leaves unsupported mappings
-unresolved. No requirement text has been reconstructed from test names.
+Recovery result:
+- Canonical `SUBSYSTEM_SPECIFICATIONS.md` defines AGENT-CIV scope and requires
+  a C1–C20 map, but does not define individual numbered contracts.
+- `DEVELOPMENT_ROADMAP.md` records C1–C20 mapping as incomplete.
+- `HISTORICAL_SPECIFICATION_RECONCILIATION.md` confirms original C18–C20
+  specifications were not found.
+- C1's historical status remains exactly
+  `IMPLEMENTED, MECHANICS VERIFIED, NOT LIVE VERIFIED`.
+- C2–C8 individual numbering is unresolved; the known C1–C8 group scope is
+  retained without assigning guessed titles.
+- C9–C16 historical labels are retained, but original acceptance documents
+  and exact historical test identities remain incomplete.
+- C17–C20 current test labels are not treated as canonical historical
+  specifications.
 
-| Contract | Contract source / title | Implementation evidence | Verification evidence | Status |
-|---|---|---|---|---|
-| C1 | Exact original title/acceptance criteria unavailable; historical status explicitly recorded as IMPLEMENTED, MECHANICS VERIFIED, NOT LIVE VERIFIED | Current functional evidence spans `agents/` and Kernel; no exact C1-only code mapping recovered | `tests/phase4-agents.js` aggregate suite; no proven C1-only assertion | HISTORICAL: IMPLEMENTED / MECHANICS VERIFIED / NOT LIVE VERIFIED; CURRENT: trace unresolved. Preserve, do not downgrade or claim live verification. |
-| C2 | C1–C8 group: lifecycle/reliability/limits/memory/scheduler/storage; exact C2 title unavailable | Exact C2 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C2-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
-| C3 | C1–C8 group; exact C3 title unavailable | Exact C3 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C3-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
-| C4 | C1–C8 group; exact C4 title unavailable | Exact C4 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C4-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
-| C5 | C1–C8 group; exact C5 title unavailable | Exact C5 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C5-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
-| C6 | C1–C8 group; exact C6 title unavailable | Exact C6 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C6-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
-| C7 | C1–C8 group; exact C7 title unavailable | Exact C7 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C7-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
-| C8 | C1–C8 group; exact C8 title unavailable | Exact C8 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C8-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
-| C9 | Performance | Performance-sensitive scheduling, bounded queues, state and storage paths; exact dedicated C9 module mapping not proven | `tests/phase4-agents.js` includes 64-agent load, queue/population caps, snapshot budget and determinism checks; no isolated C9 suite | PARTIAL — historical title recovered, dedicated trace and rerun absent |
-| C10 | Autonomous intelligence | Goals/tasks, agent scheduler, learning/evolution and DevAgent modules | `tests/phase4-agents.js` includes autonomous goals/tasks, measured learning, DevAgent lifecycle; no isolated C10 suite | PARTIAL — historical title recovered, exact acceptance criteria and dedicated trace absent |
-| C11 | Teams and cooperation | `agents/communication.js`, `agents/world.js` (`joinGroup` and group actions), `agents/tasks.js`, and `agents/scheduler.js` | `tests/phase4-agents.js` includes group membership, messaging, delegation and collaboration assertions | PARTIAL — historical title recovered, C11-only trace absent |
-| C12 | Organizations and governance | `agents/organizations.js` and civilization collective decision service | C17–C20 suites and new collective-decision tests provide overlapping evidence, not a dedicated C12 acceptance suite | PARTIAL — historical title recovered, C12 acceptance/test mapping absent |
-| C13 | Autonomous organizations | `agents/organizations.js` strategy/evolution and organization cycle APIs | `tests/phase4-c17-strategy.js` plus aggregate `phase4-agents.js`; C13-specific assertions not established | PARTIAL — historical title recovered, exact C13 trace absent |
-| C14 | Inter-organizational trade | `agents/organizations.js` trade agreements, installments, reserves, reputation, breach/termination and fair rotation | Historical C14 targeted suite reported passed; current `phase4-c19-infrastructure.js` has trade/installment coverage but is not proven to be the original C14 suite | HISTORICAL: targeted tests passed; CURRENT: PARTIAL pending exact test identity and rerun |
-| C15 | Production and resources | `agents/organizations.js` resource reserves, production projects/templates, staged issuance and economic-needs evaluation | Historical C15 targeted suite reported complete; current C19 infrastructure tests overlap with production/resources | HISTORICAL: reported complete; CURRENT: PARTIAL pending exact C15 trace and rerun |
-| C16 | Technology and industrial evolution | Organization technologies, research projects, prerequisites, modifiers, production unlocks and controlled diffusion via direct sharing/`knowledge_service` | Historical targeted checks: 5 PASS; full suite not run at that time. Current C17–C20 tests do not establish the original C16 acceptance set | HISTORICAL: 5 targeted checks passed; CURRENT: PARTIAL pending full trace and rerun |
-| C17 | Strategy sub-contract identifiers C17-1..C17-9 appear in tests; canonical source title/details unavailable | `agents/organizations.js`: `STRATEGIC_GOALS`, `assessOrgSituation`, `planOrgStrategy`, `stepOrgStrategy`, `coordinateOrgStrategies`, `setOrgRelation`, `runOrganizationCycle` | `tests/phase4-c17-strategy.js` (5 groups covering C17-1..9); current branch rerun not performed | PARTIAL — test-to-code trace mapped; canonical source and rerun missing |
-| C18 | Civilization Dynamics & Geopolitical Relations; test sub-contracts C18-1..C18-9 | `agents/organizations.js`: dynamic relations, mutual aid, trade, alliances, diplomatic stance, competition and influence | `tests/phase4-c18-dynamics.js` (5 groups covering C18-1..9); current branch rerun not performed | PARTIAL — test-to-code trace mapped; original spec and rerun missing |
-| C19 | Civilization Infrastructure & Economic Interdependence; test sub-contracts C19-1..C19-12 | `agents/organizations.js`: infrastructure assets/investment, production, logistics capacity, suppliers, trade installments, maintenance/repair and economic interdependence | `tests/phase4-c19-infrastructure.js` (6 groups covering C19-1..12); current branch rerun not performed | PARTIAL — test-to-code trace mapped; original spec and rerun missing |
-| C20 | Emergent Civilization & Autonomous World Evolution; test sub-contracts C20-1..C20-10 | `agents/organizations.js`: `computeCivilizationMetrics`, `runCivilizationEmergence`, `getCivilizationEvolutionSummary`, strategy adaptation, emergent clusters and shock handling | `tests/phase4-c20-emergence.js` (6 groups covering C20-1..10); current branch rerun not performed | PARTIAL — test-to-code trace mapped; original spec and rerun missing |
-
-The C17–C20 labels in the current tests are not proof of the original
-canonical domain titles. A prior historical discussion proposed C17
-Industrial Ecosystems, C18 Advanced Governance & Institutions, C19
-Civilization Dynamics, and C20 Self-Evolution & DevAgent Evolution, but
-explicitly treated that sequence as proposed rather than approved. No
-authoritative C20 acceptance specification was recovered. The current C20
-emergence tests cover C20-1..C20-10; equivalence to the proposed self-evolution
-scope is not established. C20 remains PARTIAL.
-
-Historical C1–C15 completion reports are preserved separately from current
-verification. C1's explicit accepted status remains IMPLEMENTED, MECHANICS
-VERIFIED, NOT LIVE VERIFIED and is not downgraded. C2–C8 retain only their
-historical group scope, not invented individual names. C9–C16 have recovered
-historical titles and some implementation/test evidence, but remain PARTIAL
-until their original acceptance criteria and exact test mapping are restored.
-C17–C20 remain PARTIAL until their canonical requirement text and current
-branch tests are verified.
-
-### C1–C16 aggregate functional evidence (not numbered contract mapping)
-
-`tests/phase4-agents.js` contains named assertions for:
-
-- group membership idempotency and population/task queue caps;
-- Kernel-command agent creation/deletion and lifecycle transitions;
-- explicit/autonomous goals, tasks, delegation and measured completion;
-- working/episodic/semantic/procedural memory, retrieval, consolidation and
-  restart persistence;
-- message delivery, priority, guarantees and loop protection;
-- deterministic state and scheduler cycles;
-- measured skill evolution, strategy changes and specialization;
-- WorldAgent economy/research/group/adaptation actions;
-- DevAgent research/spec/proposal/verification/review/controlled confirmation
-  and collaboration;
-- ownership/role security, Kernel bypass prevention and hash integrity;
-- optional LLM hints constrained to candidate selection;
-- 64-agent load, caps, snapshot budget, restart and determinism;
-- optional supervisor autonomy through Kernel commands.
-
-These groups map to modules directly imported by `tests/phase4-agents.js`:
-`agents/scheduler.js`, `agents/communication.js`, `agents/goals.js`,
-`agents/tasks.js`, `agents/world.js`, `agents/evolution.js`,
-`agents/memory.js`, `agents/identity.js`, `agents/lifecycle.js`, plus Kernel
-command ownership and `runtime/supervisor.js`. They are not assigned to C1,
-C2, … C16 because no authoritative source ties those numbers to these groups.
+The latest CI evidence is run #8 (`53194109356`, commit
+`cba1d74b7a3e31e3a460b14032925585e9ae4e98`): 121/121 aggregate tests,
+C17 5/5, C18 5/5, C19 6/6, C20 6/6, memory/decisions 11/11, learning recovery
+2/2, Composition 2/2, Factory deployment 3/3 and two-node local Galaxy Network
+20 assertions. This does not close C1–C20. The traceability validator is now
+part of `test:agent-civilization-complete`.
 
 ## Implemented in this workstream
 
@@ -133,7 +77,7 @@ C2, … C16 because no authoritative source ties those numbers to these groups.
 - `tests/agent-civilization-learning-recovery.js` models the crash boundary
   after Kernel learning commit and before memory publication, closes and
   reopens the Kernel, then retries publication from committed history.
-- Verified in GitHub Actions run #7: Kernel commit survives the simulated
+- Verified in GitHub Actions run #8: Kernel commit survives the simulated
   interruption, a fresh Kernel/memory instance recovers, and retry publishes
   the durable lesson exactly once.
 
@@ -170,7 +114,7 @@ C2, … C16 because no authoritative source ties those numbers to these groups.
   deployment, then closes the first Composition Root, reconstructs the
   persistent registry and Composition Root, and asserts that redeployment
   restores an executable Factory agent without duplicating the Kernel agent.
-  Verified by GitHub Actions run #7 (3/3 integration groups passed).
+  Verified by GitHub Actions run #8 (3/3 integration groups passed).
 
 ## Galaxy Network integration — selectively imported and runtime verified
 
@@ -214,7 +158,7 @@ process or physical-node qualification.
 `tests/agent-civilization-composition-runtime.js` also injects an owner-enrolled
 real GalaxyNetwork into Composition Root and verifies bridge lifecycle health.
 
-GitHub Actions run #7 executed this test successfully: two actual local
+GitHub Actions run #8 executed this test successfully: two actual local
 GalaxyNetwork instances exchanged authenticated secure presence over real
 loopback UDP; all 20 assertions passed. This verifies the two-node local
 runtime path, not separate-process or physical-node qualification.
@@ -223,18 +167,18 @@ runtime path, not separate-process or physical-node qualification.
 
 - `tests/agent-civilization-local-gaps.js`: 11/11 assertion groups passed in
   the earlier isolated implementation workspace; not a full checkout run.
-- `tests/agent-civilization-learning-cycle.js`: PASS in run #7.
-- `tests/agent-civilization-learning-recovery.js`: PASS in run #7 (2/2 groups).
-- `tests/agent-civilization-composition-runtime.js`: PASS in run #7 (2/2
+- `tests/agent-civilization-learning-cycle.js`: PASS in run #8.
+- `tests/agent-civilization-learning-recovery.js`: PASS in run #8 (2/2 groups).
+- `tests/agent-civilization-composition-runtime.js`: PASS in run #8 (2/2
   groups), including a real GalaxyNetwork instance injected into Composition
   Root and restart recovery of civilization memory/decisions/learning.
-- `tests/agent-civilization-agent-factory.js`: PASS in run #7 (3/3 groups),
+- `tests/agent-civilization-agent-factory.js`: PASS in run #8 (3/3 groups),
   including a reconstructed Composition Root restoring the executable agent.
-- `tests/agent-factory-minimal-scope.js`: PASS in run #7; restore after process
+- `tests/agent-factory-minimal-scope.js`: PASS in run #8; restore after process
   reconstruction and after specialization, real Gateway invocation and
   persisted inference result are asserted. The test provider is deterministic;
   this does not claim live external OAuth access.
-- `tests/agent-civilization-galaxy-network.js`: PASS in run #7; real two-node
+- `tests/agent-civilization-galaxy-network.js`: PASS in run #8; real two-node
   GalaxyNetwork + LoopbackDiscovery + secure bridge, 20 assertions.
 - Package scripts registered for the new focused suites. The
   `npm run test:agent-civilization-complete` script includes the C1–C16
@@ -243,8 +187,8 @@ runtime path, not separate-process or physical-node qualification.
   (including specialization), and the real two-node owner-authorized Galaxy
   Network test.
 - Workflow: `.github/workflows/agent-civilization-tests.yml`.
-- GitHub Actions run #7: `53193887460`, commit
-  `adfc00518763e5f35730fdc14d463ee02da53be3`, conclusion `success`.
+- GitHub Actions run #8: `53194109356`, commit
+  `cba1d74b7a3e31e3a460b14032925585e9ae4e98`, conclusion `success`.
 - `npm run test:agent-civilization-complete`: process exited 0. The aggregate
   `tests/run-tests.js` reports 121/121; C17 5/5; C18 5/5; C19 6/6; C20 6/6;
   Memory/Collective Decisions 11/11; learning, learning recovery, composition,
