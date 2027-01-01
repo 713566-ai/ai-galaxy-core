@@ -67,6 +67,32 @@ async function main() {
     assert.equal(repeated.worldCreated, false);
     assert.equal(registry.list().filter(item => item.id === spec.id).length, 1);
 
+    // A Kernel identity conflict must roll back only the newly-created Factory entry.
+    submit(services.kernel, 'factory-other-emp', 'empire.create', {
+      empireId: 'factory-other-emp', name: 'Other Empire', civilizationId: 'factory-civ',
+    });
+    submit(services.kernel, 'factory-collision-create', 'agent.create', {
+      agentId: 'factory-collision-agent', name: 'Existing Agent',
+      empireId: 'factory-other-emp', role: 'scout',
+    });
+    const collisionSpawn = services.agentScheduler.command(
+      'factory-collision-agent', 'agent.command', { op: 'spawn', kind: 'world' },
+    );
+    assert.equal(collisionSpawn.applied.status, 'applied');
+    await assert.rejects(
+      services.agentDeployment.deploy({
+        civilizationId: 'factory-civ',
+        empireId: 'factory-emp',
+        specification: { ...spec, id: 'factory-collision-agent' },
+        worldRole: 'scout',
+        kind: 'world',
+      }),
+      error => error.code === 'civ_deployment.identity_conflict',
+    );
+    assert.equal(registry.find('factory-collision-agent'), null);
+    assert.equal(services.agentDeployment.get('factory-collision-agent'), null);
+    assert.equal(services.agentDeployment.status().executableFactoryAgents, 1);
+
     await root.stop();
 
     // Reconstruct both persistent Factory and Civilization runtime objects.
