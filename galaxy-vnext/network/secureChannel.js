@@ -88,6 +88,16 @@ class SecureChannel {
       return { accepted: false, reason: 'invalid_hello_fields' };
     }
     if (this.remoteHello) {
+      if (this.remoteHello.nonce === payload.nonce &&
+          canonical(hello) === canonical(this.remoteHello)) {
+        return {
+          accepted: true,
+          established: this.state === 'established',
+          duplicate: true,
+          response: this.localHello,
+          sessionId: this.session && this.session.sessionId,
+        };
+      }
       return {
         accepted: false,
         reason: this.remoteHello.nonce === payload.nonce ? 'replay' : 'session_already_established',
