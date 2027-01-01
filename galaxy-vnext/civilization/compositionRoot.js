@@ -3,6 +3,8 @@
 const path = require('path');
 const { SimulationKernel } = require('../kernel');
 const { AgentScheduler } = require('../agents/scheduler');
+const { createAgentFactory } = require('../agents/factory/agentFactory');
+const { GalaxyNetwork } = require('../network');
 const { createRealEconomy } = require('../economy/real-economy');
 const { createBusinessBrain } = require('../economy/real-economy/business-brain');
 const { createEconomicExpansion } = require('../economy/real-economy/economic-expansion');
@@ -23,11 +25,15 @@ const START_ORDER = Object.freeze([
   'economicLearning',
   'economicExpansion',
   'agentScheduler',
+  'agentFactory',
+  'galaxyNetwork',
 ]);
 
 const DEFAULT_FACTORIES = Object.freeze({
   kernel: (options) => new SimulationKernel(options),
   agentScheduler: (kernel, options) => new AgentScheduler(kernel, options),
+  agentFactory: (options) => createAgentFactory(options),
+  galaxyNetwork: (options) => new GalaxyNetwork(options),
   realEconomy: (config) => createRealEconomy(config),
   financialAutonomy: (config, deps) => createFinancialAutonomy(config, deps),
   businessBrain: (config, deps) => createBusinessBrain(config, deps),
@@ -171,6 +177,20 @@ class CivilizationCompositionRoot {
       const agentScheduler = this._make('agentScheduler', kernel, {
         ...(this.options.agentScheduler || {}),
       });
+      const agentFactory = this._make('agentFactory', {
+        ...(this.options.agentFactory || {}),
+        registryPath: (this.options.agentFactory && this.options.agentFactory.registryPath) ||
+          path.join(this.dataDir, 'agent-factory', 'registry.json'),
+      });
+      const galaxyNetwork = this._make('galaxyNetwork', {
+        ...(this.options.network || {}),
+        identityPath: (this.options.network && this.options.network.identityPath) ||
+          path.join(this.dataDir, 'galaxy-network', 'node-identity.json'),
+        capabilityProvider: () => [
+          'galaxy-node', 'peer-discovery', 'agent-factory',
+          'agent-count:' + agentFactory.registry.list().length,
+        ],
+      });
 
       // Bindings are exposed explicitly for inspection; no subsystem is cloned.
       this.dependencies = {
@@ -179,6 +199,8 @@ class CivilizationCompositionRoot {
         economicLearning: { businessBrain, financialAutonomy },
         economicExpansion: { businessBrain, financialAutonomy, economicLearning },
         agentScheduler: { kernel },
+        agentFactory: { agentScheduler, kernel },
+        galaxyNetwork: { agentFactory, agentScheduler },
       };
       this.state = 'initialized';
       return this.getServices();
@@ -239,6 +261,8 @@ class CivilizationCompositionRoot {
       economicLearning: ['getLearningStatus'],
       financialAutonomy: ['getFinancialAutonomyStatus'],
       technologyIntelligence: ['getDiscoveryStatus'],
+      agentFactory: ['restore'],
+      galaxyNetwork: ['health'],
     };
     for (const name of START_ORDER) {
       const service = this.services[name];
