@@ -15,6 +15,7 @@ const { EconomicSubsystemIngress } = require('./ingress/economicSubsystemIngress
 const { TechnologySubsystemIngress } = require('./ingress/technologySubsystemIngress');
 const { createPersistentCivilizationMemory } = require('./persistentMemory');
 const { createCollectiveDecisionEngine } = require('./collectiveDecision');
+const { createCollectiveKnowledge } = require('./collectiveKnowledge');
 const { createCivilizationLearningCycle } = require('./learningCycle');
 const { createCivilizationAgentDeployment } = require('./agentDeployment');
 const { createCivilizationNetworkBridge } = require('./networkBridge');
@@ -44,6 +45,7 @@ const DEFAULT_FACTORIES = Object.freeze({
   technologyIntelligence: (config) => createTechnologyIntelligence(config),
   civilizationMemory: (config) => createPersistentCivilizationMemory(config),
   collectiveDecisions: (config) => createCollectiveDecisionEngine(config),
+  collectiveKnowledge: (kernel, memory) => createCollectiveKnowledge({ kernel, memory }),
   learningCycle: (scheduler, memory) => createCivilizationLearningCycle({ scheduler, memory }),
   agentDeployment: (config, deps) => createCivilizationAgentDeployment({ ...config, scheduler: deps.scheduler }),
   networkBridge: (config) => createCivilizationNetworkBridge(config),
@@ -196,6 +198,7 @@ class CivilizationCompositionRoot {
           path.join(this.dataDir, 'decisions', 'collective-decisions.json'),
       });
       const learningCycle = this._make('learningCycle', agentScheduler, civilizationMemory);
+      const collectiveKnowledge = this._make('collectiveKnowledge', kernel, civilizationMemory);
       const networkBridge = this.options.galaxyNetwork
         ? this._make('networkBridge', {
           network: this.options.galaxyNetwork,
@@ -220,6 +223,7 @@ class CivilizationCompositionRoot {
         civilizationMemory: { kernel, agentScheduler },
         collectiveDecisions: { kernel, eventBus: this.eventBus },
         learningCycle: { agentScheduler, kernel, civilizationMemory },
+        collectiveKnowledge: { kernel, civilizationMemory },
         ...(networkBridge ? { networkBridge: { galaxyNetwork: this.options.galaxyNetwork } } : {}),
         ...(agentDeployment ? { agentDeployment: { agentFactory: this.options.agentFactory, agentScheduler, kernel, networkBridge } } : {}),
       };
