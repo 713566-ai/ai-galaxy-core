@@ -450,3 +450,13 @@ than calling the reconciler directly: after Kernel ticks complete/cancel the pro
 the regular civilization learning cycle discovers terminal records, publishes each
 measured outcome, consolidates collective knowledge, and a repeat cycle confirms
 idempotent skips.
+
+Organizations now adapt their economic specialization from measured production
+history. The Kernel-owned organization cycle reviews recent terminal production
+projects, maps actual output kinds to engineering, trade, or research capabilities,
+and requires at least three samples plus a sustained score advantage before
+switching. Failed/cancelled projects count as failures; output efficiency is capped
+against the declared target. Reviews are deterministic, limited by a 12-tick
+cooldown, recorded in a bounded evolution history and organization ledger, and
+cannot oscillate on repeated same-tick cycles. Regression coverage is included in
+the complete Agent Civilization suite as Phase 6.9.
