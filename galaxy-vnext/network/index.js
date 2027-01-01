@@ -262,6 +262,7 @@ class GalaxyNetwork extends EventEmitter {
     this.port = Number.isInteger(options.port) ? options.port : 0;
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
     this.endpointCandidates = new Map();
+    this.endpointCandidateSets = new Map();
     this.advertisementCache = new Map();
     this.discoveryStats = { announcementsSent: 0, announcementsReceived: 0, referralsAccepted: 0,
       endpointUpdates: 0, holePunchAttempts: 0 };
@@ -423,10 +424,8 @@ class GalaxyNetwork extends EventEmitter {
         this.advertisementCache.set(accepted.peer.nodeId, advertisement);
         // The signed advertisement authenticates identity and transport port;
         // the datagram source supplies the local-interface address.
-        this.endpointCandidates.set(accepted.peer.nodeId, {
-          host: remote.address, port: advertisement.port, source: 'lan-multicast',
-          observedAt: Date.now(), expiresAt: Math.min(advertisement.expiresAt, Date.now() + this.endpointTtlMs),
-        });
+        this._addEndpointCandidate(accepted.peer.nodeId, remote.address, advertisement.port,
+          'lan-multicast', Math.min(advertisement.expiresAt, Date.now() + this.endpointTtlMs));
         this.lanDiscoveryStats.peersAccepted += 1;
         this.connectSecure(accepted.peer.nodeId).catch((error) => {
           this.lastError = { code: 'galaxy_net.lan_handshake_failed', message: error.message };
@@ -541,10 +540,8 @@ class GalaxyNetwork extends EventEmitter {
       const result = this.directory.accept(advertisement);
       if (!result.accepted) continue;
       this.advertisementCache.set(result.peer.nodeId, advertisement);
-      this.endpointCandidates.set(result.peer.nodeId, {
-        host: referral.host, port: referral.port, source: 'signed-peer-referral',
-        observedAt: Date.now(), expiresAt: referral.expiresAt,
-      });
+      this._addEndpointCandidate(result.peer.nodeId, referral.host, referral.port,
+        'signed-peer-referral', referral.expiresAt);
       accepted += 1;
       this.discoveryStats.referralsAccepted += 1;
       this.connectSecure(result.peer.nodeId).catch((error) => {
@@ -569,27 +566,48 @@ class GalaxyNetwork extends EventEmitter {
     }
   }
 
-  _rememberEndpoint(nodeId, remote, source) {
-    if (!remote || typeof remote.address !== 'string' ||
-        !Number.isInteger(remote.port) || remote.port < 1 || remote.port > 65535) return false;
-    const previous = this.endpointCandidates.get(nodeId);
-    const changed = !previous || previous.host !== remote.address || previous.port !== remote.port;
-    this.endpointCandidates.set(nodeId, {
-      host: remote.address, port: remote.port, source,
-      observedAt: Date.now(), expiresAt: Date.now() + this.endpointTtlMs,
-    });
+  _addEndpointCandidate(nodeId, host, port, source, expiresAt = Date.now() + this.endpointTtlMs) {
+    if (typeof nodeId !== 'string' || !nodeId ||
+        typeof host !== 'string' || !host.trim() ||
+        !Number.isInteger(port) || port < 1 || port > 65535 ||
+        !Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return false;
+    const candidates = this.endpointCandidateSets.get(nodeId) || [];
+    const key = host + ':' + port;
+    const existing = candidates.find((candidate) => candidate.host + ':' + candidate.port === key);
+    const changed = !existing || existing.source !== source || existing.expiresAt !== expiresAt;
+    const candidate = { host, port, source, observedAt: Date.now(), expiresAt };
+    const next = candidates.filter((item) => item.host + ':' + item.port !== key && item.expiresAt > Date.now());
+    next.push(candidate);
+    const priority = (item) => item.source === 'authenticated-handshake-source' ? 0
+      : item.source === 'signed-peer-referral' ? 1
+      : item.source === 'lan-multicast' ? 2
+      : item.source === 'observed' ? 3 : 4;
+    next.sort((a, b) => priority(a) - priority(b) || b.observedAt - a.observedAt);
+    if (next.length > 8) next.length = 8;
+    this.endpointCandidateSets.set(nodeId, next);
+    this.endpointCandidates.set(nodeId, next[0]);
     return changed;
   }
 
+  _rememberEndpoint(nodeId, remote, source) {
+    if (!remote || typeof remote.address !== 'string' ||
+        !Number.isInteger(remote.port) || remote.port < 1 || remote.port > 65535) return false;
+    return this._addEndpointCandidate(nodeId, remote.address, remote.port, source);
+  }
+
   _peerEndpoints(peer) {
-    const endpoints = [];
-    const observed = this.endpointCandidates.get(peer.nodeId);
-    if (observed && observed.expiresAt > Date.now()) endpoints.push(observed);
+    const endpoints = (this.endpointCandidateSets.get(peer.nodeId) || [])
+      .filter((item) => item.expiresAt > Date.now()).slice();
+    const primary = this.endpointCandidates.get(peer.nodeId);
+    if (primary && primary.expiresAt > Date.now() &&
+        !endpoints.some((item) => item.host === primary.host && item.port === primary.port)) {
+      endpoints.push(primary);
+    }
     if (peer.host && peer.port > 0 &&
         !endpoints.some((item) => item.host === peer.host && item.port === peer.port)) {
       endpoints.push({ host: peer.host, port: peer.port, source: 'signed-advertisement' });
     }
-    return endpoints;
+    return endpoints.slice(0, 8);
   }
 
   _sendDatagram(payload, host, port) {
@@ -802,8 +820,15 @@ class GalaxyNetwork extends EventEmitter {
         expiresAt: peer.expiresAt,
       };
     });
-    for (const [id, endpoint] of this.endpointCandidates) {
-      if (endpoint.expiresAt <= now) this.endpointCandidates.delete(id);
+    for (const [id, candidates] of this.endpointCandidateSets) {
+      const live = candidates.filter((endpoint) => endpoint.expiresAt > now);
+      if (live.length) {
+        this.endpointCandidateSets.set(id, live);
+        this.endpointCandidates.set(id, live[0]);
+      } else {
+        this.endpointCandidateSets.delete(id);
+        this.endpointCandidates.delete(id);
+      }
     }
     return peers;
   }
@@ -821,6 +846,7 @@ class GalaxyNetwork extends EventEmitter {
         lan: { enabled: this.lanDiscoveryEnabled, ...this.lanDiscoveryStats,
           multicastAddress: this.lanMulticastAddress, multicastPort: this.lanMulticastPort },
         endpointCandidates: this.endpointCandidates.size,
+        endpointAddresses: [...this.endpointCandidateSets.values()].reduce((count, items) => count + items.length, 0),
         topologyNodes: this.topology().length,
         fanout: this.discoveryFanout,
         natTraversal: {
