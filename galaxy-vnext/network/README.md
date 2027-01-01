@@ -96,14 +96,19 @@ Remote Agent Factory task offers use bounded application-level retries over
 the authenticated UDP SecureChannel. The default policy allows three delivery
 attempts, 500 ms apart; local runtimes may configure a 50–5000 ms retry interval
 and one to five attempts. A stable task ID and identical payload are reused on
-each attempt. The receiver's bounded ten-minute idempotency cache returns the
-prior result instead of invoking the Agent Factory again when a result packet
-was lost. Reusing the same task ID with a different payload is rejected.
+each attempt. The receiver's bounded ten-minute in-memory cache handles concurrent retries,
+while a persistent hash-chained receipt journal commits the task fingerprint
+before execution and the result before replying. Completed and failed results
+survive bridge/process restart; reusing a task ID with a different payload is
+rejected.
 
-The receiver-side task cache is currently in-memory. Retries protect against
-datagram loss while the receiving process remains alive; they do not provide
-durable exactly-once execution across a receiver crash. Durable task receipts
-and recovery of interrupted agent execution remain a separate local task.
+If the receiver restarts while a task is still marked running, recovery marks
+that receipt `interrupted` and refuses automatic re-execution. This prevents
+blind duplicate side effects, but it is not exactly-once execution: the task
+may have completed an external side effect just before the crash and before
+its result was committed. Interrupted tasks require explicit reconciliation.
+The journal is bounded to 2048 task receipts and 16 MiB; at capacity it fails
+closed rather than silently dropping execution history.
 
 ## Offline owner-revocation synchronization
 
@@ -155,11 +160,13 @@ example `{"<node-id>":"-----BEGIN PUBLIC KEY-----..."}`. Unknown owner keys
 fail closed. Public keys are trust anchors, not private signing keys; no owner
 private key is read or persisted by the runtime.
 
-By default, persistent consent and revocation state live under
-`<GALAXY_DATA_DIR>/galaxy-network/node-consent.json` and
-`<GALAXY_DATA_DIR>/galaxy-network/peer-revocations.json`. Override those
-paths with `GALAXY_SWARM_CONSENT_FILE` and
-`GALAXY_SWARM_REVOCATION_LEDGER_FILE`. The consent file must contain
+By default, persistent consent, revocation and task receipt state live under
+`<GALAXY_DATA_DIR>/galaxy-network/node-consent.json`,
+`<GALAXY_DATA_DIR>/galaxy-network/peer-revocations.json` and
+`<GALAXY_DATA_DIR>/galaxy-network/task-receipts.json`. Override those
+paths with `GALAXY_SWARM_CONSENT_FILE`,
+`GALAXY_SWARM_REVOCATION_LEDGER_FILE` and
+`GALAXY_SWARM_TASK_RECEIPT_FILE`. The consent file must contain
 owner-signed grants for the local node's dispatcher/worker roles and the
 intended peer destinations; bridge activation alone grants no authority.
 The runtime emits the composition-root health snapshot in its startup JSON so
