@@ -15,6 +15,7 @@ function createCivilizationAgentDeployment(options = {}) {
   }
 
   const liveRuntimeAgents = new Map();
+  const deploymentLocks = new Map();
 
   function discardNewFactoryAgent(agentId, factoryCreated) {
     if (!factoryCreated) return;
@@ -44,7 +45,7 @@ function createCivilizationAgentDeployment(options = {}) {
     return runtimeAgent;
   }
 
-  async function deploy(input = {}) {
+  async function deployOnce(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         typeof input.civilizationId !== 'string' || !input.civilizationId.trim() ||
         typeof input.empireId !== 'string' || !input.empireId.trim() ||
@@ -152,6 +153,22 @@ function createCivilizationAgentDeployment(options = {}) {
       lifecycle: scheduler.kernel.getState().agentCivilization.agents[agentId].lifecycle.state,
       factoryEntry: factory.getAgent(agentId),
     });
+  }
+
+  async function deploy(input = {}) {
+    const agentId = input && input.specification && input.specification.id;
+    if (typeof agentId !== 'string' || !agentId) return deployOnce(input);
+    const previous = deploymentLocks.get(agentId) || Promise.resolve();
+    let release;
+    const current = new Promise(resolve => { release = resolve; });
+    deploymentLocks.set(agentId, current);
+    await previous.catch(() => {});
+    try {
+      return await deployOnce(input);
+    } finally {
+      release();
+      if (deploymentLocks.get(agentId) === current) deploymentLocks.delete(agentId);
+    }
   }
 
   return Object.freeze({
