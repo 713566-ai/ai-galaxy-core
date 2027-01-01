@@ -423,6 +423,7 @@ function createDispatcher(bridge) {
           }
         } else if (action === 'allocate_project') {
           result = allocateProjectBudget(ac, p.groupId, agentId, p.project || {}, tick);
+          if (p.project && p.project.decisionId) result.decisionId = shortId(p.project.decisionId, 'decisionId');
         } else if (action === 'start_production') {
           result = startProductionProject(ac, state, p.groupId, agentId, p.project || {}, tick);
           if (p.project && p.project.decisionId) result.decisionId = shortId(p.project.decisionId, 'decisionId');
