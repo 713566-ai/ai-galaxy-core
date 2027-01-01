@@ -149,7 +149,11 @@ try {
     const hello = bobChannel.createHello();
     const first = channel.acceptHello(hello);
     assert.equal(first.accepted, true);
-    assert.equal(channel.acceptHello(hello).reason, 'replay');
+    const duplicate = channel.acceptHello(hello);
+    assert.equal(duplicate.accepted, true);
+    assert.equal(duplicate.duplicate, true);
+    assert.deepEqual(duplicate.response, channel.localHello,
+      'an exact duplicate hello returns the cached response for safe UDP retransmission');
     const aliceChannel = new SecureChannel(alice, { nodeId: bob.nodeId, publicKeyPem: bob.publicKeyPem });
     aliceChannel.acceptHello(bobChannel.localHello);
     const packet = aliceChannel.encrypt({ value: 7 });
