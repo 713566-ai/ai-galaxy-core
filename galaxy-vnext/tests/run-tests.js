@@ -33,6 +33,7 @@ const { runLanDiscoveryTests } = require('./network-lan-discovery');
 const { runTransportRecoveryTests } = require('./network-transport-recovery');
 const { runSwarmNodeBridgeTests } = require('./network-swarm-node-bridge');
 const { runNetworkCompositionBridgeTests } = require('./network-composition-bridge');
+const { runNetworkRuntimeSwarmBridgeTests } = require('./network-runtime-swarm-bridge');
 
 function mkTmp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-vnext-'));
@@ -306,6 +307,7 @@ function sysAuth() { return { role: 'system', sourceKind: 'system', sourceId: 't
   results.push(await test('Domain 11 UDP packet-loss retry and post-restart recovery', runTransportRecoveryTests));
   results.push(await test('Domain 11 authenticated node-to-node Agent Factory/Swarm task bridge', runSwarmNodeBridgeTests));
   results.push(await test('Domain 11 composition-root Agent Factory/Swarm bridge lifecycle', runNetworkCompositionBridgeTests));
+  results.push(await test('Domain 11 runtime opt-in Agent Factory/Swarm bridge lifecycle', runNetworkRuntimeSwarmBridgeTests));
 
   console.log('--- Phase 4.1 suites ---');
   results.push(...await phase41RuntimeTests());
