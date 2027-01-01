@@ -138,7 +138,11 @@ function createCivilizationNetworkBridge(options = {}) {
       'agent.spawned', 'agent.lifecycle_transition', 'agent.deleted',
       'civilization.created', 'empire.created',
     ].includes(event.type)) return;
-    publishAllPeers().then(() => { lastError = null; }).catch(error => {
+    publishAllPeers().then(report => {
+      lastError = report.failed > 0
+        ? { code: 'civ_network.partial_refresh', message: `presence refresh failed for ${report.failed} of ${report.peers} peers` }
+        : null;
+    }).catch(error => {
       lastError = { code: error.code || 'civ_network.refresh_failed', message: error.message };
     });
   }
