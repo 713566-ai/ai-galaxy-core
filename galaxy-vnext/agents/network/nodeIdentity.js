@@ -63,6 +63,7 @@ class NodeIdentity {
     if (fs.existsSync(target)) {
       const stat = fs.lstatSync(target);
       if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('identity path must be a regular non-symlink file');
+      try { fs.chmodSync(target, 0o600); } catch (_) {}
       const stored = JSON.parse(fs.readFileSync(target, 'utf8'));
       if (!stored || stored.version !== 1 || stored.algorithm !== 'Ed25519' ||
           typeof stored.privateKeyPem !== 'string' || typeof stored.publicKeyPem !== 'string') {
