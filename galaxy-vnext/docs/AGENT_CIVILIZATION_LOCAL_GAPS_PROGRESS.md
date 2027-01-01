@@ -318,3 +318,31 @@ runtime path, not separate-process or physical-node qualification.
 2. Continue only after obtaining the authoritative source contracts. Do not
    infer or mark the unresolved matrix rows closed without them.
 
+
+
+## Autonomous organization economy and joint production
+
+The collective action executor now supports the following Kernel-backed organization
+decisions:
+
+- `organization:form`: creates a persistent team from the accepted electorate and
+  upgrades it to an organization through the organization's existing domain function.
+  Organization specialization is currently selected as engineering for this bounded
+  first implementation.
+- `organization:pool_resources`: each participating member contributes at most 10%
+  of the member empire's currently available resources, capped at 10 units. A zero
+  surplus is skipped. Contributions debit the source empire and credit the organization.
+- `organization:pool_treasury`: applies the same bounded contribution policy to
+  empire treasury and records the contribution in the organization ledger.
+- `organization:launch_production`: the active organization leader starts a
+  production project using the existing specialization template, with the existing
+  production limits, treasury/resource reservations and project state.
+
+All mutations are dispatched as `agent.command` / `dev.command` Kernel commands.
+The dispatcher does not mutate WorldState outside the Kernel command path. Stable
+command IDs make retries idempotent. The integration suite now exercises organization
+formation, resource pooling, treasury pooling, production launch, reservation state,
+ledger entries and retry behavior.
+
+These tests verify the local deterministic execution path; they do not claim a
+multi-device or live production economy qualification.
