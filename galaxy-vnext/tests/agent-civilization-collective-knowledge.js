@@ -59,7 +59,8 @@ try {
   const service = createCollectiveKnowledge({ kernel, memory });
   const first = service.consolidate();
   assert.equal(first.consolidated, 1);
-  assert.equal(first.skippedInsufficientEvidence, 1, 'unverified remote claims must not count as measured evidence');
+  assert.equal(first.rejectedUntrustedEvidence, 2, 'unverified remote claims must be rejected');
+  assert.equal(first.rejectedMalformedEvidence, 1, 'malformed numeric evidence must be rejected');
   const collective = memory.query({ civilizationId: 'ck-civ', kind: 'collective_knowledge' }, {
     agentId: 'ck-agent-a', civilizationId: 'ck-civ',
   });
