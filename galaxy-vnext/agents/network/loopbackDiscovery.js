@@ -32,6 +32,7 @@ class LoopbackDiscovery extends EventEmitter {
       ? Math.max(250, Math.min(options.timeoutMs, 15000)) : 4000;
     this.network = options.network || new GalaxyNetwork({
       identity: this.identity,
+      identityLifecycle: this.identityLifecycle,
       host: '127.0.0.1',
       port: Number.isInteger(options.port) ? options.port : 0,
       seedNodes: [],
