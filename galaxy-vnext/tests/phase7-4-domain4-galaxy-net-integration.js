@@ -68,6 +68,37 @@ async function main() {
     assert.deepEqual(swarmPlan.memberIds, ['historical-scout-001', 'integration-worker-001']);
     assert.equal(swarmPlan.inference.status, 'SUCCEEDED');
 
+    // Team formation is deterministic and uses the same Factory/Swarm roster.
+    const teamInput = {
+      taskId: 'domain4-team-composition',
+      objective: 'Build a bounded implementation and verification team.',
+      requiredRoles: ['analyst', 'worker'],
+      requiredCapabilities: ['analysis', 'coding', 'verification'],
+      maxMembers: 4,
+    };
+    const teamA = services.agentFactory.swarmIntelligence.composeTeam(teamInput);
+    const teamB = services.agentFactory.swarmIntelligence.composeTeam(teamInput);
+    assert.deepEqual(teamA, teamB, 'same roster and requirements produce the same team');
+    assert.equal(teamA.complete, false,
+      'unavailable capabilities are reported, never silently fabricated');
+    assert.deepEqual(teamA.memberIds, ['historical-scout-001', 'integration-worker-001']);
+    assert.deepEqual(teamA.unmet.capabilities, ['verification']);
+    assert.deepEqual(teamA.unmet.roles, []);
+    assert.equal(teamA.dispatched, false, 'composition does not imply task execution');
+    assert.equal(teamA.distributedConsensus, false);
+    assert.ok(Object.isFrozen(teamA.assignments));
+    assert.ok(Object.isFrozen(teamA.assignments[0]));
+    assert.ok(Object.isFrozen(teamA.assignments[0].capabilities));
+    assert.ok(Object.isFrozen(teamA.unmet.capabilities));
+    assert.throws(() => services.agentFactory.swarmIntelligence.composeTeam({
+      objective: 'Invalid team request',
+      maxMembers: 33,
+    }), RangeError);
+    assert.throws(() => services.agentFactory.swarmIntelligence.composeTeam({
+      objective: 'Invalid team request',
+      requiredRoles: 'worker',
+    }), TypeError);
+
     const specialized = services.agentFactory.specialize('integration-worker-001', {
       role: 'tester',
       capabilities: ['completion', 'testing', 'verification', 'tools'],
@@ -90,6 +121,15 @@ async function main() {
       'worker',
       'rollback restores the previous Factory contract and shared Swarm membership',
     );
+    const completeTeam = services.agentFactory.swarmIntelligence.composeTeam({
+      taskId: 'domain4-team-after-rollback',
+      objective: 'Assign the available worker to a bounded coding task.',
+      requiredRoles: ['worker'],
+      requiredCapabilities: ['coding', 'completion'],
+      maxMembers: 2,
+    });
+    assert.equal(completeTeam.complete, true);
+    assert.deepEqual(completeTeam.memberIds, ['integration-worker-001']);
     const schedulerRound = await services.agentScheduler.runTick({ maxAgents: 1 });
     assert.strictEqual(schedulerRound.scheduled, 1);
     assert.strictEqual(schedulerRound.cycles, 1, 'factory-created agent participates in canonical scheduler rounds');
