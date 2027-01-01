@@ -184,6 +184,47 @@ distributed-existence architecture; they do not create direct state ownership
 or authorization paths between domains. SimulationKernel remains independent
 and is not required to operate Galaxy Network.
 
+
+#### Swarm Device Control — deferred, non-priority scope
+
+Domain #11 also owns the future network-facing **Swarm Device Layer** for
+owner-authorized control and coordination of physical devices: drones, robots
+and any other compatible platform exposing a network interface and control
+API. This is canonical planned scope only, not an implementation or deployment
+claim.
+
+The Swarm Device Layer is expected to provide:
+
+- registration of devices in Galaxy Network;
+- device identity (ID, cryptographic key and profile);
+- declared/verified device capabilities;
+- authenticated, scoped control commands and command-result handling;
+- telemetry and device health/status reporting;
+- device-to-device coordination and bounded swarm operations.
+
+**Swarm Coordination** is expected to support task allocation across devices,
+action synchronization, device-failure handling, dynamic swarm reconfiguration
+and collective decision-making, all within owner-granted capabilities and
+safety policy.
+
+Participating devices may operate as Galaxy Network nodes, create local
+networks, relay authorized data and provide explicitly granted resources.
+Their network participation does not imply unrestricted control or resource
+access. Device identity, owner consent, authentication, least-privilege
+permissions, revocation and auditability are mandatory. Real operation depends
+on physical equipment, compatible APIs, platform permissions and connectivity.
+Unavailable hardware or APIs must be reported as unavailable; the plan must
+never be represented as a working device-control implementation.
+
+**Domain relationships:** the Swarm Device Layer is consumed by Galaxy Network
+(Domain #11); swarm task allocation and collective coordination integrate with
+Swarm Intelligence (Domain #14); and physical devices are participants in
+Agent Civilization (Domain #4).
+
+**Priority and scheduling:** deferred, non-priority roadmap capability. Do not
+start implementation, create code, or add device-control work to the current
+development task queue until separately prioritized.
+
 ## 5. Architecture and interaction principles
 
 - **Commands mutate; events report commits.** Kernel command authorization is the
