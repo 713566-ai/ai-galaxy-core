@@ -318,7 +318,17 @@ async function main() {
     assert.equal(bridgeA.health().peerPresenceCount, 0);
     assert.equal(bridgeA.health().quarantinedPeerCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (42 assertions)\\n');
+    // Stopping the bridge detaches Kernel event listeners; later lifecycle
+    // events must not publish from a stopped node.
+    assert.equal(bridgeA.stop().started, false);
+    agentsA = agentsA.concat([{
+      agentId: 'agent-a3', civilizationId: 'civ-a', role: 'engineer', capabilities: ['build'],
+    }]);
+    eventBusA.publish({ type: 'agent.spawned', payload: { agentId: 'agent-a3' } });
+    await sleep(100);
+    assert.equal(bridgeB.getPeerPresence(a.identity.id).agents.length, 2);
+
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (44 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
