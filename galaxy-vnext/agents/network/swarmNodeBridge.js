@@ -254,4 +254,25 @@ class SwarmNodeBridge extends EventEmitter {
   }
 }
 
-module.exports = { SwarmNodeBridge, SWARM_TASK_PROTOCOL: PROTOCOL };
+function createAgentFactoryTaskExecutor(agentFactory, options = {}) {
+  if (!agentFactory || typeof agentFactory.invokeAgent !== 'function') {
+    throw new TypeError('Agent Factory with invokeAgent is required');
+  }
+  const defaultAgentId = typeof options.defaultAgentId === 'string' ? options.defaultAgentId : null;
+  return async (task, context = {}) => {
+    const agentId = typeof task.agentId === 'string' ? task.agentId : defaultAgentId;
+    if (!agentId) throw new TypeError('distributed task requires agentId or a default Agent Factory agent');
+    const prompt = typeof task.prompt === 'string' && task.prompt.trim()
+      ? task.prompt
+      : typeof task.objective === 'string' && task.objective.trim()
+        ? task.objective : JSON.stringify(task.payload || task);
+    return agentFactory.invokeAgent(agentId, {
+      taskId: context.taskId || task.taskId,
+      prompt,
+      ...(typeof task.sessionId === 'string' ? { sessionId: task.sessionId } : {}),
+      ...(Array.isArray(task.requiredCapabilities) ? { requiredCapabilities: task.requiredCapabilities } : {}),
+    });
+  };
+}
+
+module.exports = { SwarmNodeBridge, createAgentFactoryTaskExecutor, SWARM_TASK_PROTOCOL: PROTOCOL };
