@@ -214,11 +214,16 @@ function createCivilizationNetworkBridge(options = {}) {
         capabilities: Array.isArray(item.capabilities)
           ? item.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
       }));
+    for (const item of civilizations) Object.freeze(item);
+    for (const item of agents) {
+      Object.freeze(item.capabilities);
+      Object.freeze(item);
+    }
     const record = Object.freeze({
       nodeId: message.from,
       receivedAt: Date.now(),
-      civilizations,
-      agents,
+      civilizations: Object.freeze(civilizations),
+      agents: Object.freeze(agents),
     });
     remoteSequences.set(message.from, message.value.sequence);
     remotePresence.set(message.from, record);
