@@ -585,12 +585,12 @@ class GalaxyNetwork extends EventEmitter {
     const peer = this.directory.get(message.sender);
     const channel = this.secureChannels.get(message.sender);
     if (!peer || !channel) return;
-    this._rememberEndpoint(peer.nodeId, remote, 'authenticated-message-source');
     const result = channel.decrypt(message);
     if (!result.accepted) {
       this.lastError = { code: 'galaxy_net.secure_message_rejected', reason: result.reason };
       return;
     }
+    this._rememberEndpoint(peer.nodeId, remote, 'authenticated-message-source');
     this.emit('secure-message', {
       from: peer.nodeId,
       value: result.value,
