@@ -462,9 +462,6 @@ class GalaxyNetwork extends EventEmitter {
         const accepted = this.directory.accept(advertisement);
         if (!accepted.accepted) return;
         this.advertisementCache.set(accepted.peer.nodeId, advertisement);
-        if (!advertisement.mappedEndpoint) {
-          this._removeEndpointCandidateSource(accepted.peer.nodeId, 'signed-stun-advertisement');
-        }
         if (advertisement.mappedEndpoint) {
           this._addEndpointCandidate(accepted.peer.nodeId, advertisement.mappedEndpoint.host,
             advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
@@ -526,9 +523,6 @@ class GalaxyNetwork extends EventEmitter {
     if (!result.accepted || !this.socket) return;
     this.discoveryStats.announcementsReceived += 1;
     this.advertisementCache.set(result.peer.nodeId, envelope.advertisement);
-    if (!envelope.advertisement.mappedEndpoint) {
-      this._removeEndpointCandidateSource(result.peer.nodeId, 'signed-stun-advertisement');
-    }
     if (envelope.advertisement.mappedEndpoint) {
       this._addEndpointCandidate(result.peer.nodeId, envelope.advertisement.mappedEndpoint.host,
         envelope.advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
@@ -597,9 +591,6 @@ class GalaxyNetwork extends EventEmitter {
       const result = this.directory.accept(advertisement);
       if (!result.accepted) continue;
       this.advertisementCache.set(result.peer.nodeId, advertisement);
-      if (!advertisement.mappedEndpoint) {
-        this._removeEndpointCandidateSource(result.peer.nodeId, 'signed-stun-advertisement');
-      }
       if (advertisement.mappedEndpoint) {
         this._addEndpointCandidate(result.peer.nodeId, advertisement.mappedEndpoint.host,
           advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
