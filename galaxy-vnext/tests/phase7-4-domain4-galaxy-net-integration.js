@@ -38,6 +38,9 @@ async function main() {
     assert.strictEqual(worldAfterSpawn.agents['integration-worker-001'].role, 'worker');
     assert.strictEqual(worldAfterSpawn.agentCivilization.agents['integration-worker-001'].lifecycle.state, 'active');
     assert.strictEqual(worldAfterSpawn.agentCivilization.agents['integration-worker-001'].identity.empireId, 'aurora');
+    const schedulerRound = await services.agentScheduler.runTick({ maxAgents: 1 });
+    assert.strictEqual(schedulerRound.scheduled, 1);
+    assert.strictEqual(schedulerRound.cycles, 1, 'factory-created agent participates in canonical scheduler rounds');
 
     // Start only GAL-NET through the root; Kernel and other services remain independent.
     await root.start();
