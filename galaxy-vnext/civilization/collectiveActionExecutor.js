@@ -50,6 +50,29 @@ function activeTaskLoad(ac, agentId) {
   }, 0);
 }
 
+function inferOrganizationSpecialization(ac, memberIds) {
+  const aliases = new Map([
+    ['engineering', 'engineering'], ['code_analysis', 'engineering'],
+    ['module_research', 'research'], ['research', 'research'],
+    ['trade', 'trade'], ['governance', 'governance'],
+    ['mutual_aid', 'mutual_aid'],
+  ]);
+  const counts = new Map([
+    ['engineering', 0], ['research', 0], ['trade', 0],
+    ['governance', 0], ['mutual_aid', 0],
+  ]);
+  for (const agentId of memberIds.slice().sort()) {
+    const agent = ac.agents[agentId];
+    for (const [skillName, skill] of Object.entries((agent && agent.skills) || {}).sort(([a], [b]) => a.localeCompare(b))) {
+      const specialization = aliases.get(skill && skill.specialization) || aliases.get(skillName);
+      if (specialization) counts.set(specialization, counts.get(specialization) + Math.max(1, skill.level || 1));
+    }
+  }
+  return Array.from(counts.entries()).sort((a, b) =>
+    b[1] - a[1] || ['engineering', 'research', 'trade', 'governance', 'mutual_aid'].indexOf(a[0]) -
+      ['engineering', 'research', 'trade', 'governance', 'mutual_aid'].indexOf(b[0]))[0][0];
+}
+
 function collectiveGoalCommandId(decisionId, agentId) {
   const digest = crypto.createHash('sha256').update(`${decisionId}:${agentId}`).digest('hex').slice(0, 32);
   return `cmd_collective_goal_${digest}`;
@@ -360,7 +383,7 @@ function createCollectiveActionExecutor(options = {}) {
             op: 'organization', action: 'form', groupId,
             name: `Civilization organization ${decision.id.slice(-8)}`,
             charter: `Autonomous organization established by collective decision ${decision.id}`,
-            specialization: 'engineering',
+            specialization: inferOrganizationSpecialization(ac, targets),
           });
         if (!formed.applied || formed.applied.status !== 'applied') {
           throw Object.assign(new Error('Kernel rejected organization formation'), {
@@ -516,7 +539,8 @@ function createCollectiveActionExecutor(options = {}) {
 
 module.exports = {
   createCollectiveActionExecutor, collectiveGoalSource, collectiveTaskSource,
-  collectiveTaskId, collectiveGroupId, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS,
+  collectiveTaskId, collectiveGroupId, inferOrganizationSpecialization,
+  ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS,
   ALLOWED_COLLECTIVE_TASKS: ALLOWED_TASKS, ALLOWED_COLLECTIVE_GROUP_ACTIONS: ALLOWED_GROUP_ACTIONS,
   ALLOWED_COLLECTIVE_ORGANIZATION_ACTIONS: ALLOWED_ORGANIZATION_ACTIONS,
 };
