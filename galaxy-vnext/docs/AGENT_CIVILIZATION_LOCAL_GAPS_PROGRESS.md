@@ -382,3 +382,11 @@ autonomous cycle evaluates the offer, reserves both obligations, and both organi
 cycles settle installments through their Kernel-owned ledgers. The integration test
 drives real simulation ticks and verifies completed agreement state and directional
 resource ledger entries.
+
+The alliance execution path now also supports synchronized joint production. Both
+organization leaders must affirm the decision; each organization starts its own
+specialization-driven production project through its Kernel command, and both
+projects carry the same joint decision identifier. Retries discover the already
+persisted project in each organization instead of creating duplicates. This is a
+coordinated pair of independently budgeted production projects, not a shared
+cross-organization inventory or a single atomic multi-org transaction.
