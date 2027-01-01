@@ -30,6 +30,17 @@ function createCollectiveDecisionEngine(options = {}) {
       lockOwned = true;
       fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, revision: next.revision }));
       fs.fsyncSync(lockFd);
+      let diskRevision = null;
+      try {
+        const disk = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+        const diskBody = { version: disk.version, revision: disk.revision, decisions: disk.decisions };
+        if (disk.version !== VERSION || disk.checksum !== hash(diskBody)) throw new Error('on-disk decision ledger checksum invalid');
+        diskRevision = disk.revision;
+      } catch (readError) { if (readError.code !== 'ENOENT') throw readError; }
+      if ((diskRevision === null && next.revision !== 0) ||
+          (diskRevision !== null && diskRevision !== next.revision - 1)) {
+        throw Object.assign(new Error('collective decision writer is stale; reopen before writing'), { code: 'civ_decision.stale_writer' });
+      }
       temp = `${statePath}.${process.pid}.${crypto.randomBytes(8).toString('hex')}.tmp`;
       const fd = fs.openSync(temp, 'wx', 0o600);
       try { fs.writeFileSync(fd, JSON.stringify(record)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
