@@ -223,8 +223,8 @@ verified until this real two-node test exits 0.
   execution not yet evidenced.
 - Package scripts registered for the new focused suites, including
   `npm run test:agent-civilization-complete` (C1–C16 aggregate suite, C17–C20,
-  memory/decision, learning, restart recovery, Composition Runtime and Factory
-  deployment).
+  memory/decision, learning, restart recovery, Composition Runtime, Factory
+  deployment and the real two-node owner-authorized Galaxy Network test).
 - No claim is made that the full C1–C20 suite or full repository suite passes.
 
 ## Remaining work
