@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
-const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance', 'propose_trade']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -241,6 +241,63 @@ function createCollectiveActionExecutor(options = {}) {
         decisionId, action: 'pool_organization_treasury', organizationId: organization.id,
         civilizationId: decision.civilizationId, targeted: results.length,
         applied: results.filter(item => item.applied).length, results,
+      });
+    }
+
+    if (isOrganization && actionType === 'propose_trade') {
+      const organizations = Object.values(state.agentCivilization.groups || {})
+        .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+          group.members.length >= 2 && targets.includes(group.leaderId))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const alliances = Object.values(state.agentCivilization.orgAlliances || {})
+        .filter(item => item && item.status === 'active');
+      let pair = null;
+      for (let i = 0; i < organizations.length && !pair; i += 1) {
+        for (let j = i + 1; j < organizations.length; j += 1) {
+          const from = organizations[i], to = organizations[j];
+          const allied = alliances.some(item =>
+            item.memberOrgIds.includes(from.id) && item.memberOrgIds.includes(to.id));
+          const treasury = (from.org.treasury || 0) - (from.org.reservedBudget || 0);
+          const resources = (to.org.resources || 0) - (to.org.reservedResources || 0);
+          if (allied && treasury >= 6 && resources >= 4) { pair = { from, to }; break; }
+        }
+      }
+      if (!pair) throw Object.assign(new Error('allied organizations with sufficient treasury and resources are required'), {
+        code: 'civ_action.trade_prerequisites',
+      });
+      const existingTrade = Object.values(state.agentCivilization.orgTradeAgreements || {})
+        .find(item => item && item.decisionId === decision.id);
+      if (existingTrade) {
+        return Object.freeze({
+          decisionId, action: 'propose_interorganization_trade',
+          tradeAgreementId: existingTrade.id, fromOrgId: existingTrade.fromOrgId,
+          toOrgId: existingTrade.toOrgId, applied: 1,
+          results: [{ applied: true, duplicate: true }],
+        });
+      }
+      const leader = ac[pair.from.leaderId];
+      const proposed = scheduler.command(pair.from.leaderId,
+        leader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+        {
+          commandId: collectiveGroupCommandId(decision.id, pair.from.leaderId, 'propose_trade'),
+          op: 'organization', action: 'propose_trade', groupId: pair.from.id,
+          toOrgId: pair.to.id, decisionId: decision.id,
+          terms: { offerKind: 'treasury', offerAmount: 6, requestKind: 'resources', requestAmount: 4, installments: 2 },
+        });
+      if (!proposed.applied || proposed.applied.status !== 'applied') {
+        throw Object.assign(new Error('Kernel rejected inter-organization trade proposal'), {
+          code: proposed.applied && proposed.applied.code || 'civ_action.kernel_rejected',
+        });
+      }
+      const agreement = Object.values(scheduler.kernel.getState().agentCivilization.orgTradeAgreements || {})
+        .find(item => item && item.decisionId === decision.id);
+      if (!agreement) throw Object.assign(new Error('trade proposal is missing from Kernel state'), {
+        code: 'civ_action.trade_not_persisted',
+      });
+      return Object.freeze({
+        decisionId, action: 'propose_interorganization_trade',
+        tradeAgreementId: agreement.id, fromOrgId: agreement.fromOrgId,
+        toOrgId: agreement.toOrgId, applied: 1, results: [{ applied: true }],
       });
     }
 
