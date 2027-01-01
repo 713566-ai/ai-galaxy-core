@@ -98,7 +98,18 @@ class ConsentRevocationLedger {
       this.latest.set(revocation.nodeId, clone(revocation));
     } else if (entry.type === 'revocation.conflict') {
       const current = this.latest.get(revocation.nodeId);
-      if (!current || current.sequence !== revocation.sequence) throw new Error('revocation conflict has no matching accepted sequence');
+      if (!current || current.sequence !== revocation.sequence ||
+          !Array.isArray(revocation.revocationIds) || revocation.revocationIds.length < 2) {
+        throw new Error('revocation conflict has no matching accepted sequence');
+      }
+      if (revocation.candidate) {
+        const verified = this._verify(revocation.candidate);
+        if (!verified.valid || revocation.candidate.nodeId !== revocation.nodeId ||
+            revocation.candidate.sequence !== revocation.sequence ||
+            !revocation.revocationIds.includes(revocation.candidate.revocationId)) {
+          throw new Error('persisted revocation conflict candidate is invalid');
+        }
+      }
       this.conflicts.set(revocation.nodeId, new Set(revocation.revocationIds));
     } else {
       throw new Error('unknown revocation ledger event');
@@ -150,7 +161,7 @@ class ConsentRevocationLedger {
           !this.conflicts.get(revocation.nodeId).has(revocation.revocationId)) {
         this._append('revocation.conflict', {
           nodeId: revocation.nodeId, sequence: revocation.sequence,
-          revocationIds: [...ids].sort(),
+          revocationIds: [...ids].sort(), candidate: clone(revocation),
         });
         this.conflicts.set(revocation.nodeId, ids);
       }
@@ -175,6 +186,28 @@ class ConsentRevocationLedger {
   exportEntries(afterSequence = 0) {
     if (!Number.isSafeInteger(afterSequence) || afterSequence < 0) throw new TypeError('afterSequence must be non-negative');
     return this.entries.slice(afterSequence).map(clone);
+  }
+
+  exportSyncPage(afterSequence = 0, limit = 12) {
+    if (!Number.isSafeInteger(afterSequence) || afterSequence < 0 ||
+        !Number.isSafeInteger(limit) || limit < 1 || limit > 32) {
+      throw new TypeError('invalid revocation sync cursor or page limit');
+    }
+    const page = this.entries.slice(afterSequence, afterSequence + limit);
+    const records = [];
+    for (const entry of page) {
+      if (entry.type === 'revocation.accepted') {
+        records.push({ type: 'revocation', revocation: clone(entry.data) });
+      } else if (entry.type === 'revocation.conflict' && entry.data.candidate) {
+        records.push({ type: 'conflict', revocation: clone(entry.data.candidate) });
+      }
+    }
+    return {
+      cursor: afterSequence,
+      nextCursor: afterSequence + page.length,
+      done: afterSequence + page.length >= this.entries.length,
+      records,
+    };
   }
   health() { return { entries: this.entries.length, headHash: this.headHash,
     revokedNodes: this.latest.size, conflictedNodes: this.conflicts.size }; }
