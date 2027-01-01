@@ -208,7 +208,11 @@ class PeerDirectory {
     this.prune(now);
     const nonceKey = advertisement.nodeId + ':' + advertisement.nonce;
     if (this.seenNonces.has(nonceKey)) return { accepted: false, reason: 'replay' };
-    if (!this.peers.has(advertisement.nodeId) && this.peers.size >= this.maxPeers) {
+    const previousPeer = this.peers.get(advertisement.nodeId) || null;
+    if (previousPeer && advertisement.issuedAt < previousPeer.issuedAt) {
+      return { accepted: false, reason: 'stale_advertisement' };
+    }
+    if (!previousPeer && this.peers.size >= this.maxPeers) {
       return { accepted: false, reason: 'directory_full' };
     }
     this.seenNonces.set(nonceKey, advertisement.expiresAt);
@@ -217,6 +221,7 @@ class PeerDirectory {
       publicKeyPem: advertisement.publicKeyPem,
       host: advertisement.host,
       port: advertisement.port,
+      mappedEndpoint: advertisement.mappedEndpoint || null,
       capabilities: Object.freeze(advertisement.capabilities.slice()),
       roles: Object.freeze(Array.isArray(advertisement.roles) ? advertisement.roles.slice(0, MAX_CAPABILITIES) : []),
       profile: advertisement.profile && typeof advertisement.profile === 'object' && !Array.isArray(advertisement.profile)
@@ -226,9 +231,9 @@ class PeerDirectory {
       expiresAt: advertisement.expiresAt,
       lastSeenAt: now,
     });
-    const isNew = !this.peers.has(peer.nodeId);
+    const isNew = !previousPeer;
     this.peers.set(peer.nodeId, peer);
-    return { accepted: true, isNew, peer };
+    return { accepted: true, isNew, peer, previousPeer };
   }
 
   prune(now = Date.now()) {
@@ -462,11 +467,7 @@ class GalaxyNetwork extends EventEmitter {
         const accepted = this.directory.accept(advertisement);
         if (!accepted.accepted) return;
         this.advertisementCache.set(accepted.peer.nodeId, advertisement);
-        if (advertisement.mappedEndpoint) {
-          this._addEndpointCandidate(accepted.peer.nodeId, advertisement.mappedEndpoint.host,
-            advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
-            Math.min(accepted.peer.expiresAt, Date.now() + this.endpointTtlMs));
-        }
+        this._updateSignedMappedEndpoint(accepted.peer.nodeId, advertisement, accepted.previousPeer);
         // The signed advertisement authenticates identity and transport port;
         // the datagram source supplies the local-interface address.
         this._addEndpointCandidate(accepted.peer.nodeId, remote.address, advertisement.port,
@@ -523,11 +524,7 @@ class GalaxyNetwork extends EventEmitter {
     if (!result.accepted || !this.socket) return;
     this.discoveryStats.announcementsReceived += 1;
     this.advertisementCache.set(result.peer.nodeId, envelope.advertisement);
-    if (envelope.advertisement.mappedEndpoint) {
-      this._addEndpointCandidate(result.peer.nodeId, envelope.advertisement.mappedEndpoint.host,
-        envelope.advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
-        Math.min(result.peer.expiresAt, Date.now() + this.endpointTtlMs));
-    }
+    this._updateSignedMappedEndpoint(result.peer.nodeId, envelope.advertisement, result.previousPeer);
     const endpointChanged = this._rememberEndpoint(result.peer.nodeId, remote, 'observed');
     if (endpointChanged) this.discoveryStats.endpointUpdates += 1;
     if (Array.isArray(envelope.knownPeers)) {
@@ -591,11 +588,7 @@ class GalaxyNetwork extends EventEmitter {
       const result = this.directory.accept(advertisement);
       if (!result.accepted) continue;
       this.advertisementCache.set(result.peer.nodeId, advertisement);
-      if (advertisement.mappedEndpoint) {
-        this._addEndpointCandidate(result.peer.nodeId, advertisement.mappedEndpoint.host,
-          advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
-          Math.min(result.peer.expiresAt, referral.expiresAt));
-      }
+      this._updateSignedMappedEndpoint(result.peer.nodeId, advertisement, result.previousPeer);
       this._addEndpointCandidate(result.peer.nodeId, referral.host, referral.port,
         'signed-peer-referral', referral.expiresAt);
       accepted += 1;
@@ -665,6 +658,17 @@ class GalaxyNetwork extends EventEmitter {
       this.endpointCandidates.delete(nodeId);
     }
     return true;
+  }
+
+  _updateSignedMappedEndpoint(nodeId, advertisement, previousPeer) {
+    const previous = previousPeer && previousPeer.mappedEndpoint;
+    const next = advertisement && advertisement.mappedEndpoint;
+    const changed = previous && (!next || previous.host !== next.host || previous.port !== next.port);
+    if (changed) this._removeEndpointCandidateSource(nodeId, 'signed-stun-advertisement');
+    if (next) {
+      this._addEndpointCandidate(nodeId, next.host, next.port, 'signed-stun-advertisement',
+        Math.min(advertisement.expiresAt, Date.now() + this.endpointTtlMs));
+    }
   }
 
   _peerEndpoints(peer) {
