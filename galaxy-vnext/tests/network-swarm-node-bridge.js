@@ -7,6 +7,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { GalaxyNetwork, NodeIdentity } = require('../network');
 const { createSwarmIntelligence } = require('../agents/engineering/swarmIntelligence');
+const { createAgentRegistry } = require('../agents/factory/agentRegistry');
+const { createAgentFactory } = require('../agents/factory/agentFactory');
 const { SwarmNodeBridge } = require('../agents/network/swarmNodeBridge');
 const { ConsentRevocationLedger } = require('../agents/network/consentRevocationLedger');
 const {
@@ -73,10 +75,20 @@ async function runSwarmNodeBridgeTests() {
   });
   const swarmA = createSwarmIntelligence();
   const swarmB = createSwarmIntelligence();
+  const factoryA = createAgentFactory({
+    registry: createAgentRegistry(path.join(root, 'factory-a-registry.json')),
+    swarmIntelligence: swarmA,
+  });
+  const factoryB = createAgentFactory({
+    registry: createAgentRegistry(path.join(root, 'factory-b-registry.json')),
+    swarmIntelligence: swarmB,
+  });
+  assert.equal(factoryA.swarmIntelligence, swarmA, 'Agent Factory exposes the canonical Swarm instance used by the network bridge');
+  assert.equal(factoryB.swarmIntelligence, swarmB, 'remote Agent Factory exposes its canonical Swarm instance');
   let executed = 0;
-  const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: swarmA,
+  const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: factoryA.swarmIntelligence,
     consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000, executeTask: async () => null });
-  const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: swarmB,
+  const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
     consentStore: consentB, taskTimeoutMs: 4000, executeTask: async (task, context) => {
       executed += 1;
       assert.equal(context.fromNodeId, aIdentity.nodeId);
