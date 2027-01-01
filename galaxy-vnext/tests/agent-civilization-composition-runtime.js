@@ -5,6 +5,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createCivilizationCompositionRoot } = require('../civilization/compositionRoot');
+const { NodeIdentity } = require('../agents/network/nodeIdentity');
+const { NodeRegistry } = require('../agents/network/nodeRegistry');
+const { GalaxyNetwork } = require('../network');
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-civ-composition-'));
 const systemAuth = { role: 'system', sourceKind: 'system', sourceId: 'composition-test', tokenId: 'composition-test', scopes: [] };
@@ -26,6 +29,8 @@ async function main() {
     assert.equal(root.dependencies.learningCycle.agentScheduler, services.agentScheduler);
     assert.equal(root.dependencies.learningCycle.civilizationMemory, services.civilizationMemory);
     root.start();
+    assert.equal(root.health().galaxyNetworkIntegration.ok, true);
+    assert.equal(services.networkBridge.health().ok, true);
 
     submit(services.kernel, 'compose-civ', 'civilization.create', {
       civilizationId: 'compose-civ', name: 'Composition Civilization',
@@ -86,6 +91,12 @@ async function main() {
   } finally {
     if (root && root.state !== 'stopped') {
       try { await root.stop(); } catch (_) {}
+    }
+    if (network && network.state === 'started') {
+      try { await network.stop(); } catch (_) {}
+    }
+    if (registry) {
+      try { registry.close(); } catch (_) {}
     }
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
