@@ -52,15 +52,38 @@ health, including Agent Factory and Galaxy Network. `GET /api/health` continues 
 report kernel/API health. Shutdown is owned by Supervisor and stops the composition
 root, including the UDP socket.
 
-## Security and scope boundary
+## Current transport implementation and security boundary
 
-This increment implements signed node identity and seed-based UDP discovery only.
-It does **not** yet implement an encrypted peer data channel, VPN tunnel, relay service,
-Tor-like onion/multi-hop routing, NAT traversal, a public bootstrap directory, or a
-network trust/consensus authority. A valid self-signed identity proves key possession,
-not real-world identity or authorization to join a trusted private network. Keep the
-network bound to loopback until transport encryption, peer authorization and deployment
-controls are implemented and tested.
+The independent GAL-NET service now includes:
+- persistent Ed25519 node identity and signed, expiring UDP peer advertisements;
+- authenticated peer-to-peer `SecureChannel` sessions with AEAD and replay checks;
+- optional opaque relay forwarding over up to four relay nodes;
+- origin-signed immutable route/envelope metadata and per-hop signed forwarding proofs;
+- default-deny relay policy, per-peer rate limits, replay suppression and lifecycle cleanup;
+- relay capability advertisement and `network.health().relay` observability.
+
+Enable relay forwarding explicitly in the `network` options with
+`relay: { enabled: true, authorizeForward: callback }`, then call
+`network.sendViaRelay(routeNodeIds, destinationNodeId, payload)`. The authorization
+callback must return exactly `true`; absent policy is deny. The network remains
+independent of SimulationKernel and does not receive a Kernel reference.
+
+**This is opaque relay transport, not Tor/onion routing and not a VPN.** The origin
+currently establishes its end-to-end SecureChannel directly with the destination
+before relaying application envelopes. Therefore the destination must already be
+discoverable/reachable for handshake; this relay mode does not solve NAT traversal
+or hide the origin from the destination. Each relay sees its adjacent hop and the
+relay route is visible to the participating relays. The inner application payload
+remains end-to-end encrypted. No anonymity, traffic-analysis resistance, IP
+address hiding or arbitrary IP tunneling is claimed.
+
+VPN tunnel mode, Tor-like layered onion routing, NAT traversal, replaceable
+bootstrap/rendezvous, owner-consent grant/revocation store, multi-host adversarial
+qualification and independent cryptographic review remain outstanding. UDP
+continues to bind to loopback by default; do not expose public relay operation
+until owner-consent, abuse policy, deployment and governance requirements are
+implemented and reviewed. Localhost multi-node tests are not distributed-network
+or privacy qualification.
 
 ## Verification
 
