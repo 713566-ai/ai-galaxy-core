@@ -349,3 +349,14 @@ ledger entries and retry behavior.
 
 These tests verify the local deterministic execution path; they do not claim a
 multi-device or live production economy qualification.
+
+Organizational consent and retry safety:
+
+- Team/organization execution enrolls only active electorate members who voted for the
+  accepted option. Dissenting and abstaining members are not enrolled or charged.
+- Resource and treasury contributions are recomputed from current Kernel balances,
+  correlated to the collective decision in the organization ledger, and skipped on
+  retry once the matching contribution exists.
+- Project-budget allocation checks for the decision's existing project before
+  calculating a new budget, preventing a retry from changing the command payload
+  after the first reservation.
