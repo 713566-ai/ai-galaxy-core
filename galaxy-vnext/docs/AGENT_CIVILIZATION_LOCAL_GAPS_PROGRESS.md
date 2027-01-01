@@ -199,9 +199,11 @@ establishment. It requires a real owner-authorized `NodeIdentityLifecycle`
 with active status before starting or sending. Composition Root and Factory
 deployment use this bridge.
 `tests/agent-civilization-galaxy-network.js` creates two actual local
-GalaxyNetwork nodes, enrolls each identity with owner and node signatures,
-starts the real LoopbackDiscovery runtime, establishes secure peer channels,
-sends presence both ways and asserts the received civilization/agent identities.
+GalaxyNetwork instances in one process over real loopback UDP, enrolls each
+identity with owner and node signatures, starts the real LoopbackDiscovery
+runtime, establishes secure peer channels, sends presence both ways and
+asserts the received civilization/agent identities. This is not a separate-
+process or physical-node qualification.
 `tests/agent-civilization-composition-runtime.js` also injects an owner-enrolled
 real GalaxyNetwork into Composition Root and verifies bridge lifecycle health.
 
