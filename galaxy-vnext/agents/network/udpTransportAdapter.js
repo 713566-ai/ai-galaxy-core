@@ -19,6 +19,7 @@ class UdpTransportAdapter extends TransportAbstraction {
     this.network = network;
     this.maxQueue = Number.isInteger(options.maxQueue)
       ? Math.max(1, Math.min(options.maxQueue, 65536)) : 1024;
+    this.bufferIncoming = options.bufferIncoming !== false;
     this.droppedMessages = 0;
     this.queue = [];
     this.waiters = [];
@@ -35,6 +36,7 @@ class UdpTransportAdapter extends TransportAbstraction {
     if (this.closed) return;
     const waiter = this.waiters.shift();
     if (waiter) waiter.resolve(message);
+    else if (!this.bufferIncoming) this.droppedMessages += 1;
     else if (this.queue.length < this.maxQueue) this.queue.push(message);
     else this.droppedMessages += 1;
   }
@@ -100,6 +102,7 @@ class UdpTransportAdapter extends TransportAbstraction {
       maxPayloadBytes: 65507,
       receiveQueueDepth: this.queue.length,
       receiveQueueLimit: this.maxQueue,
+      receiveBuffering: this.bufferIncoming,
       droppedMessages: this.droppedMessages,
       nodeId: this.network.identity && this.network.identity.nodeId || null,
     };
