@@ -111,6 +111,9 @@ async function main() {
     });
     const spawned = services.agentScheduler.command('compose-agent', 'agent.command', { op: 'spawn', kind: 'world' });
     assert.equal(spawned.applied.status, 'applied');
+    const localPresenceBeforeFactory = services.networkBridge.getLocalPresence();
+    assert.ok(localPresenceBeforeFactory.agents.some(agent => agent.agentId === 'compose-agent'),
+      'Galaxy Network presence must include active Kernel agents without Factory registrations');
 
     const deployedFactoryAgent = await services.agentDeployment.deploy({
       civilizationId: 'compose-civ',
@@ -131,6 +134,9 @@ async function main() {
     assert.equal(deployedFactoryAgent.lifecycle, 'active');
     assert.equal(services.agentDeployment.get('compose-factory-agent').runtimeReady, true);
     assert.equal(services.agentDeployment.status().civilizationAgents, 2);
+    const localPresenceAfterFactory = services.networkBridge.getLocalPresence();
+    assert.deepEqual(localPresenceAfterFactory.agents.map(agent => agent.agentId).sort(),
+      ['compose-agent', 'compose-factory-agent']);
 
     const cycle = services.agentScheduler.command('compose-agent', 'agent.command', {
       op: 'cycle',
