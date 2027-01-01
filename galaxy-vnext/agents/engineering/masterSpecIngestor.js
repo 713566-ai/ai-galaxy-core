@@ -355,6 +355,30 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
       }
       if (!declaration) continue;
       if (inFence) {
+        const fencedExplicit = declaration.match(
+          /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
+        if (fencedExplicit) {
+          const [, relationshipType, left, right] = fencedExplicit;
+          if (!known.has(left) || !known.has(right)) {
+            addFinding('dependency.graph_unknown_subsystem', index, declaration, section.heading,
+              'A structured graph declaration references a subsystem absent from the canonical catalog.',
+              { ids: [left, right].filter((id) => !known.has(id)) });
+          } else {
+            entries.add(left);
+            entries.add(right);
+            if (relationshipType === 'DEPENDS_ON' || relationshipType === 'DEPENDENT_OF') {
+              edges.push({
+                prerequisiteId: relationshipType === 'DEPENDS_ON' ? right : left,
+                dependentId: relationshipType === 'DEPENDS_ON' ? left : right,
+                relationshipType,
+                sourceRef: { document: sourceRef.document, section: section.heading,
+                  line: index + 1, digest: sourceRef.digest },
+                originalDeclaration: declaration,
+              });
+            }
+          }
+          continue;
+        }
         const branchAt = rawLine.search(/[├└]/);
         const rootMatch = branchAt < 0
           ? declaration.match(/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\b/)
