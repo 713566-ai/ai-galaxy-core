@@ -32,6 +32,10 @@ async function main() {
     assert.ok(services.galaxyNetwork, 'Galaxy Network is part of runtime composition');
     assert.equal(services.galaxyNetwork.state, 'started');
     assert.ok(services.galaxyNetwork.port > 0, 'Galaxy Network has a bound UDP port');
+    assert.equal(services.galaxyNetwork.health().registry.enabled, true,
+      'runtime Galaxy Network owns the authenticated peer registry');
+    assert.equal(services.galaxyNetwork.health().registry.persistent, true,
+      'runtime peer registry is configured for persistent storage');
     assert.equal(supervisor.kernel, services.kernel, 'Supervisor uses the composition-root kernel');
     assert.equal(supervisor.status().rootHealth.state, 'started');
     await supervisor.stop({ reason: 'phase7-4-runtime-test' });
