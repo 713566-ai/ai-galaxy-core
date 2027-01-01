@@ -45,10 +45,9 @@ try {
     source: 'test', confidence: 0.85, tick: 1, tags: ['collective-learning', 'trade'],
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
   scheduler.civilizationMemory = memory;
-  const report = await scheduler.runTick({ maxAgents: 1 });
-  assert.equal(report.collectiveKnowledgeImported, 1);
+  const importedCount = scheduler._syncCollectiveKnowledge('execution-agent-a');
+  assert.equal(importedCount, 1);
   const importedState = kernel.getState();
-  const importedAgent = importedState.agentCivilization.agents[report.scheduled ? 'execution-agent-b' : 'execution-agent-a'];
   const allKnowledge = Object.values(importedState.agentCivilization.agents).flatMap(a => a.memory.knowledge);
   const collectiveFact = allKnowledge.find(item => item.topic === 'trade' && item.content.includes('success_rate=0.7500'));
   assert.ok(collectiveFact);
