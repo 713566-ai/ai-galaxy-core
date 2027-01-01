@@ -131,27 +131,21 @@ function createDomain4TeamTaskBridge(options = {}) {
           code: 'domain4.task_id_conflict',
         });
       }
-      if (existing.status === 'READY') {
-        const assigned = ledger.transition(task.taskId, 'ASSIGNED', {
-          assignedAgent: worker.agentId,
-        });
-        return Object.freeze({
-          task: assigned,
-          planDigest: durablePlan.planDigest,
-          assignedAgentId: worker.agentId,
-          created: false,
-          dispatched: false,
+      if (!['READY', 'ASSIGNED', 'RUNNING', 'PAUSED', 'RETRY_WAIT', 'VERIFYING',
+        'REVIEW_REQUIRED', 'APPROVED', 'INTEGRATING', 'COMPLETED'].includes(existing.status)) {
+        throw Object.assign(new Error('persisted team task is in a conflicting terminal state'), {
+          code: 'domain4.task_state_conflict',
         });
       }
-      if (existing.assignedAgent !== worker.agentId || existing.status !== 'ASSIGNED') {
-        throw Object.assign(new Error('persisted team task is no longer in its expected assigned state'), {
-          code: 'domain4.task_state_conflict',
+      if (existing.assignedAgent && existing.assignedAgent !== worker.agentId) {
+        throw Object.assign(new Error('controller assignment differs from the persisted team lead'), {
+          code: 'domain4.assignment_conflict',
         });
       }
       return Object.freeze({
         task: existing,
         planDigest: durablePlan.planDigest,
-        assignedAgentId: worker.agentId,
+        recommendedLeadAgentId: worker.agentId,
         created: false,
         dispatched: false,
       });
@@ -170,13 +164,10 @@ function createDomain4TeamTaskBridge(options = {}) {
       executionContour: task.executionContour === undefined ? 'internal' : task.executionContour,
       featureEvidence: [evidence],
     });
-    const assigned = ledger.transition(task.taskId, 'ASSIGNED', {
-      assignedAgent: worker.agentId,
-    });
     return Object.freeze({
-      task: assigned || created,
+      task: created,
       planDigest: durablePlan.planDigest,
-      assignedAgentId: worker.agentId,
+      recommendedLeadAgentId: worker.agentId,
       created: true,
       dispatched: false,
     });
