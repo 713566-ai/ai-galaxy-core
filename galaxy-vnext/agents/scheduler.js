@@ -18,6 +18,7 @@ class AgentScheduler {
     this.kernel = kernel;
     this.auth = options.auth || DEFAULT_SYSTEM_AUTH;
     this.llmProvider = options.llmProvider || createNoopLlmProvider();
+    this.civilizationMemory = options.civilizationMemory || null;
     this.maxAgents = options.maxAgents || CAPS.AGENT_COUNT;
   }
 
@@ -109,6 +110,24 @@ class AgentScheduler {
           if (!currentRecord || currentRecord.lifecycle.state !== LIFECYCLE_STATE.ACTIVE) continue;
           const readOnlyRng = restoreRngFromState(current);
           const obs = observe(current, currentAc, currentRecord);
+          const empire = currentRecord.identity.empireId
+            ? current.empires[currentRecord.identity.empireId] : null;
+          const civilizationId = empire && empire.civilizationId;
+          let memoryContext = [];
+          if (this.civilizationMemory && civilizationId &&
+              typeof this.civilizationMemory.query === 'function') {
+            memoryContext = this.civilizationMemory.query(
+              { civilizationId, limit: 8 },
+              { agentId, civilizationId },
+            ).map(entry => ({
+              id: entry.id,
+              kind: entry.kind,
+              content: String(entry.content).slice(0, 2000),
+              tags: Array.isArray(entry.tags) ? entry.tags.slice(0, 8) : [],
+              confidence: entry.confidence,
+              tick: entry.tick,
+            }));
+          }
           llmHint = await this.llmProvider.suggest({
             agentId,
             tick,
@@ -116,6 +135,7 @@ class AgentScheduler {
             understanding: understand(current, currentAc, currentRecord, obs),
             candidates: candidateCatalog(current, currentAc, currentRecord, readOnlyRng)
               .map(c => ({ type: c.type, score: c.score, reason: c.reason, admissible: c.admissible })),
+            memoryContext,
           });
         }
         const cycleCmd = {
