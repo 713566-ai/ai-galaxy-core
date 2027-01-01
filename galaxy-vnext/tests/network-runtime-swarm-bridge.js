@@ -23,12 +23,24 @@ async function startRuntime(env) {
     const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new Error('runtime startup timed out; stdout=' + stdout + '; stderr=' + stderr)); }, 15000);
     const onData = (chunk) => {
       buffer += chunk;
-      const newline = buffer.indexOf('\n');
-      if (newline < 0) return;
-      clearTimeout(timer);
-      child.stdout.off('data', onData);
-      try { resolve(JSON.parse(buffer.slice(0, newline))); }
-      catch (error) { reject(new Error('invalid runtime startup JSON: ' + error.message + '; stderr=' + stderr)); }
+      let newline = buffer.indexOf('\n');
+      while (newline >= 0) {
+        const line = buffer.slice(0, newline).trim();
+        buffer = buffer.slice(newline + 1);
+        newline = buffer.indexOf('\n');
+        if (!line) continue;
+        try {
+          const parsed = JSON.parse(line);
+          if (parsed && parsed.event === 'runtime.started') {
+            clearTimeout(timer);
+            child.stdout.off('data', onData);
+            resolve(parsed);
+            return;
+          }
+        } catch (_) {
+          // Supervisor log lines precede the machine-readable startup record.
+        }
+      }
     };
     child.stdout.on('data', onData);
     child.once('error', (error) => { clearTimeout(timer); reject(error); });
