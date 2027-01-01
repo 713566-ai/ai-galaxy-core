@@ -547,6 +547,10 @@ try {
       op: 'organization', action: 'contribute_treasury', groupId, amount: 50,
     });
     assert.equal(reserveTopUp.applied.status, 'applied', reserveTopUp.applied.code);
+    const resourceTopUp = scheduler.command(agentId, 'agent.command', {
+      op: 'organization', action: 'contribute_resources', groupId, amount: 50,
+    });
+    assert.equal(resourceTopUp.applied.status, 'applied', resourceTopUp.applied.code);
   }
 
   const jointProductionDecision = governance.create({
