@@ -64,7 +64,12 @@ function createCollectiveActionExecutor(options = {}) {
     });
   }
 
-  return Object.freeze({ execute });
+  function isSupported(option) {
+    const match = typeof option === 'string' && /^goal:([a-z_]+)$/.exec(option);
+    return Boolean(match && ALLOWED_GOALS.has(match[1]));
+  }
+
+  return Object.freeze({ execute, isSupported });
 }
 
 module.exports = { createCollectiveActionExecutor, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS };
