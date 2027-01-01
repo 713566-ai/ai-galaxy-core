@@ -12,7 +12,7 @@ const { recordTeamContribution, maintainTeams } = require('./cooperation');
 const {
   runOrganizationCycle, upgradeGroupToOrganization, contributeResourcesToOrganization,
   contributeToOrganization, allocateProjectBudget, startProductionProject,
-  createOrgAlliance, joinOrgAlliance,
+  createOrgAlliance, joinOrgAlliance, proposeOrgTrade,
 } = require('./organizations');
 const { createTask, assignTask, startTask, finishTask } = require('./tasks');
 const { addWorking, addKnowledge, retrieveMemory, consolidateMemory } = require('./memory');
@@ -78,7 +78,7 @@ function createDispatcher(bridge) {
     }
     if (op === 'organization') {
       const action = shortText(String(p.action || ''), 'organization.action', 32);
-      if (!['form', 'contribute_resources', 'contribute_treasury', 'allocate_project', 'start_production', 'create_alliance', 'join_alliance'].includes(action)) {
+      if (!['form', 'contribute_resources', 'contribute_treasury', 'allocate_project', 'start_production', 'create_alliance', 'join_alliance', 'propose_trade'].includes(action)) {
         throw err('schema.invalid', 'invalid organization action');
       }
       if (action !== 'form') shortId(p.groupId, 'groupId');
@@ -429,6 +429,9 @@ function createDispatcher(bridge) {
           result = createOrgAlliance(ac, p.groupId, agentId, p.alliance || {}, tick);
         } else if (action === 'join_alliance') {
           result = joinOrgAlliance(ac, p.allianceId, p.groupId, agentId, tick);
+        } else if (action === 'propose_trade') {
+          result = proposeOrgTrade(ac, state, p.groupId, p.toOrgId, agentId, p.terms || {}, tick);
+          if (p.decisionId) result.decisionId = shortId(p.decisionId, 'decisionId');
         } else throw err('schema.invalid', 'invalid organization action');
         bufferedEmit('agent.organization_action', {
           agentId, action, groupId: p.groupId || result.groupId || null,
