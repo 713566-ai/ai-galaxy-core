@@ -32,6 +32,11 @@ class SwarmNodeBridge extends EventEmitter {
     this.swarm = options.swarmIntelligence;
     this.consentStore = options.consentStore;
     this.revocationLedger = options.revocationLedger || null;
+    this.taskReceiptStore = options.taskReceiptStore || null;
+    if (this.taskReceiptStore && (typeof this.taskReceiptStore.begin !== 'function' ||
+        typeof this.taskReceiptStore.complete !== 'function' || typeof this.taskReceiptStore.fail !== 'function')) {
+      throw new TypeError('taskReceiptStore must expose begin(), complete() and fail()');
+    }
     this.executeTask = options.executeTask;
     this.taskTimeoutMs = Number.isInteger(options.taskTimeoutMs)
       ? Math.max(1000, Math.min(options.taskTimeoutMs, 120_000)) : 30_000;
@@ -385,31 +390,83 @@ class SwarmNodeBridge extends EventEmitter {
         });
         return;
       }
-      cached = { fingerprint, expiresAt: Date.now() + EXECUTED_TASK_TTL_MS,
-        promise: null, status: null, result: null };
-      this.executedTasks.set(taskKey, cached);
-      cached.promise = (async () => {
-        let status = 'completed';
-        let result;
+      if (this.taskReceiptStore) {
+        let admission;
         try {
-          const output = await this.executeTask(value.task, {
-            taskId: value.taskId, fromNodeId: message.from, dataClass: value.dataClass,
+          admission = this.taskReceiptStore.begin({
+            senderNodeId: message.from, taskId: value.taskId, fingerprint,
           });
-          const encoded = JSON.stringify(output === undefined ? null : output);
-          if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
-            throw Object.assign(new Error('remote task result exceeds 64 KiB'), { code: 'remote_result_too_large' });
-          }
-          result = JSON.parse(encoded);
         } catch (error) {
-          status = 'failed';
-          result = { code: error.code || 'remote_task_failed', message: String(error.message || error).slice(0, 512) };
+          await this.network.sendSecure(message.from, {
+            protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'denied',
+            result: { code: error.code || 'task_receipt_unavailable',
+              message: String(error.message || error).slice(0, 512) },
+          });
+          return;
         }
-        cached.status = status;
-        cached.result = result || null;
-        cached.expiresAt = Date.now() + EXECUTED_TASK_TTL_MS;
-        cached.promise = null;
-        return { status: cached.status, result: cached.result };
-      })();
+        if (admission.conflict) {
+          this.emit('task-id-conflict', { fromNodeId: message.from, taskId: value.taskId });
+          await this.network.sendSecure(message.from, {
+            protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'failed',
+            result: { code: 'remote_task_id_conflict',
+              message: 'taskId was already used for a different task payload' },
+          });
+          return;
+        }
+        if (!admission.accepted) {
+          const receipt = admission.receipt;
+          const interrupted = receipt.status === 'interrupted' || receipt.status === 'running';
+          cached = {
+            fingerprint,
+            expiresAt: Date.now() + EXECUTED_TASK_TTL_MS,
+            promise: null,
+            status: interrupted ? 'failed' : receipt.status,
+            result: interrupted
+              ? { code: 'remote_task_interrupted',
+                  message: 'prior execution did not durably commit a result; automatic re-execution is denied' }
+              : receipt.result,
+          };
+          this.executedTasks.set(taskKey, cached);
+        }
+      }
+      if (!cached) {
+        cached = { fingerprint, expiresAt: Date.now() + EXECUTED_TASK_TTL_MS,
+          promise: null, status: null, result: null };
+        this.executedTasks.set(taskKey, cached);
+        cached.promise = (async () => {
+          let status = 'completed';
+          let result;
+          try {
+            const output = await this.executeTask(value.task, {
+              taskId: value.taskId, fromNodeId: message.from, dataClass: value.dataClass,
+            });
+            const encoded = JSON.stringify(output === undefined ? null : output);
+            if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
+              throw Object.assign(new Error('remote task result exceeds 64 KiB'), { code: 'remote_result_too_large' });
+            }
+            result = JSON.parse(encoded);
+            if (this.taskReceiptStore) {
+              this.taskReceiptStore.complete(message.from, value.taskId, fingerprint, result);
+            }
+          } catch (error) {
+            status = 'failed';
+            result = { code: error.code || 'remote_task_failed',
+              message: String(error.message || error).slice(0, 512) };
+            if (this.taskReceiptStore) {
+              try { this.taskReceiptStore.fail(message.from, value.taskId, fingerprint, result); }
+              catch (persistError) {
+                result = { code: 'task_receipt_persist_failed',
+                  message: String(persistError.message || persistError).slice(0, 512) };
+              }
+            }
+          }
+          cached.status = status;
+          cached.result = result || null;
+          cached.expiresAt = Date.now() + EXECUTED_TASK_TTL_MS;
+          cached.promise = null;
+          return { status: cached.status, result: cached.result };
+        })();
+      }
     }
     const outcome = cached.promise ? await cached.promise : { status: cached.status, result: cached.result };
     await this.network.sendSecure(message.from, {
@@ -454,6 +511,7 @@ class SwarmNodeBridge extends EventEmitter {
       taskMaxAttempts: this.taskMaxAttempts,
       cachedRemoteTasks: this.executedTasks.size,
       maxCachedRemoteTasks: MAX_EXECUTED_TASKS,
+      taskReceipts: this.taskReceiptStore ? this.taskReceiptStore.health() : null,
       maxTaskBytes: MAX_TASK_BYTES,
       revocationSyncPageSize: REVOCATION_SYNC_PAGE_SIZE,
       revocationLedger: this.revocationLedger ? this.revocationLedger.health() : null,
