@@ -343,10 +343,56 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
       conclusion,
     });
   };
-  for (const section of sections) for (let index = section.start; index < section.end; index += 1) {
-    const declaration = lines[index].trim();
-    if (!declaration) continue;
-    const explicit = declaration.match(
+  for (const section of sections) {
+    let inFence = false;
+    const visualNodes = [];
+    for (let index = section.start; index < section.end; index += 1) {
+      const rawLine = lines[index];
+      const declaration = rawLine.trim();
+      if (/^\x60\x60\x60/.test(declaration)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (!declaration) continue;
+      if (inFence) {
+        const branchAt = rawLine.search(/[├└]/);
+        const rootMatch = branchAt < 0
+          ? declaration.match(/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\b/)
+          : declaration.slice(branchAt).match(/^[├└](?:──|─)\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\b/);
+        if (rootMatch) {
+          const nodeId = rootMatch[1];
+          const depth = branchAt < 0 ? -1 : branchAt;
+          if (known.has(nodeId)) {
+            while (visualNodes.length && visualNodes[visualNodes.length - 1].depth >= depth) {
+              visualNodes.pop();
+            }
+            const parent = visualNodes[visualNodes.length - 1];
+            if (parent && parent.id !== nodeId) {
+              entries.add(parent.id);
+              entries.add(nodeId);
+              edges.push({
+                prerequisiteId: parent.id,
+                dependentId: nodeId,
+                relationshipType: 'VISUAL_HIERARCHY',
+                sourceRef: { document: sourceRef.document, section: section.heading,
+                  line: index + 1, digest: sourceRef.digest },
+                originalDeclaration: declaration,
+              });
+            } else {
+              entries.add(nodeId);
+            }
+            visualNodes.push({ id: nodeId, depth });
+          } else if (branchAt >= 0) {
+            addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
+              'A visual graph node does not resolve to an exact canonical subsystem ID.');
+          }
+        } else if (/[├└│]|→|↔/.test(declaration)) {
+          addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
+            'Graph prose or visual structure does not explicitly establish a canonical subsystem node.');
+        }
+        continue;
+      }
+      const explicit = declaration.match(
       /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
     if (explicit) {
       const [, relationshipType, left, right] = explicit;
@@ -373,9 +419,10 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
     if (/\b(?:DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\b/.test(declaration)) {
       addFinding('dependency.graph_malformed_declaration', index, declaration, section.heading,
         'A typed graph declaration is malformed and was not converted into an edge.');
-    } else if (/[├└│]|→|↔/.test(declaration)) {
-      addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
-        'Graph prose or visual structure does not explicitly establish dependency direction; operator reconciliation is required.');
+      } else if (/[├└│]|→|↔/.test(declaration)) {
+        addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
+          'Graph prose or visual structure does not explicitly establish dependency direction; operator reconciliation is required.');
+      }
     }
   }
   const unique = new Map();
