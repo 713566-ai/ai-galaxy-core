@@ -14,7 +14,9 @@ const network = new GalaxyNetwork({
   port: 0,
   relay: {
     enabled: true,
-    // Default is deny. Authorize only peers/routes permitted by local policy.
+    // A valid owner-signed mesh-relay grant is mandatory.
+    consentStore: nodeConsentStore,
+    // Optional additional policy; it cannot replace owner consent.
     authorizeForward: ({ from, originNodeId, destinationNodeId, routeIndex }) =>
       localRelayPolicy({ from, originNodeId, destinationNodeId, routeIndex }),
   },
@@ -29,8 +31,10 @@ await network.sendViaRelay(
 ```
 
 `relay.enabled` defaults to false. When enabled, the node advertises the
-`relay-forwarding` capability. Forwarding defaults to deny unless the caller
-supplies an authorization callback that returns exactly `true`. Relay state is
+`relay-forwarding` capability. Forwarding defaults to deny unless a valid owner-signed `mesh-relay` consent
+is supplied through `consentStore`. An optional authorization callback is an
+additional policy gate and cannot override missing or revoked owner consent.
+Relay state is
 available through `network.health().relay`; `network.stop()` removes the
 forwarding listener.
 
