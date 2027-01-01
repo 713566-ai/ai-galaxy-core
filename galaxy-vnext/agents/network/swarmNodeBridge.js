@@ -9,6 +9,8 @@ const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const MAX_EXECUTED_TASKS = 2048;
 const EXECUTED_TASK_TTL_MS = 10 * 60_000;
 const REVOCATION_SYNC_PAGE_SIZE = 12;
+const TASK_RETRY_INTERVAL_MS = 500;
+const TASK_MAX_ATTEMPTS = 3;
 
 class SwarmNodeBridge extends EventEmitter {
   constructor(options = {}) {
@@ -33,6 +35,10 @@ class SwarmNodeBridge extends EventEmitter {
     this.executeTask = options.executeTask;
     this.taskTimeoutMs = Number.isInteger(options.taskTimeoutMs)
       ? Math.max(1000, Math.min(options.taskTimeoutMs, 120_000)) : 30_000;
+    this.taskRetryIntervalMs = Number.isInteger(options.taskRetryIntervalMs)
+      ? Math.max(50, Math.min(options.taskRetryIntervalMs, 5000)) : TASK_RETRY_INTERVAL_MS;
+    this.taskMaxAttempts = Number.isInteger(options.taskMaxAttempts)
+      ? Math.max(1, Math.min(options.taskMaxAttempts, 5)) : TASK_MAX_ATTEMPTS;
     this.pending = new Map();
     this.executedTasks = new Map();
     this.revocationSyncInFlight = new Set();
@@ -177,6 +183,42 @@ class SwarmNodeBridge extends EventEmitter {
     }
   }
 
+  _scheduleTaskRetry(taskId, pending) {
+    if (this.pending.get(taskId) !== pending || pending.attempts >= this.taskMaxAttempts) return;
+    if (pending.retryTimer) clearTimeout(pending.retryTimer);
+    pending.retryTimer = setTimeout(() => {
+      pending.retryTimer = null;
+      this._sendTaskAttempt(taskId).catch((error) => this.emit('bridge-error', error));
+    }, this.taskRetryIntervalMs);
+    if (typeof pending.retryTimer.unref === 'function') pending.retryTimer.unref();
+  }
+
+  async _sendTaskAttempt(taskId) {
+    const pending = this.pending.get(taskId);
+    if (!pending) return;
+    pending.attempts += 1;
+    const attempt = pending.attempts;
+    try {
+      await this.network.sendSecure(pending.peerNodeId, {
+        protocol: PROTOCOL, type: 'offer', taskId,
+        dataClass: pending.dataClass, task: pending.task,
+      });
+      this.emit(attempt === 1 ? 'task-attempt' : 'task-retry', {
+        taskId, peerNodeId: pending.peerNodeId, attempt,
+      });
+    } catch (error) {
+      this.emit('task-send-error', { taskId, peerNodeId: pending.peerNodeId, attempt,
+        code: error.code || 'send_failed', message: String(error.message || error).slice(0, 256) });
+      if (error.code === 'galaxy_net.peer_revoked') {
+        clearTimeout(pending.timer);
+        this.pending.delete(taskId);
+        pending.reject(error);
+        return;
+      }
+    }
+    if (this.pending.get(taskId) === pending) this._scheduleTaskRetry(taskId, pending);
+  }
+
   async offerTask(peerNodeId, task, options = {}) {
     if (!this.started) throw new Error('SwarmNodeBridge must be started before task distribution');
     if (typeof peerNodeId !== 'string' || !/^[a-f0-9]{64}$/.test(peerNodeId)) {
@@ -216,20 +258,18 @@ class SwarmNodeBridge extends EventEmitter {
       rejectPending = reject;
     });
     const timer = setTimeout(() => {
+      const pending = this.pending.get(taskId);
+      if (!pending) return;
+      if (pending.retryTimer) clearTimeout(pending.retryTimer);
       this.pending.delete(taskId);
-      rejectPending(new Error('remote task result timed out'));
+      rejectPending(new Error('remote task result timed out after ' + pending.attempts + ' delivery attempts'));
     }, this.taskTimeoutMs);
     if (typeof timer.unref === 'function') timer.unref();
-    this.pending.set(taskId, { peerNodeId, resolve: resolvePending, reject: rejectPending, timer });
-    try {
-      await this.network.sendSecure(peerNodeId, {
-        protocol: PROTOCOL, type: 'offer', taskId, dataClass, task,
-      });
-    } catch (error) {
-      clearTimeout(timer);
-      this.pending.delete(taskId);
-      rejectPending(error);
-    }
+    this.pending.set(taskId, {
+      peerNodeId, resolve: resolvePending, reject: rejectPending, timer,
+      retryTimer: null, attempts: 0, dataClass, task: JSON.parse(encoded),
+    });
+    this._sendTaskAttempt(taskId).catch((error) => this.emit('bridge-error', error));
     return promise;
   }
 
@@ -300,6 +340,7 @@ class SwarmNodeBridge extends EventEmitter {
       const pending = this.pending.get(value.taskId);
       if (!pending || pending.peerNodeId !== message.from) return;
       clearTimeout(pending.timer);
+      if (pending.retryTimer) clearTimeout(pending.retryTimer);
       this.pending.delete(value.taskId);
       pending.resolve({
         taskId: value.taskId,
@@ -409,6 +450,8 @@ class SwarmNodeBridge extends EventEmitter {
       localNodeId: this.network.identity.nodeId,
       remoteMembers: [...this.remoteMembers].sort(),
       pendingTasks: this.pending.size,
+      taskRetryIntervalMs: this.taskRetryIntervalMs,
+      taskMaxAttempts: this.taskMaxAttempts,
       cachedRemoteTasks: this.executedTasks.size,
       maxCachedRemoteTasks: MAX_EXECUTED_TASKS,
       maxTaskBytes: MAX_TASK_BYTES,
@@ -424,6 +467,7 @@ class SwarmNodeBridge extends EventEmitter {
     this.network.off('secure-message', this._onMessage);
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer);
+      if (pending.retryTimer) clearTimeout(pending.retryTimer);
       pending.reject(new Error('SwarmNodeBridge stopped'));
     }
     this.pending.clear();
