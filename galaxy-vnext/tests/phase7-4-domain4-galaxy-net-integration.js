@@ -57,6 +57,15 @@ async function main() {
       'tester',
       'specialization updates the shared Swarm roster from the canonical factory registry',
     );
+    const rolledBack = services.agentFactory.rollbackSpecialization('integration-worker-001');
+    assert.equal(rolledBack.operation, 'rollback');
+    assert.equal(services.agentFactory.registry.find('integration-worker-001').role, 'worker');
+    assert.equal(
+      services.agentFactory.swarmIntelligence.listMembers()
+        .find((member) => member.id === 'integration-worker-001').role,
+      'worker',
+      'rollback restores the previous Factory contract and shared Swarm membership',
+    );
     const schedulerRound = await services.agentScheduler.runTick({ maxAgents: 1 });
     assert.strictEqual(schedulerRound.scheduled, 1);
     assert.strictEqual(schedulerRound.cycles, 1, 'factory-created agent participates in canonical scheduler rounds');
