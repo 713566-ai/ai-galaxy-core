@@ -1959,6 +1959,7 @@ function startResearchProject(ac, state, orgIdRaw, actorIdRaw, input = {}, tick 
     title: shortText(`Research: ${def.name}`, 'project.title', 80),
     isResearch: true,
     techId: def.id,
+    decisionId: input.decisionId ? shortId(input.decisionId, 'decisionId') : null,
     assigneeId,
     taskId: null,
     budget,
