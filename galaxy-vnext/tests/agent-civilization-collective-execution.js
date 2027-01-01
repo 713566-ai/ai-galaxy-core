@@ -395,7 +395,7 @@ try {
   assert.equal(secondResourcesPooled.execution.action, 'pool_organization_resources');
   const secondOrgTreasury = governance.create({
     id: 'decision-pool-second-org-treasury', civilizationId: 'execution-civ',
-    topic: 'fund the research organization's treasury',
+    topic: 'fund the research organization treasury',
     options: ['organization:pool_treasury', 'task:share_knowledge'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-d', 'execution-agent-e']);
