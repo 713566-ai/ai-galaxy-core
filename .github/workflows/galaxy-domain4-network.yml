@@ -17,6 +17,8 @@ on:
       - "galaxy-vnext/tests/phase7-3-subsystem-ingress.js"
       - "galaxy-vnext/tests/phase7-4-root-runtime.js"
       - "galaxy-vnext/tests/galaxy-network.js"
+      - "galaxy-vnext/tests/relay-forwarder.js"
+      - "galaxy-vnext/tests/run-tests.js"
       - "galaxy-vnext/tests/phase7-4-domain4-galaxy-net-integration.js"
       - "galaxy-vnext/package.json"
       - ".github/workflows/galaxy-domain4-network.yml"
