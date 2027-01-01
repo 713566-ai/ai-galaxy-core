@@ -27,12 +27,17 @@ async function main() {
     assert.strictEqual(root.dependencies.galaxyNetwork.agentFactory, services.agentFactory);
     assert.strictEqual(root.dependencies.galaxyNetwork.agentScheduler, services.agentScheduler);
 
-    const created = services.agentFactory.createFromTemplate('worker', {
+    const created = services.agentFactory.createInCivilization('worker', {
       id: 'integration-worker-001',
       name: 'Integration Worker',
-    });
+    }, { empireId: 'aurora', specialization: 'engineering' });
     assert.strictEqual(created.registered, true);
+    assert.strictEqual(created.civilizationLifecycle.spawned, true);
     assert.strictEqual(services.agentFactory.registry.find('integration-worker-001').id, 'integration-worker-001');
+    const worldAfterSpawn = services.kernel.getState();
+    assert.strictEqual(worldAfterSpawn.agents['integration-worker-001'].role, 'worker');
+    assert.strictEqual(worldAfterSpawn.agentCivilization.agents['integration-worker-001'].lifecycle.state, 'active');
+    assert.strictEqual(worldAfterSpawn.agentCivilization.agents['integration-worker-001'].identity.empireId, 'aurora');
 
     // Start only GAL-NET through the root; Kernel and other services remain independent.
     await root.start();
