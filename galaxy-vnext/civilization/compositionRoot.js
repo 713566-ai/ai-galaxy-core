@@ -9,6 +9,7 @@ const { createSwarmIntelligence } = require('../agents/engineering/swarmIntellig
 const { NodeConsentStore } = require('../agents/network/nodeConsentStore');
 const { ConsentRevocationLedger } = require('../agents/network/consentRevocationLedger');
 const { SwarmNodeBridge, createAgentFactoryTaskExecutor } = require('../agents/network/swarmNodeBridge');
+const { SwarmTaskReceiptStore } = require('../agents/network/swarmTaskReceiptStore');
 const { createRealEconomy } = require('../economy/real-economy');
 const { createBusinessBrain } = require('../economy/real-economy/business-brain');
 const { createEconomicExpansion } = require('../economy/real-economy/economic-expansion');
@@ -260,6 +261,10 @@ class CivilizationCompositionRoot {
             path.join(this.dataDir, 'galaxy-network', 'peer-revocations.json'),
           ownerKeyResolver,
         });
+        const taskReceiptStore = bridgeOptions.taskReceiptStore || new SwarmTaskReceiptStore({
+          filePath: bridgeOptions.taskReceiptFilePath ||
+            path.join(this.dataDir, 'galaxy-network', 'task-receipts.json'),
+        });
         const executeTask = bridgeOptions.executeTask || createAgentFactoryTaskExecutor(agentFactory, {
           defaultAgentId: bridgeOptions.defaultAgentId,
         });
@@ -268,6 +273,7 @@ class CivilizationCompositionRoot {
           swarmIntelligence,
           consentStore,
           revocationLedger,
+          taskReceiptStore,
           executeTask,
           taskTimeoutMs: bridgeOptions.taskTimeoutMs,
           taskRetryIntervalMs: bridgeOptions.taskRetryIntervalMs,
