@@ -2045,7 +2045,7 @@ function stepResearchProject(ac, state, orgIdRaw, projectIdRaw, actorIdRaw, tick
   return { project: proj, unlocked, techId: proj.techId };
 }
 
-function shareTechBetweenOrgs(ac, state, fromOrgIdRaw, toOrgIdRaw, actorIdRaw, techIdRaw, tick = 0) {
+function shareTechBetweenOrgs(ac, state, fromOrgIdRaw, toOrgIdRaw, actorIdRaw, techIdRaw, tick = 0, decisionIdRaw = null) {
   const fromOrg = _requireActiveOrg(ac, fromOrgIdRaw);
   const toOrg = _requireActiveOrg(ac, toOrgIdRaw);
   if (fromOrg.id === toOrg.id) throw err('schema.invalid', 'cannot share tech with self');
@@ -2062,12 +2062,18 @@ function shareTechBetweenOrgs(ac, state, fromOrgIdRaw, toOrgIdRaw, actorIdRaw, t
   const def = ORG_TECH_TREE[techId];
   if (!def) throw err('schema.invalid', `unknown technology: ${techId}`);
   if (!fromOrg.org.tech.unlocked[techId]) throw err('conflict.prerequisite', 'source organization lacks technology');
-  if (toOrg.org.tech.unlocked[techId]) throw err('conflict.duplicate', 'target organization already has technology');
+  if (toOrg.org.tech.unlocked[techId]) {
+    const prior = toOrg.org.tech.unlocked[techId];
+    const decisionId = decisionIdRaw ? shortId(decisionIdRaw, 'decisionId') : null;
+    if (decisionId && prior.decisionId === decisionId) return { shared: true, duplicate: true, techId, toOrgId: toOrg.id };
+    throw err('conflict.duplicate', 'target organization already has technology');
+  }
   if (!def.requires.every(req => !!toOrg.org.tech.unlocked[req])) {
     throw err('conflict.prerequisite', 'target organization missing prerequisites');
   }
 
   _unlockOrgTech(ac, state, toOrg, techId, 'shared', tick);
+  if (decisionIdRaw) toOrg.org.tech.unlocked[techId].decisionId = shortId(decisionIdRaw, 'decisionId');
   fromOrg.org.econReputation = Math.min(1, Math.round(((fromOrg.org.econReputation || 0.5) + 0.02) * 1000) / 1000);
   return { shared: true, techId, toOrgId: toOrg.id };
 }
