@@ -446,6 +446,10 @@ class GalaxyNetwork extends EventEmitter {
     return { sent: true, peerNodeId, sequence: message.sequence, sessionId: message.sessionId };
   }
 
+  async sendViaRelay(route, destinationNodeId, value, options = {}) {
+    return RelayForwarder.send(this, route, destinationNodeId, value, options);
+  }
+
   async announceToSeeds() {
     if (!this.socket) return { sent: 0 };
     const message = Buffer.from(JSON.stringify({
@@ -510,4 +514,4 @@ class GalaxyNetwork extends EventEmitter {
   }
 }
 
-module.exports = { NodeIdentity, PeerDirectory, GalaxyNetwork, canonical };
+module.exports = { NodeIdentity, PeerDirectory, GalaxyNetwork, RelayForwarder, canonical };
