@@ -61,6 +61,7 @@ class SwarmNodeBridge extends EventEmitter {
       this.knownRemoteMembers.add(memberId);
       const revoked = Boolean(this.revocationLedger &&
         (this.revocationLedger.isRevoked(peer.nodeId) || this.revocationLedger.isConflicted(peer.nodeId)));
+      if (revoked) this.network.blockPeer(peer.nodeId, 'persisted-owner-consent-revocation');
       this.swarm.registerMember({
         id: memberId,
         role: Array.isArray(record.roles) && record.roles.length ? record.roles[0] : 'remote-node',
