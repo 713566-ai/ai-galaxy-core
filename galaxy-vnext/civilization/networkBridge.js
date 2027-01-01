@@ -149,7 +149,13 @@ function createCivilizationNetworkBridge(options = {}) {
           typeof agent.civilizationId !== 'string') throw new TypeError('agent identity is required');
       const current = agentProvider();
       if (!Array.isArray(current)) throw new TypeError('agentProvider must return an array');
-      const agents = current.concat([agent]).slice(0, MAX_AGENTS).map((item) => ({
+      const uniqueAgents = new Map();
+      for (const item of current.concat([agent])) {
+        if (!item || typeof item.agentId !== 'string' ||
+            typeof item.civilizationId !== 'string') continue;
+        uniqueAgents.set(item.agentId, item);
+      }
+      const agents = [...uniqueAgents.values()].slice(0, MAX_AGENTS).map((item) => ({
         agentId: String(item.agentId || '').slice(0, 128),
         civilizationId: String(item.civilizationId || '').slice(0, 128),
         role: String(item.role || '').slice(0, 64),
