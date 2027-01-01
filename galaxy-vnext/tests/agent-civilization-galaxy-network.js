@@ -226,6 +226,19 @@ async function main() {
         protocol: 'galaxy-civilization/1', type: 'civilization_presence',
         senderNodeId: b.identity.id, sentAt: Date.now(), sequence: 1,
         data: {
+          civilizations: [{ civilizationId: 'civ-b-blocked-delayed', name: 'Blocked Delayed', agentCount: 1 }],
+          agents: [{ agentId: 'agent-b', civilizationId: 'civ-b-blocked-delayed' }],
+        },
+      },
+    });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
+    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-block-recovered' });
+    a.network.emit('secure-message', {
+      from: b.identity.id,
+      value: {
+        protocol: 'galaxy-civilization/1', type: 'civilization_presence',
+        senderNodeId: b.identity.id, sentAt: Date.now(), sequence: 1,
+        data: {
           civilizations: [{ civilizationId: 'civ-b-recovered', name: 'B Recovered', agentCount: 1 }],
           agents: [{ agentId: 'agent-b', civilizationId: 'civ-b-recovered' }],
         },
@@ -283,7 +296,7 @@ async function main() {
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (34 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (35 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
