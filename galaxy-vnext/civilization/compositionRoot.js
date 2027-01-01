@@ -13,6 +13,9 @@ const { CivilizationEventBus } = require('../events/civilizationEventBus');
 const { KernelEventAdapter } = require('./kernelEventAdapter');
 const { EconomicSubsystemIngress } = require('./ingress/economicSubsystemIngress');
 const { TechnologySubsystemIngress } = require('./ingress/technologySubsystemIngress');
+const { createPersistentCivilizationMemory } = require('./persistentMemory');
+const { createCollectiveDecisionEngine } = require('./collectiveDecision');
+const { createCivilizationLearningCycle } = require('./learningCycle');
 
 const START_ORDER = Object.freeze([
   'kernel',
@@ -34,6 +37,9 @@ const DEFAULT_FACTORIES = Object.freeze({
   economicLearning: (config, deps) => createEconomicLearning(config, deps),
   economicExpansion: (config, deps) => createEconomicExpansion(config, deps),
   technologyIntelligence: (config) => createTechnologyIntelligence(config),
+  civilizationMemory: (config) => createPersistentCivilizationMemory(config),
+  collectiveDecisions: (config) => createCollectiveDecisionEngine(config),
+  learningCycle: (scheduler, memory) => createCivilizationLearningCycle({ scheduler, memory }),
 });
 
 function statusMethod(service, names) {
@@ -239,6 +245,8 @@ class CivilizationCompositionRoot {
       economicLearning: ['getLearningStatus'],
       financialAutonomy: ['getFinancialAutonomyStatus'],
       technologyIntelligence: ['getDiscoveryStatus'],
+      civilizationMemory: ['status'],
+      collectiveDecisions: ['status'],
     };
     for (const name of START_ORDER) {
       const service = this.services[name];
@@ -283,6 +291,9 @@ class CivilizationCompositionRoot {
         technologyIntelligence: false,
       },
       autonomousCyclesEnabled: false,
+      civilizationLearningEnabled: Boolean(this.services.learningCycle),
+      civilizationMemoryEnabled: Boolean(this.services.civilizationMemory),
+      collectiveDecisionsEnabled: Boolean(this.services.collectiveDecisions),
       externalNetworkEnabled: false,
       realPaymentsEnabled: false,
       externalExecutionEnabled: false,
