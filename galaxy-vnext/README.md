@@ -100,6 +100,7 @@ GALAXY_NET_HOST=0.0.0.0 \
 GALAXY_NET_PUBLIC_HOST=<public-ip-or-dns> \
 GALAXY_NET_PORT=4100 \
 GALAXY_NET_SEEDS='[{"host":"seed.example.net","port":4100}]' \
+GALAXY_NET_LAN_DISCOVERY=1 \
 node run-network.js
 ```
 
@@ -107,6 +108,9 @@ Network data is stored under `~/.ai-galaxy/network/` by default:
 `node-identity.json` and `node-registry.json`. Override the directory with
 `GALAXY_NET_DATA_DIR`. `GALAXY_NET_REFRESH_MS` controls periodic discovery;
 `GALAXY_NET_CAPABILITIES` and `GALAXY_NET_LEGACY_PEERS` accept JSON arrays.
+Set `GALAXY_NET_LAN_DISCOVERY=1` to enable UDP multicast discovery on the
+local network; optionally override `GALAXY_NET_LAN_MULTICAST_ADDRESS` and
+`GALAXY_NET_LAN_MULTICAST_PORT`. LAN multicast uses TTL 1 and is opt-in.
 
 Discovery uses signed advertisements, configured rendezvous/seed nodes, bounded
 signed peer referrals and dynamic topology gossip. Peers perform an authenticated
