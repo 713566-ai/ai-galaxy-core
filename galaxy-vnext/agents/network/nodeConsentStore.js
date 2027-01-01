@@ -38,7 +38,7 @@ function validNonce(value) {
 function validDutyWindow(window) {
   if (window === undefined || window === null) return true;
   if (!plainObject(window) || typeof window.timezone !== 'string' ||
-      typeof window.hours !== 'string' || !/^([01]\\d|2[0-3]):[0-5]\\d-(?:([01]\\d|2[0-3]):[0-5]\\d|24:00)$/.test(window.hours)) return false;
+      typeof window.hours !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d-(?:([01]\d|2[0-3]):[0-5]\d|24:00)$/.test(window.hours)) return false;
   try {
     new Intl.DateTimeFormat('en-GB', { timeZone: window.timezone }).format(new Date());
     return true;
