@@ -22,6 +22,7 @@ on:
       - "galaxy-vnext/tests/relay-forwarder.js"
       - "galaxy-vnext/tests/run-tests.js"
       - "galaxy-vnext/tests/phase7-4-domain4-galaxy-net-integration.js"
+      - "galaxy-vnext/tests/phase7-4-runtime-network.js"
       - "galaxy-vnext/package.json"
       - ".github/workflows/galaxy-domain4-network.yml"
   pull_request:
