@@ -28,10 +28,11 @@ try {
     return result;
   }
   submit('create-civilization', 'civilization.create', { civilizationId: 'execution-civ', name: 'Execution Civilization' });
-  submit('create-empire', 'empire.create', { empireId: 'execution-emp', name: 'Execution Empire', civilizationId: 'execution-civ' });
+  submit('create-empire', 'empire.create', { empireId: 'execution-emp', name: 'Execution Empire A', civilizationId: 'execution-civ' });
+  submit('create-empire-b', 'empire.create', { empireId: 'execution-emp-b', name: 'Execution Empire B', civilizationId: 'execution-civ' });
   const scheduler = new AgentScheduler(kernel);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
-    submit('create-' + agentId, 'agent.create', { agentId, name: agentId, empireId: 'execution-emp' });
+    submit('create-' + agentId, 'agent.create', { agentId, name: agentId, empireId: agentId.endsWith('-b') ? 'execution-emp-b' : 'execution-emp' });
     const spawned = scheduler.command(agentId, 'agent.command', { op: 'spawn', kind: 'world' });
     assert.equal(spawned.applied.status, 'applied', spawned.applied.code);
   }
