@@ -1006,7 +1006,7 @@ class GalaxyNetwork extends EventEmitter {
     }
     if (this.state !== 'started') throw new Error('Galaxy Network is not started');
     let channel = this.secureChannels.get(peerNodeId);
-    if (!channel || channel.state !== 'established') {
+    if (!channel || channel.state !== 'established' || !channel.localHelloAcknowledged) {
       await this.connectSecure(peerNodeId);
       channel = this.secureChannels.get(peerNodeId);
     }
