@@ -99,6 +99,90 @@ AI Galaxy is intended to be a persistent, evolvable digital civilization with:
 | `SHARED-INFRA` | Shared Infrastructure, Security & Scaling | Identity, policy, data/event services, resources, operations and scale. |
 | `GALAXY-ECON-EXT` | External Economic Activity & Autonomous Business Operations | Lawful external market, product, customer, business and self-financing lifecycle. |
 
+### Domain #11 — GAL-NET Transport Layer and alternative channels
+
+Galaxy Network includes a transport abstraction above individual physical and
+operating-system transports. Internet/IP and UDP remain supported paths, not
+the only permitted media. The transport portfolio is extensible and includes:
+
+- **Bluetooth:** BLE and Bluetooth Classic, subject to platform permissions,
+  radio coexistence and background-execution limits.
+- **Wi-Fi:** infrastructure LAN, Wi-Fi Direct and supported ad-hoc/peer modes.
+- **Radio:** SDR, LoRa and other legally permitted radio links through suitable
+  hardware and drivers. Regional spectrum, power, duty-cycle and licensing
+  rules apply.
+- **Other local channels:** NFC for proximity/bootstrap or small exchanges;
+  infrared and future transports where hardware and platform APIs permit.
+  NFC/infrared are not assumed to provide continuous high-throughput networking.
+
+#### Transport abstraction contract
+
+Each adapter implements a common capability-aware contract:
+
+- `send(nodeId, data)` — submit a bounded, addressed payload and report
+  delivery/acceptance status without bypassing GAL-NET identity or security.
+- `receive()` — expose inbound frames/messages through a normalized receive
+  stream with source, transport and integrity metadata.
+- `discover()` — discover transport-visible peers or endpoints; discovery
+  results are untrusted until authenticated by GAL-NET.
+- `capabilities()` — report supported operations, range/MTU constraints,
+  estimated bandwidth/latency, power cost, reliability, security properties,
+  concurrency and platform/hardware requirements.
+
+The adapter boundary normalizes framing, fragmentation/reassembly, backpressure,
+timeouts, cancellation, link state, error classes and resource accounting.
+Transport adapters do not create identities, authorize peers, or replace the
+end-to-end authenticated encryption and policy owned by GAL-NET.
+
+#### Transport Manager
+
+A GAL-NET Transport Manager maintains adapter lifecycle and link observations,
+then selects and schedules paths using peer reachability, policy, availability,
+estimated cost, throughput, latency, reliability, energy use, security
+properties and workload priority. It must support:
+
+- automatic fallback and reconnection when a selected transport fails;
+- concurrent multi-transport operation when multiple eligible paths exist;
+- path diversity, duplication or striping only when policy, ordering,
+  deduplication and resource budgets permit;
+- health scoring, hysteresis and bounded probing to prevent route flapping;
+- per-message transport constraints and preference without weakening
+  authentication, confidentiality, authorization or replay protection;
+- explicit degraded/offline behavior and observable path-selection reasons.
+
+A transport is eligible only after its adapter is available and its required
+platform permissions, hardware, regulatory conditions and security properties
+are satisfied. Transport selection never treats a discovered radio address as
+an authenticated Galaxy node identity.
+
+#### Deployment and capability boundaries
+
+Android/Termux without root cannot be assumed to provide full system-level
+Bluetooth, Wi-Fi Direct/ad-hoc, SDR or arbitrary radio access. BLE/Classic and
+Wi-Fi Direct require an Android application/service component with the
+appropriate Android APIs, permissions and lifecycle handling; some Wi-Fi
+ad-hoc, interface and routing operations may require privileged OS support.
+Radio/SDR/LoRa require compatible external hardware, drivers and lawful
+configuration, typically through a dedicated Linux node or an Android bridge.
+NFC and infrared likewise require supported device hardware and APIs.
+
+The core Node.js/Termux runtime may expose only transports actually available
+to it (for example, IP/UDP and supported LAN sockets). Missing adapters must
+be reported as unavailable, not simulated or represented as operational.
+Platform-specific adapters and external radio nodes are separately qualified
+components, not implicit capabilities of the core runtime.
+
+#### Domain integration
+
+The Transport Layer is consumed by Galaxy Network routing, discovery, relay,
+VPN-like tunnel and onion-routing services. Galaxy Network in turn provides
+authenticated, policy-scoped communication to Agent Civilization, Swarm
+Intelligence, Distributed Galaxy Node Civilization and Autonomous
+Self-Development. Alternative physical channels are part of the civilization's
+distributed-existence architecture; they do not create direct state ownership
+or authorization paths between domains. SimulationKernel remains independent
+and is not required to operate Galaxy Network.
+
 ## 5. Architecture and interaction principles
 
 - **Commands mutate; events report commits.** Kernel command authorization is the
