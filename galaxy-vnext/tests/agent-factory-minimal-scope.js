@@ -238,6 +238,22 @@ async function main() {
     assert.equal(specialization.specializationHistory.length, 1);
     assert.equal(registry.find('minimal-worker').originalIdentity.role, 'worker');
     assert.equal(registry.find('minimal-worker').specializationHistory.length, 1);
+    const specializedRestartFactory = createAgentFactory({
+      registry: createAgentRegistry(registryPath),
+      inferenceGateway: gateway,
+      inferenceResultStore: resultStore,
+    });
+    const restoredSpecialized = specializedRestartFactory.restoreAgent('minimal-worker');
+    assert.equal(restoredSpecialized.agent.role, 'architect');
+    assert.equal(restoredSpecialized.executable, true);
+    const specializedInvocation = await restoredSpecialized.agent.invoke({
+      taskId: 'minimal-specialized-agent-after-restart',
+      prompt: 'Return exactly: specialized-restored-ok',
+    });
+    assert.equal(specializedInvocation.agentId, 'minimal-worker');
+    assert.equal(specializedInvocation.inference.status, 'SUCCEEDED');
+    assert.ok(resultStore.get(specializedInvocation.inference.responseRef));
+    report.checks.specializedExecutableRestore = true;
 
     let approvalCode = null;
     try {
