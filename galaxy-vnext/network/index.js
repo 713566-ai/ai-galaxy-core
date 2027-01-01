@@ -17,6 +17,7 @@ const DEFAULT_TTL_MS = 60_000;
 const MAX_CLOCK_SKEW_MS = 30_000;
 const MAX_PEERS = 2048;
 const MAX_CAPABILITIES = 64;
+const PATH_CONTROL_PROTOCOL = 'galaxy-net/path-control/1';
 
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -310,6 +311,17 @@ class GalaxyNetwork extends EventEmitter {
     this.secureChannels = new Map();
     this.pendingHandshakes = new Map();
     this.blockedPeers = new Map();
+    this.selectedPeerPaths = new Map();
+    this.peerPathHealth = new Map();
+    this.pendingPathProbes = new Map();
+    this.lastPeerRekeyAt = new Map();
+    this.pathProbeIntervalMs = Number.isInteger(options.pathProbeIntervalMs)
+      ? Math.max(100, Math.min(options.pathProbeIntervalMs, 5 * 60_000)) : 15_000;
+    this.pathProbeTimeoutMs = Number.isInteger(options.pathProbeTimeoutMs)
+      ? Math.max(50, Math.min(options.pathProbeTimeoutMs, 30_000)) : 5_000;
+    this.pathProbeMaxMisses = Number.isInteger(options.pathProbeMaxMisses)
+      ? Math.max(1, Math.min(options.pathProbeMaxMisses, 10)) : 3;
+    this.pathProbeTimer = null;
     this.relayForwarder = options.relay && options.relay.enabled === true
       ? new RelayForwarder(this, options.relay)
       : null;
@@ -430,6 +442,12 @@ class GalaxyNetwork extends EventEmitter {
         });
       }, this.refreshIntervalMs);
       if (typeof this.refreshTimer.unref === 'function') this.refreshTimer.unref();
+      this.pathProbeTimer = setInterval(() => {
+        this._probeSecurePeers().catch((error) => {
+          this.lastError = { code: 'galaxy_net.path_probe_failed', message: error.message };
+        });
+      }, this.pathProbeIntervalMs);
+      if (typeof this.pathProbeTimer.unref === 'function') this.pathProbeTimer.unref();
       return this.health();
     } catch (error) {
       this.lastError = { code: 'galaxy_net.start_failed', message: error.message };
@@ -649,7 +667,11 @@ class GalaxyNetwork extends EventEmitter {
   _rememberEndpoint(nodeId, remote, source) {
     if (!remote || typeof remote.address !== 'string' ||
         !Number.isInteger(remote.port) || remote.port < 1 || remote.port > 65535) return false;
-    return this._addEndpointCandidate(nodeId, remote.address, remote.port, source);
+    const changed = this._addEndpointCandidate(nodeId, remote.address, remote.port, source);
+    if (source === 'authenticated-handshake-source' || source === 'authenticated-message-source') {
+      this.selectedPeerPaths.set(nodeId, { host: remote.address, port: remote.port, source, selectedAt: Date.now() });
+    }
+    return changed;
   }
 
   _removeEndpointCandidateSource(nodeId, source) {
@@ -688,6 +710,11 @@ class GalaxyNetwork extends EventEmitter {
     if (peer.host && peer.port > 0 &&
         !endpoints.some((item) => item.host === peer.host && item.port === peer.port)) {
       endpoints.push({ host: peer.host, port: peer.port, source: 'signed-advertisement' });
+    }
+    const selected = this.selectedPeerPaths.get(peer.nodeId);
+    if (selected) {
+      const index = endpoints.findIndex((item) => item.host === selected.host && item.port === selected.port);
+      if (index > 0) endpoints.unshift(endpoints.splice(index, 1)[0]);
     }
     return endpoints.slice(0, 8);
   }
