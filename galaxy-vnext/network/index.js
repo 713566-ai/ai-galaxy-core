@@ -979,10 +979,17 @@ class GalaxyNetwork extends EventEmitter {
       throw new Error('secure peer channel was not established');
     }
     const message = channel.encrypt(value);
-    const endpoint = this._peerEndpoints(peer)[0];
-    if (!endpoint) throw new Error('peer has no usable network endpoint');
-    await this._sendDatagram({ type: 'SECURE_MESSAGE', message }, endpoint.host, endpoint.port);
-    return { sent: true, peerNodeId, sequence: message.sequence, sessionId: message.sessionId };
+    const endpoints = this._peerEndpoints(peer);
+    if (!endpoints.length) throw new Error('peer has no usable network endpoint');
+    const pathState = this.peerPathHealth.get(peerNodeId);
+    const targets = pathState && pathState.status === 'suspect' ? endpoints : endpoints.slice(0, 1);
+    const results = await Promise.allSettled(targets.map((endpoint) =>
+      this._sendDatagram({ type: 'SECURE_MESSAGE', message }, endpoint.host, endpoint.port)
+    ));
+    const sent = results.filter((result) => result.status === 'fulfilled').length;
+    if (!sent) throw (results[0].reason || new Error('secure datagram send failed'));
+    return { sent: true, peerNodeId, sequence: message.sequence, sessionId: message.sessionId,
+      endpointAttempts: targets.length, datagramsSent: sent };
   }
 
   blockPeer(peerNodeId, reason = 'owner-revocation') {
@@ -992,6 +999,10 @@ class GalaxyNetwork extends EventEmitter {
     const alreadyBlocked = this.blockedPeers.has(peerNodeId);
     this.blockedPeers.set(peerNodeId, String(reason).slice(0, 128));
     this.secureChannels.delete(peerNodeId);
+    this.selectedPeerPaths.delete(peerNodeId);
+    const pathProbe = this.pendingPathProbes.get(peerNodeId);
+    if (pathProbe) clearTimeout(pathProbe.timer);
+    this.pendingPathProbes.delete(peerNodeId);
     const pending = this.pendingHandshakes.get(peerNodeId);
     if (pending) {
       clearTimeout(pending.timer);
@@ -1100,6 +1111,8 @@ class GalaxyNetwork extends EventEmitter {
       secureChannels: [...this.secureChannels.values()].filter((channel) => channel.state === 'established').length,
       blockedPeers: this.blockedPeers.size,
       pendingHandshakes: this.pendingHandshakes.size,
+      peerPaths: [...this.peerPathHealth.entries()].map(([nodeId, state]) => ({ nodeId, ...state })),
+      pendingPathProbes: this.pendingPathProbes.size,
       relay: this.relayForwarder ? this.relayForwarder.health() : { enabled: false },
       lastError: this.lastError,
     };
@@ -1136,6 +1149,13 @@ class GalaxyNetwork extends EventEmitter {
     }
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
+    if (this.pathProbeTimer) clearInterval(this.pathProbeTimer);
+    this.pathProbeTimer = null;
+    for (const pending of this.pendingPathProbes.values()) clearTimeout(pending.timer);
+    this.pendingPathProbes.clear();
+    this.selectedPeerPaths.clear();
+    this.peerPathHealth.clear();
+    this.lastPeerRekeyAt.clear();
     if (this.stunRefreshTimer) clearInterval(this.stunRefreshTimer);
     this.stunRefreshTimer = null;
     if (this.stunClient) this.stunClient.close();
