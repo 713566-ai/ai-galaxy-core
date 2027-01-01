@@ -12,6 +12,7 @@ async function main() {
   const root = createCivilizationCompositionRoot({
     dataDir,
     network: { host: '127.0.0.1', port: 0 },
+    startServices: ['galaxyNetwork'],
   });
   try {
     const services = root.initialize();
@@ -28,9 +29,11 @@ async function main() {
     assert.strictEqual(created.registered, true);
     assert.strictEqual(services.agentFactory.registry.find('integration-worker-001').id, 'integration-worker-001');
 
+    // Start only GAL-NET through the root; Kernel and other services remain independent.
+    await root.start();
+
     // Exercise actual UDP seed discovery on loopback; no public interface is opened.
     const seed = services.galaxyNetwork;
-    await seed.start();
     const advertisement = seed.advertisement();
     assert.ok(advertisement.capabilities.includes('agent-factory'));
     assert.ok(advertisement.capabilities.includes('agent-count:1'));
@@ -52,14 +55,12 @@ async function main() {
       assert.ok(joiningNode.directory.get(seed.identity.nodeId), 'joining node receives signed seed identity');
     } finally {
       await joiningNode.stop();
-      await seed.stop();
     }
 
     // GAL-NET is a sibling service, not a SimulationKernel dependency.
     assert.strictEqual(Object.prototype.hasOwnProperty.call(root.dependencies.galaxyNetwork, 'kernel'), false);
-    assert.strictEqual(services.galaxyNetwork.state, 'stopped');
-
     await root.stop();
+    assert.strictEqual(services.galaxyNetwork.state, 'stopped');
     process.stdout.write('PASS Domain 4 factory is composed and advertised by independent GAL-NET\n');
   } finally {
     await root.stop().catch(() => {});
