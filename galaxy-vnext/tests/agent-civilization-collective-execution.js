@@ -13,6 +13,7 @@ const { createCollectiveActionExecutor } = require('../civilization/collectiveAc
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-collective-execution-'));
 let kernel;
+async function main() {
 try {
   kernel = new SimulationKernel({ dataDir: path.join(root, 'kernel') }).init({
     seed: 'collective-execution-test', worldId: 'collective-execution-world',
@@ -81,3 +82,6 @@ try {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
 }
+}
+
+main().catch(error => { console.error(error.stack || error); process.exitCode = 1; });
