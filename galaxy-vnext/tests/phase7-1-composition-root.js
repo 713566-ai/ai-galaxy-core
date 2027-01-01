@@ -57,6 +57,27 @@ try {
     await root.stop();
   });
 
+  await test('Technology Intelligence accepts the shared authorized inference gateway', async () => {
+    const root = createCivilizationCompositionRoot({ dataDir: makeTemp('shared-inference') });
+    try {
+      const services = root.initialize();
+      assert.deepStrictEqual(services.technologyIntelligence.getInferenceIntegrationStatus(), {
+        attached: false,
+        resultStoreAttached: false,
+        execution: 'request-scoped',
+      });
+      const gateway = { async submitInference() { return { status: 'SUCCEEDED' }; } };
+      const resultStore = { get() { return null; } };
+      assert.deepStrictEqual(
+        services.technologyIntelligence.setInferenceGateway(gateway, resultStore),
+        { attached: true, resultStoreAttached: true, execution: 'request-scoped' }
+      );
+      assert.throws(() => services.technologyIntelligence.setInferenceGateway({}), /submitInference/);
+    } finally {
+      await root.stop();
+    }
+  });
+
   await test('uses injected instances and does not create duplicates', async () => {
     let made = 0;
     const dataDir = makeTemp('injected');
