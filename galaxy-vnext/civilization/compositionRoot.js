@@ -32,8 +32,8 @@ const START_ORDER = Object.freeze([
   'civilizationMemory',
   'agentScheduler',
   'collectiveDecisions',
-  'learningCycle',
   'collectiveKnowledge',
+  'learningCycle',
   'collectiveActionExecutor',
 ]);
 
@@ -50,7 +50,7 @@ const DEFAULT_FACTORIES = Object.freeze({
   collectiveDecisions: (config) => createCollectiveDecisionEngine(config),
   collectiveKnowledge: (kernel, memory) => createCollectiveKnowledge({ kernel, memory }),
   collectiveActionExecutor: (scheduler, decisions) => createCollectiveActionExecutor({ scheduler, decisions }),
-  learningCycle: (scheduler, memory) => createCivilizationLearningCycle({ scheduler, memory }),
+  learningCycle: (scheduler, memory, collectiveKnowledge) => createCivilizationLearningCycle({ scheduler, memory, collectiveKnowledge }),
   agentDeployment: (config, deps) => createCivilizationAgentDeployment({ ...config, scheduler: deps.scheduler }),
   networkBridge: (config) => createCivilizationNetworkBridge(config),
 });
@@ -201,8 +201,8 @@ class CivilizationCompositionRoot {
         statePath: (this.options.collectiveDecisions && this.options.collectiveDecisions.statePath) ||
           path.join(this.dataDir, 'decisions', 'collective-decisions.json'),
       });
-      const learningCycle = this._make('learningCycle', agentScheduler, civilizationMemory);
       const collectiveKnowledge = this._make('collectiveKnowledge', kernel, civilizationMemory);
+      const learningCycle = this._make('learningCycle', agentScheduler, civilizationMemory, collectiveKnowledge);
       const collectiveActionExecutor = this._make('collectiveActionExecutor', agentScheduler, collectiveDecisions);
       const networkBridge = this.options.galaxyNetwork
         ? this._make('networkBridge', {
@@ -227,7 +227,7 @@ class CivilizationCompositionRoot {
         agentScheduler: { kernel, civilizationMemory },
         civilizationMemory: { kernel, agentScheduler },
         collectiveDecisions: { kernel, eventBus: this.eventBus },
-        learningCycle: { agentScheduler, kernel, civilizationMemory },
+        learningCycle: { agentScheduler, kernel, civilizationMemory, collectiveKnowledge },
         collectiveKnowledge: { kernel, civilizationMemory },
         collectiveActionExecutor: { agentScheduler, collectiveDecisions },
         ...(networkBridge ? { networkBridge: { galaxyNetwork: this.options.galaxyNetwork } } : {}),
