@@ -234,6 +234,12 @@ async function phase4C19InfrastructureTests() {
       assert.strictEqual(dep1.criticalDependencies[0].supplierOrgId, org1.id);
       assert.strictEqual(dep1.criticalDependencies[0].disrupted, false);
 
+      const diversification = runOrganizationCycle(ac, st, org3.id, 4);
+      assert.equal(diversification.action, 'supply_diversification_proposed');
+      assert.equal(diversification.fromSupplierId, org1.id);
+      assert.equal(diversification.toOrgId, org2.id);
+      assert.equal(diversification.dependencyShare, 1);
+
       // Drain org1 treasury -> maintenance fails over 2 ticks -> degraded -> offline
       st.world.economy.credits += org1.org.treasury;
       org1.org.treasury = 0;
