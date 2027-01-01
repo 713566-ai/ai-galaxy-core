@@ -12,11 +12,16 @@ function fromLegacyEmpire(raw = {}) {
 }
 
 function fromLegacyAgent(raw = {}) {
+  const legacyRole = typeof raw.role === 'string' && raw.role.trim() ? raw.role.trim() : 'scout';
   return {
     agentId: String(raw.id || raw.agentId || ''),
     name: String(raw.name || 'Unknown Agent'),
     empireId: String(raw.empireId || raw.empire || ''),
-    role: raw.role || 'scout',
+    role: legacyRole,
+    legacyRole,
+    legacyPower: Number.isFinite(raw.power) ? raw.power : null,
+    legacyExperience: Number.isFinite(raw.experience) ? raw.experience : null,
+    legacyLoyalty: raw.loyalty === undefined ? null : raw.loyalty,
   };
 }
 
