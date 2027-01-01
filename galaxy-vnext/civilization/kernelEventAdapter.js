@@ -129,6 +129,11 @@ class KernelEventAdapter {
     this.lastError = { code: error.code || 'event.forward_failed', message: error.message };
   }
 
+  async drain() {
+    await this._forwardChain;
+    return this.eventBus.drain();
+  }
+
   stop() {
     if (!this.unsubscribeKernel) return false;
     this.unsubscribeKernel();
