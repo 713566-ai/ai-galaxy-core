@@ -137,7 +137,8 @@ class SwarmNodeBridge extends EventEmitter {
     if (!this.started) throw new Error('SwarmNodeBridge must be started before revocation synchronization');
     if (!this.revocationLedger) return { sent: false, reason: 'revocation_ledger_unavailable' };
     if (typeof peerNodeId !== 'string' || !this.network.secureChannels.get(peerNodeId) ||
-        this.network.secureChannels.get(peerNodeId).state !== 'established') {
+        (this.network.secureChannels.get(peerNodeId).state !== 'established' ||
+        !this.network.secureChannels.get(peerNodeId).localHelloAcknowledged)) {
       return { sent: false, reason: 'secure_peer_unavailable' };
     }
     if (this.revocationSyncInFlight.has(peerNodeId)) {
@@ -258,7 +259,7 @@ class SwarmNodeBridge extends EventEmitter {
       const member = roster.get(assignment.agentId);
       const channel = this.network.secureChannels.get(nodeId);
       return this.remoteMembers.has(assignment.agentId) && member &&
-        member.trust === 'authenticated' && channel && channel.state === 'established' &&
+        member.trust === 'authenticated' && channel && channel.state === 'established' && channel.localHelloAcknowledged &&
         !(this.revocationLedger &&
           (this.revocationLedger.isRevoked(nodeId) || this.revocationLedger.isConflicted(nodeId)));
     });
