@@ -195,8 +195,8 @@ try {
   const taskLearning = await learning.runTick({ maxAgents: 0 });
   assert.equal(taskLearning.collectiveActionOutcomes.published, 2);
   assert.equal(executor.reconcile().skipped, 4);
-  const taskKnowledge = collective.consolidate({ civilizationId: 'execution-civ' });
-  assert.ok(taskKnowledge.consolidated >= 1);
+  assert.ok(taskLearning.collectiveKnowledge.consolidated >= 1);
+  collective.consolidate({ civilizationId: 'execution-civ' });
   const sharedTaskEvidence = memory.query({
     civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
