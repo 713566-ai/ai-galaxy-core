@@ -452,8 +452,8 @@ try {
     options: ['organization:pool_treasury', 'task:share_knowledge'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-d', 'execution-agent-e']);
-  governance.vote(secondOrgTreasury.id, 'execution-agent-d', 'organization:pool_treasury', 11);
-  const secondTreasuryPooled = governance.vote(secondOrgTreasury.id, 'execution-agent-e', 'organization:pool_treasury', 11);
+  governance.vote(secondOrgTreasury.id, 'execution-agent-d', 'organization:pool_treasury', 30);
+  const secondTreasuryPooled = governance.vote(secondOrgTreasury.id, 'execution-agent-e', 'organization:pool_treasury', 30);
   assert.equal(secondTreasuryPooled.execution.action, 'pool_organization_treasury');
   organizationState = kernel.getState().agentCivilization;
   assert.ok(organizationState.groups[secondOrganization.id].org.resources >= 4);
