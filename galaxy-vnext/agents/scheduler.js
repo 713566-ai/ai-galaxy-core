@@ -69,11 +69,11 @@ class AgentScheduler {
       const topic = actionMatch[1];
       const content = `Collective evidence from ${entry.content}`;
       const current = record.memory.knowledge.find(item =>
-        item.topic === topic && item.originAgentId === `collective:${civilizationId}`);
+        item.topic === topic && item.content.startsWith('Collective evidence from '));
       if (current && current.content === content) continue;
       const result = this.command(agentId, record.identity.kind === 'dev' ? 'dev.command' : 'agent.command', {
         op: 'memory', action: 'add_knowledge', topic, content,
-        confidence: entry.confidence, originAgentId: `collective:${civilizationId}`,
+        confidence: entry.confidence,
       });
       if (result.applied && result.applied.status === 'applied') imported += 1;
       else throw Object.assign(new Error('Kernel rejected collective knowledge import'), {
