@@ -80,9 +80,13 @@ refresh and signed peer referrals update the dynamic topology. Multicast TTL
 is one; Wi-Fi client isolation, multicast filtering, firewalls and routed
 subnets can still prevent discovery.
 
-UDP handshake retries are bounded by the existing handshake timeout. A lost
-initial datagram is retried, and nodes can establish a fresh secure channel
-after a local runtime restart. The optional RFC 5389 STUN client is configured
+UDP handshake retries are bounded by the existing handshake timeout. Exact
+duplicate signed hellos return the cached response, so a lost response can be
+retransmitted safely. A session-bound Ed25519 acknowledgement confirms that
+the peer received the local hello; application traffic and trusted topology
+admission wait for that acknowledgement. A lost acknowledgement is retried
+through the hello exchange. Nodes can establish a fresh secure channel after
+a local runtime restart. The optional RFC 5389 STUN client is configured
 with `stunServers: [{ host, port }]`; its mapped endpoint is exposed as
 diagnostic state through `network.health().stun`. A discovered mapped endpoint is included in the node's signed advertisement
 and becomes a lower-priority endpoint candidate after signature verification.
