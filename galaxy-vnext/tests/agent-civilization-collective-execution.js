@@ -104,6 +104,9 @@ try {
   });
   const feedback = await learning.runTick({ maxAgents: 0 });
   assert.equal(feedback.collectiveActionOutcomes.published, 2);
+  const retryFeedback = executor.reconcile();
+  assert.equal(retryFeedback.published, 0);
+  assert.equal(retryFeedback.skipped, 2);
   const feedbackKnowledge = memory.query({
     civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
