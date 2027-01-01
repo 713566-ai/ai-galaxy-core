@@ -6,6 +6,7 @@ const { SecureChannel } = require('./secureChannel');
 const { RelayForwarder } = require('./relayForwarder');
 const { StunBindingClient } = require('./stun');
 const dgram = require('node:dgram');
+const net = require('node:net');
 const fs = require('node:fs');
 const path = require('node:path');
 const { fromLegacyPeerCandidate } = require('../adapters/legacyAdapters');
@@ -138,7 +139,7 @@ class NodeIdentity {
       host: typeof options.host === 'string' ? options.host : '127.0.0.1',
       port: Number.isInteger(options.port) && options.port >= 0 && options.port <= 65535 ? options.port : 0,
       mappedEndpoint: options.mappedEndpoint && typeof options.mappedEndpoint.host === 'string' &&
-        options.mappedEndpoint.host.length <= 255 &&
+        net.isIPv4(options.mappedEndpoint.host) &&
         Number.isInteger(options.mappedEndpoint.port) && options.mappedEndpoint.port >= 1 &&
         options.mappedEndpoint.port <= 65535
         ? { host: options.mappedEndpoint.host, port: options.mappedEndpoint.port } : null,
@@ -163,8 +164,8 @@ class NodeIdentity {
         !Number.isInteger(payload.port) || payload.port < 1 || payload.port > 65535 ||
         (payload.mappedEndpoint !== undefined && payload.mappedEndpoint !== null &&
           (typeof payload.mappedEndpoint !== 'object' || Array.isArray(payload.mappedEndpoint) ||
-           typeof payload.mappedEndpoint.host !== 'string' || !payload.mappedEndpoint.host ||
-           payload.mappedEndpoint.host.length > 255 || !Number.isInteger(payload.mappedEndpoint.port) ||
+           typeof payload.mappedEndpoint.host !== 'string' || !net.isIPv4(payload.mappedEndpoint.host) ||
+           !Number.isInteger(payload.mappedEndpoint.port) ||
            payload.mappedEndpoint.port < 1 || payload.mappedEndpoint.port > 65535)) ||
         !Array.isArray(payload.capabilities) || payload.capabilities.length > MAX_CAPABILITIES ||
         !Number.isSafeInteger(payload.issuedAt) || !Number.isSafeInteger(payload.expiresAt) ||
