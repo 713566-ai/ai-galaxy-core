@@ -133,8 +133,11 @@ async function runNetworkNodeConsentTests() {
     const revocation = signedRevocation(owner, identity.id, grant.grantId, 2);
     assert.equal(restored.revoke(revocation).accepted, true, 'owner-signed revocation is accepted');
     assert.equal(restored.hasValidRole('mesh-relay', 'p2p/mesh'), false, 'revocation withdraws role advertisement');
-    assert.ok(!relayNetwork.advertisement().capabilities.includes('relay-forwarding'),
+    const revokedAdvertisement = relayNetwork.advertisement();
+    assert.ok(!revokedAdvertisement.capabilities.includes('relay-forwarding'),
       'revocation withdraws relay capability from signed advertisements');
+    assert.ok(!revokedAdvertisement.roles.includes('mesh-relay'),
+      'revocation withdraws relay role from signed advertisements');
     await relayNetwork.stop();
     assert.equal(restored.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
