@@ -80,6 +80,7 @@ async function main() {
     assert.ok(services.collectiveDecisions);
     assert.ok(services.learningCycle);
     assert.equal(services.agentScheduler.civilizationMemory, services.civilizationMemory);
+    assert.equal(root.dependencies.agentScheduler.civilizationMemory, services.civilizationMemory);
     assert.equal(root.dependencies.learningCycle.agentScheduler, services.agentScheduler);
     assert.equal(root.dependencies.learningCycle.civilizationMemory, services.civilizationMemory);
     root.start();
