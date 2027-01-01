@@ -204,15 +204,17 @@ class CivilizationCompositionRoot {
       });
 
       // Bindings are exposed explicitly for inspection; no subsystem is cloned.
-      this.downstreamRoutes = createDownstreamEventRoutes({ businessBrain, economicLearning });
-      this.ingresses.economic.subscribe(
-        (event) => this.downstreamRoutes.handleEconomicEvent(event),
-        { id: 'civilization:business-and-economic-learning' }
-      );
-      this.ingresses.technology.subscribe(
-        (event) => this.downstreamRoutes.handleTechnologyEvent(event),
-        { id: 'civilization:technology-event-classifier' }
-      );
+      if (this.options.enableDownstreamEventRoutes === true) {
+        this.downstreamRoutes = createDownstreamEventRoutes({ businessBrain, economicLearning });
+        this.ingresses.economic.subscribe(
+          (event) => this.downstreamRoutes.handleEconomicEvent(event),
+          { id: 'civilization:business-and-economic-learning' }
+        );
+        this.ingresses.technology.subscribe(
+          (event) => this.downstreamRoutes.handleTechnologyEvent(event),
+          { id: 'civilization:technology-event-classifier' }
+        );
+      }
 
       this.dependencies = {
         financialAutonomy: { realEconomy },
@@ -262,10 +264,12 @@ class CivilizationCompositionRoot {
       }
       this.state = 'started';
       this.lastError = null;
-      // Durable subsystem routes are connected automatically; callers may still
-      // add independent handlers without having to activate the core handoff.
-      await this.connectIngress('economic');
-      await this.connectIngress('technology');
+      // Integrated downstream routes are opt-in until their containing runtime
+      // explicitly activates the civilization composition contour.
+      if (this.downstreamRoutes) {
+        await this.connectIngress('economic');
+        await this.connectIngress('technology');
+      }
       return this.health();
     } catch (error) {
       this.lastError = { code: error.code || 'civilization.start_failed', message: error.message };
