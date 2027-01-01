@@ -557,3 +557,9 @@ clears both cached presence and replay sequence state, allowing a newly establis
 peer session to begin a fresh sequence. The real two-node integration test injects
 both a replay and a stale high-sequence message and verifies neither can replace the
 last accepted civilization presence.
+
+Replay protection is scoped to an authenticated peer session. When Galaxy Network
+establishes a fresh secure channel, the bridge discards that peer's previous cached
+presence and sequence watermark before publishing current local presence. This
+allows a restarted peer to begin a new sequence without accepting replayed messages
+inside the prior session.
