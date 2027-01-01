@@ -1,7 +1,5 @@
 'use strict';
 
-const { createPersistentCivilizationMemory } = require('./persistentMemory');
-
 function createCivilizationLearningCycle(options = {}) {
   const scheduler = options.scheduler;
   const memory = options.memory;
@@ -23,24 +21,30 @@ function createCivilizationLearningCycle(options = {}) {
     if (!beforeRecord || beforeRecord.lifecycle.state !== 'active') {
       throw Object.assign(new Error('active agent not found'), { code: 'civ_learning.agent_unavailable' });
     }
-    const commandType = beforeRecord.identity.kind === 'dev' ? 'dev.command' : 'agent.command';
-    const command = scheduler.command(input.agentId, commandType, {
-      op: 'learn',
-      decisionId: input.decisionId,
-      success: input.success === true,
-      measuredDelta: Number.isFinite(input.measuredDelta) ? input.measuredDelta : 0,
-    });
-    if (!command.applied || command.applied.status !== 'applied') {
-      throw Object.assign(new Error('Kernel rejected measured learning outcome'), {
-        code: command.applied && command.applied.code ? command.applied.code : 'civ_learning.kernel_rejected',
+    const alreadyLearned = beforeRecord.status.lastLearnedDecisionId === input.decisionId;
+    let command = null;
+    if (!alreadyLearned) {
+      const commandType = beforeRecord.identity.kind === 'dev' ? 'dev.command' : 'agent.command';
+      command = scheduler.command(input.agentId, commandType, {
+        op: 'learn',
+        decisionId: input.decisionId,
+        success: input.success === true,
+        measuredDelta: Number.isFinite(input.measuredDelta) ? input.measuredDelta : 0,
       });
+      if (!command.applied || command.applied.status !== 'applied') {
+        throw Object.assign(new Error('Kernel rejected measured learning outcome'), {
+          code: command.applied && command.applied.code ? command.applied.code : 'civ_learning.kernel_rejected',
+        });
+      }
     }
 
+    // Kernel is the source of truth. If the process stopped after the Kernel
+    // commit but before publishing the civilization lesson, retry repairs it.
     const after = scheduler.kernel.getState();
     const record = after.agentCivilization.agents[input.agentId];
     const learning = (record.actionHistory || []).find(x => x.decisionId === input.decisionId);
     if (!learning) {
-      throw Object.assign(new Error('Kernel committed learning command without a matching action-history record'), {
+      throw Object.assign(new Error('Kernel has no committed learning history for this decision'), {
         code: 'civ_learning.history_missing',
       });
     }
@@ -57,14 +61,10 @@ function createCivilizationLearningCycle(options = {}) {
       kind: 'measured_learning',
       visibility: 'civilization',
       content: [
-        `agent=${input.agentId}`,
-        `decision=${input.decisionId}`,
-        `action=${learning.actionType}`,
-        `success=${learning.success}`,
-        `measuredDelta=${learning.measuredDelta}`,
-        `skill=${learning.skillId || 'none'}`,
-        `level=${skill ? skill.level : 0}`,
-        `xp=${skill ? skill.xp : 0}`,
+        `agent=${input.agentId}`, `decision=${input.decisionId}`,
+        `action=${learning.actionType}`, `success=${learning.success}`,
+        `measuredDelta=${learning.measuredDelta}`, `skill=${learning.skillId || 'none'}`,
+        `level=${skill ? skill.level : 0}`, `xp=${skill ? skill.xp : 0}`,
       ].join(' '),
       source: 'kernel_committed_learning',
       confidence: learning.success ? 0.9 : 0.7,
@@ -72,8 +72,9 @@ function createCivilizationLearningCycle(options = {}) {
       tags: ['agent-learning', learning.actionType, learning.skillId || 'general'],
     }, { agentId: input.agentId, civilizationId: empire.civilizationId });
     return Object.freeze({
-      applied: true,
-      commandId: command.applied.commandId,
+      applied: !alreadyLearned,
+      duplicate: alreadyLearned,
+      commandId: command && command.applied.commandId,
       agentId: input.agentId,
       decisionId: input.decisionId,
       learning: { ...learning },
