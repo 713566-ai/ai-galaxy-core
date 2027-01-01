@@ -11,6 +11,9 @@ async function main() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-domain4-net-'));
   const root = createCivilizationCompositionRoot({
     dataDir,
+    legacyAgents: [
+      { id: 'historical-scout-001', name: 'Historical Scout', power: 0.66, experience: 12 },
+    ],
     network: { host: '127.0.0.1', port: 0 },
     startServices: ['galaxyNetwork'],
   });
@@ -18,6 +21,8 @@ async function main() {
     const services = root.initialize();
     assert.ok(services.agentFactory, 'Domain 4 factory is part of the composition root');
     assert.ok(services.galaxyNetwork, 'Domain 11 network is part of the composition root');
+    assert.equal(root.legacyAgentImportReport.imported.length, 1);
+    assert.equal(services.agentFactory.registry.find('historical-scout-001').role, 'analyst');
     assert.strictEqual(root.dependencies.agentFactory.agentScheduler, services.agentScheduler);
     assert.strictEqual(root.dependencies.galaxyNetwork.agentFactory, services.agentFactory);
     assert.strictEqual(root.dependencies.galaxyNetwork.agentScheduler, services.agentScheduler);
@@ -36,7 +41,7 @@ async function main() {
     const seed = services.galaxyNetwork;
     const advertisement = seed.advertisement();
     assert.ok(advertisement.capabilities.includes('agent-factory'));
-    assert.ok(advertisement.capabilities.includes('agent-count:1'));
+    assert.ok(advertisement.capabilities.includes('agent-count:2'));
     assert.strictEqual(NodeIdentity.verifyAdvertisement(advertisement), true);
     const joiningNode = new (require('../network').GalaxyNetwork)({
       host: '127.0.0.1',
