@@ -46,6 +46,22 @@ async function runInterNetworkDiscoveryTests() {
       'left stores the endpoint introduced by the signed rendezvous referral');
     assert.ok(left.discoveryStats.referralsAccepted >= 1,
       'left accepts the hub-signed referral for the right node before direct authentication');
+    right.stunClient = { lastResult: { mappedAddress: '198.51.100.27', mappedPort: 45678 } };
+    const mappedAdvertisement = right.advertisement();
+    assert.equal(NodeIdentity.verifyAdvertisement(mappedAdvertisement), true,
+      'STUN reflexive endpoint is covered by the node identity signature');
+    const tamperedMappedAdvertisement = { ...mappedAdvertisement,
+      mappedEndpoint: { host: '198.51.100.99', port: 45678 } };
+    assert.equal(NodeIdentity.verifyAdvertisement(tamperedMappedAdvertisement), false,
+      'tampering with a signed reflexive endpoint invalidates the node advertisement');
+    await left._onMessage(Buffer.from(JSON.stringify({
+      type: 'ANNOUNCE', advertisement: mappedAdvertisement,
+    })), { address: '127.0.0.1', port: hub.port });
+    assert.ok(left.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
+      candidate.host === '198.51.100.27' && candidate.port === 45678 &&
+      candidate.source === 'signed-stun-advertisement'),
+    'peer imports the signed STUN server-reflexive endpoint as a bounded connectivity candidate');
+    right.stunClient = null;
     const forgedReferral = {
       protocol: 'galaxy-net/referral/1', issuerNodeId: hubIdentity.nodeId,
       nodeId: rightIdentity.nodeId, host: '127.0.0.1', port: 1,
