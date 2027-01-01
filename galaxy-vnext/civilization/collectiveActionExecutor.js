@@ -147,45 +147,67 @@ function createCollectiveActionExecutor(options = {}) {
     }
     const state = scheduler.kernel.getState();
     const ac = state.agentCivilization && state.agentCivilization.agents || {};
+    const tasks = state.agentCivilization && state.agentCivilization.tasks || {};
     const report = { observed: 0, published: 0, skipped: 0 };
     for (const decision of decisions.list()) {
       if (decision.status !== 'accepted' || !decision.result) continue;
-      const match = /^goal:([a-z_]+)$/.exec(decision.result.option);
-      if (!match || !ALLOWED_GOALS.has(match[1])) continue;
+      const goalMatch = /^goal:([a-z_]+)$/.exec(decision.result.option);
+      const taskMatch = /^task:([a-z_]+)$/.exec(decision.result.option);
+      const goalType = goalMatch && ALLOWED_GOALS.has(goalMatch[1]) ? goalMatch[1] : null;
+      const taskType = taskMatch && ALLOWED_TASKS.has(taskMatch[1]) ? taskMatch[1] : null;
+      if (!goalType && !taskType) continue;
       for (const agentId of decision.electorate) {
         const agent = ac[agentId];
         if (!agent || !agent.identity.empireId) continue;
         const empire = state.empires[agent.identity.empireId];
         if (!empire || empire.civilizationId !== decision.civilizationId) continue;
-        const goal = (agent.goals || []).find(item => item.source === collectiveGoalSource(decision.id));
-        if (!goal) continue;
-        const completed = goal.status === 'completed' && goal.progress >= goal.target;
-        const failed = goal.status === 'failed' || goal.status === 'abandoned';
-        // A status flip alone is not evidence of success: completion must be
-        // backed by the Kernel-measured goal metric reaching its target.
-        if (!completed && !failed) continue;
+
+        let actionType, success, measuredDelta, updatedTick, evidenceTag;
+        if (goalType) {
+          const goal = (agent.goals || []).find(item => item.source === collectiveGoalSource(decision.id));
+          if (!goal) continue;
+          success = goal.status === 'completed' && goal.progress >= goal.target;
+          const failed = goal.status === 'failed' || goal.status === 'abandoned';
+          if (!success && !failed) continue;
+          actionType = goalType;
+          measuredDelta = success ? 1 : 0;
+          updatedTick = goal.updatedTick;
+          evidenceTag = 'collective-goal-outcome';
+        } else {
+          const task = tasks[collectiveTaskId(decision.id, agentId)];
+          if (!task || task.assigneeId !== agentId ||
+              (task.status !== 'done' && task.status !== 'failed') ||
+              !task.result || typeof task.result.success !== 'boolean') continue;
+          actionType = taskType;
+          success = task.status === 'done' && task.result.success === true;
+          measuredDelta = Number.isFinite(task.result.measuredDelta) ? task.result.measuredDelta : 0;
+          updatedTick = task.updatedTick;
+          evidenceTag = 'collective-task-outcome';
+        }
+
         report.observed += 1;
-        const outcomeDigest = crypto.createHash('sha256').update(`${decision.id}:${agentId}`).digest('hex').slice(0, 32);
-        const id = `collective_goal_outcome_${outcomeDigest}`;
+        const outcomeDigest = crypto.createHash('sha256')
+          .update(`${decision.id}:${agentId}:${taskType ? 'task' : 'goal'}`)
+          .digest('hex').slice(0, 32);
+        const id = `collective_${taskType ? 'task' : 'goal'}_outcome_${outcomeDigest}`;
         if (memory.get(id, { agentId, civilizationId: decision.civilizationId })) {
           report.skipped += 1;
           continue;
         }
-        // Outcome is derived only from Kernel-owned goal status/progress.
-        // Keep the same measured-learning record format consumed by collectiveKnowledge.
+        // Evidence comes from terminal Kernel-owned goal/task state, never from
+        // the governance vote or command acceptance.
         memory.append({
           id, civilizationId: decision.civilizationId, kind: 'measured_learning',
           visibility: 'civilization',
           content: [
-            `agent=${agentId}`, `decision=${id}`,
-            `action=${match[1]}`, `success=${completed}`,
-            `measuredDelta=${completed ? 1 : 0}`,
-            `goalProgress=${goal.progress}/${goal.target}`,
+            `agent=${agentId}`, `decision=${decision.id}`,
+            `action=${actionType}`, `success=${success}`,
+            `measuredDelta=${measuredDelta}`,
           ].join(' '),
-          source: 'kernel_measured_collective_goal_outcome',
-          confidence: completed ? 0.9 : 0.7,
-          tick: Number.isSafeInteger(goal.updatedTick) ? goal.updatedTick : state.meta.tick,
-          tags: ['collective-goal-outcome', match[1]],
+          source: goalType ? 'kernel_measured_collective_goal_outcome' : 'kernel_measured_collective_task_outcome',
+          confidence: success ? 0.9 : 0.7,
+          tick: Number.isSafeInteger(updatedTick) ? updatedTick : state.meta.tick,
+          tags: [evidenceTag, actionType],
         }, { agentId, civilizationId: decision.civilizationId });
         report.published += 1;
       }
