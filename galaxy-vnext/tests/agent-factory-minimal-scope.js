@@ -249,6 +249,7 @@ async function main() {
     const specializedInvocation = await restoredSpecialized.agent.invoke({
       taskId: 'minimal-specialized-agent-after-restart',
       prompt: 'Return exactly: specialized-restored-ok',
+      approval: { approved: true, operatorId: 'factory-restore-test-operator' },
     });
     assert.equal(specializedInvocation.agentId, 'minimal-worker');
     assert.equal(specializedInvocation.inference.status, 'SUCCEEDED');
