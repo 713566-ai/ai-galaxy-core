@@ -27,6 +27,7 @@ const { runNetworkIdentityLifecycleTests } = require('./network-identity-lifecyc
 const { runNetworkRuntimeRegistryTests } = require('./network-runtime-registry');
 const { runInterNetworkDiscoveryTests } = require('./network-inter-network-discovery');
 const { runStunTests } = require('./network-stun');
+const { runNetworkRuntimeRelayConfigTests } = require('./network-runtime-relay-config');
 const { runLanDiscoveryTests } = require('./network-lan-discovery');
 const { runTransportRecoveryTests } = require('./network-transport-recovery');
 const { runSwarmNodeBridgeTests } = require('./network-swarm-node-bridge');
@@ -297,6 +298,7 @@ function sysAuth() { return { role: 'system', sourceKind: 'system', sourceId: 't
   results.push(await test('Domain 11 authenticated runtime peer registry integration', runNetworkRuntimeRegistryTests));
   results.push(await test('Domain 11 inter-network discovery, dynamic topology and UDP hole-punch', runInterNetworkDiscoveryTests));
   results.push(await test('Domain 11 RFC 5389 STUN binding and source/transaction validation', runStunTests));
+  results.push(await test('Domain 11 standalone runtime owner-consented relay configuration', runNetworkRuntimeRelayConfigTests));
   results.push(await test('Domain 11 real UDP LAN multicast discovery and authenticated topology', runLanDiscoveryTests));
   results.push(await test('Domain 11 UDP packet-loss retry and post-restart recovery', runTransportRecoveryTests));
   results.push(await test('Domain 11 authenticated node-to-node Agent Factory/Swarm task bridge', runSwarmNodeBridgeTests));
