@@ -8,6 +8,8 @@ const {
   createEngineeringRuntime, OPENCODE_AGENT_ID, OLLAMA_PROVIDER_ID, resolveModelRoute,
   DEFAULT_PRIMARY_MODEL, parseReviewOutput,
 } = require('../agents/engineering/engineeringRuntimeFactory');
+const { createAgentFactory } = require('../agents/factory/agentFactory');
+const { createSwarmIntelligence } = require('../agents/engineering/swarmIntelligence');
 
 async function main() {
   const routeCandidates = [
@@ -154,6 +156,18 @@ async function main() {
       openCodeSpawn() { openCodeLaunched = true; throw new Error('must not launch during provider discovery'); },
     });
     try {
+      const integratedFactory = createAgentFactory({
+        swarmIntelligence: createSwarmIntelligence(),
+      });
+      const teamTaskBridge = runtime.bindAgentFactory(integratedFactory);
+      assert.equal(typeof teamTaskBridge.persistTeamTask, 'function');
+      assert.equal(typeof teamTaskBridge.assignTeamTask, 'function');
+      assert.strictEqual(runtime.bindAgentFactory(integratedFactory), teamTaskBridge,
+        'runtime binding is idempotent for the same canonical Agent Factory');
+      assert.throws(() => runtime.bindAgentFactory(createAgentFactory({
+        swarmIntelligence: createSwarmIntelligence(),
+      })), (error) => error.code === 'engineering.agent_factory_binding_conflict');
+      assert.throws(() => runtime.bindAgentFactory(null), TypeError);
       assert.equal(runtime.autoStart, false,
         'runtime execution does not auto-start without an explicitly injected standing task policy');
       const providers = runtime.providerRouter.status();
