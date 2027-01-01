@@ -73,6 +73,10 @@ async function runSwarmNodeBridgeTests() {
     filePath: path.join(root, 'peer-revocations.json'),
     ownerKeyResolver: (nodeId) => nodeId === bIdentity.nodeId ? ownerBPublicKeyPem : null,
   });
+  const ledgerB = new ConsentRevocationLedger({
+    filePath: path.join(root, 'b-peer-revocations.json'),
+    ownerKeyResolver: (nodeId) => nodeId === bIdentity.nodeId ? ownerBPublicKeyPem : null,
+  });
   const cIdentity = NodeIdentity.loadOrCreate(undefined, { profile: { capabilities: ['verification'] } });
   const c = new GalaxyNetwork({ identity: cIdentity, host: '127.0.0.1', port: 0, refreshIntervalMs: 30000 });
   const ownerC = crypto.generateKeyPairSync('ed25519');
@@ -115,7 +119,7 @@ async function runSwarmNodeBridgeTests() {
   const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: factoryA.swarmIntelligence,
     consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000, executeTask: async () => null });
   const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
-    consentStore: consentB, taskTimeoutMs: 4000,
+    consentStore: consentB, revocationLedger: ledgerB, taskTimeoutMs: 4000,
     executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
   const bridgeC = new SwarmNodeBridge({ network: c, swarmIntelligence: swarmC,
     consentStore: consentC, revocationLedger: ledgerC, executeTask: async () => null });
