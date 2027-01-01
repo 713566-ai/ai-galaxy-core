@@ -1,7 +1,11 @@
 'use strict';
 
 const { EventEmitter } = require('node:events');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { GalaxyNetwork } = require('../../network');
+const { NodeIdentity } = require('./nodeIdentity');
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
 
@@ -19,6 +23,10 @@ class LoopbackDiscovery extends EventEmitter {
     }
     this.identity = options.identity;
     this.registry = options.registry;
+    this.discoveryDirectory = path.resolve(options.discoveryDirectory ||
+      path.join(os.tmpdir(), 'ai-galaxy-loopback-discovery'));
+    this.intervalMs = Number.isInteger(options.intervalMs)
+      ? Math.max(100, Math.min(options.intervalMs, 30_000)) : 500;
     this.timeoutMs = Number.isInteger(options.timeoutMs)
       ? Math.max(250, Math.min(options.timeoutMs, 15000)) : 4000;
     this.network = options.network || new GalaxyNetwork({
@@ -31,33 +39,110 @@ class LoopbackDiscovery extends EventEmitter {
       handshakeTimeoutMs: options.handshakeTimeoutMs || 3000,
     });
     this.started = false;
-    this._onPeerEstablished = ({ nodeId }) => {
-      const peer = this.network.directory.get(nodeId);
-      if (!peer) return;
-      try {
-        const record = this.registry.register({
-          ...peer,
-          id: peer.nodeId,
-          authenticated: true,
-          firstSeenAt: peer.lastSeenAt,
-          lastSeenAt: peer.lastSeenAt,
-        });
-        this.emit('peer-registered', record);
-      } catch (error) {
-        this.emit('discovery-error', error);
-      }
-    };
+    this.scanRunning = false;
+    this.timer = null;
+    this.announcementPath = path.join(this.discoveryDirectory, this.identity.id + '.json');
+    this._onPeerEstablished = ({ nodeId }) => this._registerAuthenticatedPeer(nodeId);
     this.network.on('secure-peer-established', this._onPeerEstablished);
+  }
+
+  _registerAuthenticatedPeer(nodeId) {
+    const peer = this.network.directory.get(nodeId);
+    if (!peer) return null;
+    try {
+      const record = this.registry.register({
+        ...peer,
+        id: peer.nodeId,
+        authenticated: true,
+        firstSeenAt: peer.lastSeenAt,
+        lastSeenAt: peer.lastSeenAt,
+      });
+      this.emit('peer-registered', record);
+      return record;
+    } catch (error) {
+      this.emit('discovery-error', error);
+      return null;
+    }
+  }
+
+  _publishEndpoint() {
+    const advertisement = this.network.advertisement();
+    if (!NodeIdentity.verifyAdvertisement(advertisement)) {
+      throw new Error('local loopback advertisement failed identity signature verification');
+    }
+    const temporary = this.announcementPath + '.' + process.pid + '.tmp';
+    fs.writeFileSync(temporary, JSON.stringify(advertisement), {
+      encoding: 'utf8', mode: 0o600, flag: 'w',
+    });
+    fs.renameSync(temporary, this.announcementPath);
+  }
+
+  _readEndpoints() {
+    const endpoints = [];
+    for (const name of fs.readdirSync(this.discoveryDirectory)) {
+      if (!name.endsWith('.json') || name === path.basename(this.announcementPath)) continue;
+      const file = path.join(this.discoveryDirectory, name);
+      try {
+        const advertisement = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (!NodeIdentity.verifyAdvertisement(advertisement) ||
+            !isLoopbackHost(advertisement.host) ||
+            !Number.isInteger(advertisement.port) || advertisement.port < 1 ||
+            advertisement.port > 65535 || advertisement.nodeId === this.identity.id) continue;
+        endpoints.push({ host: '127.0.0.1', port: advertisement.port, nodeId: advertisement.nodeId });
+      } catch (_) {}
+    }
+    return endpoints;
+  }
+
+  async _discoverEndpoints(endpoints, timeoutMs) {
+    const unique = [...new Map(endpoints.map((item) => [item.host + ':' + item.port, item])).values()];
+    this.network.seedNodes = unique.map(({ host, port }) => ({ host, port }));
+    await this.network.announceToSeeds();
+    const deadline = Date.now() + timeoutMs;
+    const discovered = new Map();
+    while (Date.now() < deadline) {
+      for (const peer of this.network.directory.list()) {
+        if (peer.nodeId === this.identity.id || discovered.has(peer.nodeId)) continue;
+        try {
+          await this.network.connectSecure(peer.nodeId);
+          const record = this._registerAuthenticatedPeer(peer.nodeId);
+          if (record) discovered.set(record.nodeId, record);
+        } catch (error) {
+          this.emit('discovery-error', error);
+        }
+      }
+      if (discovered.size >= unique.length) break;
+      await sleep(20);
+    }
+    return [...discovered.values()];
+  }
+
+  async _scan() {
+    if (!this.started || this.scanRunning) return [];
+    this.scanRunning = true;
+    try {
+      this._publishEndpoint();
+      return await this._discoverEndpoints(this._readEndpoints(), Math.min(this.timeoutMs, 1000));
+    } finally {
+      this.scanRunning = false;
+    }
   }
 
   async start() {
     if (this.started) return this.health();
+    fs.mkdirSync(this.discoveryDirectory, { recursive: true, mode: 0o700 });
     const health = await this.network.start();
     if (health.address.host !== '127.0.0.1') {
       await this.network.stop();
       throw new Error('loopback discovery refuses non-loopback binding');
     }
     this.started = true;
+    this._publishEndpoint();
+    await this._scan();
+    this.timer = setInterval(() => {
+      this._scan().catch((error) => this.emit('discovery-error', error));
+    }, this.intervalMs);
+    if (this.timer.unref) this.timer.unref();
     return this.health();
   }
 
@@ -73,34 +158,9 @@ class LoopbackDiscovery extends EventEmitter {
       }
       return { host: endpoint.host, port: endpoint.port };
     });
-    this.network.seedNodes = peers;
-    await this.network.announceToSeeds();
     const timeoutMs = Number.isInteger(options.timeoutMs)
       ? Math.max(250, Math.min(options.timeoutMs, this.timeoutMs)) : this.timeoutMs;
-    const deadline = Date.now() + timeoutMs;
-    const discovered = new Map();
-    while (Date.now() < deadline) {
-      for (const peer of this.network.directory.list()) {
-        if (peer.nodeId === this.identity.id || discovered.has(peer.nodeId)) continue;
-        try {
-          await this.network.connectSecure(peer.nodeId);
-          const record = this.registry.register({
-            ...peer,
-            id: peer.nodeId,
-            authenticated: true,
-            firstSeenAt: peer.lastSeenAt,
-            lastSeenAt: peer.lastSeenAt,
-          });
-          discovered.set(record.nodeId, record);
-          this.emit('peer-registered', record);
-        } catch (error) {
-          this.emit('discovery-error', error);
-        }
-      }
-      if (discovered.size >= peers.length) break;
-      await sleep(20);
-    }
-    return [...discovered.values()];
+    return this._discoverEndpoints(peers, timeoutMs);
   }
 
   health() {
@@ -109,14 +169,18 @@ class LoopbackDiscovery extends EventEmitter {
       nodeId: this.identity.id,
       address: { host: this.network.host, port: this.network.port },
       discovered: this.registry.list().length,
+      discoveryDirectory: this.discoveryDirectory,
       transport: this.network.health(),
     };
   }
 
   async stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
     this.network.off('secure-peer-established', this._onPeerEstablished);
     await this.network.stop();
     this.started = false;
+    try { fs.unlinkSync(this.announcementPath); } catch (_) {}
     return this.health();
   }
 }
