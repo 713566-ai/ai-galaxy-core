@@ -85,6 +85,9 @@ async function runNetworkNodeConsentTests() {
     const grant = signedGrant(owner, identity.id);
     const accepted = store.applyGrant(grant);
     assert.equal(accepted.accepted, true, 'owner-signed grant is accepted');
+    grant.roles[0].allowedDestinations.push('node:peer-2');
+    const exposedGrant = store.listGrants()[0];
+    exposedGrant.roles[0].allowedDestinations.push('node:peer-3');
     assert.equal(store.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
       destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
