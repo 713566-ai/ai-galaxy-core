@@ -12,6 +12,7 @@ const { createCollectiveKnowledge } = require('../civilization/collectiveKnowled
 const { createCollectiveDecisionEngine } = require('../civilization/collectiveDecision');
 const { createCollectiveActionExecutor } = require('../civilization/collectiveActionExecutor');
 const { createCollectiveGovernance } = require('../civilization/collectiveGovernance');
+const { createCivilizationLearningCycle } = require('../civilization/learningCycle');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-collective-execution-'));
 let kernel;
@@ -84,10 +85,33 @@ try {
     const agent = kernel.getState().agentCivilization.agents[agentId];
     assert.equal(agent.goals.filter(goal => goal.source === 'collective:decision-execution-goal').length, 1);
   }
+
+  // Complete both organizational goals through Kernel commands. The learning
+  // cycle observes these persisted outcomes, publishes per-agent evidence,
+  // then consolidates it into a new collective fact.
+  for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
+    const agent = kernel.getState().agentCivilization.agents[agentId];
+    const goal = agent.goals.find(item => item.source === 'collective:decision-execution-goal');
+    const completed = scheduler.command(agentId, 'agent.command', {
+      op: 'goal', action: 'complete', goalId: goal.id,
+    });
+    assert.equal(completed.applied.status, 'applied', completed.applied.code);
+  }
+  const learning = createCivilizationLearningCycle({
+    scheduler, memory, collectiveKnowledge: collective, collectiveActionExecutor: executor,
+  });
+  const feedback = await learning.runTick({ maxAgents: 0 });
+  assert.equal(feedback.collectiveActionOutcomes.published, 2);
+  const feedbackKnowledge = memory.query({
+    civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
+  }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
+  assert.ok(feedbackKnowledge.some(entry =>
+    entry.content.includes('action=gather_resources') && entry.content.includes('samples=2') &&
+    entry.content.includes('success_rate=1.0000')));
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('3/3 collective execution integration groups passed\n');
+  process.stdout.write('4/4 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
