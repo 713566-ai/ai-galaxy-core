@@ -48,6 +48,52 @@ async function runRelayForwarderTests() {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(relay.health().rejected, 2, 'first relay requires authenticated origin as sender');
 
+  // A real two-hop forwarding chain verifies the per-hop signatures.
+  const relayTwoBus = new EventEmitter();
+  const relayTwoIdentity = NodeIdentity.loadOrCreate();
+  const relayTwoDatagrams = [];
+  const relayTwoNetwork = {
+    on: relayTwoBus.on.bind(relayTwoBus), off: relayTwoBus.off.bind(relayTwoBus),
+    identity: relayTwoIdentity,
+    directory: { get: (id) => id === originIdentity.nodeId
+      ? { publicKeyPem: originIdentity.publicKeyPem }
+      : id === relayIdentity.nodeId ? { publicKeyPem: relayIdentity.publicKeyPem }
+      : id === 'destination' ? { host: '127.0.0.1', port: 19002 } : null },
+    sendSecure: async () => { throw new Error('last relay must not forward to another hop'); },
+    _sendDatagram: async (value, host, port) => relayTwoDatagrams.push({ value, host, port }),
+  };
+  const relayTwo = new RelayForwarder(relayTwoNetwork, { authorizeForward: async () => true });
+  const relayOneBus = new EventEmitter();
+  const relayOneNetwork = {
+    on: relayOneBus.on.bind(relayOneBus), off: relayOneBus.off.bind(relayOneBus),
+    identity: relayIdentity,
+    directory: { get: (id) => id === originIdentity.nodeId
+      ? { publicKeyPem: originIdentity.publicKeyPem }
+      : id === relayTwoIdentity.nodeId ? { publicKeyPem: relayTwoIdentity.publicKeyPem } : null },
+    sendSecure: async (peer, value) => {
+      assert.equal(peer, relayTwoIdentity.nodeId);
+      relayTwoBus.emit('secure-message', { from: relayIdentity.nodeId, value });
+    },
+    _sendDatagram: async () => { throw new Error('first relay must not deliver directly'); },
+  };
+  const relayOne = new RelayForwarder(relayOneNetwork, { authorizeForward: async () => true });
+  const multiPacket = {
+    ...packet, routeId: 'd'.repeat(32), route: [relayIdentity.nodeId, relayTwoIdentity.nodeId],
+    routeIndex: 0, issuedAt: Date.now(), expiresAt: Date.now() + 10000,
+  };
+  multiPacket.originSignature = originIdentity.sign(unsignedPacket(multiPacket));
+  multiPacket.hopProof = { routeIndex: 0, signerNodeId: originIdentity.nodeId,
+    signature: originIdentity.sign(hopPayload(multiPacket, 0, originIdentity.nodeId, relayIdentity.nodeId)) };
+  relayOneBus.emit('secure-message', { from: originIdentity.nodeId, value: multiPacket });
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(relayTwoDatagrams.length, 1, 'two-hop chain reaches final destination');
+  assert.deepEqual(relayTwoDatagrams[0].value.message, envelope);
+  assert.equal(relayOne.health().forwarded, 1);
+  assert.equal(relayTwo.health().forwarded, 1);
+  relayOne.close();
+  relayTwo.close();
+
   const deniedBus = new EventEmitter();
   const deniedNetwork = { ...network, on: deniedBus.on.bind(deniedBus), off: deniedBus.off.bind(deniedBus) };
   const denied = new RelayForwarder(deniedNetwork);
