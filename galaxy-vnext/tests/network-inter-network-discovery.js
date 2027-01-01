@@ -87,6 +87,15 @@ async function runInterNetworkDiscoveryTests() {
         announcementsReceived: hub.discoveryStats.announcementsReceived,
         lastError: hub.lastError,
       }) + ' rendezvous imports the signed STUN server-reflexive candidate');
+    const staleAdvertisement = right.identity.createAdvertisement({
+      now: mappedAdvertisement.issuedAt - 1, host: '127.0.0.1', port: right.port,
+    });
+    await hub._onMessage(Buffer.from(JSON.stringify({
+      type: 'ANNOUNCE', advertisement: staleAdvertisement,
+    })), { address: '127.0.0.1', port: right.port });
+    assert.ok((hub.endpointCandidateSets.get(rightIdentity.nodeId) || []).some((candidate) =>
+      candidate.source === 'signed-stun-advertisement' && candidate.host === '127.0.0.2'),
+    'older signed advertisements cannot roll back a fresh server-reflexive endpoint');
 
     const observerIdentity = NodeIdentity.loadOrCreate();
     const observer = new GalaxyNetwork({ identity: observerIdentity, host: '127.0.0.1', port: 0,
@@ -103,6 +112,15 @@ async function runInterNetworkDiscoveryTests() {
         candidate.host === '127.0.0.2' && candidate.port === right.port &&
         candidate.source === 'signed-stun-advertisement'),
       'fresh peer retains the signed reflexive candidate in its bounded candidate set');
+      const newerNoMapping = right.identity.createAdvertisement({
+        now: mappedAdvertisement.issuedAt + 1, host: '127.0.0.1', port: right.port,
+      });
+      await hub._onMessage(Buffer.from(JSON.stringify({
+        type: 'ANNOUNCE', advertisement: newerNoMapping,
+      })), { address: '127.0.0.1', port: right.port });
+      assert.equal(await waitFor(() => !(hub.endpointCandidateSets.get(rightIdentity.nodeId) || [])
+        .some((candidate) => candidate.source === 'signed-stun-advertisement')), true,
+      'a newer signed advertisement without a mapping retires the old reflexive candidate');
     } finally {
       await observer.stop();
       right.stunClient = null;
