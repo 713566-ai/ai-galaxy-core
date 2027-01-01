@@ -67,7 +67,7 @@ async function runNetworkTransportManagerTests() {
   assert.equal(parallelA.sent.length, 1);
   assert.equal(parallelB.sent.length, 1);
 
-  const right = new GalaxyNetwork({ identity: NodeIdentity.create(), host: '127.0.0.1', port: 0,
+  const right = new GalaxyNetwork({ identity: NodeIdentity.loadOrCreate(), host: '127.0.0.1', port: 0,
     refreshIntervalMs: 60000, pathProbeIntervalMs: 60000 });
   await right.start();
   const left = new GalaxyNetwork({ identity: NodeIdentity.create(), host: '127.0.0.1', port: 0,
