@@ -1,15 +1,55 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createCivilizationCompositionRoot } = require('../civilization/compositionRoot');
 const { NodeIdentity } = require('../agents/network/nodeIdentity');
+const {
+  NodeIdentityLifecycle,
+  IDENTITY_ENROLL_CONTEXT,
+  IDENTITY_NODE_PROOF_CONTEXT,
+  identityKeyFingerprint,
+  signIdentityLifecyclePayload,
+} = require('../agents/network/nodeIdentityLifecycle');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 const { GalaxyNetwork } = require('../network');
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-civ-composition-'));
+
+function createOwnerEnrolledLifecycle(dataDir, identity) {
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const ownerPublicKeyPem = owner.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const lifecycle = new NodeIdentityLifecycle({
+    filePath: path.join(dataDir, 'galaxy-network-lifecycle.json'),
+    identity,
+    ownerPublicKeyPem,
+  });
+  const issuedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const payload = {
+    schemaVersion: 'galnet-identity-enroll-v1',
+    nodeId: identity.id,
+    publicKeyPem: identity.publicKeyPem,
+    profile: identity.profile,
+    ownerKeyFingerprint: identityKeyFingerprint(ownerPublicKeyPem),
+    sequence: 1,
+    issuedAt,
+    expiresAt,
+    nonce,
+  };
+  const result = lifecycle.enroll({
+    sequence: 1, issuedAt, expiresAt, nonce,
+    ownerSignature: signIdentityLifecyclePayload(owner.privateKey, IDENTITY_ENROLL_CONTEXT, payload),
+    nodeSignature: signIdentityLifecyclePayload(identity.privateKey, IDENTITY_NODE_PROOF_CONTEXT, payload),
+  });
+  assert.equal(result.accepted, true);
+  return lifecycle;
+}
+
 const systemAuth = { role: 'system', sourceKind: 'system', sourceId: 'composition-test', tokenId: 'composition-test', scopes: [] };
 
 function submit(kernel, commandId, type, payload, auth = systemAuth) {
@@ -27,10 +67,12 @@ async function main() {
       profile: { capabilities: ['civilization-presence'], roles: ['civilization-node'] },
     });
     registry = new NodeRegistry({ filePath: path.join(dataDir, 'galaxy-network-registry.json') });
+    const identityLifecycle = createOwnerEnrolledLifecycle(dataDir, identity);
     network = new GalaxyNetwork({
-      identity, registry, host: '127.0.0.1', port: 0,
+      identity, identityLifecycle, registry, host: '127.0.0.1', port: 0,
       refreshIntervalMs: 60000, pathProbeIntervalMs: 60000,
     });
+    assert.equal(identityLifecycle.resolve(identity.id).status, 'active');
     await network.start();
     root = createCivilizationCompositionRoot({ dataDir, galaxyNetwork: network });
     const services = root.initialize();
