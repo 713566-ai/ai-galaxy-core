@@ -86,6 +86,7 @@ function createCivilizationLearningCycle(options = {}) {
   async function runTick(tickOptions = {}) {
     const report = await scheduler.runTick(tickOptions);
     report.learningPublished = 0;
+    report.learningPublicationSkipped = 0;
     report.learningPublicationErrors = [];
     const state = scheduler.kernel.getState();
     const agents = state.agentCivilization ? state.agentCivilization.agents : {};
@@ -93,7 +94,16 @@ function createCivilizationLearningCycle(options = {}) {
       const record = agents[agentId];
       const decisionId = record.status && record.status.lastLearnedDecisionId;
       if (!decisionId || record.lifecycle.state !== 'active') continue;
+      const empire = record.identity.empireId ? state.empires[record.identity.empireId] : null;
+      if (!empire || !empire.civilizationId) continue;
+      const memoryId = `learning_${decisionId}`;
       try {
+        if (memory.get(memoryId, {
+          agentId, civilizationId: empire.civilizationId,
+        })) {
+          report.learningPublicationSkipped += 1;
+          continue;
+        }
         const published = recordOutcome({ agentId, decisionId });
         if (published.sharedMemoryId) report.learningPublished += 1;
       } catch (error) {
