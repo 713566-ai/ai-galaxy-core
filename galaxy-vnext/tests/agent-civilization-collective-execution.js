@@ -539,6 +539,16 @@ try {
     'organization:pool_treasury', 13);
   assert.equal(jointFunded.execution.action, 'pool_organization_treasury');
 
+  for (const [agentId, groupId] of [
+    ['execution-agent-d', secondOrganization.id],
+    ['execution-agent-e', secondOrganization.id],
+  ]) {
+    const reserveTopUp = scheduler.command(agentId, 'agent.command', {
+      op: 'organization', action: 'contribute_treasury', groupId, amount: 50,
+    });
+    assert.equal(reserveTopUp.applied.status, 'applied', reserveTopUp.applied.code);
+  }
+
   const jointProductionDecision = governance.create({
     id: 'decision-launch-allied-joint-production', civilizationId: 'execution-civ',
     topic: 'launch a synchronized production program across allied organizations',
