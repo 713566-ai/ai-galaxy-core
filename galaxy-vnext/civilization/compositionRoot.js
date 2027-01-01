@@ -5,6 +5,7 @@ const { SimulationKernel } = require('../kernel');
 const { AgentScheduler } = require('../agents/scheduler');
 const { createAgentFactory } = require('../agents/factory/agentFactory');
 const { GalaxyNetwork } = require('../network');
+const { createSwarmIntelligence } = require('../agents/engineering/swarmIntelligence');
 const { createRealEconomy } = require('../economy/real-economy');
 const { createBusinessBrain } = require('../economy/real-economy/business-brain');
 const { createEconomicExpansion } = require('../economy/real-economy/economic-expansion');
@@ -180,6 +181,11 @@ class CivilizationCompositionRoot {
           this.options.configs.economicExpansion &&
           this.options.configs.economicExpansion.expansionPaused === true,
       }, { businessBrain, financialAutonomy, economicLearning });
+      const swarmIntelligence = this.options.swarmIntelligence && this.options.swarmIntelligence.instance
+        ? this.options.swarmIntelligence.instance
+        : createSwarmIntelligence({
+          ...(this.options.swarmIntelligence || {}),
+        });
       const agentScheduler = this._make('agentScheduler', kernel, {
         ...(this.options.agentScheduler || {}),
       });
@@ -189,6 +195,7 @@ class CivilizationCompositionRoot {
         agentScheduler,
         registryPath: (this.options.agentFactory && this.options.agentFactory.registryPath) ||
           path.join(this.dataDir, 'agent-factory', 'registry.json'),
+        swarmIntelligence,
       });
       this.legacyAgentImportReport = Array.isArray(this.options.legacyAgents)
         ? agentFactory.importLegacyAgents(this.options.legacyAgents)
@@ -222,7 +229,7 @@ class CivilizationCompositionRoot {
         economicLearning: { businessBrain, financialAutonomy },
         economicExpansion: { businessBrain, financialAutonomy, economicLearning },
         agentScheduler: { kernel },
-        agentFactory: { agentScheduler, kernel },
+        agentFactory: { agentScheduler, kernel, swarmIntelligence },
         galaxyNetwork: { agentFactory, agentScheduler },
       };
       this.state = 'initialized';

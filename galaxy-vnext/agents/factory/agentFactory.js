@@ -194,6 +194,19 @@ function createAgentFactory(options = {}) {
     return contract;
   }
 
+  function syncSwarmMember(agentId) {
+    const swarm = options.swarmIntelligence;
+    if (!swarm || typeof swarm.registerMember !== 'function') return null;
+    const entry = registry.find(agentId);
+    if (!entry) return null;
+    return swarm.registerMember({
+      id: entry.id,
+      role: entry.role,
+      capabilities: Array.isArray(entry.capabilities) ? entry.capabilities : [],
+      trust: entry.trust || 'unverified',
+    });
+  }
+
   function initializeAgent(agent) {
     if (!agent || typeof agent !== 'object' || Array.isArray(agent) ||
         typeof agent.id !== 'string' || typeof agent.role !== 'string') {
@@ -245,6 +258,7 @@ function createAgentFactory(options = {}) {
       initializedAt: new Date().toISOString(),
     });
     initializedAgents.set(agent.id, initialized);
+    syncSwarmMember(agent.id);
     return initialized;
   }
 
@@ -499,6 +513,7 @@ function createAgentFactory(options = {}) {
       lifecycle,
       specializationMetadata,
     });
+    syncSwarmMember(agentId);
     return Object.freeze({
       ...result,
       originalIdentity,
@@ -531,6 +546,7 @@ function createAgentFactory(options = {}) {
     restore,
     registry,
     templates: AGENT_TEMPLATES,
+    swarmIntelligence: options.swarmIntelligence || null,
   });
 }
 
