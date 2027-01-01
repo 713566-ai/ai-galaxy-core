@@ -11,6 +11,51 @@ function hash(value) {
  * Only civilization-visible memory is queried; Kernel state supplies current
  * membership and the memory service enforces per-agent read visibility.
  */
+function parseMeasuredEvidence(entry, agentId) {
+  if (!entry || typeof entry.content !== 'string') return null;
+  const fields = Object.create(null);
+  for (const token of entry.content.split(' ')) {
+    const separator = token.indexOf('=');
+    if (separator < 1) return null;
+    const key = token.slice(0, separator);
+    const value = token.slice(separator + 1);
+    if (!value || Object.prototype.hasOwnProperty.call(fields, key)) return null;
+    fields[key] = value;
+  }
+  const base = ['agent', 'decision', 'action', 'success', 'measuredDelta'];
+  const schemas = {
+    kernel_committed_learning: [...base, 'skill'],
+    kernel_measured_collective_goal_outcome: base,
+    kernel_measured_collective_task_outcome: base,
+    kernel_measured_organization_project_outcome: [
+      ...base, 'organization', 'specialization', 'techId', 'outputKind',
+      'outputAmount', 'budget', 'joint',
+    ],
+  };
+  const required = schemas[entry.source];
+  if (!required || Object.keys(fields).length !== required.length ||
+      required.some(key => !Object.prototype.hasOwnProperty.call(fields, key)) ||
+      fields.agent !== agentId ||
+      !/^[a-zA-Z0-9_.:-]{1,128}$/.test(fields.decision) ||
+      !/^[a-zA-Z0-9_.:-]{1,96}$/.test(fields.action) ||
+      !['true', 'false'].includes(fields.success) ||
+      !/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(fields.measuredDelta) ||
+      !Number.isFinite(Number(fields.measuredDelta))) return null;
+  if (entry.source === 'kernel_committed_learning' &&
+      !/^[a-zA-Z0-9_.:-]{1,96}$/.test(fields.skill)) return null;
+  if (entry.source === 'kernel_measured_organization_project_outcome' &&
+      (!/^[a-zA-Z0-9_.:-]{1,128}$/.test(fields.organization) ||
+       !/^[a-zA-Z0-9_.:-]{1,64}$/.test(fields.specialization) ||
+       !/^[a-zA-Z0-9_.:-]{1,96}$/.test(fields.techId) ||
+       !/^[a-zA-Z0-9_.:-]{1,64}$/.test(fields.outputKind) ||
+       !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(fields.outputAmount) ||
+       !Number.isFinite(Number(fields.outputAmount)) ||
+       !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(fields.budget) ||
+       !Number.isFinite(Number(fields.budget)) ||
+       !['true', 'false'].includes(fields.joint))) return null;
+  return { action: fields.action, success: fields.success === 'true', delta: Number(fields.measuredDelta) };
+}
+
 function createCollectiveKnowledge(options = {}) {
   const kernel = options.kernel;
   const memory = options.memory;
@@ -44,20 +89,25 @@ function createCollectiveKnowledge(options = {}) {
           // Civilization-visible queries return peer entries too; only the
           // authenticated owner is evaluated in this agent's evidence pass.
           if (entry.ownerAgentId !== agentId) continue;
-          const match = /^agent=([^ ]+) decision=([^ ]+) action=([a-zA-Z0-9_.:-]{1,96}) success=(true|false) measuredDelta=(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?) skill=([^ ]+)$/.exec(entry.content);
-          if (!match || match[1] !== agentId || !Number.isSafeInteger(entry.tick) || entry.tick < 0 ||
-              !Number.isFinite(Number(match[5]))) {
-            report.rejectedMalformedEvidence += 1;
-            continue;
-          }
-          if (entry.source !== 'kernel_committed_learning') {
+          const trustedSources = new Set([
+            'kernel_committed_learning',
+            'kernel_measured_collective_goal_outcome',
+            'kernel_measured_collective_task_outcome',
+            'kernel_measured_organization_project_outcome',
+          ]);
+          if (!trustedSources.has(entry.source)) {
             report.rejectedUntrustedEvidence += 1;
             continue;
           }
-          const key = match[3];
+          const parsed = parseMeasuredEvidence(entry, agentId);
+          if (!parsed || !Number.isSafeInteger(entry.tick) || entry.tick < 0) {
+            report.rejectedMalformedEvidence += 1;
+            continue;
+          }
+          const key = parsed.action;
           const group = evidence.get(key) || new Map();
           if (!group.has(agentId)) {
-            group.set(agentId, { success: match[4] === 'true', delta: Number(match[5]), tick: entry.tick });
+            group.set(agentId, { success: parsed.success, delta: parsed.delta, tick: entry.tick });
           }
           evidence.set(key, group);
         }
