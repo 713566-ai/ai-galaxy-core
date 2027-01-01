@@ -206,6 +206,8 @@ class CivilizationCompositionRoot {
         ...(this.options.network || {}),
         identityPath: (this.options.network && this.options.network.identityPath) ||
           path.join(this.dataDir, 'galaxy-network', 'node-identity.json'),
+        registryPath: (this.options.network && this.options.network.registryPath) ||
+          path.join(this.dataDir, 'galaxy-network', 'node-registry.json'),
         capabilityProvider: () => [
           'galaxy-node', 'peer-discovery', 'agent-factory',
           'agent-count:' + agentFactory.registry.list().length,
