@@ -9,6 +9,7 @@ const { NodeIdentity } = require('../agents/network/nodeIdentity');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 const { LoopbackDiscovery } = require('../agents/network/loopbackDiscovery');
 const { GalaxyNetwork } = require('../network');
+const { NodeConsentStore, CONSENT_GRANT_CONTEXT, consentKeyFingerprint, signConsentPayload } = require('../agents/network/nodeConsentStore');
 const {
   NodeIdentityLifecycle,
   IDENTITY_ENROLL_CONTEXT,
@@ -67,6 +68,28 @@ async function runNetworkIdentityLifecycleTests() {
     assert.equal(activeNetwork.state, 'started', 'active identity may start network transport');
     assert.equal(activeNetwork.health().identityStatus, 'active', 'network health exposes current identity status');
     await activeNetwork.stop();
+    const ownerPublicKeyPem = owner.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    const consentStore = new NodeConsentStore({
+      filePath: path.join(root, 'identity-a-consent.json'),
+      nodeId: identityA.id, ownerPublicKeyPem, identityLifecycle: lifecycle,
+    });
+    const consentPayload = {
+      schemaVersion: 'galnet-consent-grant-v1',
+      grantId: 'cg-' + crypto.randomBytes(16).toString('hex'),
+      sequence: 1, nodeId: identityA.id,
+      ownerKeyFingerprint: consentKeyFingerprint(ownerPublicKeyPem),
+      roles: [{ role: 'mesh-relay', mode: 'p2p/mesh' }],
+      validFrom: new Date(Date.now() - 1000).toISOString(),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      nonce: crypto.randomBytes(16).toString('hex'), policyVersion: 'lifecycle-test-v1',
+    };
+    const consentGrant = {
+      ...consentPayload,
+      signature: { alg: 'Ed25519', context: CONSENT_GRANT_CONTEXT,
+        value: signConsentPayload(owner.privateKey, CONSENT_GRANT_CONTEXT, consentPayload) },
+    };
+    assert.equal(consentStore.applyGrant(consentGrant).accepted, true);
+    assert.equal(consentStore.hasValidRole('mesh-relay', 'p2p/mesh'), true);
     assert.equal(lifecycle.enroll({
       ...enrollment,
       ownerSignature: signOwner(owner, IDENTITY_ENROLL_CONTEXT, enrollment),
@@ -88,6 +111,10 @@ async function runNetworkIdentityLifecycleTests() {
     assert.equal(lifecycle.resolve(identityA.id).status, 'rotated');
     assert.equal(lifecycle.resolve(identityA.id).successorNodeId, identityB.id);
     assert.equal(lifecycle.resolve(identityB.id).status, 'active');
+    assert.equal(consentStore.hasValidRole('mesh-relay', 'p2p/mesh'), false,
+      'rotation of a node identity disables grants bound to the old node ID');
+    assert.equal(consentStore.authorize({ role: 'mesh-relay', mode: 'p2p/mesh' }).allowed, false,
+      'rotated identity cannot continue using the old consent grant');
 
     const revocation = basePayload(identityB, owner, 3, 'galnet-identity-revoke-v1', {
       nodeId: identityB.id, reason: 'owner revoked compromised node key',
