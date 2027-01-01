@@ -93,11 +93,13 @@ until canonical requirement text is recovered and current-branch tests pass.
 - Composition Root exposes `agentDeployment` only when a real Agent Factory
   instance is injected; it does not create a substitute factory.
 - Deployment registers the factory specification, creates the corresponding
-  Kernel agent under the configured empire, and spawns it through AgentScheduler.
+  Kernel agent under the configured empire, spawns it through AgentScheduler,
+  and publishes its civilization presence through the optional secure
+  Galaxy Network bridge.
 - `tests/agent-civilization-agent-factory.js` exercises the real factory and
   registry APIs, Kernel creation/spawn and idempotent repeated deployment.
 - The test has been added but has not yet been executed in a full repository
-  checkout. Integration is therefore implemented but not yet verified.
+  checkout. Integration is implemented but not yet verified.
 
 ## Galaxy Network integration — blocked by branch composition
 
@@ -115,10 +117,22 @@ The actual Galaxy Network runtime was found on
 These files are absent from `feature/agent-civilization-local-gaps`. The
 Galaxy Network branch also contains Domain #4 integration work. Copying,
 merging or editing those protected source files into this branch would cross
-the user's explicit protection boundary. No mock network adapter is being
-used to claim integration. The real runtime cannot be instantiated from this
-branch until the project owner authorizes a branch composition that supplies
-the existing GAL-NET runtime without modifying its protected source.
+the user's explicit protection boundary.
+
+A concrete adapter now exists at `civilization/networkBridge.js`. It lazily
+requires `../network`, rejects anything that is not an actual
+`GalaxyNetwork` instance, uses the real `sendSecure()` transport, and
+exchanges bounded civilization/agent presence only after authenticated secure
+peer establishment. The Composition Root accepts an injected real
+`galaxyNetwork` instance, starts/stops only the bridge (not the Network
+runtime), and the Agent Factory deployment publishes newly deployed agent
+presence through it.
+
+However, because `../network` and the identity/registry/discovery modules are
+not present on this branch, this adapter cannot be instantiated or verified
+here. It is not counted as completed runtime integration. The missing branch
+composition is a hard dependency: supply the existing GAL-NET runtime while
+leaving its protected source unchanged.
 
 ## Tests added / execution status
 
@@ -129,6 +143,8 @@ the existing GAL-NET runtime without modifying its protected source.
 - `tests/agent-civilization-learning-recovery.js`: added; not yet executed.
 - `tests/agent-civilization-composition-runtime.js`: added; not yet executed.
 - `tests/agent-civilization-agent-factory.js`: added; not yet executed.
+- No Galaxy Network integration test is claimed: the actual runtime dependency
+  is absent from this branch.
 - Package scripts registered for the new focused suites.
 - No claim is made that the full C1–C20 suite or full repository suite passes.
 
@@ -143,5 +159,7 @@ the existing GAL-NET runtime without modifying its protected source.
 3. Obtain an authorized branch composition supplying the actual GAL-NET
    runtime while preserving Domain #11 source unchanged; then connect the
    civilization presence/agent-discovery flow to the real secure channel.
-4. Run the complete local test suite and record exact exit codes and evidence.
+4. Supply the protected Galaxy Network runtime through an authorized branch
+   composition; then run a real two-node secure-channel integration test.
+5. Run the complete local test suite and record exact exit codes and evidence.
 
