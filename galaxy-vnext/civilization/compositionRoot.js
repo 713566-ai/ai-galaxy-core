@@ -335,6 +335,9 @@ class CivilizationCompositionRoot {
       recoveryBlockedIngresses: [...this.recoveryBlockedIngresses.entries()].map(
         ([domain, details]) => ({ domain, ...details })
       ),
+      modelInference: {
+        technologyIntelligence: statusMethod(this.services.technologyIntelligence, ['getInferenceIntegrationStatus']),
+      },
       downstreamEventRoutes: {
         businessBrain: Boolean(this.downstreamRoutes),
         economicLearning: Boolean(this.downstreamRoutes),
