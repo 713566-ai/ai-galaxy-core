@@ -264,7 +264,14 @@ async function main() {
       },
     });
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
-    // Only a newly established authenticated channel clears path quarantine.
+    // An establishment notification without an established channel cannot
+    // clear quarantine. Restoring the authenticated channel models a new
+    // handshake and is the only event allowed to open the replay window.
+    const pathChannel = a.network.secureChannels.get(b.identity.id);
+    a.network.secureChannels.delete(b.identity.id);
+    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'synthetic-no-channel' });
+    assert.equal(bridgeA.health().quarantinedPeerCount, 1);
+    a.network.secureChannels.set(b.identity.id, pathChannel);
     a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-path-recovered' });
     assert.equal(bridgeA.health().quarantinedPeerCount, 0);
     a.network.emit('secure-message', {
