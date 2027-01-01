@@ -1695,6 +1695,8 @@ function startProductionProject(ac, state, orgIdRaw, actorIdRaw, input = {}, tic
     chainId: chainDef ? chainDef.id : null,
     requiredInfra: chainDef ? chainDef.requiredInfra : null,
     specialization: group.org.specialization,
+    decisionId: input.decisionId ? shortId(input.decisionId, 'decisionId') : null,
+    jointProjectId: input.jointProjectId ? shortId(input.jointProjectId, 'jointProjectId') : null,
     assigneeId: input.assigneeId && group.members.includes(input.assigneeId) ? input.assigneeId : group.leaderId,
     taskId: null,
     budget,
