@@ -344,8 +344,10 @@ decisions:
 All mutations are dispatched as `agent.command` / `dev.command` Kernel commands.
 The dispatcher does not mutate WorldState outside the Kernel command path. Stable
 command IDs make retries idempotent. The integration suite now exercises organization
-formation, resource pooling, treasury pooling, production launch, reservation state,
-ledger entries and retry behavior.
+formation, resource pooling, treasury pooling, project budget allocation, production
+launch, reservation state, ledger entries, retry behavior, and actual Kernel tick
+progression through the existing autonomous organization cycle until production
+completes and issues its output.
 
 These tests verify the local deterministic execution path; they do not claim a
 multi-device or live production economy qualification.
