@@ -230,23 +230,29 @@ class CivilizationCompositionRoot {
             }));
           }),
           agentProvider: this.options.agentProvider || (() => {
-            if (!this.options.agentFactory ||
-                !this.options.agentFactory.registry ||
-                typeof this.options.agentFactory.registry.list !== 'function') return [];
             const state = kernel.getState();
             const agents = state.agentCivilization && state.agentCivilization.agents || {};
+            const factoryEntries = this.options.agentFactory &&
+              this.options.agentFactory.registry &&
+              typeof this.options.agentFactory.registry.list === 'function'
+              ? this.options.agentFactory.registry.list() : [];
+            const factoryById = new Map(factoryEntries.map(entry => [entry.id, entry]));
             const result = [];
-            for (const entry of this.options.agentFactory.registry.list()) {
-              const worldAgent = agents[entry.id];
-              if (!worldAgent || !worldAgent.identity || !worldAgent.identity.empireId ||
-                  !worldAgent.lifecycle || worldAgent.lifecycle.state !== 'active') continue;
+            for (const worldAgent of Object.values(agents)) {
+              if (!worldAgent || !worldAgent.id || !worldAgent.identity ||
+                  !worldAgent.identity.empireId || !worldAgent.lifecycle ||
+                  worldAgent.lifecycle.state !== 'active') continue;
               const empire = state.empires[worldAgent.identity.empireId];
               if (!empire || !empire.civilizationId) continue;
+              const factoryEntry = factoryById.get(worldAgent.id);
+              const skills = worldAgent.skills && typeof worldAgent.skills === 'object'
+                ? Object.keys(worldAgent.skills).sort() : [];
               result.push({
-                agentId: entry.id,
+                agentId: worldAgent.id,
                 civilizationId: empire.civilizationId,
-                role: entry.role,
-                capabilities: Array.isArray(entry.capabilities) ? entry.capabilities : [],
+                role: factoryEntry && factoryEntry.role || worldAgent.identity.kind || 'agent',
+                capabilities: factoryEntry && Array.isArray(factoryEntry.capabilities)
+                  ? factoryEntry.capabilities : skills,
               });
             }
             return result.sort((a, b) => a.agentId.localeCompare(b.agentId));
