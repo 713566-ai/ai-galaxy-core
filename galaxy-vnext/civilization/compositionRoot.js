@@ -28,6 +28,9 @@ const START_ORDER = Object.freeze([
   'economicLearning',
   'economicExpansion',
   'agentScheduler',
+  'civilizationMemory',
+  'collectiveDecisions',
+  'learningCycle',
 ]);
 
 const DEFAULT_FACTORIES = Object.freeze({
@@ -181,6 +184,30 @@ class CivilizationCompositionRoot {
       const agentScheduler = this._make('agentScheduler', kernel, {
         ...(this.options.agentScheduler || {}),
       });
+      const civilizationMemory = this._make('civilizationMemory', {
+        ...(this.options.civilizationMemory || {}),
+        statePath: (this.options.civilizationMemory && this.options.civilizationMemory.statePath) ||
+          path.join(this.dataDir, 'memory', 'civilization-memory.json'),
+      });
+      const collectiveDecisions = this._make('collectiveDecisions', {
+        ...(this.options.collectiveDecisions || {}),
+        statePath: (this.options.collectiveDecisions && this.options.collectiveDecisions.statePath) ||
+          path.join(this.dataDir, 'decisions', 'collective-decisions.json'),
+      });
+      const learningCycle = this._make('learningCycle', agentScheduler, civilizationMemory);
+      const networkBridge = this.options.galaxyNetwork
+        ? this._make('networkBridge', {
+          network: this.options.galaxyNetwork,
+          civilizationProvider: this.options.civilizationProvider,
+          agentProvider: this.options.agentProvider,
+        })
+        : null;
+      const agentDeployment = this.options.agentFactory
+        ? this._make('agentDeployment', {
+          agentFactory: this.options.agentFactory,
+          networkBridge,
+        }, { scheduler: agentScheduler })
+        : null;
 
       // Bindings are exposed explicitly for inspection; no subsystem is cloned.
       this.dependencies = {
@@ -189,6 +216,11 @@ class CivilizationCompositionRoot {
         economicLearning: { businessBrain, financialAutonomy },
         economicExpansion: { businessBrain, financialAutonomy, economicLearning },
         agentScheduler: { kernel },
+        civilizationMemory: { kernel, agentScheduler },
+        collectiveDecisions: { kernel, eventBus: this.eventBus },
+        learningCycle: { agentScheduler, kernel, civilizationMemory },
+        ...(networkBridge ? { networkBridge: { galaxyNetwork: this.options.galaxyNetwork } } : {}),
+        ...(agentDeployment ? { agentDeployment: { agentFactory: this.options.agentFactory, agentScheduler, kernel, networkBridge } } : {}),
       };
       this.state = 'initialized';
       return this.getServices();
@@ -326,6 +358,17 @@ class CivilizationCompositionRoot {
 
   async _stop(options) {
     this.state = 'stopping';
+    if (this.services.networkBridge && typeof this.services.networkBridge.stop === 'function') {
+      try {
+        this.services.networkBridge.stop();
+        this.startedServices.delete('networkBridge');
+        this.stoppedServices.add('networkBridge');
+        this._record('stop', 'networkBridge');
+      } catch (error) {
+        this.lastError = { code: error.code || 'civilization.network_bridge_stop_failed', message: error.message };
+        return this.health();
+      }
+    }
     if (this.kernelEventAdapter) this.kernelEventAdapter.stop();
     for (const connection of this.ingressUnsubscribers.values()) connection.dispose();
     this.ingressUnsubscribers.clear();
