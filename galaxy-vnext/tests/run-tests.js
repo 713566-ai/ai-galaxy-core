@@ -27,6 +27,7 @@ const { runNetworkIdentityLifecycleTests } = require('./network-identity-lifecyc
 const { runNetworkRuntimeRegistryTests } = require('./network-runtime-registry');
 const { runInterNetworkDiscoveryTests } = require('./network-inter-network-discovery');
 const { runLanDiscoveryTests } = require('./network-lan-discovery');
+const { runTransportRecoveryTests } = require('./network-transport-recovery');
 
 function mkTmp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-vnext-'));
@@ -294,6 +295,7 @@ function sysAuth() { return { role: 'system', sourceKind: 'system', sourceId: 't
   results.push(await test('Domain 11 authenticated runtime peer registry integration', runNetworkRuntimeRegistryTests));
   results.push(await test('Domain 11 inter-network discovery, dynamic topology and UDP hole-punch', runInterNetworkDiscoveryTests));
   results.push(await test('Domain 11 real UDP LAN multicast discovery and authenticated topology', runLanDiscoveryTests));
+  results.push(await test('Domain 11 UDP packet-loss retry and post-restart recovery', runTransportRecoveryTests));
 
   console.log('--- Phase 4.1 suites ---');
   results.push(...await phase41RuntimeTests());
