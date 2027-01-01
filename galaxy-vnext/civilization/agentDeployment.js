@@ -14,6 +14,8 @@ function createCivilizationAgentDeployment(options = {}) {
     throw new TypeError('AgentScheduler with Kernel command access is required');
   }
 
+  const liveRuntimeAgents = new Map();
+
   async function deploy(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         typeof input.civilizationId !== 'string' || !input.civilizationId.trim() ||
@@ -40,7 +42,12 @@ function createCivilizationAgentDeployment(options = {}) {
     if (!factoryEntry) {
       const created = factory.createAgent(specification);
       factoryEntry = created.entry;
+      liveRuntimeAgents.set(agentId, created.agent);
       factoryCreated = true;
+    } else if (!liveRuntimeAgents.has(agentId)) {
+      throw Object.assign(new Error(
+        'Agent Factory registry entry exists but its executable runtime instance is not hydrated in this process',
+      ), { code: 'civ_deployment.factory_runtime_not_hydrated' });
     }
     const currentState = scheduler.kernel.getState();
     const existingWorldAgent = currentState.agentCivilization &&
@@ -94,6 +101,7 @@ function createCivilizationAgentDeployment(options = {}) {
       civilizationId: input.civilizationId,
       empireId: input.empireId,
       factoryRegistered: true,
+      factoryRuntimeReady: liveRuntimeAgents.has(agentId),
       factoryCreated,
       worldCreated,
       networkPublished: Boolean(networkPublication && networkPublication.sent > 0),
@@ -109,14 +117,30 @@ function createCivilizationAgentDeployment(options = {}) {
       const state = scheduler.kernel.getState();
       const worldAgent = state.agentCivilization && state.agentCivilization.agents &&
         state.agentCivilization.agents[agentId];
-      const factoryAgent = factory.getAgent(agentId);
-      return worldAgent && factoryAgent ? { worldAgent, factoryAgent } : null;
+      let factoryAgent = null;
+      try { factoryAgent = factory.getAgent(agentId); }
+      catch (error) { if (!error || error.code !== 'agent.not_registered') throw error; }
+      return worldAgent && factoryAgent ? {
+        worldAgent, factoryAgent,
+        runtimeAgent: liveRuntimeAgents.get(agentId) || null,
+        runtimeReady: liveRuntimeAgents.has(agentId),
+      } : null;
+    },
+    invoke(agentId, input) {
+      const runtimeAgent = liveRuntimeAgents.get(agentId);
+      if (!runtimeAgent || typeof runtimeAgent.invoke !== 'function') {
+        throw Object.assign(new Error('Agent Factory executable instance is not available in this runtime'), {
+          code: 'civ_deployment.factory_runtime_unavailable',
+        });
+      }
+      return runtimeAgent.invoke(input);
     },
     status() {
       const registry = factory.registry.status ? factory.registry.status() : null;
       const state = scheduler.kernel.getState();
       return {
         factoryRegistry: registry,
+        executableFactoryAgents: liveRuntimeAgents.size,
         civilizationAgents: state.agentCivilization
           ? Object.keys(state.agentCivilization.agents || {}).length : 0,
       };
