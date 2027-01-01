@@ -46,7 +46,7 @@ function createCollectiveActionExecutor(options = {}) {
         {
           commandId: `collective_goal_${decision.id}_${agentId}`,
           op: 'goal', action: 'create', type: match[1],
-          priority: 0.9, source: `collective_decision:${decision.id}`,
+          priority: 0.9, source: `collective:${decision.id}`,
         });
       const applied = result.applied && result.applied.status === 'applied';
       results.push({ agentId, applied, code: applied ? null : result.applied && result.applied.code });
