@@ -25,6 +25,7 @@ class SwarmNodeBridge extends EventEmitter {
     this.network = options.network;
     this.swarm = options.swarmIntelligence;
     this.consentStore = options.consentStore;
+    this.revocationLedger = options.revocationLedger || null;
     this.executeTask = options.executeTask;
     this.taskTimeoutMs = Number.isInteger(options.taskTimeoutMs)
       ? Math.max(1000, Math.min(options.taskTimeoutMs, 120_000)) : 30_000;
@@ -54,11 +55,13 @@ class SwarmNodeBridge extends EventEmitter {
       if (!record) continue;
       const memberId = 'node:' + peer.nodeId;
       secure.add(memberId);
+      const revoked = Boolean(this.revocationLedger &&
+        (this.revocationLedger.isRevoked(peer.nodeId) || this.revocationLedger.isConflicted(peer.nodeId)));
       this.swarm.registerMember({
         id: memberId,
         role: Array.isArray(record.roles) && record.roles.length ? record.roles[0] : 'remote-node',
         capabilities: Array.isArray(record.capabilities) ? record.capabilities : [],
-        trust: 'authenticated',
+        trust: revoked ? 'revoked' : 'authenticated',
       });
     }
     for (const memberId of this.remoteMembers) {
@@ -97,6 +100,12 @@ class SwarmNodeBridge extends EventEmitter {
     if (!channel || channel.state !== 'established' || !this.network.directory.get(peerNodeId)) {
       throw new Error('remote node does not have an authenticated secure channel');
     }
+    if (this.revocationLedger &&
+        (this.revocationLedger.isRevoked(peerNodeId) || this.revocationLedger.isConflicted(peerNodeId))) {
+      throw Object.assign(new Error('remote node is blocked by a verified owner revocation'), {
+        code: 'galaxy_net.remote_node_revoked',
+      });
+    }
     const authorization = this._authorize('task-dispatcher', peerNodeId, dataClass);
     if (!authorization.allowed) {
       throw Object.assign(new Error('owner consent denied remote task dispatch: ' + authorization.reason), {
@@ -130,8 +139,19 @@ class SwarmNodeBridge extends EventEmitter {
 
   async _handleMessage(message) {
     if (!message || typeof message.from !== 'string' || !message.value ||
-        message.value.protocol !== PROTOCOL || !TASK_ID.test(String(message.value.taskId || ''))) return;
+        message.value.protocol !== PROTOCOL) return;
     const value = message.value;
+    if (value.type === 'consent-revocation') {
+      if (!this.revocationLedger) {
+        this.emit('revocation-rejected', { from: message.from, reason: 'revocation_ledger_unavailable' });
+        return;
+      }
+      const result = this.revocationLedger.accept(value.revocation);
+      if (result.accepted || result.reason === 'owner_sequence_conflict') this.refreshRoster();
+      this.emit(result.accepted ? 'revocation-accepted' : 'revocation-rejected', { from: message.from, result });
+      return;
+    }
+    if (!TASK_ID.test(String(value.taskId || ''))) return;
     if (value.type === 'result') {
       const pending = this.pending.get(value.taskId);
       if (!pending || pending.peerNodeId !== message.from) return;
@@ -171,6 +191,24 @@ class SwarmNodeBridge extends EventEmitter {
       protocol: PROTOCOL, type: 'result', taskId: value.taskId, status, result: result || null,
     });
     this.emit('task-executed', { taskId: value.taskId, fromNodeId: message.from, status });
+  }
+
+  async broadcastConsentRevocation(revocation) {
+    if (!this.started) throw new Error('SwarmNodeBridge must be started before revocation propagation');
+    if (!revocation || revocation.nodeId !== this.network.identity.nodeId ||
+        !this.consentStore.listGrants().some((grant) =>
+          grant.grantId === revocation.grantId && grant.revoked === true)) {
+      throw new Error('only a locally applied owner revocation for this node can be propagated');
+    }
+    const peers = this.network.topology().filter((peer) => peer.secure);
+    const results = await Promise.allSettled(peers.map((peer) =>
+      this.network.sendSecure(peer.nodeId, {
+        protocol: PROTOCOL, type: 'consent-revocation', revocation,
+      })
+    ));
+    const sent = results.filter((result) => result.status === 'fulfilled').length;
+    this.emit('revocation-broadcast', { revocationId: revocation.revocationId, sent, peers: peers.length });
+    return { sent, failed: peers.length - sent };
   }
 
   health() {
