@@ -360,6 +360,9 @@ function maintainTeams(ac, state, tick) {
   const dissolved = [];
   for (const [gid, group] of Object.entries(ac.groups || {})) {
     if (!group || group.status !== 'active') continue;
+    // Organizations have their own treasury, projects, governance and autonomous
+    // lifecycle. The short-lived team inactivity TTL must never dissolve them.
+    if (group.kind === 'organization') continue;
     const anyRecent = group.members.some(mid => {
       const c = group.contributions && group.contributions[mid];
       return c && (tick - c.lastTick) < 2;
