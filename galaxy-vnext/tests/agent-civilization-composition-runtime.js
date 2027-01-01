@@ -16,6 +16,8 @@ const {
 } = require('../agents/network/nodeIdentityLifecycle');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 const { GalaxyNetwork } = require('../network');
+const { createAgentRegistry } = require('../agents/engineering/agentRegistry');
+const { createAgentFactory } = require('../agents/engineering/agentFactory');
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-civ-composition-'));
 
@@ -62,6 +64,8 @@ async function main() {
   let root;
   let network;
   let registry;
+  let factoryRegistry;
+  let agentFactory;
   try {
     const identity = NodeIdentity.loadOrCreate(path.join(dataDir, 'galaxy-network-identity.json'), {
       profile: { capabilities: ['civilization-presence'], roles: ['civilization-node'] },
@@ -74,7 +78,9 @@ async function main() {
     });
     assert.equal(identityLifecycle.resolve(identity.id).status, 'active');
     await network.start();
-    root = createCivilizationCompositionRoot({ dataDir, galaxyNetwork: network });
+    factoryRegistry = createAgentRegistry(path.join(dataDir, 'agent-factory-registry.json'));
+    agentFactory = createAgentFactory({ registry: factoryRegistry });
+    root = createCivilizationCompositionRoot({ dataDir, galaxyNetwork: network, agentFactory });
     const services = root.initialize();
     assert.ok(services.civilizationMemory);
     assert.ok(services.collectiveDecisions);
@@ -105,6 +111,27 @@ async function main() {
     });
     const spawned = services.agentScheduler.command('compose-agent', 'agent.command', { op: 'spawn', kind: 'world' });
     assert.equal(spawned.applied.status, 'applied');
+
+    const deployedFactoryAgent = await services.agentDeployment.deploy({
+      civilizationId: 'compose-civ',
+      empireId: 'compose-emp',
+      specification: {
+        id: 'compose-factory-agent',
+        role: 'worker',
+        capabilities: ['completion', 'coding', 'tools'],
+        modelRequirements: { requiredCapabilities: ['completion'] },
+        tools: ['inference-gateway', 'workspace-read'],
+        constraints: { maxAttempts: 2, readOnly: true, requiresHumanApproval: false, allowedFileScope: [], maxToolCalls: 4 },
+        successCriteria: ['Factory agent is active in its civilization.'],
+      },
+      worldRole: 'scout',
+      kind: 'world',
+    });
+    assert.equal(deployedFactoryAgent.factoryRuntimeReady, true);
+    assert.equal(deployedFactoryAgent.lifecycle, 'active');
+    assert.equal(services.agentDeployment.get('compose-factory-agent').runtimeReady, true);
+    assert.equal(services.agentDeployment.status().civilizationAgents, 2);
+
     const cycle = services.agentScheduler.command('compose-agent', 'agent.command', {
       op: 'cycle',
     });
@@ -143,7 +170,7 @@ async function main() {
     await root.stop();
     assert.equal(root.state, 'stopped');
 
-    root = createCivilizationCompositionRoot({ dataDir, galaxyNetwork: network });
+    root = createCivilizationCompositionRoot({ dataDir, galaxyNetwork: network, agentFactory });
     const recovered = root.initialize();
     root.start();
     assert.equal(root.health().galaxyNetworkIntegration.ok, true);
@@ -153,6 +180,10 @@ async function main() {
     assert.equal(recovered.collectiveDecisions.get('compose-decision').status, 'accepted');
     assert.ok(recovered.kernel.getState().agentCivilization.agents['compose-agent'].actionHistory
       .some(item => item.decisionId === outcome.decisionId));
+    const restoredFactoryAgent = await recovered.agentDeployment.restore('compose-factory-agent');
+    assert.equal(restoredFactoryAgent.id, 'compose-factory-agent');
+    assert.equal(typeof restoredFactoryAgent.invoke, 'function');
+    assert.equal(recovered.agentDeployment.get('compose-factory-agent').runtimeReady, true);
     await root.stop();
 
     process.stdout.write('PASS Composition Runtime wires durable memory, collective decisions, Kernel-backed learning and a real GalaxyNetwork\n');
@@ -167,6 +198,9 @@ async function main() {
     }
     if (registry) {
       try { registry.close(); } catch (_) {}
+    }
+    if (factoryRegistry) {
+      try { factoryRegistry.close(); } catch (_) {}
     }
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
