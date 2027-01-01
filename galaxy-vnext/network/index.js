@@ -1,0 +1,315 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const dgram = require('node:dgram');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const DEFAULT_TTL_MS = 60_000;
+const MAX_CLOCK_SKEW_MS = 30_000;
+const MAX_PEERS = 2048;
+const MAX_CAPABILITIES = 64;
+
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map((key) =>
+      JSON.stringify(key) + ':' + canonical(value[key])
+    ).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+function publicKeyDer(publicKey) {
+  return crypto.createPublicKey(publicKey).export({ type: 'spki', format: 'der' });
+}
+
+class NodeIdentity {
+  constructor(privateKey, publicKey) {
+    this.privateKey = privateKey;
+    this.publicKey = publicKey;
+    this.publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    this.nodeId = crypto.createHash('sha256').update(publicKeyDer(publicKey)).digest('hex');
+    Object.freeze(this);
+  }
+
+  static loadOrCreate(filePath) {
+    if (!filePath) {
+      const pair = crypto.generateKeyPairSync('ed25519');
+      return new NodeIdentity(pair.privateKey, pair.publicKey);
+    }
+    const target = path.resolve(filePath);
+    fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+    if (fs.existsSync(target)) {
+      const stored = JSON.parse(fs.readFileSync(target, 'utf8'));
+      if (!stored.privateKeyPem || !stored.publicKeyPem) {
+        throw new Error('invalid persisted Galaxy Network identity');
+      }
+      const privateKey = crypto.createPrivateKey(stored.privateKeyPem);
+      const publicKey = crypto.createPublicKey(stored.publicKeyPem);
+      const derived = crypto.createPublicKey(privateKey);
+      if (!publicKeyDer(derived).equals(publicKeyDer(publicKey))) {
+        throw new Error('persisted Galaxy Network keypair mismatch');
+      }
+      return new NodeIdentity(privateKey, publicKey);
+    }
+    const pair = crypto.generateKeyPairSync('ed25519');
+    const document = JSON.stringify({
+      version: 1,
+      algorithm: 'Ed25519',
+      privateKeyPem: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+      publicKeyPem: pair.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    }, null, 2);
+    const temporary = target + '.' + process.pid + '.tmp';
+    const fd = fs.openSync(temporary, 'wx', 0o600);
+    try {
+      fs.writeFileSync(fd, document, 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    try {
+      fs.renameSync(temporary, target);
+    } catch (error) {
+      try { fs.unlinkSync(temporary); } catch (_) {}
+      if (!fs.existsSync(target)) throw error;
+      return NodeIdentity.loadOrCreate(target);
+    }
+    try { fs.chmodSync(target, 0o600); } catch (_) {}
+    return new NodeIdentity(pair.privateKey, pair.publicKey);
+  }
+
+  sign(value) {
+    return crypto.sign(null, Buffer.from(canonical(value)), this.privateKey).toString('base64');
+  }
+
+  createAdvertisement(options = {}) {
+    const now = Number.isSafeInteger(options.now) ? options.now : Date.now();
+    const ttlMs = Number.isSafeInteger(options.ttlMs)
+      ? Math.max(5_000, Math.min(options.ttlMs, 5 * 60_000))
+      : DEFAULT_TTL_MS;
+    const capabilities = Array.isArray(options.capabilities)
+      ? [...new Set(options.capabilities.filter((x) => typeof x === 'string' && x.length > 0))].slice(0, MAX_CAPABILITIES)
+      : [];
+    const payload = {
+      protocol: 'galaxy-net/1',
+      nodeId: this.nodeId,
+      publicKeyPem: this.publicKeyPem,
+      host: typeof options.host === 'string' ? options.host : '127.0.0.1',
+      port: Number.isInteger(options.port) && options.port >= 0 && options.port <= 65535 ? options.port : 0,
+      capabilities,
+      issuedAt: now,
+      expiresAt: now + ttlMs,
+      nonce: crypto.randomBytes(16).toString('hex'),
+    };
+    return Object.freeze({ ...payload, signature: this.sign(payload) });
+  }
+
+  static verifyAdvertisement(advertisement, options = {}) {
+    if (!advertisement || typeof advertisement !== 'object' || Array.isArray(advertisement)) return false;
+    const { signature, ...payload } = advertisement;
+    if (payload.protocol !== 'galaxy-net/1' ||
+        typeof payload.nodeId !== 'string' ||
+        typeof payload.publicKeyPem !== 'string' ||
+        typeof signature !== 'string' ||
+        typeof payload.host !== 'string' ||
+        !Number.isInteger(payload.port) || payload.port < 1 || payload.port > 65535 ||
+        !Array.isArray(payload.capabilities) || payload.capabilities.length > MAX_CAPABILITIES ||
+        !Number.isSafeInteger(payload.issuedAt) || !Number.isSafeInteger(payload.expiresAt) ||
+        typeof payload.nonce !== 'string' || !/^[a-f0-9]{32}$/.test(payload.nonce)) return false;
+    const now = Number.isSafeInteger(options.now) ? options.now : Date.now();
+    if (payload.issuedAt > now + MAX_CLOCK_SKEW_MS ||
+        payload.expiresAt <= now ||
+        payload.expiresAt <= payload.issuedAt ||
+        payload.expiresAt - payload.issuedAt > 5 * 60_000) return false;
+    try {
+      const publicKey = crypto.createPublicKey(payload.publicKeyPem);
+      const derivedId = crypto.createHash('sha256').update(publicKeyDer(publicKey)).digest('hex');
+      if (derivedId !== payload.nodeId) return false;
+      return crypto.verify(
+        null,
+        Buffer.from(canonical(payload)),
+        publicKey,
+        Buffer.from(signature, 'base64'),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+class PeerDirectory {
+  constructor(options = {}) {
+    this.maxPeers = Number.isInteger(options.maxPeers)
+      ? Math.max(1, Math.min(options.maxPeers, MAX_PEERS))
+      : MAX_PEERS;
+    this.peers = new Map();
+    this.seenNonces = new Map();
+  }
+
+  accept(advertisement, options = {}) {
+    const now = Number.isSafeInteger(options.now) ? options.now : Date.now();
+    if (!NodeIdentity.verifyAdvertisement(advertisement, { now })) {
+      return { accepted: false, reason: 'invalid_or_expired_advertisement' };
+    }
+    this.prune(now);
+    const nonceKey = advertisement.nodeId + ':' + advertisement.nonce;
+    if (this.seenNonces.has(nonceKey)) return { accepted: false, reason: 'replay' };
+    if (!this.peers.has(advertisement.nodeId) && this.peers.size >= this.maxPeers) {
+      return { accepted: false, reason: 'directory_full' };
+    }
+    this.seenNonces.set(nonceKey, advertisement.expiresAt);
+    const peer = Object.freeze({
+      nodeId: advertisement.nodeId,
+      publicKeyPem: advertisement.publicKeyPem,
+      host: advertisement.host,
+      port: advertisement.port,
+      capabilities: Object.freeze(advertisement.capabilities.slice()),
+      issuedAt: advertisement.issuedAt,
+      expiresAt: advertisement.expiresAt,
+      lastSeenAt: now,
+    });
+    const isNew = !this.peers.has(peer.nodeId);
+    this.peers.set(peer.nodeId, peer);
+    return { accepted: true, isNew, peer };
+  }
+
+  prune(now = Date.now()) {
+    for (const [id, peer] of this.peers) {
+      if (peer.expiresAt <= now) this.peers.delete(id);
+    }
+    for (const [nonce, expiresAt] of this.seenNonces) {
+      if (expiresAt <= now) this.seenNonces.delete(nonce);
+    }
+  }
+
+  get(nodeId) {
+    this.prune();
+    return this.peers.get(nodeId) || null;
+  }
+
+  list() {
+    this.prune();
+    return [...this.peers.values()].sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+  }
+
+  stats() {
+    this.prune();
+    return { peerCount: this.peers.size, replayEntries: this.seenNonces.size, maxPeers: this.maxPeers };
+  }
+}
+
+class GalaxyNetwork {
+  constructor(options = {}) {
+    this.options = { ...options };
+    this.identity = options.identity || NodeIdentity.loadOrCreate(options.identityPath);
+    this.directory = options.directory || new PeerDirectory(options.directoryOptions);
+    this.host = options.host || '127.0.0.1';
+    this.port = Number.isInteger(options.port) ? options.port : 0;
+    this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
+    this.capabilityProvider = typeof options.capabilityProvider === 'function'
+      ? options.capabilityProvider
+      : () => options.capabilities || ['galaxy-node', 'peer-discovery'];
+    this.socket = null;
+    this.state = 'stopped';
+    this.lastError = null;
+  }
+
+  advertisement() {
+    const capabilities = this.capabilityProvider();
+    return this.identity.createAdvertisement({
+      host: this.host,
+      port: this.port,
+      capabilities: Array.isArray(capabilities) ? capabilities : [],
+    });
+  }
+
+  async start() {
+    if (this.state === 'started') return this.health();
+    if (this.state !== 'stopped') throw new Error('Galaxy Network is not in a startable state');
+    const socket = dgram.createSocket('udp4');
+    this.socket = socket;
+    try {
+      await new Promise((resolve, reject) => {
+        const onError = (error) => { socket.off('listening', onListening); reject(error); };
+        const onListening = () => { socket.off('error', onError); resolve(); };
+        socket.once('error', onError);
+        socket.once('listening', onListening);
+        socket.bind(this.port, this.host);
+      });
+      this.port = socket.address().port;
+      socket.on('message', (message, remote) => this._onMessage(message, remote));
+      socket.on('error', (error) => {
+        this.lastError = { code: 'galaxy_net.socket_error', message: error.message };
+      });
+      this.state = 'started';
+      await this.announceToSeeds();
+      return this.health();
+    } catch (error) {
+      this.lastError = { code: 'galaxy_net.start_failed', message: error.message };
+      socket.close();
+      this.socket = null;
+      this.state = 'stopped';
+      throw error;
+    }
+  }
+
+  async _onMessage(message, remote) {
+    if (message.length > 8192) return;
+    let envelope;
+    try { envelope = JSON.parse(message.toString('utf8')); } catch (_) { return; }
+    if (!envelope || envelope.type !== 'ANNOUNCE' || !envelope.advertisement) return;
+    const result = this.directory.accept(envelope.advertisement);
+    if (!result.accepted || !result.isNew || !this.socket) return;
+    const response = Buffer.from(JSON.stringify({
+      type: 'ANNOUNCE',
+      advertisement: this.advertisement(),
+    }));
+    this.socket.send(response, remote.port, remote.address, () => {});
+  }
+
+  async announceToSeeds() {
+    if (!this.socket) return { sent: 0 };
+    const message = Buffer.from(JSON.stringify({
+      type: 'ANNOUNCE',
+      advertisement: this.advertisement(),
+    }));
+    let sent = 0;
+    for (const seed of this.seedNodes) {
+      if (!seed || typeof seed.host !== 'string' ||
+          !Number.isInteger(seed.port) || seed.port < 1 || seed.port > 65535) continue;
+      await new Promise((resolve) => {
+        this.socket.send(message, seed.port, seed.host, (error) => {
+          if (!error) sent += 1;
+          resolve();
+        });
+      });
+    }
+    return { sent };
+  }
+
+  health() {
+    return {
+      ok: this.state === 'started',
+      state: this.state,
+      nodeId: this.identity.nodeId,
+      address: { host: this.host, port: this.port },
+      peers: this.directory.stats(),
+      lastError: this.lastError,
+    };
+  }
+
+  async stop() {
+    if (!this.socket) {
+      this.state = 'stopped';
+      return this.health();
+    }
+    const socket = this.socket;
+    this.socket = null;
+    await new Promise((resolve) => socket.close(() => resolve()));
+    this.state = 'stopped';
+    return this.health();
+  }
+}
+
+module.exports = { NodeIdentity, PeerDirectory, GalaxyNetwork, canonical };
