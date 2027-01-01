@@ -144,7 +144,7 @@ function createCivilizationNetworkBridge(options = {}) {
         failed: results.filter(result => result.status === 'rejected').length,
       };
     },
-    publishAgent(agent) {
+    async publishAgent(agent) {
       if (!agent || typeof agent.agentId !== 'string' ||
           typeof agent.civilizationId !== 'string') throw new TypeError('agent identity is required');
       const current = agentProvider();
