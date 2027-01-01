@@ -19,7 +19,7 @@
     "test:agent-civilization-learning-recovery": "node tests/agent-civilization-learning-recovery.js",
     "test:agent-civilization-composition": "node tests/agent-civilization-composition-runtime.js",
     "test:agent-civilization-agent-factory": "node tests/agent-civilization-agent-factory.js",
-    "test:agent-civilization-complete": "node tests/run-tests.js && node tests/phase4-c17-strategy.js && node tests/phase4-c18-dynamics.js && node tests/phase4-c19-infrastructure.js && node tests/phase4-c20-emergence.js && npm run test:agent-civilization-local-gaps && npm run test:agent-civilization-learning && npm run test:agent-civilization-learning-recovery && npm run test:agent-civilization-composition && npm run test:agent-civilization-agent-factory",
+    "test:agent-civilization-complete": "node tests/run-tests.js && node tests/phase4-c17-strategy.js && node tests/phase4-c18-dynamics.js && node tests/phase4-c19-infrastructure.js && node tests/phase4-c20-emergence.js && npm run test:agent-civilization-local-gaps && npm run test:agent-civilization-learning && npm run test:agent-civilization-learning-recovery && npm run test:agent-civilization-composition && npm run test:agent-civilization-agent-factory && npm run test:agent-civilization-network",
     "test:engineering-ledger": "node tests/engineering-persistent-task-ledger.js",
     "test:engineering-checkpoints": "node tests/engineering-checkpoint-manager.js",
     "test:engineering-recovery": "node tests/engineering-runtime-checkpoint-recovery.js",
@@ -50,7 +50,8 @@
     "test:galaxy-inference-gateway": "node tests/galaxy-inference-gateway.js",
     "test:autonomous-provider-scheduler": "node tests/autonomous-provider-scheduler.js",
     "test:dev009-sandbox-architecture": "node tests/dev009-sandbox-architecture-parallel.js",
-    "test:a1-persistence-order": "node tests/a1-generator-persistence-order.js"
+    "test:a1-persistence-order": "node tests/a1-generator-persistence-order.js",
+    "test:agent-civilization-network": "node tests/agent-civilization-galaxy-network.js"
   },
   "engines": {
     "node": ">=18"
