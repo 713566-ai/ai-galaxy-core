@@ -110,7 +110,7 @@ function createCollectiveActionExecutor(options = {}) {
     // The first sorted member coordinates the work: one self-assigned task
     // plus one explicit delegated task per peer, all persisted by the Kernel.
     const coordinatorId = targets.slice().sort((a, b) =>
-      activeTaskLoad(ac, a) - activeTaskLoad(ac, b) || a.localeCompare(b))[0];
+      activeTaskLoad(state.agentCivilization, a) - activeTaskLoad(state.agentCivilization, b) || a.localeCompare(b))[0];
     for (const agentId of targets) {
       const taskId = collectiveTaskId(decision.id, agentId);
       const coordinator = ac[coordinatorId];
