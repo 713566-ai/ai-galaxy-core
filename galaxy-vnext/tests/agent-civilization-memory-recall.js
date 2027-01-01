@@ -22,6 +22,7 @@ function submit(commandId, type, payload) {
   return result;
 }
 
+async function main() {
 try {
   kernel = new SimulationKernel({ dataDir: kernelDir }).init({
     seed: 'civilization-memory-recall', worldId: 'civilization-memory-recall-world',
@@ -78,3 +79,9 @@ try {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
 }
+}
+
+main().catch(error => {
+  console.error(error.stack || error);
+  process.exitCode = 1;
+});
