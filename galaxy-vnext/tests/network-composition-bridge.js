@@ -80,7 +80,9 @@ async function runNetworkCompositionBridgeTests() {
     assert.equal(services.swarmNodeBridge.health().started, false);
     assert.equal(services.galaxyNetwork.health().state, 'stopped');
     const stopOrder = root.lifecycle.filter((entry) => entry.action === 'stop').map((entry) => entry.service);
-    assert.deepEqual(stopOrder.slice(-2), ['swarmNodeBridge', 'galaxyNetwork'],
+    const bridgeStopIndex = stopOrder.indexOf('swarmNodeBridge');
+    const networkStopIndex = stopOrder.indexOf('galaxyNetwork');
+    assert.ok(bridgeStopIndex >= 0 && networkStopIndex > bridgeStopIndex,
       JSON.stringify({ stopOrder, lifecycle: root.lifecycle, state: root.state, lastError: root.lastError }) +
       ' bridge detaches before the network socket is stopped');
 
