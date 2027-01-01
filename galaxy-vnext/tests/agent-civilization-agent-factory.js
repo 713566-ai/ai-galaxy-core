@@ -40,7 +40,7 @@ async function main() {
       constraints: { maxAttempts: 2, readOnly: true, requiresHumanApproval: false, allowedFileScope: [], maxToolCalls: 4 },
       successCriteria: ['Agent is registered and deployed into its civilization.'],
     };
-    const deployed = services.agentDeployment.deploy({
+    const deployed = await services.agentDeployment.deploy({
       civilizationId: 'factory-civ',
       empireId: 'factory-emp',
       specification: spec,
@@ -53,7 +53,7 @@ async function main() {
     assert.ok(registry.find(spec.id));
     assert.equal(services.kernel.getState().agentCivilization.agents[spec.id].lifecycle.state, 'active');
     assert.ok(services.agentDeployment.get(spec.id).factoryAgent);
-    const repeated = services.agentDeployment.deploy({
+    const repeated = await services.agentDeployment.deploy({
       civilizationId: 'factory-civ',
       empireId: 'factory-emp',
       specification: spec,
