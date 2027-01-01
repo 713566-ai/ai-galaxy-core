@@ -20,8 +20,19 @@ function submit(kernel, commandId, type, payload, auth = systemAuth) {
 
 async function main() {
   let root;
+  let network;
+  let registry;
   try {
-    root = createCivilizationCompositionRoot({ dataDir });
+    const identity = NodeIdentity.loadOrCreate(path.join(dataDir, 'galaxy-network-identity.json'), {
+      profile: { capabilities: ['civilization-presence'], roles: ['civilization-node'] },
+    });
+    registry = new NodeRegistry({ filePath: path.join(dataDir, 'galaxy-network-registry.json') });
+    network = new GalaxyNetwork({
+      identity, registry, host: '127.0.0.1', port: 0,
+      refreshIntervalMs: 60000, pathProbeIntervalMs: 60000,
+    });
+    await network.start();
+    root = createCivilizationCompositionRoot({ dataDir, galaxyNetwork: network });
     const services = root.initialize();
     assert.ok(services.civilizationMemory);
     assert.ok(services.collectiveDecisions);
@@ -75,8 +86,10 @@ async function main() {
     await root.stop();
     assert.equal(root.state, 'stopped');
 
-    root = createCivilizationCompositionRoot({ dataDir });
+    root = createCivilizationCompositionRoot({ dataDir, galaxyNetwork: network });
     const recovered = root.initialize();
+    root.start();
+    assert.equal(root.health().galaxyNetworkIntegration.ok, true);
     assert.equal(recovered.civilizationMemory.query({ kind: 'measured_learning' }, {
       agentId: 'peer-agent', civilizationId: 'compose-civ',
     }).length, 1);
