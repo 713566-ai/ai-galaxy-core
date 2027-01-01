@@ -17,6 +17,7 @@ const { createPersistentCivilizationMemory } = require('./persistentMemory');
 const { createCollectiveDecisionEngine } = require('./collectiveDecision');
 const { createCollectiveKnowledge } = require('./collectiveKnowledge');
 const { createCollectiveActionExecutor } = require('./collectiveActionExecutor');
+const { createCollectiveGovernance } = require('./collectiveGovernance');
 const { createCivilizationLearningCycle } = require('./learningCycle');
 const { createCivilizationAgentDeployment } = require('./agentDeployment');
 const { createCivilizationNetworkBridge } = require('./networkBridge');
@@ -35,6 +36,7 @@ const START_ORDER = Object.freeze([
   'collectiveKnowledge',
   'learningCycle',
   'collectiveActionExecutor',
+  'collectiveGovernance',
 ]);
 
 const DEFAULT_FACTORIES = Object.freeze({
@@ -50,6 +52,7 @@ const DEFAULT_FACTORIES = Object.freeze({
   collectiveDecisions: (config) => createCollectiveDecisionEngine(config),
   collectiveKnowledge: (kernel, memory) => createCollectiveKnowledge({ kernel, memory }),
   collectiveActionExecutor: (scheduler, decisions) => createCollectiveActionExecutor({ scheduler, decisions }),
+  collectiveGovernance: (decisions, executor) => createCollectiveGovernance({ decisions, executor }),
   learningCycle: (scheduler, memory, collectiveKnowledge) => createCivilizationLearningCycle({ scheduler, memory, collectiveKnowledge }),
   agentDeployment: (config, deps) => createCivilizationAgentDeployment({ ...config, scheduler: deps.scheduler }),
   networkBridge: (config) => createCivilizationNetworkBridge(config),
@@ -204,6 +207,7 @@ class CivilizationCompositionRoot {
       const collectiveKnowledge = this._make('collectiveKnowledge', kernel, civilizationMemory);
       const learningCycle = this._make('learningCycle', agentScheduler, civilizationMemory, collectiveKnowledge);
       const collectiveActionExecutor = this._make('collectiveActionExecutor', agentScheduler, collectiveDecisions);
+      const collectiveGovernance = this._make('collectiveGovernance', collectiveDecisions, collectiveActionExecutor);
       const networkBridge = this.options.galaxyNetwork
         ? this._make('networkBridge', {
           network: this.options.galaxyNetwork,
@@ -230,6 +234,7 @@ class CivilizationCompositionRoot {
         learningCycle: { agentScheduler, kernel, civilizationMemory, collectiveKnowledge },
         collectiveKnowledge: { kernel, civilizationMemory },
         collectiveActionExecutor: { agentScheduler, collectiveDecisions },
+        collectiveGovernance: { collectiveDecisions, collectiveActionExecutor },
         ...(networkBridge ? { networkBridge: { galaxyNetwork: this.options.galaxyNetwork } } : {}),
         ...(agentDeployment ? { agentDeployment: { agentFactory: this.options.agentFactory, agentScheduler, kernel, networkBridge } } : {}),
       };
