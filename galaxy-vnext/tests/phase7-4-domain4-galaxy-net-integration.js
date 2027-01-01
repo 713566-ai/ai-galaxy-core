@@ -216,6 +216,21 @@ async function main() {
         providerId: 'domain4-test-provider',
       }), (error) => error.code === 'domain4.controller_unavailable');
       let controllerAssignmentCalls = 0;
+      services.agentFactory.registry.update('integration-worker-001', { trust: 'revoked' });
+      const trustGuardBridge = createDomain4TeamTaskBridge({
+        agentFactory: services.agentFactory,
+        ledger: taskLedger,
+        controller: {
+          assignTask() {
+            throw new Error('revoked team member must never reach Controller assignment');
+          },
+        },
+      });
+      assert.throws(() => trustGuardBridge.assignTeamTask({
+        taskId: taskContract.taskId,
+        providerId: 'domain4-test-provider',
+      }), (error) => error.code === 'domain4.team_member_ineligible');
+      services.agentFactory.registry.update('integration-worker-001', { trust: 'unverified' });
       const controllerBridge = createDomain4TeamTaskBridge({
         agentFactory: services.agentFactory,
         ledger: taskLedger,
