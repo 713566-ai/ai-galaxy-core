@@ -310,7 +310,7 @@ async function main() {
     assert.equal(bridgeA.health().peerPresenceCount, 0);
     assert.equal(bridgeA.health().quarantinedPeerCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (40 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (41 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
