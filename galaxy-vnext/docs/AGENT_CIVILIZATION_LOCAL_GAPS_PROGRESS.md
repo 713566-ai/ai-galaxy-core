@@ -399,3 +399,9 @@ joint production pair therefore provide two independently attributable observati
 the collective knowledge consolidator can aggregate them into a reusable
 `joint_organization_production` fact. Votes and command acceptance are not treated
 as production success evidence.
+
+A lifecycle boundary issue was corrected: the temporary team inactivity TTL previously
+also visited persistent organizations during scheduler maintenance. Organizations are
+now excluded from team-only expiry/conflict maintenance and remain governed by their
+own autonomous organization cycle. Integration coverage verifies that organizations
+survive repeated world ticks while joint production progresses.
