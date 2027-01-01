@@ -327,8 +327,8 @@ decisions:
 
 - `organization:form`: creates a persistent team from the accepted electorate and
   upgrades it to an organization through the organization's existing domain function.
-  Organization specialization is currently selected as engineering for this bounded
-  first implementation.
+  Organization specialization is inferred deterministically from the active members'
+  skill profiles, with engineering as the stable fallback when no domain skill exists.
 - `organization:pool_resources`: each participating member contributes at most 10%
   of the member empire's currently available resources, capped at 10 units. A zero
   surplus is skipped. Contributions debit the source empire and credit the organization.
