@@ -1,0 +1,200 @@
+'use strict';
+
+const { EventEmitter } = require('node:events');
+
+const PROTOCOL = 'galaxy-swarm-task/1';
+const MAX_TASK_BYTES = 65_536;
+const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+
+class SwarmNodeBridge extends EventEmitter {
+  constructor(options = {}) {
+    super();
+    if (!options.network || typeof options.network.sendSecure !== 'function' ||
+        typeof options.network.on !== 'function') {
+      throw new TypeError('an authenticated GalaxyNetwork instance is required');
+    }
+    if (!options.swarmIntelligence || typeof options.swarmIntelligence.registerMember !== 'function') {
+      throw new TypeError('canonical SwarmIntelligence is required');
+    }
+    if (!options.consentStore || typeof options.consentStore.authorize !== 'function') {
+      throw new TypeError('owner-bound NodeConsentStore is required');
+    }
+    if (typeof options.executeTask !== 'function') {
+      throw new TypeError('executeTask callback is required to connect remote work to the local Agent Factory/dispatcher');
+    }
+    this.network = options.network;
+    this.swarm = options.swarmIntelligence;
+    this.consentStore = options.consentStore;
+    this.executeTask = options.executeTask;
+    this.taskTimeoutMs = Number.isInteger(options.taskTimeoutMs)
+      ? Math.max(1000, Math.min(options.taskTimeoutMs, 120_000)) : 30_000;
+    this.pending = new Map();
+    this.remoteMembers = new Set();
+    this.started = false;
+    this._onPeer = () => this.refreshRoster();
+    this._onMessage = (message) => this._handleMessage(message).catch((error) => {
+      this.emit('bridge-error', error);
+    });
+  }
+
+  start() {
+    if (this.started) return this.health();
+    this.network.on('secure-peer-established', this._onPeer);
+    this.network.on('secure-message', this._onMessage);
+    this.started = true;
+    this.refreshRoster();
+    return this.health();
+  }
+
+  refreshRoster() {
+    const secure = new Set();
+    for (const peer of this.network.topology()) {
+      if (!peer.secure || !peer.nodeId) continue;
+      const record = this.network.directory.get(peer.nodeId);
+      if (!record) continue;
+      const memberId = 'node:' + peer.nodeId;
+      secure.add(memberId);
+      this.swarm.registerMember({
+        id: memberId,
+        role: Array.isArray(record.roles) && record.roles.length ? record.roles[0] : 'remote-node',
+        capabilities: Array.isArray(record.capabilities) ? record.capabilities : [],
+        trust: 'authenticated',
+      });
+    }
+    for (const memberId of this.remoteMembers) {
+      if (!secure.has(memberId)) {
+        this.swarm.registerMember({
+          id: memberId, role: 'remote-node', capabilities: [], trust: 'suspended',
+        });
+      }
+    }
+    this.remoteMembers = secure;
+    return [...secure].sort();
+  }
+
+  _authorize(role, destination, dataClass) {
+    return this.consentStore.authorize({
+      role, mode: 'p2p/mesh', destination, dataClass,
+    });
+  }
+
+  async offerTask(peerNodeId, task, options = {}) {
+    if (!this.started) throw new Error('SwarmNodeBridge must be started before task distribution');
+    if (typeof peerNodeId !== 'string' || !/^[a-f0-9]{64}$/.test(peerNodeId)) {
+      throw new TypeError('valid remote node identity is required');
+    }
+    if (!task || typeof task !== 'object' || Array.isArray(task)) {
+      throw new TypeError('task must be a plain object');
+    }
+    const taskId = typeof task.taskId === 'string' ? task.taskId : '';
+    if (!TASK_ID.test(taskId)) throw new TypeError('task.taskId is invalid');
+    const dataClass = typeof options.dataClass === 'string' ? options.dataClass : 'task-metadata';
+    const encoded = JSON.stringify(task);
+    if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
+      throw new RangeError('distributed task exceeds 64 KiB');
+    }
+    const channel = this.network.secureChannels.get(peerNodeId);
+    if (!channel || channel.state !== 'established' || !this.network.directory.get(peerNodeId)) {
+      throw new Error('remote node does not have an authenticated secure channel');
+    }
+    const authorization = this._authorize('task-dispatcher', peerNodeId, dataClass);
+    if (!authorization.allowed) {
+      throw Object.assign(new Error('owner consent denied remote task dispatch: ' + authorization.reason), {
+        code: 'galaxy_net.task_dispatch_denied',
+      });
+    }
+    if (this.pending.has(taskId)) throw new Error('task is already awaiting a remote result');
+    let resolvePending;
+    let rejectPending;
+    const promise = new Promise((resolve, reject) => {
+      resolvePending = resolve;
+      rejectPending = reject;
+    });
+    const timer = setTimeout(() => {
+      this.pending.delete(taskId);
+      rejectPending(new Error('remote task result timed out'));
+    }, this.taskTimeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    this.pending.set(taskId, { peerNodeId, resolve: resolvePending, reject: rejectPending, timer });
+    try {
+      await this.network.sendSecure(peerNodeId, {
+        protocol: PROTOCOL, type: 'offer', taskId, dataClass, task,
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      this.pending.delete(taskId);
+      rejectPending(error);
+    }
+    return promise;
+  }
+
+  async _handleMessage(message) {
+    if (!message || typeof message.from !== 'string' || !message.value ||
+        message.value.protocol !== PROTOCOL || !TASK_ID.test(String(message.value.taskId || ''))) return;
+    const value = message.value;
+    if (value.type === 'result') {
+      const pending = this.pending.get(value.taskId);
+      if (!pending || pending.peerNodeId !== message.from) return;
+      clearTimeout(pending.timer);
+      this.pending.delete(value.taskId);
+      pending.resolve({
+        taskId: value.taskId,
+        status: value.status,
+        result: value.result || null,
+        remoteNodeId: message.from,
+      });
+      this.emit('task-result', { taskId: value.taskId, remoteNodeId: message.from, status: value.status });
+      return;
+    }
+    if (value.type !== 'offer' || !value.task || typeof value.task !== 'object' ||
+        Buffer.byteLength(JSON.stringify(value.task), 'utf8') > MAX_TASK_BYTES ||
+        value.task.taskId !== value.taskId || typeof value.dataClass !== 'string') return;
+    const authorization = this._authorize('task-worker', this.network.identity.nodeId, value.dataClass);
+    if (!authorization.allowed) {
+      await this.network.sendSecure(message.from, {
+        protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'denied',
+        result: { reason: authorization.reason },
+      });
+      return;
+    }
+    let status = 'completed';
+    let result;
+    try {
+      result = await this.executeTask(value.task, {
+        taskId: value.taskId, fromNodeId: message.from, dataClass: value.dataClass,
+      });
+    } catch (error) {
+      status = 'failed';
+      result = { code: error.code || 'remote_task_failed', message: String(error.message || error).slice(0, 512) };
+    }
+    await this.network.sendSecure(message.from, {
+      protocol: PROTOCOL, type: 'result', taskId: value.taskId, status, result: result || null,
+    });
+    this.emit('task-executed', { taskId: value.taskId, fromNodeId: message.from, status });
+  }
+
+  health() {
+    return {
+      started: this.started,
+      localNodeId: this.network.identity.nodeId,
+      remoteMembers: [...this.remoteMembers].sort(),
+      pendingTasks: this.pending.size,
+      maxTaskBytes: MAX_TASK_BYTES,
+    };
+  }
+
+  stop() {
+    if (!this.started) return this.health();
+    this.network.off('secure-peer-established', this._onPeer);
+    this.network.off('secure-message', this._onMessage);
+    for (const pending of this.pending.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error('SwarmNodeBridge stopped'));
+    }
+    this.pending.clear();
+    this.started = false;
+    return this.health();
+  }
+}
+
+module.exports = { SwarmNodeBridge, SWARM_TASK_PROTOCOL: PROTOCOL };
