@@ -229,8 +229,13 @@ function createCollectiveActionExecutor(options = {}) {
           code: launched.applied && launched.applied.code || 'civ_action.kernel_rejected',
         });
       }
+      const latestOrganization = scheduler.kernel.getState().agentCivilization.groups[organization.id];
+      const project = Object.values(latestOrganization.org.projects || {})
+        .filter(item => item && item.isProduction &&
+          item.title === `Collective production ${decision.id.slice(-8)}`)
+        .sort((a, b) => b.createdTick - a.createdTick || a.id.localeCompare(b.id))[0];
       return Object.freeze({ decisionId, action: 'launch_organization_production',
-        organizationId: organization.id, projectId: launched.result && launched.result.id || null,
+        organizationId: organization.id, projectId: project ? project.id : null,
         coordinatorId: organization.leaderId, applied: 1, results: [{ applied: true }] });
     }
 
