@@ -117,12 +117,14 @@ published as a successful outcome; its CI run is in progress.
 - Presence envelopes carry a monotonically increasing sequence and send time.
   The receiver requires a currently established secure channel, rejects stale
   timestamps and non-increasing per-peer sequences, and discards cached presence
-  on peer block/path suspicion. Replay state is also discarded when a peer
-  expires or a new authenticated secure session is established, allowing a
-  restarted peer to begin a fresh sequence.
+  on peer block/path suspicion. Suspect/blocked peers are quarantined: delayed
+  messages remain rejected until a new authenticated secure session is
+  established. Replay state is also discarded when a peer expires or a new
+  authenticated session is established, allowing a restarted peer to begin a
+  fresh sequence.
 - The two-node loopback integration verifies real secure presence exchange,
   stale/replayed-envelope rejection, reconnect replay-window reset, and peer
-  expiry cleanup. The test now contains 32 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
+  expiry cleanup. The test now contains 35 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
 - Cached remote presence records and nested agent/civilization arrays are
   deeply immutable, preventing one subscriber from altering data observed by
   other consumers.
