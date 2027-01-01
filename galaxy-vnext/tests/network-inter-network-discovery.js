@@ -58,6 +58,9 @@ async function runInterNetworkDiscoveryTests() {
       'real UDP secure handshakes attempted endpoint hole punching');
     assert.ok(left.health().discovery.referralsAccepted >= 1,
       'health exposes accepted signed referral metrics');
+    assert.equal(left.health().discovery.natTraversal.strategy,
+      'rendezvous-assisted-udp-hole-punch');
+    assert.equal(left.health().discovery.natTraversal.symmetricNat, 'may-require-relay');
     assert.ok(hub.discoveryStats.endpointUpdates >= 2,
       'rendezvous observes independent UDP source endpoints');
     assert.ok(left.topology().some((peer) => peer.nodeId === rightIdentity.nodeId && peer.secure),
