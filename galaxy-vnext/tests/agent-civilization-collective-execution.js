@@ -175,10 +175,31 @@ try {
   const afterRetry = kernel.getState().agentCivilization;
   assert.equal(Object.values(afterRetry.tasks).filter(task =>
     task && task.payload.collectiveDecisionId === taskDecision.id).length, 2);
+
+  for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
+    const task = Object.values(kernel.getState().agentCivilization.tasks)
+      .find(item => item.payload.collectiveDecisionId === taskDecision.id && item.assigneeId === agentId);
+    const finished = scheduler.command(agentId, 'agent.command', {
+      op: 'task', action: 'finish', taskId: task.id,
+      result: { success: true, summary: 'research module work package completed', measuredDelta: 2 },
+    });
+    assert.equal(finished.applied.status, 'applied', finished.applied.code);
+  }
+  const taskFeedback = executor.reconcile();
+  assert.equal(taskFeedback.published, 2);
+  assert.equal(executor.reconcile().skipped, 2);
+  const taskKnowledge = collective.consolidate({ civilizationId: 'execution-civ' });
+  assert.ok(taskKnowledge.consolidated >= 1);
+  const sharedTaskEvidence = memory.query({
+    civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
+  }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
+  assert.ok(sharedTaskEvidence.some(entry =>
+    entry.content.includes('action=research_module') && entry.content.includes('samples=2') &&
+    entry.content.includes('success_rate=1.0000')));
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('7/7 collective execution integration groups passed\n');
+  process.stdout.write('8/8 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
