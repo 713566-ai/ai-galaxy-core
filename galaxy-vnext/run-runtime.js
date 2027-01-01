@@ -215,8 +215,13 @@ async function main() {
   };
 
   const status = await sup.start();
-  if (runtimeStatusPath) writeJsonAtomic(runtimeStatusPath, sup.status());
-  console.log(JSON.stringify({ ok: true, event: 'runtime.started', url: status.url, pid: status.pid, dataDir: status.dataDir, runtimeSignalPath, runtimeStatusPath }));
+  const runtimeStatus = sup.status();
+  if (runtimeStatusPath) writeJsonAtomic(runtimeStatusPath, runtimeStatus);
+  console.log(JSON.stringify({
+    ok: true, event: 'runtime.started', url: status.url, pid: status.pid,
+    dataDir: status.dataDir, runtimeSignalPath, runtimeStatusPath,
+    rootHealth: runtimeStatus.rootHealth || null,
+  }));
 
   // Android/Termux friendly: keep process alive; graceful stop on SIGINT/SIGTERM handled by Supervisor.
   // In headless mode (serveHttp=0) all supervisor/watchdog timers are unref'd, so the
