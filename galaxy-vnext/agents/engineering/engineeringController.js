@@ -521,6 +521,9 @@ function createEngineeringController(options = {}) {
       current = ledger.transition(taskId, 'RUNNING');
     }
     if (current.status !== 'RUNNING') throw new Error(`task cannot execute from ${current.status}`);
+    const teamEvidence = (current.featureEvidence || []).find((item) =>
+      item && item.type === 'domain4.team-assignment' && item.version === 1);
+    const teamPlan = teamEvidence && teamEvidence.teamPlan ? copy(teamEvidence.teamPlan) : null;
     let plan = current.workflowState && current.workflowState.plan;
     const correctionPlanning = resumeContext &&
       ['bounded_review_correction', 'bounded_corrective_iteration'].includes(resumeContext.mode);
@@ -528,6 +531,7 @@ function createEngineeringController(options = {}) {
       const proposed = typeof planTask === 'function'
         ? await planTask({
           task: copy(current),
+          ...(teamPlan ? { teamPlan: copy(teamPlan), teamAssignments: copy(teamPlan.assignments) } : {}),
           model: selection.model,
           providerId: selection.providerId,
            agentId: selection.agentId || current.assignedAgent,
@@ -584,6 +588,11 @@ function createEngineeringController(options = {}) {
     const workerContext = {
       ...(resumeContext || {}),
       plan,
+      ...(teamPlan ? {
+        teamPlan: copy(teamPlan),
+        teamAssignments: copy(teamPlan.assignments),
+        teamExecutionMode: 'assigned_worker_lead',
+      } : {}),
       instruction: resumeContext && resumeContext.instruction ||
         'Analyze the authorized task and scoped workspace, follow the bounded plan in dependency order, and implement all plan items within the existing task scope. Do not add tasks, paths, tests, permissions, or external effects.',
     };
