@@ -3,15 +3,20 @@
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { RelayForwarder, RELAY_PROTOCOL } = require('../network/relayForwarder');
+const { NodeIdentity } = require('../network');
+
+function unsignedPacket(packet) { const { originSignature, ...payload } = packet; return payload; }
 
 async function runRelayForwarderTests() {
   const bus = new EventEmitter();
   const sent = [];
   const datagrams = [];
+  const relayIdentity = NodeIdentity.loadOrCreate();
+  const originIdentity = NodeIdentity.loadOrCreate();
   const network = {
     on: bus.on.bind(bus), off: bus.off.bind(bus),
-    identity: { nodeId: 'relay-a' },
-    directory: { get: (id) => id === 'destination' ? { host: '127.0.0.1', port: 19001 } : null },
+    identity: relayIdentity,
+    directory: { get: (id) => id === 'destination' ? { host: '127.0.0.1', port: 19001 } : id === originIdentity.nodeId ? { publicKeyPem: originIdentity.publicKeyPem } : null },
     sendSecure: async (peer, value) => sent.push({ peer, value }),
     _sendDatagram: async (value, host, port) => datagrams.push({ value, host, port }),
   };
@@ -22,15 +27,16 @@ async function runRelayForwarderTests() {
   };
   const packet = {
     protocol: RELAY_PROTOCOL, action: 'forward', routeId: 'a'.repeat(32),
-    originNodeId: 'origin', destinationNodeId: 'destination',
+    originNodeId: originIdentity.nodeId, destinationNodeId: 'destination',
     route: ['relay-a'], routeIndex: 0, issuedAt: Date.now(),
     expiresAt: Date.now() + 10000, envelope,
   };
-  bus.emit('secure-message', { from: 'origin', value: packet });
+  packet.originSignature = originIdentity.sign(unsignedPacket(packet));
+  bus.emit('secure-message', { from: originIdentity.nodeId, value: packet });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(datagrams.length, 1);
   assert.deepEqual(datagrams[0].value.message, envelope);
-  bus.emit('secure-message', { from: 'origin', value: packet });
+  bus.emit('secure-message', { from: originIdentity.nodeId, value: packet });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(datagrams.length, 1);
   assert.equal(relay.health().rejected, 1);
@@ -43,7 +49,9 @@ async function runRelayForwarderTests() {
   const deniedBus = new EventEmitter();
   const deniedNetwork = { ...network, on: deniedBus.on.bind(deniedBus), off: deniedBus.off.bind(deniedBus) };
   const denied = new RelayForwarder(deniedNetwork);
-  deniedBus.emit('secure-message', { from: 'origin', value: { ...packet, routeId: 'c'.repeat(32) } });
+  const deniedPacket = { ...packet, routeId: 'c'.repeat(32) };
+  deniedPacket.originSignature = originIdentity.sign(unsignedPacket(deniedPacket));
+  deniedBus.emit('secure-message', { from: originIdentity.nodeId, value: deniedPacket });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(denied.health().rejected, 1, 'default policy denies forwarding');
 

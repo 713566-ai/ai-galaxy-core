@@ -10,6 +10,17 @@ const MAX_REPLAY_ENTRIES = 20_000;
 const MAX_PER_PEER_PER_MINUTE = 120;
 const RATE_BUCKET_TTL_MS = 5 * 60_000;
 
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+  return JSON.stringify(value);
+}
+
+function unsignedPacket(packet) {
+  const { originSignature, ...payload } = packet;
+  return payload;
+}
+
 /**
  * Opaque forwarding for an already established origin-to-destination
  * SecureChannel. This is deliberately NOT onion routing or a VPN.
@@ -69,6 +80,7 @@ class RelayForwarder {
       route: route.slice(), routeIndex: 0,
       issuedAt: now, expiresAt: now + ttlMs, envelope,
     };
+    packet.originSignature = network.identity.sign(unsignedPacket(packet));
     await network.sendSecure(route[0], packet);
     return { sent: true, routeId: packet.routeId, destinationNodeId, relayCount: route.length };
   }
@@ -120,6 +132,13 @@ class RelayForwarder {
         typeof packet.envelope.ciphertext !== 'string' || packet.envelope.ciphertext.length > 44_000 ||
         typeof packet.envelope.tag !== 'string' || typeof from !== 'string') return false;
     if (packet.route[packet.routeIndex] !== this.network.identity.nodeId) return false;
+    if (typeof packet.originSignature !== 'string') return false;
+    const originPeer = this.network.directory.get(packet.originNodeId);
+    if (!originPeer || typeof originPeer.publicKeyPem !== 'string') return false;
+    try {
+      const originKey = crypto.createPublicKey(originPeer.publicKeyPem);
+      if (!crypto.verify(null, Buffer.from(canonical(unsignedPacket(packet))), originKey, Buffer.from(packet.originSignature, 'base64'))) return false;
+    } catch (_) { return false; }
     const expectedSender = packet.routeIndex === 0
       ? packet.originNodeId : packet.route[packet.routeIndex - 1];
     return from === expectedSender;
