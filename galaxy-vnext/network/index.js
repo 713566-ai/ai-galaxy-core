@@ -757,6 +757,16 @@ class GalaxyNetwork extends EventEmitter {
       status: 'healthy', missedProbes: 0, lastAuthenticatedAt: Date.now(),
       selectedEndpoint: { host: remote.address, port: remote.port },
     });
+    if (this.registry) {
+      try {
+        this.registry.register({
+          ...peer, id: peer.nodeId, authenticated: true,
+          firstSeenAt: peer.lastSeenAt, lastSeenAt: Date.now(),
+        });
+      } catch (error) {
+        this.lastError = { code: 'galaxy_net.registry_admission_failed', message: error.message };
+      }
+    }
     if (!channel.establishedNotified) {
       channel.establishedNotified = true;
       this.emit('secure-peer-established', { nodeId: peer.nodeId, sessionId: channel.health().sessionId });
@@ -823,19 +833,6 @@ class GalaxyNetwork extends EventEmitter {
     } catch (error) {
       this.lastError = { code: 'galaxy_net.handshake_ack_create_failed', message: error.message };
     }
-    if (channel.state === 'established' && channel.localHelloAcknowledged && this.registry) {
-      try {
-        this.registry.register({
-          ...peer,
-          id: peer.nodeId,
-          authenticated: true,
-          firstSeenAt: peer.lastSeenAt,
-          lastSeenAt: Date.now(),
-        });
-      } catch (error) {
-        this.lastError = { code: 'galaxy_net.registry_admission_failed', message: error.message };
-      }
-    }
     this._completeSecureHandshake(peer, channel, remote);
   }
 
@@ -850,6 +847,10 @@ class GalaxyNetwork extends EventEmitter {
       return;
     }
     this._rememberEndpoint(peer.nodeId, remote, 'authenticated-message-source');
+    // An authenticated encrypted message also proves that the peer received
+    // our local hello, even if its standalone signed ACK was lost.
+    channel.localHelloAcknowledged = true;
+    this._completeSecureHandshake(peer, channel, remote);
     const pathState = this.peerPathHealth.get(peer.nodeId) || { status: 'healthy', missedProbes: 0 };
     pathState.status = 'healthy';
     pathState.missedProbes = 0;
@@ -892,7 +893,7 @@ class GalaxyNetwork extends EventEmitter {
     for (const peer of this.directory.list()) {
       if (this.blockedPeers.has(peer.nodeId)) continue;
       const channel = this.secureChannels.get(peer.nodeId);
-      if (!channel || channel.state !== 'established') {
+      if (!channel || channel.state !== 'established' || !channel.localHelloAcknowledged) {
         if (!this.pendingHandshakes.has(peer.nodeId) && this._peerEndpoints(peer).length) {
           this.connectSecure(peer.nodeId).catch(() => {});
         }
@@ -944,7 +945,7 @@ class GalaxyNetwork extends EventEmitter {
     const peer = this.directory.get(peerNodeId);
     if (!peer) throw new Error('peer is not present in the signed peer directory');
     let channel = this.secureChannels.get(peerNodeId);
-    if (channel && channel.state === 'established') return channel.health();
+    if (channel && channel.state === 'established' && channel.localHelloAcknowledged) return channel.health();
     if (this.pendingHandshakes.has(peerNodeId)) {
       return this.pendingHandshakes.get(peerNodeId).promise.then((ready) => ready.health());
     }
@@ -1010,7 +1011,7 @@ class GalaxyNetwork extends EventEmitter {
       channel = this.secureChannels.get(peerNodeId);
     }
     const peer = this.directory.get(peerNodeId);
-    if (!peer || !channel || channel.state !== 'established') {
+    if (!peer || !channel || channel.state !== 'established' || !channel.localHelloAcknowledged) {
       throw new Error('secure peer channel was not established');
     }
     const message = channel.encrypt(value);
@@ -1098,7 +1099,8 @@ class GalaxyNetwork extends EventEmitter {
         nodeId: peer.nodeId,
         endpoint: endpoint ? { host: endpoint.host, port: endpoint.port, source: endpoint.source } : null,
         secure: Boolean(this.secureChannels.get(peer.nodeId) &&
-          this.secureChannels.get(peer.nodeId).state === 'established'),
+          this.secureChannels.get(peer.nodeId).state === 'established' &&
+          this.secureChannels.get(peer.nodeId).localHelloAcknowledged),
         expiresAt: peer.expiresAt,
       };
     });
@@ -1143,7 +1145,8 @@ class GalaxyNetwork extends EventEmitter {
         ? { enabled: true, persistent: Boolean(this.registry.filePath), nodeCount: this.registry.list().length }
         : { enabled: false, persistent: false, nodeCount: 0 },
       legacyBootstrapCandidates: this.legacyPeerCandidates.size,
-      secureChannels: [...this.secureChannels.values()].filter((channel) => channel.state === 'established').length,
+      secureChannels: [...this.secureChannels.values()].filter((channel) =>
+        channel.state === 'established' && channel.localHelloAcknowledged).length,
       blockedPeers: this.blockedPeers.size,
       pendingHandshakes: this.pendingHandshakes.size,
       peerPaths: [...this.peerPathHealth.entries()].map(([nodeId, state]) => ({ nodeId, ...state })),
