@@ -244,14 +244,29 @@ try {
   assert.deepEqual(organization.members.slice().sort(), ['execution-agent-a', 'execution-agent-b']);
   assert.equal(executor.execute(organizationDecision.id).organizationId, organizationId);
 
+  submit('create-empire-c', 'empire.create', {
+    empireId: 'execution-emp-c', name: 'Execution Empire C', civilizationId: 'execution-civ',
+  });
+  submit('create-execution-agent-c', 'agent.create', {
+    agentId: 'execution-agent-c', name: 'execution-agent-c', empireId: 'execution-emp-c',
+  });
+  const spawnedC = scheduler.command('execution-agent-c', 'agent.command', { op: 'spawn', kind: 'world' });
+  assert.equal(spawnedC.applied.status, 'applied', spawnedC.applied.code);
+  const joinedC = scheduler.command('execution-agent-c', 'agent.command', {
+    op: 'group', action: 'join', groupId: organizationId,
+  });
+  assert.equal(joinedC.applied.status, 'applied', joinedC.applied.code);
+  const dissentingResourcesBefore = kernel.getState().empires['execution-emp-c'].resources;
+
   const poolDecision = governance.create({
     id: 'decision-pool-organization-resources', civilizationId: 'execution-civ',
     topic: 'pool surplus resources for joint production',
     options: ['organization:pool_resources', 'task:share_knowledge'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
-  }, ['execution-agent-a', 'execution-agent-b']);
+  }, ['execution-agent-a', 'execution-agent-b', 'execution-agent-c']);
   governance.vote(poolDecision.id, 'execution-agent-a', 'organization:pool_resources', 7);
-  const pooled = governance.vote(poolDecision.id, 'execution-agent-b', 'organization:pool_resources', 7);
+  governance.vote(poolDecision.id, 'execution-agent-b', 'organization:pool_resources', 7);
+  const pooled = governance.vote(poolDecision.id, 'execution-agent-c', 'task:share_knowledge', 7);
   assert.equal(pooled.decision.status, 'accepted');
   assert.equal(pooled.execution.action, 'pool_organization_resources');
   organizationState = kernel.getState().agentCivilization;
@@ -259,9 +274,8 @@ try {
   assert.ok(pooledOrganization.org.resources > 0);
   assert.ok(pooledOrganization.org.ledger.some(entry => entry.kind === 'resource_contribution'));
   assert.equal(executor.execute(poolDecision.id).organizationId, organizationId);
-  assert.equal(Object.values(pooledOrganization.org.ledger).filter(entry => entry.kind === 'resource_contribution').length,
-    pooledOrganization.members.filter(id => organizationState.agents[id].identity.empireId &&
-      Math.floor((kernel.getState().empires[organizationState.agents[id].identity.empireId].resources || 0) * 0.1) > 0).length);
+  assert.equal(pooledOrganization.org.ledger.filter(entry => entry.kind === 'resource_contribution').length, 2);
+  assert.equal(kernel.getState().empires['execution-emp-c'].resources, dissentingResourcesBefore);
 
   const treasuryDecision = governance.create({
     id: 'decision-pool-organization-treasury', civilizationId: 'execution-civ',
