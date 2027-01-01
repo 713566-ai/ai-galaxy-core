@@ -471,7 +471,7 @@ class SwarmNodeBridge extends EventEmitter {
     if (!cached) {
       if (this.executedTasks.size >= MAX_EXECUTED_TASKS) {
         await this.network.sendSecure(message.from, {
-          protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'denied',
+          protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'denied',
           result: { code: 'remote_task_capacity', message: 'remote task idempotency cache is at capacity' },
         });
         return;
@@ -493,7 +493,7 @@ class SwarmNodeBridge extends EventEmitter {
         if (admission.conflict) {
           this.emit('task-id-conflict', { fromNodeId: message.from, taskId: value.taskId });
           await this.network.sendSecure(message.from, {
-            protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'failed',
+            protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'failed',
             result: { code: 'remote_task_id_conflict',
               message: 'taskId was already used for a different task payload' },
           });
