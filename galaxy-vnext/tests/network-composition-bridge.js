@@ -81,7 +81,8 @@ async function runNetworkCompositionBridgeTests() {
     assert.equal(services.galaxyNetwork.health().state, 'stopped');
     const stopOrder = root.lifecycle.filter((entry) => entry.action === 'stop').map((entry) => entry.service);
     assert.deepEqual(stopOrder.slice(-2), ['swarmNodeBridge', 'galaxyNetwork'],
-      'bridge detaches before the network socket is stopped');
+      JSON.stringify({ stopOrder, lifecycle: root.lifecycle, state: root.state, lastError: root.lastError }) +
+      ' bridge detaches before the network socket is stopped');
 
     const disabledRoot = createCivilizationCompositionRoot({
       dataDir: path.join(rootDir, 'disabled'),
