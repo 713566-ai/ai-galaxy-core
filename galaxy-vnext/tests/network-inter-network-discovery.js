@@ -46,22 +46,40 @@ async function runInterNetworkDiscoveryTests() {
       'left stores the endpoint introduced by the signed rendezvous referral');
     assert.ok(left.discoveryStats.referralsAccepted >= 1,
       'left accepts the hub-signed referral for the right node before direct authentication');
-    right.stunClient = { lastResult: { mappedAddress: '198.51.100.27', mappedPort: 45678 } };
+    right.stunClient = { lastResult: { mappedAddress: '127.0.0.1', mappedPort: right.port } };
     const mappedAdvertisement = right.advertisement();
     assert.equal(NodeIdentity.verifyAdvertisement(mappedAdvertisement), true,
       'STUN reflexive endpoint is covered by the node identity signature');
     const tamperedMappedAdvertisement = { ...mappedAdvertisement,
-      mappedEndpoint: { host: '198.51.100.99', port: 45678 } };
+      mappedEndpoint: { host: '127.0.0.2', port: right.port } };
     assert.equal(NodeIdentity.verifyAdvertisement(tamperedMappedAdvertisement), false,
       'tampering with a signed reflexive endpoint invalidates the node advertisement');
-    await left._onMessage(Buffer.from(JSON.stringify({
-      type: 'ANNOUNCE', advertisement: mappedAdvertisement,
-    })), { address: '127.0.0.1', port: hub.port });
-    assert.ok(left.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
-      candidate.host === '198.51.100.27' && candidate.port === 45678 &&
+    await right._sendDatagram({ type: 'ANNOUNCE', advertisement: mappedAdvertisement },
+      '127.0.0.1', hub.port);
+    assert.ok(hub.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
+      candidate.host === '127.0.0.1' && candidate.port === right.port &&
       candidate.source === 'signed-stun-advertisement'),
-    'peer imports the signed STUN server-reflexive endpoint as a bounded connectivity candidate');
-    right.stunClient = null;
+    'rendezvous imports the signed STUN server-reflexive candidate');
+
+    const observerIdentity = NodeIdentity.loadOrCreate();
+    const observer = new GalaxyNetwork({ identity: observerIdentity, host: '127.0.0.1', port: 0,
+      seedNodes: [seed], refreshIntervalMs: 5000, discoveryFanout: 8 });
+    await observer.start();
+    try {
+      const reflexivePathEstablished = await waitFor(() =>
+        observer.secureChannels.get(rightIdentity.nodeId)?.state === 'established' &&
+        right.secureChannels.get(observerIdentity.nodeId)?.state === 'established'
+      );
+      assert.equal(reflexivePathEstablished, true,
+        'a fresh third node establishes an authenticated channel using the signed STUN candidate relayed by rendezvous');
+      assert.ok(observer.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
+        candidate.host === '127.0.0.1' && candidate.port === right.port &&
+        candidate.source === 'signed-stun-advertisement'),
+      'fresh peer retains the signed reflexive candidate in its bounded candidate set');
+    } finally {
+      await observer.stop();
+      right.stunClient = null;
+    }
     const forgedReferral = {
       protocol: 'galaxy-net/referral/1', issuerNodeId: hubIdentity.nodeId,
       nodeId: rightIdentity.nodeId, host: '127.0.0.1', port: 1,
