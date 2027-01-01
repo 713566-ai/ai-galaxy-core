@@ -413,3 +413,9 @@ finishes the project, reconciliation can associate the terminal result with the
 accepted collective decision and publish its measured success/failure and budget
 evidence exactly once. Integration coverage verifies the stored correlation and
 resulting civilization-memory record.
+
+Production measurement was tightened: each production project now stores actual
+issued output separately from its planned output. Civilization learning uses the
+measured amount (including capacity/world-pool shortfalls) rather than the template
+target, so collective success evidence cannot overstate production. The integration
+suite checks actual output is finite and bounded by the planned amount.
