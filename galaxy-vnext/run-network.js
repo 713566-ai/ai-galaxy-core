@@ -83,6 +83,7 @@ async function main() {
     ok: true,
     event: 'galaxy_network.started',
     ...network.health(),
+    advertisementCapabilities: network.advertisement().capabilities,
     dataDir,
     note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Relay forwarding is opt-in and requires a valid owner-signed mesh-relay consent grant. This is not full ICE, VPN or onion routing.',
   }) + '\n');
