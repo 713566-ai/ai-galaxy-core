@@ -122,6 +122,14 @@ class NodeIdentity {
     const capabilities = Array.isArray(options.capabilities)
       ? [...new Set(options.capabilities.filter((x) => typeof x === 'string' && x.length > 0))].slice(0, MAX_CAPABILITIES)
       : this.profile.capabilities.slice();
+    const roles = Array.isArray(options.roles)
+      ? [...new Set(options.roles.filter((x) => typeof x === 'string' && x.length > 0))].slice(0, MAX_CAPABILITIES)
+      : this.profile.roles.slice();
+    const profile = Object.freeze({
+      ...this.profile,
+      capabilities: Object.freeze(capabilities.slice()),
+      roles: Object.freeze(roles.slice()),
+    });
     const payload = {
       protocol: 'galaxy-net/1',
       nodeId: this.nodeId,
@@ -129,8 +137,8 @@ class NodeIdentity {
       host: typeof options.host === 'string' ? options.host : '127.0.0.1',
       port: Number.isInteger(options.port) && options.port >= 0 && options.port <= 65535 ? options.port : 0,
       capabilities,
-      roles: this.profile.roles.slice(),
-      profile: this.profile,
+      roles,
+      profile,
       issuedAt: now,
       expiresAt: now + ttlMs,
       nonce: crypto.randomBytes(16).toString('hex'),
