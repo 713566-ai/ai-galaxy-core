@@ -15,7 +15,8 @@ function validateNode(record) {
       typeof record.host !== 'string' ||
       !Number.isInteger(record.port) || record.port < 1 || record.port > 65535 ||
       !Number.isSafeInteger(record.expiresAt) ||
-      !Array.isArray(record.capabilities) || record.capabilities.length > 64) {
+      !Array.isArray(record.capabilities) || record.capabilities.length > 64 ||
+      record.authenticated !== true) {
     throw Object.assign(new Error('node registry record failed identity/schema validation'), {
       code: 'galaxy_net.registry_invalid_record',
     });
@@ -92,6 +93,7 @@ class NodeRegistry {
     }
   }
 
+  // Call only after the peer's signed SecureChannel handshake has completed.
   register(record) {
     const normalized = validateNode(record);
     const existing = this.nodes.get(normalized.nodeId);
