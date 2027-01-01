@@ -115,12 +115,14 @@ published as a successful outcome; its CI run is in progress.
 - The civilization bridge accepts presence only from authenticated Galaxy
   Network peers and an owner-authorized active local node identity.
 - Presence envelopes carry a monotonically increasing sequence and send time.
-  The receiver rejects stale timestamps and non-increasing per-peer sequences;
-  replay state is discarded when a peer expires or a new authenticated secure
-  session is established, allowing a restarted peer to begin a fresh sequence.
+  The receiver requires a currently established secure channel, rejects stale
+  timestamps and non-increasing per-peer sequences, and discards cached presence
+  on peer block/path suspicion. Replay state is also discarded when a peer
+  expires or a new authenticated secure session is established, allowing a
+  restarted peer to begin a fresh sequence.
 - The two-node loopback integration verifies real secure presence exchange,
   stale/replayed-envelope rejection, reconnect replay-window reset, and peer
-  expiry cleanup. The test now contains 30 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
+  expiry cleanup. The test now contains 31 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
 - Remote presence remains descriptive network metadata; it is not imported
   into Kernel WorldState or treated as trusted collective-learning evidence.
 
