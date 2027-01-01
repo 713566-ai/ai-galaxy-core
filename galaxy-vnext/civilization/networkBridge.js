@@ -157,6 +157,7 @@ function createCivilizationNetworkBridge(options = {}) {
     },
     async publishAll() {
       if (!started) throw new Error('civilization network bridge is not started');
+      assertIdentityActive();
       const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
       const results = await Promise.allSettled(peers.map(peer => publishPresence(peer.nodeId)));
       return {
@@ -166,6 +167,8 @@ function createCivilizationNetworkBridge(options = {}) {
       };
     },
     async publishAgent(agent) {
+      if (!started) throw new Error('civilization network bridge is not started');
+      assertIdentityActive();
       if (!agent || typeof agent.agentId !== 'string' ||
           typeof agent.civilizationId !== 'string') throw new TypeError('agent identity is required');
       const current = agentProvider();
