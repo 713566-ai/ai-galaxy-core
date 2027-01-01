@@ -440,7 +440,7 @@ function createDispatcher(bridge) {
           result = proposeOrgTrade(ac, state, p.groupId, p.toOrgId, agentId, p.terms || {}, tick);
           if (p.decisionId) result.decisionId = shortId(p.decisionId, 'decisionId');
         } else if (action === 'share_technology') {
-          result = shareTechBetweenOrgs(ac, state, p.groupId, p.toOrgId, agentId, p.techId, tick);
+          result = shareTechBetweenOrgs(ac, state, p.groupId, p.toOrgId, agentId, p.techId, tick, p.decisionId || null);
           if (p.decisionId) result.decisionId = shortId(p.decisionId, 'decisionId');
         } else throw err('schema.invalid', 'invalid organization action');
         bufferedEmit('agent.organization_action', {
