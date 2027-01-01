@@ -492,7 +492,7 @@ function createCollectiveActionExecutor(options = {}) {
         {
           commandId: collectiveGroupCommandId(decision.id, organization.leaderId, 'launch_production'),
           op: 'organization', action: 'start_production', groupId: organization.id,
-          project: { title: `Collective production ${decision.id.slice(-8)}` },
+          project: { title: `Collective production ${decision.id.slice(-8)}`, decisionId: decision.id },
         });
       if (!launched.applied || launched.applied.status !== 'applied') {
         throw Object.assign(new Error('Kernel rejected collective production project'), {
