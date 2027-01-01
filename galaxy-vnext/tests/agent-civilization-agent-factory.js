@@ -13,6 +13,7 @@ const registry = createAgentRegistry(path.join(dataDir, 'factory-registry.json')
 const agentFactory = createAgentFactory({ registry });
 const auth = { role: 'system', sourceKind: 'system', sourceId: 'factory-deploy-test', tokenId: 'factory-deploy-test', scopes: [] };
 let root;
+let recoveredRoot;
 
 function submit(kernel, commandId, type, payload) {
   const result = kernel.submitCommand({ commandId, type, payload }, auth);
@@ -73,6 +74,9 @@ async function main() {
   } finally {
     if (root && root.state !== 'stopped') {
       try { await root.stop(); } catch (_) {}
+    }
+    if (recoveredRoot && recoveredRoot.state !== 'stopped') {
+      try { await recoveredRoot.stop(); } catch (_) {}
     }
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
