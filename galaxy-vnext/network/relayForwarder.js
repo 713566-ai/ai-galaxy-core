@@ -232,6 +232,12 @@ class RelayForwarder {
     this.forwarded += 1;
   }
 
+  canAdvertise() {
+    return !this.closed && Boolean(this.consentStore &&
+      typeof this.consentStore.hasValidRole === 'function' &&
+      this.consentStore.hasValidRole('mesh-relay', 'p2p/mesh'));
+  }
+
   health() {
     return {
       enabled: !this.closed, forwarded: this.forwarded, rejected: this.rejected,
@@ -241,6 +247,7 @@ class RelayForwarder {
       privacy: 'payload-is-end-to-end-encrypted; route metadata is visible to relays',
       consentRequired: true,
       consentConfigured: Boolean(this.consentStore),
+      consentActive: this.canAdvertise(),
     };
   }
 
