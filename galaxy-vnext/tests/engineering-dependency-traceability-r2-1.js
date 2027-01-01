@@ -118,8 +118,9 @@ assert.deepEqual(refs.get('F-CORE-002').exactLines, []);
 const architecture = createMasterSpecIngestor(path.resolve(__dirname, '..')).ingest()
   .canonicalArchitecture;
 console.log('DEV008_CATALOG_DEPENDENCIES', JSON.stringify(
-  architecture.subsystems.map(({ id, dependencies, unresolvedCatalogDependencies }) => ({
-    id, dependencies, unresolved: unresolvedCatalogDependencies.map(item => item.originalDeclaration),
+  architecture.subsystems.map(({ id, dependencies, catalogDerivedDependencies, unresolvedCatalogDependencies }) => ({
+    id, graphDependencies: dependencies, catalogDependencies: catalogDerivedDependencies,
+    unresolved: unresolvedCatalogDependencies.map(item => item.originalDeclaration),
   })),
 ));
 assert.equal(architecture.features.length, 73,
