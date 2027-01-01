@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { SimulationKernel } = require('../kernel');
 const { AgentScheduler } = require('../agents/scheduler');
+const { buildMemoryContext, memoryScoreAdjustment } = require('../agents/decisionEngine');
 const { createPersistentCivilizationMemory } = require('../civilization/persistentMemory');
 const { createCollectiveKnowledge } = require('../civilization/collectiveKnowledge');
 const { createCollectiveDecisionEngine } = require('../civilization/collectiveDecision');
@@ -47,7 +48,14 @@ try {
   const importedState = kernel.getState();
   const importedAgent = importedState.agentCivilization.agents[report.scheduled ? 'execution-agent-b' : 'execution-agent-a'];
   const allKnowledge = Object.values(importedState.agentCivilization.agents).flatMap(a => a.memory.knowledge);
-  assert.ok(allKnowledge.some(item => item.topic === 'trade' && item.content.includes('success_rate=0.7500')));
+  const collectiveFact = allKnowledge.find(item => item.topic === 'trade' && item.content.includes('success_rate=0.7500'));
+  assert.ok(collectiveFact);
+  const planningAgent = Object.values(importedState.agentCivilization.agents)
+    .find(agent => agent.memory.knowledge.some(item => item.id === collectiveFact.id));
+  const planningContext = buildMemoryContext(planningAgent, 'trade');
+  const collectiveScore = memoryScoreAdjustment('trade', planningContext);
+  assert.ok(collectiveScore.delta > 0);
+  assert.match(collectiveScore.reason, /collective:4@0.75/);
 
   const collective = createCollectiveKnowledge({ kernel, memory });
   const decisionFile = path.join(root, 'decisions.json');
