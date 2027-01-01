@@ -73,3 +73,22 @@ identity and consent code is a local prototype and has not received independent
 cryptographic review. Owner-key enrollment/recovery, hardware-backed custody,
 external anti-rollback anchoring, distributed revocation propagation and
 production operational policy are not claimed as complete.
+
+
+## Owner-authorized identity lifecycle
+
+`NodeIdentityLifecycle` is the next local control-plane layer. It requires an
+explicit owner public key and owner-signed, domain-separated proofs for
+enrollment, rotation, revocation and recovery. Routine rotation requires both
+the old node key and replacement node key to prove possession; recovery uses
+the owner proof plus the replacement-key proof. Each accepted transition is
+stored in a tamper-evident local event chain with a monotonic owner sequence.
+Old node IDs resolve to their rotated/recovered successor; revoked identities
+resolve as revoked and cannot be used for new authenticated relay admission.
+
+The lifecycle store persists public records and signatures only. It does not
+export or store private keys. Replacement identity key material must be
+persisted separately by the platform key-storage layer. Owner-key enrollment,
+hardware-backed custody, external rollback anchors, distributed revocation
+propagation and independent cryptographic review remain outstanding; this
+local prototype is not a production identity authority.
