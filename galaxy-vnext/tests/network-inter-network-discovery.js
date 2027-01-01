@@ -67,9 +67,9 @@ async function runInterNetworkDiscoveryTests() {
       'server-reflexive candidates must be literal IPv4 addresses, not attacker-controlled hostnames');
     await right._sendDatagram({ type: 'ANNOUNCE', advertisement: mappedAdvertisement },
       '127.0.0.1', hub.port);
-    assert.ok(hub.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
+    assert.equal(await waitFor(() => (hub.endpointCandidateSets.get(rightIdentity.nodeId) || []).some((candidate) =>
       candidate.host === '127.0.0.1' && candidate.port === right.port &&
-      candidate.source === 'signed-stun-advertisement'),
+      candidate.source === 'signed-stun-advertisement')), true,
     'rendezvous imports the signed STUN server-reflexive candidate');
 
     const observerIdentity = NodeIdentity.loadOrCreate();
