@@ -132,6 +132,9 @@ published as a successful outcome; its CI run is in progress.
   a stopped bridge does not publish later lifecycle changes.
 - Remote presence remains descriptive network metadata; it is not imported
   into Kernel WorldState or treated as trusted collective-learning evidence.
+- Latest complete Agent Civilization workflow: [run 53218582181](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53218582181),
+  completed successfully. It includes the 44-assertion two-node presence test,
+  event-driven refresh, quarantine/session validation, and shutdown cleanup.
 
 ## Collective task delegation
 
