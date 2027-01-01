@@ -722,7 +722,7 @@ function createCollectiveActionExecutor(options = {}) {
         const success = project.status === 'completed' &&
           (!project.isProduction || project.outputIssued === true);
         const measuredDelta = success
-          ? (Number.isFinite(project.outputAmount) ? project.outputAmount :
+          ? (Number.isFinite(project.outputProduced) ? project.outputProduced :
             Number.isFinite(project.spent) ? project.spent : Number.isFinite(project.budget) ? project.budget : 1)
           : 0;
         report.organizationProjects.observed += 1;
@@ -744,6 +744,7 @@ function createCollectiveActionExecutor(options = {}) {
             `specialization=${group.org.specialization || 'unknown'}`,
             `outputKind=${project.outputKind || 'none'}`,
             `outputAmount=${Number.isFinite(project.outputAmount) ? project.outputAmount : 0}`,
+            `outputProduced=${Number.isFinite(project.outputProduced) ? project.outputProduced : 0}`,
             `budget=${Number.isFinite(project.budget) ? project.budget : 0}`,
             `joint=${project.jointProjectId === decision.id}`,
           ].join(' '),
