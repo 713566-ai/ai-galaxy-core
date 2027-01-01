@@ -52,7 +52,7 @@ function parseMeasuredEvidence(entry, agentId) {
        !/^[a-zA-Z0-9_.:-]{1,64}$/.test(fields.outputKind) ||
        !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(fields.outputAmount) ||
        !Number.isFinite(Number(fields.outputAmount)) ||
-       !/^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$/.test(fields.outputProduced) ||
+       !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(fields.outputProduced) ||
        !Number.isFinite(Number(fields.outputProduced)) ||
        !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(fields.budget) ||
        !Number.isFinite(Number(fields.budget)) ||
