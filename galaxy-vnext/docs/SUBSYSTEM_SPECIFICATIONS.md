@@ -375,7 +375,11 @@ them.
   routing, layered encryption, entry/middle/exit relay roles, circuit build/
   rotation/discovery, privacy-aware routing and correlation-risk mitigation;
   shared end-to-end encryption, key management, node auth, trust, secure
-  messaging, isolation, auditing, threat detection, relay reputation/governance.
+  messaging, isolation, auditing, threat detection, relay reputation/governance;
+  and a capability-aware alternative transport layer for IP/UDP, Bluetooth
+  BLE/Classic, Wi-Fi LAN/Wi-Fi Direct/ad-hoc, SDR/LoRa/other lawful radio,
+  NFC/infrared and future adapters where hardware and platform APIs support
+  them.
 - **Components / architecture:** independent control plane; node/key identity;
   DHT/peer directory; topology/route planner; transports and NAT/relay service;
   VPN interface/gateway manager; onion circuit builder/relay; key/trust
@@ -405,19 +409,43 @@ them.
   not create duplicate authoritative identity records or private-key stores.
   GAL-NET also owns peer/relay/circuit/routes. No SimulationKernel import or
   lifecycle prerequisite.
-- **Interactions / dependencies:** Shared Infra, Platform, Swarm and Human-AI;
-  may transport simulation but must not be coupled to it.
+- **Interactions / dependencies:** Shared Infra, Platform, Swarm, Agent
+  Civilization, Distributed Galaxy Node Civilization, Autonomous Self-Development
+  and Human-AI; may transport simulation but must not be coupled to it. The
+  Transport Layer is internal to GAL-NET and exposes one normalized adapter
+  contract: `send(nodeId, data)`, `receive()`, `discover()`, and
+  `capabilities()`. Transport Manager ranks eligible links by availability,
+  policy, estimated cost, throughput, latency, reliability, energy and security;
+  it performs bounded failover and supports simultaneous transports when
+  ordering, deduplication, resource budgets and policy permit.
 - **Stages:** threat models/crypto review → independent node identity/P2P
-  protocol → mesh/NAT/relay → VPN tunnel mode → onion mode → multi-node
-  adversarial/privacy qualification.
+  protocol → transport abstraction and adapter contract → IP/UDP/LAN adapter
+  qualification → platform-specific Bluetooth/Wi-Fi Direct adapters → Linux/
+  bridge-based SDR/LoRa/radio and other local adapters → capability-aware
+  Transport Manager (selection, concurrent paths, failover and health) → mesh/
+  NAT/relay → VPN tunnel mode → onion mode → multi-node adversarial/privacy
+  qualification.
 - **Acceptance / verification:** protocol conformance, authentication/key
   rotation, peer/route recovery, NAT/relay and partition tests, traffic leak/
   correlation studies, relay abuse, independent security review and multi-node
-  deployment. Claims are mode-specific.
+  deployment. Transport acceptance additionally requires adapter contract
+  conformance, authenticated peer binding, fragmentation/reassembly,
+  backpressure, failover, multi-link ordering/deduplication, capability and
+  cost reporting, permission-denial/unavailable-hardware behavior, and
+  real-device qualification for each platform adapter. Claims are mode- and
+  adapter-specific.
 - **Security / ops:** no absolute anonymity claim; separate VPN gateway and
   onion threat models; metadata minimization, key compromise/rotation,
   malicious relay and exit policy, isolation, abuse response, resource/egress
-  controls and safe shutdown.
+  controls and safe shutdown. Transport discovery is untrusted until bound to
+  a verified GAL-NET identity; adapters never own identity or encryption
+  policy. Enforce framing/MTU, fragmentation, backpressure, replay protection,
+  timeouts, power/resource budgets and regulatory restrictions. Missing
+  permissions, hardware or drivers mean an adapter is unavailable, never
+  silently emulated. Android/Termux without root is not assumed to provide full
+  Bluetooth, Wi-Fi Direct/ad-hoc, SDR or radio capabilities; these require an
+  Android API bridge/service or a suitably equipped Linux node, plus
+  per-device qualification.
 - **Current evidence:** no verified independent vNext network. Historical
   network-named files are experimental/unsafe and not adopted.
 - **Gaps / history:** original network spec absent; protocol, jurisdiction,
