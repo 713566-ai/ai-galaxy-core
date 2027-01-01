@@ -60,6 +60,12 @@ async function runNetworkIdentityLifecycleTests() {
     });
     assert.equal(enrollmentResult.accepted, true, 'owner and node proofs enroll identity');
     assert.equal(lifecycle.resolve(identityA.id).status, 'active');
+    const activeNetwork = new GalaxyNetwork({
+      identity: identityA, identityLifecycle: lifecycle, host: '127.0.0.1', port: 0,
+    });
+    await activeNetwork.start();
+    assert.equal(activeNetwork.state, 'started', 'active identity may start network transport');
+    await activeNetwork.stop();
     assert.equal(lifecycle.enroll({
       ...enrollment,
       ownerSignature: signOwner(owner, IDENTITY_ENROLL_CONTEXT, enrollment),
