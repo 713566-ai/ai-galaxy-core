@@ -15,7 +15,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelUuid;
 
-import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -25,7 +24,6 @@ import com.getcapacitor.annotation.PermissionCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -91,9 +89,9 @@ public final class GalaxyRadioPlugin extends Plugin {
                 call.resolve(permissionResult());
                 return;
             }
-            requestPermissionForAliases(call,
+            requestPermissionForAliases(
                 new String[] { "bluetoothScan", "bluetoothConnect" },
-                "radioPermissionsCallback");
+                call, "radioPermissionsCallback");
         } else {
             if (getPermissionState("fineLocation") == com.getcapacitor.PermissionState.GRANTED) {
                 call.resolve(permissionResult());
