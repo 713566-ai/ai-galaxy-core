@@ -61,9 +61,13 @@ filesystem attacker without an external or hardware-backed monotonic anchor.
 
 Relay forwarding treats consent as a mandatory gate. The optional
 `authorizeForward` callback is an additional local policy check and
-cannot replace a valid `NodeConsentStore` grant. Consent revocation is
-enforced locally; propagation to remote peers and active-path teardown remain
-separate integration work.
+cannot replace a valid `NodeConsentStore` grant. Consent revocation is enforced locally and can be propagated to authenticated
+peers as an owner-signed notice. Receivers verify the signature against an
+explicit node-to-owner-key trust resolver and persist a monotonic revocation
+ledger. Conflicting valid owner statements at one sequence quarantine the node
+rather than choosing one. This local propagation does not claim a global
+revocation service, guaranteed delivery while offline, or immediate teardown
+of every active transport path.
 
 ## Security and deployment boundary
 
@@ -149,3 +153,30 @@ bridge does not mutate `WorldState`, bypass the SimulationKernel, or claim
 distributed consensus. Task payloads are capped at 64 KiB. Remote task
 execution is a local prototype and still requires multi-host operational
 qualification and an independently reviewed trust/deployment model.
+
+
+### Distributed revocation ledger
+
+```js
+const { ConsentRevocationLedger } = require('./consentRevocationLedger');
+
+const revocations = new ConsentRevocationLedger({
+  filePath: './data/peer-revocations.json',
+  ownerKeyResolver: (nodeId) => trustedOwnerKeys.get(nodeId) || null,
+});
+const bridge = new SwarmNodeBridge({
+  network, swarmIntelligence, consentStore,
+  revocationLedger: revocations,
+  executeTask,
+});
+```
+
+The owner-key resolver is an explicit trust input; a public key carried by an
+untrusted peer is never trusted merely because it arrived in a signed notice.
+An accepted revocation is forwarded by the originating node over established
+secure channels. Receivers update the Swarm member trust state to revoked and
+block further task offers to that node. Conflicting owner-signed revocations
+with the same owner sequence are persisted as an equivocation event and fail
+closed. Nodes that are offline receive no guarantee of immediate update and
+must obtain the revocation ledger state before being admitted for privileged
+work.
