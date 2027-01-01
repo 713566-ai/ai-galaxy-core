@@ -148,7 +148,7 @@ async function main() {
       root.start();
       services.kernel.tick();
       const before = computeDomainStateHash(services.kernel.getState());
-      await root.eventBus.drain();
+      await root.drainEvents();
       const after = computeDomainStateHash(services.kernel.getState());
       assert.deepStrictEqual(received.map((value) => value.type), ['tick.started', 'tick.completed']);
       assert.deepStrictEqual(received.map((value) => value.seq), [1, 2]);
