@@ -95,7 +95,8 @@ function createCollectiveActionExecutor(options = {}) {
         if (!goal || goal.status === 'active') continue;
         report.observed += 1;
         const completed = goal.status === 'completed';
-        const id = `collective_goal_outcome_${decision.id}_${agentId}`;
+        const outcomeDigest = crypto.createHash('sha256').update(`${decision.id}:${agentId}`).digest('hex').slice(0, 32);
+        const id = `collective_goal_outcome_${outcomeDigest}`;
         if (memory.get(id, { agentId, civilizationId: decision.civilizationId })) {
           report.skipped += 1;
           continue;
