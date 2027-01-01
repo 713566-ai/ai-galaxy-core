@@ -101,7 +101,28 @@ function buildMemoryContext(record, queryTerms) {
   }
   const semanticByKey = new Map();
   for (const s of (record.memory.semantic || [])) semanticByKey.set(s.key, s);
-  return { retrieved, episodicByType, proceduralByType, semanticByKey };
+  const collectiveByType = new Map();
+  for (const item of (record.memory.knowledge || [])) {
+    if (!String(item.content || '').startsWith('Collective evidence from ')) continue;
+    const action = /action=([a-z0-9_]+)/.exec(item.content);
+    const rate = /success_rate=([0-9.]+)/.exec(item.content);
+    const delta = /mean_delta=(-?[0-9.]+)/.exec(item.content);
+    const samples = /samples=([0-9]+)/.exec(item.content);
+    if (!action || !rate || !delta || !samples) continue;
+    const successRate = Number(rate[1]);
+    const meanDelta = Number(delta[1]);
+    const count = Number(samples[1]);
+    if (![successRate, meanDelta, count].every(Number.isFinite) || count < 2) continue;
+    const previous = collectiveByType.get(action[1]);
+    if (!previous || (item.tick || 0) > previous.tick) {
+      collectiveByType.set(action[1], {
+        successRate, meanDelta, samples: count,
+        confidence: Math.max(0, Math.min(1, item.confidence || 0.6)),
+        tick: item.tick || 0,
+      });
+    }
+  }
+  return { retrieved, episodicByType, proceduralByType, semanticByKey, collectiveByType };
 }
 
 function memoryScoreAdjustment(actionType, memCtx) {
@@ -139,7 +160,16 @@ function memoryScoreAdjustment(actionType, memCtx) {
     tags.push(`proc:${proc.successRate}`);
   }
 
-  // 4. Knowledge: verified relevant knowledge items
+  // 4. Collective: multi-agent measured outcomes imported into Kernel-owned memory.
+  const collective = memCtx.collectiveByType && memCtx.collectiveByType.get(actionType);
+  if (collective) {
+    const confidence = collective.confidence * Math.min(1, collective.samples / 4);
+    delta += (collective.successRate - 0.5) * 0.24 * confidence;
+    delta += Math.max(-0.04, Math.min(0.04, collective.meanDelta * 0.04)) * confidence;
+    tags.push(`collective:${collective.samples}@${collective.successRate.toFixed(2)}`);
+  }
+
+  // 5. Knowledge: verified relevant knowledge items
   const knHits = (memCtx.retrieved.knowledge || []).filter(({ item }) => {
     const t = `${item.topic} ${item.content}`.toLowerCase();
     if (actionType.startsWith('dev_') || actionType === 'research') return t.includes('module') || t.includes('spec') || t.includes('tech');
