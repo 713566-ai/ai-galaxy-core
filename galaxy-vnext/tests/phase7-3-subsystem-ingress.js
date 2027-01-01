@@ -124,9 +124,8 @@ async function main() {
       assert.strictEqual(started.downstreamEventRoutes.economicLearning, true);
       await root.ingresses.economic.drain();
       const experienceId = `galaxy_event_${require('crypto').createHash('sha256').update(event.eventId).digest('hex').slice(0, 24)}`;
-      const business = services.businessBrain.getBusinessPlan
-        ? services.businessBrain.getBusinessBrainStatus() : null;
-      assert.ok(business);
+      const business = services.businessBrain.getBusinessBrainStatus();
+      assert.strictEqual(business.counts.experiences, 1);
       assert.strictEqual(services.economicLearning.getExperiences().filter(
         (item) => item.experienceId === experienceId
       ).length, 1);
