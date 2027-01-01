@@ -70,7 +70,7 @@ async function phase69OrganizationAdaptationTests() {
       org: {
         specialization: 'engineering', treasury: 40, reservedBudget: 0,
         resources: 20, reservedResources: 0,
-        tech: { unlocked: { tech_resource_efficiency: true, tech_industrial_tooling: true, tech_research_methodology: true } },
+        tech: { unlocked: { tech_resource_efficiency: true, tech_industrial_assembly: true, tech_empirical_method: true } },
         infrastructure: { assets: {
           extraction: { id: 'extraction', type: 'extraction_facility', status: 'operational', level: 1, capacity: 10, efficiency: 1 },
           manufacturing: { id: 'manufacturing', type: 'manufacturing_facility', status: 'operational', level: 1, capacity: 10, efficiency: 1 },
