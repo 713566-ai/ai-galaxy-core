@@ -11,7 +11,7 @@ const { createGoal, completeGoal, activeGoals, reviseGoals, ensureAutonomousGoal
 const { recordTeamContribution, maintainTeams } = require('./cooperation');
 const {
   runOrganizationCycle, upgradeGroupToOrganization, contributeResourcesToOrganization,
-  contributeToOrganization, allocateProjectBudget, startProductionProject,
+  contributeToOrganization, allocateProjectBudget, startProductionProject, startResearchProject,
   createOrgAlliance, joinOrgAlliance, proposeOrgTrade, shareTechBetweenOrgs,
 } = require('./organizations');
 const { createTask, assignTask, startTask, finishTask } = require('./tasks');
@@ -78,7 +78,7 @@ function createDispatcher(bridge) {
     }
     if (op === 'organization') {
       const action = shortText(String(p.action || ''), 'organization.action', 32);
-      if (!['form', 'contribute_resources', 'contribute_treasury', 'allocate_project', 'start_production', 'create_alliance', 'join_alliance', 'propose_trade', 'share_technology'].includes(action)) {
+      if (!['form', 'contribute_resources', 'contribute_treasury', 'allocate_project', 'start_production', 'start_research', 'create_alliance', 'join_alliance', 'propose_trade', 'share_technology'].includes(action)) {
         throw err('schema.invalid', 'invalid organization action');
       }
       if (action !== 'form') shortId(p.groupId, 'groupId');
@@ -432,6 +432,8 @@ function createDispatcher(bridge) {
           result = startProductionProject(ac, state, p.groupId, agentId, p.project || {}, tick);
           if (p.project && p.project.decisionId) result.decisionId = shortId(p.project.decisionId, 'decisionId');
           if (p.project && p.project.jointProjectId) result.jointProjectId = shortId(p.project.jointProjectId, 'jointProjectId');
+        } else if (action === 'start_research') {
+          result = startResearchProject(ac, state, p.groupId, agentId, p.project || {}, tick);
         } else if (action === 'create_alliance') {
           result = createOrgAlliance(ac, p.groupId, agentId, p.alliance || {}, tick);
         } else if (action === 'join_alliance') {
