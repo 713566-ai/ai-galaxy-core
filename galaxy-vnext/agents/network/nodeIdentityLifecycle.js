@@ -283,7 +283,7 @@ class NodeIdentityLifecycle {
       expiresAt: options.expiresAt || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       nonce: options.nonce,
     };
-    if (!newIdentity || newIdentity.id === this.identity.id || !Number.isSafeInteger(payload.sequence) || !validNonce(payload.nonce) ||
+    if (!newIdentity || newIdentity.id === this.identity.id || !Number.isSafeInteger(payload.sequence) || payload.sequence <= this.ownerSequence || !validNonce(payload.nonce) ||
         !validTimes(payload) || !this._verifyOwner(RECOVER_CONTEXT, payload, options.ownerSignature) ||
         !this._verifyNode(newIdentity.publicKeyPem, NODE_PROOF_CONTEXT, payload, options.newKeySignature)) {
       return { accepted: false, reason: 'recovery_proof_invalid' };
