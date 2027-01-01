@@ -83,7 +83,7 @@ try {
   assert.equal(repeated.applied, 2);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const agent = kernel.getState().agentCivilization.agents[agentId];
-    assert.equal(agent.goals.filter(goal => goal.source === 'collective:decision-execution-goal').length, 1);
+    assert.equal(agent.goals.filter(goal => goal.source === collectiveGoalSource('decision-execution-goal')).length, 1);
   }
 
   // Complete both organizational goals through Kernel commands. The learning
@@ -91,7 +91,7 @@ try {
   // then consolidates it into a new collective fact.
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const agent = kernel.getState().agentCivilization.agents[agentId];
-    const goal = agent.goals.find(item => item.source === 'collective:decision-execution-goal');
+    const goal = agent.goals.find(item => item.source === collectiveGoalSource('decision-execution-goal'));
     const completed = scheduler.command(agentId, 'agent.command', {
       op: 'goal', action: 'complete', goalId: goal.id,
     });
