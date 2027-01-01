@@ -96,3 +96,56 @@ persisted separately by the platform key-storage layer. Owner-key enrollment,
 hardware-backed custody, external rollback anchors, distributed revocation
 propagation and independent cryptographic review remain outstanding; this
 local prototype is not a production identity authority.
+
+
+## Local-network UDP discovery
+
+```js
+const { GalaxyNetwork } = require('../../network');
+
+const network = new GalaxyNetwork({
+  identity,
+  host: '0.0.0.0',
+  publicHost: '192.168.1.20', // address reachable on this LAN
+  port: 0,
+  lanDiscovery: true,
+  lanMulticastAddress: '239.255.42.99',
+  lanMulticastPort: 45872,
+});
+await network.start();
+```
+
+LAN discovery is opt-in. Each node sends a signed advertisement over a
+link-local-scope UDP multicast group (TTL 1). Receivers verify the Ed25519
+advertisement, use the observed source interface address plus the signed
+transport port as an endpoint candidate, then establish a SecureChannel before
+the peer is trusted. The multicast discovery socket is separate from the
+unicast transport socket. Network multicast filtering, Wi-Fi client isolation,
+host firewalls and interface selection can prevent discovery; this does not
+claim discovery across routed subnets or the public Internet.
+
+## Agent Factory and Swarm task bridge
+
+```js
+const { SwarmNodeBridge } = require('./swarmNodeBridge');
+
+const bridge = new SwarmNodeBridge({
+  network,
+  swarmIntelligence,
+  consentStore,
+  executeTask: (task, context) => localAgentFactoryDispatcher(task, context),
+});
+bridge.start();
+const result = await bridge.offerTask(remoteNodeId, task);
+```
+
+The bridge adds authenticated remote nodes to the existing canonical Swarm
+roster using their signed role/capability profile. Task offers and results are
+carried only over established SecureChannel sessions. The sender requires an
+owner grant for `task-dispatcher`; the receiver independently requires an
+owner grant for `task-worker`. The supplied `executeTask` callback is the
+explicit adapter point into the node's existing Agent Factory/dispatcher. The
+bridge does not mutate `WorldState`, bypass the SimulationKernel, or claim
+distributed consensus. Task payloads are capped at 64 KiB. Remote task
+execution is a local prototype and still requires multi-host operational
+qualification and an independently reviewed trust/deployment model.
