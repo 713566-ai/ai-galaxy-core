@@ -224,6 +224,73 @@ class SwarmNodeBridge extends EventEmitter {
     if (this.pending.get(taskId) === pending) this._scheduleTaskRetry(taskId, pending);
   }
 
+  async dispatchTask(task, options = {}) {
+    if (!this.started) throw new Error('SwarmNodeBridge must be started before task distribution');
+    if (!task || typeof task !== 'object' || Array.isArray(task) ||
+        typeof task.taskId !== 'string' || !TASK_ID.test(task.taskId)) {
+      throw new TypeError('dispatchTask requires a task with a valid taskId');
+    }
+    if (typeof this.swarm.composeTeam !== 'function' || typeof this.swarm.listMembers !== 'function') {
+      throw new TypeError('canonical SwarmIntelligence must expose composeTeam() and listMembers()');
+    }
+    const objective = typeof options.objective === 'string' && options.objective.trim()
+      ? options.objective
+      : (typeof task.objective === 'string' && task.objective.trim()
+        ? task.objective : (typeof task.prompt === 'string' && task.prompt.trim()
+          ? task.prompt : String(task.kind || 'Distributed Agent Factory task')));
+    const requiredCapabilities = options.requiredCapabilities !== undefined
+      ? options.requiredCapabilities
+      : (Array.isArray(task.requiredCapabilities) ? task.requiredCapabilities : []);
+    const requiredRoles = options.requiredRoles !== undefined
+      ? options.requiredRoles
+      : (Array.isArray(task.requiredRoles) ? task.requiredRoles : ['worker']);
+    const team = this.swarm.composeTeam({
+      taskId: task.taskId,
+      objective,
+      requiredCapabilities,
+      requiredRoles,
+      maxMembers: Number.isInteger(options.maxMembers) ? options.maxMembers : 8,
+    });
+    const roster = new Map(this.swarm.listMembers().map((member) => [member.id, member]));
+    const candidates = team.assignments.filter((assignment) => {
+      if (typeof assignment.agentId !== 'string' || !assignment.agentId.startsWith('node:')) return false;
+      const nodeId = assignment.agentId.slice('node:'.length);
+      const member = roster.get(assignment.agentId);
+      const channel = this.network.secureChannels.get(nodeId);
+      return this.remoteMembers.has(assignment.agentId) && member &&
+        member.trust === 'authenticated' && channel && channel.state === 'established' &&
+        !(this.revocationLedger &&
+          (this.revocationLedger.isRevoked(nodeId) || this.revocationLedger.isConflicted(nodeId)));
+    });
+    if (!team.complete || !candidates.length) {
+      throw Object.assign(new Error('Swarm found no consent-eligible authenticated remote worker for this task'), {
+        code: 'galaxy_net.no_remote_worker',
+        unmet: team.unmet,
+      });
+    }
+    let lastPreflightError = null;
+    for (const assignment of candidates) {
+      const nodeId = assignment.agentId.slice('node:'.length);
+      try {
+        const result = await this.offerTask(nodeId, task, options);
+        return { ...result, selectedNodeId: nodeId, team };
+      } catch (error) {
+        if (error.code === 'galaxy_net.task_dispatch_denied' ||
+            error.code === 'galaxy_net.remote_node_revoked') {
+          lastPreflightError = error;
+          continue;
+        }
+        // Once a datagram may have been delivered, execution is uncertain.
+        // Never fail over to another worker and risk duplicate side effects.
+        throw error;
+      }
+    }
+    throw lastPreflightError || Object.assign(
+      new Error('all Swarm-selected remote workers failed local consent preflight'),
+      { code: 'galaxy_net.no_remote_worker' }
+    );
+  }
+
   async offerTask(peerNodeId, task, options = {}) {
     if (!this.started) throw new Error('SwarmNodeBridge must be started before task distribution');
     if (typeof peerNodeId !== 'string' || !/^[a-f0-9]{64}$/.test(peerNodeId)) {
