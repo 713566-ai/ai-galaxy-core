@@ -67,10 +67,10 @@ try {
   const decision = governance.create({
     id: 'decision-execution-goal', civilizationId: 'execution-civ',
     topic: 'shared economic priority',
-    options: ['goal:research_technology', 'goal:research_technology'],
+    options: ['goal:research_technology', 'goal:gather_resources'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-a', 'execution-agent-b']);
-  const firstVote = governance.vote(decision.id, 'execution-agent-a', 'goal:gather_resources', 2);
+  const firstVote = governance.vote(decision.id, 'execution-agent-a', 'goal:research_technology', 2);
   assert.equal(firstVote.execution, null);
   const finalVote = governance.vote(decision.id, 'execution-agent-b', 'goal:gather_resources', 2);
   assert.equal(finalVote.decision.status, 'accepted');
