@@ -360,6 +360,68 @@ function upgradeGroupToOrganization(ac, state, groupIdRaw, actorIdRaw, input = {
   return group;
 }
 
+function adaptOrgSpecialization(group, tick = 0) {
+  if (!group || !group.org) return { changed: false, reason: 'not_organization' };
+  _ensureOrgEconomy(group, tick);
+  const org = group.org;
+  const evolution = org.specializationEvolution;
+  if (evolution.lastReviewTick === tick) return { changed: false, reason: 'already_reviewed' };
+  if (evolution.lastReviewTick >= 0 && tick - evolution.lastReviewTick < 12) {
+    return { changed: false, reason: 'review_cooldown' };
+  }
+  evolution.lastReviewTick = tick;
+  const specByOutput = { resources: 'engineering', treasury: 'trade', knowledge: 'research' };
+  const projects = Object.values(org.projects || {})
+    .filter(project => project && project.isProduction &&
+      (project.status === 'completed' || project.status === 'cancelled'))
+    .sort((a, b) => (b.updatedTick || b.createdTick || 0) - (a.updatedTick || a.createdTick || 0) ||
+      String(a.id).localeCompare(String(b.id)))
+    .slice(0, 12);
+  if (projects.length < 3) return { changed: false, reason: 'insufficient_evidence', samples: projects.length };
+  const evidence = {};
+  for (const project of projects) {
+    const specialization = specByOutput[project.outputKind];
+    if (!specialization) continue;
+    if (!evidence[specialization]) evidence[specialization] = { samples: 0, successes: 0, efficiency: 0 };
+    const item = evidence[specialization];
+    item.samples += 1;
+    const success = project.status === 'completed' && project.outputIssued === true;
+    if (success) item.successes += 1;
+    const expected = Number.isFinite(project.outputAmount) && project.outputAmount > 0 ? project.outputAmount : 1;
+    const actual = success && Number.isFinite(project.outputProduced) ? Math.max(0, project.outputProduced) : 0;
+    item.efficiency += Math.min(1, actual / expected);
+  }
+  const score = item => item && item.samples
+    ? (item.successes / item.samples) * 0.7 + (item.efficiency / item.samples) * 0.3
+    : 0.5;
+  const current = org.specialization;
+  const currentEvidence = evidence[current];
+  const currentScore = currentEvidence && currentEvidence.samples >= 2 ? score(currentEvidence) : 0.5;
+  const candidates = Object.entries(evidence)
+    .filter(([specialization, item]) => specialization !== current && item.samples >= 3)
+    .map(([specialization, item]) => ({ specialization, samples: item.samples, score: score(item) }))
+    .sort((a, b) => b.score - a.score || a.specialization.localeCompare(b.specialization));
+  const best = candidates[0];
+  if (!best || best.score < 0.72 || best.score < currentScore + 0.15) {
+    return { changed: false, reason: 'no_supported_advantage', current, currentScore, candidate: best || null };
+  }
+  org.specialization = best.specialization;
+  const change = {
+    tick, from: current, to: best.specialization,
+    samples: best.samples, score: Math.round(best.score * 1000) / 1000,
+    previousScore: Math.round(currentScore * 1000) / 1000,
+  };
+  boundedPush(evolution.history, change, 12);
+  _appendLedger(org, {
+    id: deterministicId('led', group.id, 'spec', tick, org.ledger.length),
+    tick, kind: 'specialization_adapted', actorId: group.leaderId || 'system',
+    amount: best.samples, balanceAfter: org.treasury,
+    note: `${current}->${best.specialization}:score=${change.score}:samples=${best.samples}`,
+  });
+  group.lastUpdatedTick = tick;
+  return { changed: true, ...change };
+}
+
 function _ensureOrgEconomy(group, tick = 0) {
   if (!group || !group.org) return;
   if (!Number.isFinite(group.org.resources)) group.org.resources = 0;
@@ -375,6 +437,10 @@ function _ensureOrgEconomy(group, tick = 0) {
   }
   if (!group.org.tech.unlocked) group.org.tech.unlocked = {};
   if (!group.org.tech.techProfile) group.org.tech.techProfile = {};
+  if (!group.org.specializationEvolution || typeof group.org.specializationEvolution !== 'object') {
+    group.org.specializationEvolution = { lastReviewTick: -1, history: [] };
+  }
+  if (!Array.isArray(group.org.specializationEvolution.history)) group.org.specializationEvolution.history = [];
   if (!group.org.strategy || typeof group.org.strategy !== 'object') {
     group.org.strategy = { activeGoal: null, plan: [], history: [], lastAssessTick: -1, lastDecisionTick: -1 };
   }
@@ -3473,6 +3539,7 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
   maintainOrgInfrastructure(ac, state, group.id, group.leaderId || group.members[0] || group.id, tick);
   evaluateEconomicInterdependence(ac, state, group, tick);
   runCivilizationEmergence(ac, state, tick);
+  adaptOrgSpecialization(group, tick);
   stepOrgStrategy(ac, state, group, tick);
 
   // 0a. Respond to 1 pending incoming trade proposal
@@ -3768,6 +3835,7 @@ module.exports = {
   runCivilizationEmergence,
   getCivilizationEvolutionSummary,
   availableTechsForOrg,
+  adaptOrgSpecialization,
   assessOrgSituation,
   planOrgStrategy,
   stepOrgStrategy,
