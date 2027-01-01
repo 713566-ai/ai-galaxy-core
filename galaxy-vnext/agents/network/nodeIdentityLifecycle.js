@@ -124,7 +124,7 @@ class NodeIdentityLifecycle {
       });
     } else if (event.type === 'identity.revoked') {
       const record = this.records.get(payload.nodeId);
-      if (!record || record.status !== 'active' ||
+      if (payload.schemaVersion !== 'galnet-identity-revoke-v1' || !record || record.status !== 'active' ||
           !this._verifyOwner(REVOKE_CONTEXT, payload, data.ownerSignature)) {
         throw new Error('identity revocation proof invalid');
       }
