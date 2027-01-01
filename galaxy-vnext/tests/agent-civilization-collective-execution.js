@@ -456,11 +456,11 @@ try {
     topic: 'share engineering technology with the allied research organization',
     options: ['organization:share_technology', 'task:share_knowledge'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
-  }, [tradeState.groups[organizationId].leaderId, tradeState.groups[secondOrganization.id].leaderId]);
-  governance.vote(technologyDecision.id, tradeState.groups[organizationId].leaderId,
+  }, [organizationState.groups[organizationId].leaderId, organizationState.groups[secondOrganization.id].leaderId]);
+  governance.vote(technologyDecision.id, organizationState.groups[organizationId].leaderId,
     'organization:share_technology', 12);
   const technologyShared = governance.vote(technologyDecision.id,
-    tradeState.groups[secondOrganization.id].leaderId, 'organization:share_technology', 12);
+    organizationState.groups[secondOrganization.id].leaderId, 'organization:share_technology', 12);
   assert.equal(technologyShared.execution.action, 'share_alliance_technology');
   assert.equal(technologyShared.execution.techId, 'tech_basic_tooling');
   const technologyState = kernel.getState().agentCivilization;
