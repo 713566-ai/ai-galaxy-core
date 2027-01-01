@@ -31,8 +31,10 @@ class SwarmNodeBridge extends EventEmitter {
       ? Math.max(1000, Math.min(options.taskTimeoutMs, 120_000)) : 30_000;
     this.pending = new Map();
     this.remoteMembers = new Set();
+    this.knownRemoteMembers = new Set();
     this.started = false;
     this._onPeer = () => this.refreshRoster();
+    this._onPeerBlocked = () => this.refreshRoster();
     this._onMessage = (message) => this._handleMessage(message).catch((error) => {
       this.emit('bridge-error', error);
     });
@@ -41,6 +43,7 @@ class SwarmNodeBridge extends EventEmitter {
   start() {
     if (this.started) return this.health();
     this.network.on('secure-peer-established', this._onPeer);
+    this.network.on('peer-blocked', this._onPeerBlocked);
     this.network.on('secure-message', this._onMessage);
     this.started = true;
     this.refreshRoster();
@@ -55,6 +58,7 @@ class SwarmNodeBridge extends EventEmitter {
       if (!record) continue;
       const memberId = 'node:' + peer.nodeId;
       secure.add(memberId);
+      this.knownRemoteMembers.add(memberId);
       const revoked = Boolean(this.revocationLedger &&
         (this.revocationLedger.isRevoked(peer.nodeId) || this.revocationLedger.isConflicted(peer.nodeId)));
       this.swarm.registerMember({
@@ -64,7 +68,7 @@ class SwarmNodeBridge extends EventEmitter {
         trust: revoked ? 'revoked' : 'authenticated',
       });
     }
-    for (const memberId of this.remoteMembers) {
+    for (const memberId of this.knownRemoteMembers) {
       if (!secure.has(memberId)) {
         const nodeId = memberId.slice('node:'.length);
         const revoked = Boolean(this.revocationLedger &&
@@ -236,6 +240,7 @@ class SwarmNodeBridge extends EventEmitter {
   stop() {
     if (!this.started) return this.health();
     this.network.off('secure-peer-established', this._onPeer);
+    this.network.off('peer-blocked', this._onPeerBlocked);
     this.network.off('secure-message', this._onMessage);
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer);
