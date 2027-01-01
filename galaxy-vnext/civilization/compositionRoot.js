@@ -15,6 +15,7 @@ const { CivilizationEventBus } = require('../events/civilizationEventBus');
 const { KernelEventAdapter } = require('./kernelEventAdapter');
 const { EconomicSubsystemIngress } = require('./ingress/economicSubsystemIngress');
 const { TechnologySubsystemIngress } = require('./ingress/technologySubsystemIngress');
+const { createDownstreamEventRoutes } = require('./downstreamEventRoutes');
 
 const START_ORDER = Object.freeze([
   'kernel',
@@ -112,6 +113,7 @@ class CivilizationCompositionRoot {
     this._stopPromise = null;
     this.lastIngressReplay = null;
     this.recoveryBlockedIngresses = new Map();
+    this.downstreamRoutes = null;
   }
 
   _record(action, service) {
@@ -202,6 +204,16 @@ class CivilizationCompositionRoot {
       });
 
       // Bindings are exposed explicitly for inspection; no subsystem is cloned.
+      this.downstreamRoutes = createDownstreamEventRoutes({ businessBrain, economicLearning });
+      this.ingresses.economic.subscribe(
+        (event) => this.downstreamRoutes.handleEconomicEvent(event),
+        { id: 'civilization:business-and-economic-learning' }
+      );
+      this.ingresses.technology.subscribe(
+        (event) => this.downstreamRoutes.handleTechnologyEvent(event),
+        { id: 'civilization:technology-event-classifier' }
+      );
+
       this.dependencies = {
         financialAutonomy: { realEconomy },
         businessBrain: { realEconomy, technologyIntelligence },
@@ -250,6 +262,10 @@ class CivilizationCompositionRoot {
       }
       this.state = 'started';
       this.lastError = null;
+      // Durable subsystem routes are connected automatically; callers may still
+      // add independent handlers without having to activate the core handoff.
+      await this.connectIngress('economic');
+      await this.connectIngress('technology');
       return this.health();
     } catch (error) {
       this.lastError = { code: error.code || 'civilization.start_failed', message: error.message };
@@ -316,10 +332,12 @@ class CivilizationCompositionRoot {
         ([domain, details]) => ({ domain, ...details })
       ),
       downstreamEventRoutes: {
-        businessBrain: false,
-        economicLearning: false,
+        businessBrain: Boolean(this.downstreamRoutes),
+        economicLearning: Boolean(this.downstreamRoutes),
         economicExpansion: false,
         technologyIntelligence: false,
+        technologyEventClassification: Boolean(this.downstreamRoutes),
+        metrics: this.downstreamRoutes ? this.downstreamRoutes.stats() : null,
       },
       autonomousCyclesEnabled: false,
       externalNetworkEnabled: false,
