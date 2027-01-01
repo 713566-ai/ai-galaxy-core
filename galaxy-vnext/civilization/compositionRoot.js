@@ -216,7 +216,7 @@ class CivilizationCompositionRoot {
         businessBrain: { realEconomy, technologyIntelligence },
         economicLearning: { businessBrain, financialAutonomy },
         economicExpansion: { businessBrain, financialAutonomy, economicLearning },
-        agentScheduler: { kernel },
+        agentScheduler: { kernel, civilizationMemory },
         civilizationMemory: { kernel, agentScheduler },
         collectiveDecisions: { kernel, eventBus: this.eventBus },
         learningCycle: { agentScheduler, kernel, civilizationMemory },
