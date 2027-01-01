@@ -49,6 +49,8 @@ function createCivilizationNetworkBridge(options = {}) {
     ? options.agentProvider : () => [];
   const remotePresence = new Map();
   const remoteSequences = new Map();
+  // A suspect/blocked peer remains quarantined until a fresh authenticated channel.
+  const quarantinedPeers = new Set();
   const listeners = new Set();
   let outboundSequence = 0;
   let started = false;
@@ -112,6 +114,7 @@ function createCivilizationNetworkBridge(options = {}) {
     // peer sequence and presence before publishing into the fresh session.
     remoteSequences.delete(event.nodeId);
     remotePresence.delete(event.nodeId);
+    quarantinedPeers.delete(event.nodeId);
     publishPresence(event.nodeId).catch((error) => {
       lastError = { code: error.code || 'civ_network.publish_failed', message: error.message };
     });
@@ -121,6 +124,7 @@ function createCivilizationNetworkBridge(options = {}) {
     if (!event || typeof event.nodeId !== 'string') return;
     remotePresence.delete(event.nodeId);
     remoteSequences.delete(event.nodeId);
+    quarantinedPeers.add(event.nodeId);
   }
 
   async function publishAllPeers() {
@@ -194,7 +198,7 @@ function createCivilizationNetworkBridge(options = {}) {
         !Array.isArray(message.value.data.agents)) return;
     const peer = network.directory.list().find(item => item.nodeId === message.from);
     const channel = network.secureChannels && network.secureChannels.get(message.from);
-    if (!peer || !channel || channel.state !== 'established') return;
+    if (!peer || !channel || channel.state !== 'established' || quarantinedPeers.has(message.from)) return;
     const previousSequence = remoteSequences.get(message.from) || 0;
     if (message.value.sequence <= previousSequence) return;
     const civilizations = message.value.data.civilizations.slice(0, MAX_CIVILIZATIONS)
