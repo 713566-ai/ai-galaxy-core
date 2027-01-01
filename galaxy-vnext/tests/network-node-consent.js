@@ -165,4 +165,11 @@ async function runNetworkNodeConsentTests() {
   }
 }
 
+if (require.main === module) {
+  runNetworkNodeConsentTests().catch((error) => {
+    process.stderr.write((error.stack || String(error)) + '\\n');
+    process.exitCode = 1;
+  });
+}
+
 module.exports = { runNetworkNodeConsentTests };
