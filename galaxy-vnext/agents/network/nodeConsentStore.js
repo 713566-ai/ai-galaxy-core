@@ -32,6 +32,7 @@ function verifyPayload(publicKeyPem, context, payload, signature) {
 function plainObject(value) {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
 }
+function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function validNonce(value) {
   return typeof value === 'string' && /^[a-f0-9]{32,128}$/i.test(value);
 }
@@ -141,7 +142,7 @@ class NodeConsentStore {
       type,
       nodeId: this.nodeId,
       at: Date.now(),
-      data,
+      data: clone(data),
       previousHash: this.headHash,
     };
     const entry = { ...body, entryHash: digest(this.headHash + canonical(body)) };
@@ -225,9 +226,10 @@ class NodeConsentStore {
         return { accepted: false, reason: 'role_scope_invalid' };
       }
     }
-    this._append('grant.accepted', grant);
-    this.ownerSequence = grant.sequence;
-    this.grants.set(grant.grantId, grant);
+    const acceptedGrant = clone(grant);
+    this._append('grant.accepted', acceptedGrant);
+    this.ownerSequence = acceptedGrant.sequence;
+    this.grants.set(acceptedGrant.grantId, acceptedGrant);
     return { accepted: true, grantId: grant.grantId, sequence: grant.sequence };
   }
 
@@ -240,9 +242,10 @@ class NodeConsentStore {
         !revocation.reason.trim() || !Number.isFinite(Date.parse(revocation.effectiveAt))) {
       return { accepted: false, reason: 'revocation_schema_invalid' };
     }
-    this._append('grant.revoked', revocation);
-    this.ownerSequence = revocation.sequence;
-    this.revoked.add(revocation.grantId);
+    const acceptedRevocation = clone(revocation);
+    this._append('grant.revoked', acceptedRevocation);
+    this.ownerSequence = acceptedRevocation.sequence;
+    this.revoked.add(acceptedRevocation.grantId);
     return { accepted: true, grantId: revocation.grantId, sequence: revocation.sequence };
   }
 
@@ -292,7 +295,7 @@ class NodeConsentStore {
   }
 
   listGrants() {
-    return [...this.grants.values()].map((grant) => ({
+    return [...this.grants.values()].map((grant) => clone({
       ...grant, revoked: this.revoked.has(grant.grantId),
     })).sort((a, b) => a.sequence - b.sequence);
   }
