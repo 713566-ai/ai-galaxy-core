@@ -22,11 +22,20 @@ test file alone does not establish operational completion.
 
 ## C1–C20 contract-to-code-to-test traceability
 
-The historical canonical C1–C20 contract source was not present in the current
-working branch or in the retrieved repository evidence. Therefore the matrix
-below records what can be tied to named implementation/test evidence and
-explicitly leaves unsupported mappings unresolved. No requirement text has
-been reconstructed from test names.
+The canonical domain-level source is
+`docs/SUBSYSTEM_SPECIFICATIONS.md` under `AGENT-CIV`: it defines identity,
+lifecycle, personality/DNA, needs/goals, skills/knowledge, memory/history,
+relationships/reputation, bounded autonomy/learning, organizations,
+governance, collective decisions and social/economic interactions. It also
+requires the C1–C20 map, deterministic social/economic tests, persistence/
+replay, consent/access and population/resource bounds. It does not define
+individual C1–C20 identifiers or acceptance criteria.
+
+`docs/DEVELOPMENT_ROADMAP.md` independently records the C1–C20 map as
+incomplete. The original C18–C20 specifications are explicitly recorded as
+absent. Therefore the matrix below records only what can be tied to named
+implementation/test evidence and explicitly leaves unsupported mappings
+unresolved. No requirement text has been reconstructed from test names.
 
 | Contract | Contract source / title | Implementation evidence | Verification evidence | Status |
 |---|---|---|---|---|
