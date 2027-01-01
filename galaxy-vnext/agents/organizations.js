@@ -1681,6 +1681,33 @@ function terminateOrgTrade(ac, agreementIdRaw, actorOrgIdRaw, actorIdRaw, tick =
   return ag;
 }
 
+function selectAutonomousProductionChain(group, needs = {}) {
+  if (!group || !group.org) return null;
+  _ensureOrgEconomy(group);
+  const tech = group.org.tech.unlocked || {};
+  const infra = getInfraModifiers(group);
+  const mods = getOrgTechModifiers(group);
+  const energyDiscount = infra.hasOperationalInfra('energy_infrastructure') ? 1 : 0;
+  const candidates = Object.values(PRODUCTION_CHAINS).filter(chain => {
+    if (chain.requiredTech && !tech[chain.requiredTech]) return false;
+    if (chain.requiredInfra && !infra.hasOperationalInfra(chain.requiredInfra)) return false;
+    const budget = Math.max(1, chain.inputBudget + Math.max(1, chain.operatingCost - energyDiscount) - mods.projectCostDiscount);
+    const resources = chain.inputResources > 0 ? Math.max(1, chain.inputResources - mods.inputResourcesDiscount) : 0;
+    return availableTreasury(group) >= budget && availableResources(group) >= resources;
+  }).map(chain => {
+    let score = 0;
+    if (needs.resourceShortage && chain.outputKind === 'resources') score += 5;
+    if (needs.fundingShortage && chain.outputKind === 'treasury') score += 5;
+    if (needs.knowledgeNeed && chain.outputKind === 'knowledge') score += 5;
+    if (group.org.specialization === 'engineering' && chain.stage === 'intermediate_materials') score += 2;
+    if (group.org.specialization === 'trade' && chain.outputKind === 'treasury') score += 2;
+    if (group.org.specialization === 'research' && chain.outputKind === 'knowledge') score += 2;
+    return { chainId: chain.id, score, level: chain.requiredTech ? 1 : 0 };
+  }).filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.level - b.level || a.chainId.localeCompare(b.chainId));
+  return candidates.length ? candidates[0].chainId : null;
+}
+
 function startProductionProject(ac, state, orgIdRaw, actorIdRaw, input = {}, tick = 0) {
   const group = _requireActiveOrg(ac, orgIdRaw);
   _ensureOrgEconomy(group, tick);
@@ -3693,7 +3720,8 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
     }
   }
   if (activeProjects.length === 0 && needs.canProduce && (stratGoal === 'production_independence' || needs.preferredAction === 'produce') && group.leaderId) {
-    const prod = startProductionProject(ac, state, group.id, group.leaderId, {}, tick);
+    const chainId = selectAutonomousProductionChain(group, needs);
+    const prod = startProductionProject(ac, state, group.id, group.leaderId, chainId ? { chainId } : {}, tick);
     group.org.strategy.lastDecisionTick = tick;
     return { action: 'production_started', projectId: prod.id, budget: prod.budget, inputResources: prod.inputResources };
   }
@@ -3853,6 +3881,7 @@ module.exports = {
   spendProjectBudget,
   completeOrCancelProject,
   startProductionProject,
+  selectAutonomousProductionChain,
   stepProductionProject,
   startResearchProject,
   stepResearchProject,
