@@ -93,6 +93,14 @@ async function runNetworkIdentityLifecycleTests() {
     };
     assert.equal(consentStore.applyGrant(consentGrant).accepted, true);
     assert.equal(consentStore.hasValidRole('mesh-relay', 'p2p/mesh'), true);
+    const mismatchedOwner = crypto.generateKeyPairSync('ed25519');
+    assert.throws(() => new NodeConsentStore({
+      filePath: path.join(root, 'mismatched-owner-consent.json'),
+      nodeId: identityA.id,
+      ownerPublicKeyPem: mismatchedOwner.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+      identityLifecycle: lifecycle,
+    }), /does not match node identity lifecycle owner binding/i,
+    'consent owner key must match the lifecycle owner binding');
     assert.equal(lifecycle.enroll({
       ...enrollment,
       ownerSignature: signOwner(owner, IDENTITY_ENROLL_CONTEXT, enrollment),
