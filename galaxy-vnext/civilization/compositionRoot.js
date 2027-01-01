@@ -286,6 +286,11 @@ class CivilizationCompositionRoot {
     }
   }
 
+  async drainEvents() {
+    if (this.kernelEventAdapter) return this.kernelEventAdapter.drain();
+    return this.eventBus.drain();
+  }
+
   health() {
     const checks = {};
     const statusMethods = {
