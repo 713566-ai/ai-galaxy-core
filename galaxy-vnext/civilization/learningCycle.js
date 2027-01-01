@@ -64,7 +64,6 @@ function createCivilizationLearningCycle(options = {}) {
         `agent=${input.agentId}`, `decision=${input.decisionId}`,
         `action=${learning.actionType}`, `success=${learning.success}`,
         `measuredDelta=${learning.measuredDelta}`, `skill=${learning.skillId || 'none'}`,
-        `level=${skill ? skill.level : 0}`, `xp=${skill ? skill.xp : 0}`,
       ].join(' '),
       source: 'kernel_committed_learning',
       confidence: learning.success ? 0.9 : 0.7,
