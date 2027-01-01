@@ -55,3 +55,46 @@ True onion routing requires a separate per-hop key agreement and layered
 onion packet format; VPN mode requires a distinct authenticated IP tunnel,
 routing table, MTU and lifecycle design. Both remain separate capabilities
 and are not implied by this relay implementation.
+
+## Local discovery, endpoint refresh and transport recovery
+
+LAN multicast discovery is opt-in and uses a separate UDP socket:
+
+```js
+const network = new GalaxyNetwork({
+  identity,
+  host: '0.0.0.0',
+  publicHost: '192.168.1.20', // replace with this node's reachable LAN address
+  port: 0,
+  lanDiscovery: true,
+  lanMulticastAddress: '239.255.42.99',
+  lanMulticastPort: 45872,
+});
+await network.start();
+```
+
+Advertisements are Ed25519-signed. The receiver verifies the advertisement,
+uses the observed local-interface source address with the signed transport
+port, and only trusts the node after SecureChannel authentication. Endpoint
+refresh and signed peer referrals update the dynamic topology. Multicast TTL
+is one; Wi-Fi client isolation, multicast filtering, firewalls and routed
+subnets can still prevent discovery.
+
+UDP handshake retries are bounded by the existing handshake timeout. A lost
+initial datagram is retried, and nodes can establish a fresh secure channel
+after a local runtime restart. The optional RFC 5389 STUN client is configured
+with `stunServers: [{ host, port }]`; its mapped endpoint is exposed as
+diagnostic state through `network.health().stun`. STUN mapping discovery is
+not a guarantee of inbound reachability or NAT traversal. Existing signed
+referrals and UDP hole-punch attempts are best-effort and do not qualify
+symmetric-NAT traversal or multi-host reliability.
+
+## Scope boundary
+
+The local UDP prototype now includes multicast discovery, signed dynamic peer
+referrals, bounded handshake retry/reconnect, optional STUN mapping diagnostics,
+owner-signed revocation propagation and a secure node-to-node Swarm task bridge.
+It does not implement a complete VPN/TUN tunnel, Tor-like onion routing, a
+public rendezvous service, distributed consensus, or production-grade
+multi-host NAT traversal. The local STUN test uses an in-process UDP responder;
+it is not evidence of a public STUN service or independent VPS qualification.
