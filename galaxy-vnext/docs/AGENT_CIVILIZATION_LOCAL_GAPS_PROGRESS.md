@@ -444,3 +444,9 @@ lets measured-outcome reconciliation publish a failed result. It no longer conti
 spending the project budget and incorrectly reports completion after its assigned
 work package failed. The integration test drives a real failed task and verifies
 cancellation, budget release, and negative learning evidence.
+
+The organization outcome test now exercises the production composition path rather
+than calling the reconciler directly: after Kernel ticks complete/cancel the projects,
+the regular civilization learning cycle discovers terminal records, publishes each
+measured outcome, consolidates collective knowledge, and a repeat cycle confirms
+idempotent skips.
