@@ -1,8 +1,10 @@
 'use strict';
 
+const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { GalaxyNetwork } = require('./network');
+const { GalaxyNetwork, NodeIdentity } = require('./network');
+const { NodeConsentStore } = require('./agents/network/nodeConsentStore');
 
 function readJsonEnv(name, fallback) {
   const raw = process.env[name];
@@ -30,12 +32,35 @@ async function main() {
   const stunServers = readJsonEnv('GALAXY_NET_STUN_SERVERS', []);
   const capabilities = readJsonEnv('GALAXY_NET_CAPABILITIES',
     ['galaxy-node', 'peer-discovery']);
+  const identityPath = path.join(dataDir, 'node-identity.json');
+  const identity = NodeIdentity.loadOrCreate(identityPath);
+  let relay;
+  if (process.env.GALAXY_NET_RELAY_ENABLED === '1') {
+    const ownerPublicKeyFile = process.env.GALAXY_NET_OWNER_PUBLIC_KEY_FILE;
+    if (!ownerPublicKeyFile) {
+      throw new Error('GALAXY_NET_RELAY_ENABLED=1 requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE');
+    }
+    const ownerKeyPath = path.resolve(ownerPublicKeyFile);
+    const ownerKeyStat = fs.lstatSync(ownerKeyPath);
+    if (!ownerKeyStat.isFile() || ownerKeyStat.isSymbolicLink() || ownerKeyStat.size < 1 ||
+        ownerKeyStat.size > 16 * 1024) {
+      throw new Error('GALAXY_NET_OWNER_PUBLIC_KEY_FILE must be a bounded regular file');
+    }
+    const ownerPublicKeyPem = fs.readFileSync(ownerKeyPath, 'utf8');
+    const consentStore = new NodeConsentStore({
+      filePath: path.resolve(process.env.GALAXY_NET_CONSENT_FILE ||
+        path.join(dataDir, 'node-consent.json')),
+      nodeId: identity.nodeId,
+      ownerPublicKeyPem,
+    });
+    relay = { enabled: true, consentStore };
+  }
 
   const network = new GalaxyNetwork({
+    identity,
     host: process.env.GALAXY_NET_HOST || '127.0.0.1',
     publicHost: process.env.GALAXY_NET_PUBLIC_HOST || process.env.GALAXY_NET_HOST || '127.0.0.1',
     port,
-    identityPath: path.join(dataDir, 'node-identity.json'),
     registryPath: path.join(dataDir, 'node-registry.json'),
     lanDiscovery: process.env.GALAXY_NET_LAN_DISCOVERY === '1',
     lanMulticastAddress: process.env.GALAXY_NET_LAN_MULTICAST_ADDRESS || '239.255.42.99',
@@ -47,6 +72,7 @@ async function main() {
     stunRefreshIntervalMs: process.env.GALAXY_NET_STUN_REFRESH_MS === undefined
       ? 300000 : Number(process.env.GALAXY_NET_STUN_REFRESH_MS),
     capabilities,
+    relay,
     refreshIntervalMs: process.env.GALAXY_NET_REFRESH_MS === undefined
       ? 30_000
       : Number(process.env.GALAXY_NET_REFRESH_MS),
@@ -58,7 +84,7 @@ async function main() {
     event: 'galaxy_network.started',
     ...network.health(),
     dataDir,
-    note: 'Signed inter-network discovery, authenticated encrypted peer transport and rendezvous-assisted UDP hole punching are enabled; optional STUN reports the server-reflexive mapped endpoint but does not provide ICE nomination or guarantee NAT traversal. VPN and onion routing remain separate modes.',
+    note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Relay forwarding is opt-in and requires a valid owner-signed mesh-relay consent grant. This is not full ICE, VPN or onion routing.',
   }) + '\n');
 
   let stopping = false;
