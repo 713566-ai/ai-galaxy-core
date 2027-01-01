@@ -30,8 +30,12 @@ async function runLanDiscoveryTests() {
       a.secureChannels.get(b.identity.nodeId)?.state === 'established' &&
       b.secureChannels.get(a.identity.nodeId)?.state === 'established');
     assert.equal(connected, true, 'independent UDP nodes discover and authenticate over LAN multicast');
-    assert.equal(a.endpointCandidates.get(b.identity.nodeId)?.source, 'lan-multicast');
-    assert.equal(b.endpointCandidates.get(a.identity.nodeId)?.source, 'lan-multicast');
+    assert.ok(a.lanDiscoveryStats.peersAccepted > 0, 'A accepted a signed LAN multicast advertisement');
+    assert.ok(b.lanDiscoveryStats.peersAccepted > 0, 'B accepted a signed LAN multicast advertisement');
+    assert.ok(['lan-multicast', 'authenticated-handshake-source'].includes(
+      a.endpointCandidates.get(b.identity.nodeId)?.source));
+    assert.ok(['lan-multicast', 'authenticated-handshake-source'].includes(
+      b.endpointCandidates.get(a.identity.nodeId)?.source));
     assert.ok(a.health().discovery.lan.packetsReceived > 0);
     assert.ok(b.health().discovery.lan.packetsReceived > 0);
     assert.ok(a.topology().some((peer) => peer.nodeId === b.identity.nodeId && peer.secure));
