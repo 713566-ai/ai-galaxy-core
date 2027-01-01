@@ -250,7 +250,7 @@ class NodeIdentityLifecycle {
       expiresAt: options.expiresAt || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       nonce: options.nonce,
     };
-    if (!newIdentity || !Number.isSafeInteger(payload.sequence) || !validNonce(payload.nonce) ||
+    if (!newIdentity || newIdentity.id === this.identity.id || !Number.isSafeInteger(payload.sequence) || !validNonce(payload.nonce) ||
         !validTimes(payload) || !this._verifyOwner(ROTATE_CONTEXT, payload, options.ownerSignature) ||
         !this._verifyNode(this.identity.publicKeyPem, TRANSITION_CONTEXT, payload, options.oldKeySignature) ||
         !this._verifyNode(newIdentity.publicKeyPem, NODE_PROOF_CONTEXT, payload, options.newKeySignature)) {
