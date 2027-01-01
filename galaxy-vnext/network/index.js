@@ -8,6 +8,7 @@ const dgram = require('node:dgram');
 const fs = require('node:fs');
 const path = require('node:path');
 const { fromLegacyPeerCandidate } = require('../adapters/legacyAdapters');
+const { NodeRegistry } = require('../agents/network/nodeRegistry');
 
 const DEFAULT_TTL_MS = 60_000;
 const MAX_CLOCK_SKEW_MS = 30_000;
@@ -172,6 +173,10 @@ class PeerDirectory {
       host: advertisement.host,
       port: advertisement.port,
       capabilities: Object.freeze(advertisement.capabilities.slice()),
+      roles: Object.freeze(Array.isArray(advertisement.roles) ? advertisement.roles.slice(0, MAX_CAPABILITIES) : []),
+      profile: advertisement.profile && typeof advertisement.profile === 'object' && !Array.isArray(advertisement.profile)
+        ? Object.freeze(JSON.parse(JSON.stringify(advertisement.profile)))
+        : Object.freeze({}),
       issuedAt: advertisement.issuedAt,
       expiresAt: advertisement.expiresAt,
       lastSeenAt: now,
@@ -212,6 +217,9 @@ class GalaxyNetwork extends EventEmitter {
     this.options = { ...options };
     this.identity = options.identity || NodeIdentity.loadOrCreate(options.identityPath);
     this.directory = options.directory || new PeerDirectory(options.directoryOptions);
+    this.registry = options.registry || (options.registryPath
+      ? new NodeRegistry({ filePath: options.registryPath }) : null);
+    this.ownsRegistry = !options.registry && Boolean(options.registryPath);
     this.host = options.host || '127.0.0.1';
     this.port = Number.isInteger(options.port) ? options.port : 0;
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
@@ -367,6 +375,19 @@ class GalaxyNetwork extends EventEmitter {
           this.lastError = { code: 'galaxy_net.handshake_response_failed', message: error.message };
         });
     }
+    if (channel.state === 'established' && this.registry) {
+      try {
+        this.registry.register({
+          ...peer,
+          id: peer.nodeId,
+          authenticated: true,
+          firstSeenAt: peer.lastSeenAt,
+          lastSeenAt: Date.now(),
+        });
+      } catch (error) {
+        this.lastError = { code: 'galaxy_net.registry_admission_failed', message: error.message };
+      }
+    }
     const pending = this.pendingHandshakes.get(peer.nodeId);
     if (channel.state === 'established' && pending) {
       clearTimeout(pending.timer);
@@ -477,6 +498,9 @@ class GalaxyNetwork extends EventEmitter {
       nodeId: this.identity.nodeId,
       address: { host: this.host, port: this.port },
       peers: this.directory.stats(),
+      registry: this.registry
+        ? { enabled: true, persistent: Boolean(this.registry.filePath), nodeCount: this.registry.list().length }
+        : { enabled: false, persistent: false, nodeCount: 0 },
       legacyBootstrapCandidates: this.legacyPeerCandidates.size,
       secureChannels: [...this.secureChannels.values()].filter((channel) => channel.state === 'established').length,
       pendingHandshakes: this.pendingHandshakes.size,
@@ -491,6 +515,7 @@ class GalaxyNetwork extends EventEmitter {
         this.relayForwarder.close();
         this.relayForwarder = null;
       }
+      if (this.ownsRegistry && this.registry) this.registry.close();
       this.state = 'stopped';
       return this.health();
     }
@@ -509,6 +534,7 @@ class GalaxyNetwork extends EventEmitter {
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
     await new Promise((resolve) => socket.close(() => resolve()));
+    if (this.ownsRegistry && this.registry) this.registry.close();
     this.state = 'stopped';
     return this.health();
   }
