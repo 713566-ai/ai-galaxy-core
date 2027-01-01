@@ -28,7 +28,7 @@ async function runInterNetworkDiscoveryTests() {
   const seed = { host: '127.0.0.1', port: hub.port };
   const left = new GalaxyNetwork({ identity: leftIdentity, host: '127.0.0.1', port: 0,
     seedNodes: [seed], refreshIntervalMs: 5000, discoveryFanout: 8 });
-  const right = new GalaxyNetwork({ identity: rightIdentity, host: '127.0.0.1', port: 0,
+  const right = new GalaxyNetwork({ identity: rightIdentity, host: '0.0.0.0', publicHost: '127.0.0.1', port: 0,
     seedNodes: [seed], refreshIntervalMs: 5000, discoveryFanout: 8 });
   try {
     await Promise.all([left.start(), right.start()]);
@@ -47,7 +47,7 @@ async function runInterNetworkDiscoveryTests() {
     assert.ok(left.discoveryStats.referralsAccepted >= 1,
       'left accepts the hub-signed referral for the right node before direct authentication');
     right.stunClient = {
-      lastResult: { mappedAddress: '127.0.0.1', mappedPort: right.port },
+      lastResult: { mappedAddress: '127.0.0.2', mappedPort: right.port },
       health() { return { mappedEndpoint: this.lastResult }; },
       handleDatagram() { return false; },
       close() {},
@@ -76,7 +76,7 @@ async function runInterNetworkDiscoveryTests() {
       type: 'ANNOUNCE', advertisement: mappedAdvertisement,
     })), { address: '127.0.0.1', port: right.port });
     assert.equal(await waitFor(() => (hub.endpointCandidateSets.get(rightIdentity.nodeId) || []).some((candidate) =>
-      candidate.host === '127.0.0.1' && candidate.port === right.port &&
+      candidate.host === '127.0.0.2' && candidate.port === right.port &&
       candidate.source === 'signed-stun-advertisement')), true,
     'rendezvous imports the signed STUN server-reflexive candidate');
 
@@ -92,7 +92,7 @@ async function runInterNetworkDiscoveryTests() {
       assert.equal(reflexivePathEstablished, true,
         'a fresh third node establishes an authenticated channel using the signed STUN candidate relayed by rendezvous');
       assert.ok(observer.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
-        candidate.host === '127.0.0.1' && candidate.port === right.port &&
+        candidate.host === '127.0.0.2' && candidate.port === right.port &&
         candidate.source === 'signed-stun-advertisement'),
       'fresh peer retains the signed reflexive candidate in its bounded candidate set');
     } finally {
