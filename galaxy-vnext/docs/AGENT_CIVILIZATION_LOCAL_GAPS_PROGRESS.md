@@ -52,6 +52,37 @@ traceability 6/6; and the new memory recall/publication integration 3/3.
 This does not close C1–C20. The traceability validator and memory integration
 test are part of `test:agent-civilization-complete`.
 
+## Collective learning, deterministic planning and organizational execution
+
+- `civilization/collectiveKnowledge.js` consolidates the latest measured outcome
+  for each action type from distinct active agents in one civilization. A
+  collective fact requires at least two contributors; deterministic IDs make
+  repeated consolidation idempotent.
+- `learningCycle.runTick()` now publishes Kernel-committed individual learning
+  and then invokes collective consolidation when the Composition Root injects
+  the service. This connects measured outcomes to durable shared knowledge.
+- Before each agent's deterministic cycle, `AgentScheduler` imports visible
+  collective facts into that agent's Kernel-owned knowledge memory through the
+  normal `agent.command` pipeline. The deterministic planner therefore scores
+  candidates using collective knowledge; the LLM is not the authority and
+  cannot write WorldState.
+- `collectiveGovernance` validates executable organizational proposals and
+  automatically invokes `collectiveActionExecutor` when a vote reaches its
+  accepted quorum/supermajority. The initial action adapter creates the
+  corresponding measurable shared goal for every active electorate member in
+  the same civilization. Stable Kernel command IDs make retries idempotent.
+- The collective execution integration test verifies knowledge import,
+  accepted-vote dispatch, goal creation for all active voters and repeat-safe
+  execution. It does not claim every possible organizational action is
+  implemented; the current executable action contract is the bounded
+  `goal:<goal_type>` set.
+
+Latest complete Agent Civilization CI evidence for this layer:
+[run #60 / 53199347279](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53199347279),
+completed successfully. The subsequent change selecting each contributor's
+latest outcome and standalone test-script registration is included in the
+current branch and is awaiting its own workflow confirmation.
+
 ## Implemented in this workstream
 
 ### Persistent civilization memory
