@@ -131,3 +131,12 @@ selection. Symmetric or restrictive NAT may still require TURN/relay support;
 full ICE nomination and consent freshness are not yet implemented, and
 universal NAT traversal is not claimed. VPN/TUN and Tor-like onion routing are
 separate network modes and are not implemented by this discovery runtime.
+
+Opaque relay forwarding can be enabled separately with
+`GALAXY_NET_RELAY_ENABLED=1`. This requires
+`GALAXY_NET_OWNER_PUBLIC_KEY_FILE` containing the node owner's public key;
+the consent ledger defaults to `~/.ai-galaxy/network/node-consent.json` and
+can be overridden with `GALAXY_NET_CONSENT_FILE`. The runtime loads the
+owner-signed `mesh-relay` grant from that ledger. Without a valid grant, relay
+forwarding remains default-deny and the node does not advertise
+`relay-forwarding`. This is opaque forwarding, not onion routing or VPN.
