@@ -224,7 +224,46 @@ try {
   assert.equal(groupRetry.groupId, formedGroup.id);
   const groupsAfterRetry = kernel.getState().agentCivilization.groups;
   assert.equal(Object.values(groupsAfterRetry).filter(group => group.id === formedGroup.id).length, 1);
-  process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
+
+  const organizationDecision = governance.create({
+    id: 'decision-form-civilization-organization', civilizationId: 'execution-civ',
+    topic: 'establish an autonomous engineering organization',
+    options: ['organization:form', 'group:form_team'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(organizationDecision.id, 'execution-agent-a', 'organization:form', 6);
+  const organizationResult = governance.vote(organizationDecision.id, 'execution-agent-b', 'organization:form', 6);
+  assert.equal(organizationResult.decision.status, 'accepted');
+  assert.equal(organizationResult.execution.action, 'form_civilization_organization');
+  const organizationId = organizationResult.execution.organizationId;
+  let organizationState = kernel.getState().agentCivilization;
+  const organization = organizationState.groups[organizationId];
+  assert.ok(organization);
+  assert.equal(organization.kind, 'organization');
+  assert.equal(organization.org.specialization, 'engineering');
+  assert.deepEqual(organization.members.slice().sort(), ['execution-agent-a', 'execution-agent-b']);
+  assert.equal(executor.execute(organizationDecision.id).organizationId, organizationId);
+
+  const poolDecision = governance.create({
+    id: 'decision-pool-organization-resources', civilizationId: 'execution-civ',
+    topic: 'pool surplus resources for joint production',
+    options: ['organization:pool_resources', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(poolDecision.id, 'execution-agent-a', 'organization:pool_resources', 7);
+  const pooled = governance.vote(poolDecision.id, 'execution-agent-b', 'organization:pool_resources', 7);
+  assert.equal(pooled.decision.status, 'accepted');
+  assert.equal(pooled.execution.action, 'pool_organization_resources');
+  organizationState = kernel.getState().agentCivilization;
+  const pooledOrganization = organizationState.groups[organizationId];
+  assert.ok(pooledOrganization.org.resources > 0);
+  assert.ok(pooledOrganization.org.ledger.some(entry => entry.kind === 'resource_contribution'));
+  assert.equal(executor.execute(poolDecision.id).organizationId, organizationId);
+  assert.equal(Object.values(pooledOrganization.org.ledger).filter(entry => entry.kind === 'resource_contribution').length,
+    pooledOrganization.members.filter(id => organizationState.agents[id].identity.empireId &&
+      Math.floor((kernel.getState().empires[organizationState.agents[id].identity.empireId].resources || 0) * 0.1) > 0).length);
+
+  process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
   process.stdout.write('9/9 collective execution integration groups passed\n');
