@@ -164,7 +164,10 @@ function createCivilizationNetworkBridge(options = {}) {
   }
 
   function pruneRemotePresence() {
-    const activePeerIds = new Set(network.directory.list().map(peer => peer.nodeId));
+    const activePeerIds = new Set(network.directory.list()
+      .filter(peer => network.secureChannels &&
+        network.secureChannels.get(peer.nodeId)?.state === 'established')
+      .map(peer => peer.nodeId));
     for (const nodeId of remotePresence.keys()) {
       if (!activePeerIds.has(nodeId)) {
         remotePresence.delete(nodeId);
@@ -190,7 +193,8 @@ function createCivilizationNetworkBridge(options = {}) {
         !Array.isArray(message.value.data.civilizations) ||
         !Array.isArray(message.value.data.agents)) return;
     const peer = network.directory.list().find(item => item.nodeId === message.from);
-    if (!peer) return;
+    const channel = network.secureChannels && network.secureChannels.get(message.from);
+    if (!peer || !channel || channel.state !== 'established') return;
     const previousSequence = remoteSequences.get(message.from) || 0;
     if (message.value.sequence <= previousSequence) return;
     const civilizations = message.value.data.civilizations.slice(0, MAX_CIVILIZATIONS)
