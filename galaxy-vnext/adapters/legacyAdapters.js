@@ -20,12 +20,11 @@ function fromLegacyAgent(raw = {}) {
   };
 }
 
-
 function fromLegacyPeerCandidate(raw = {}) {
   const host = typeof raw.host === 'string' ? raw.host : raw.address;
   const port = Number(raw.port);
   if (typeof host !== 'string' || !host.trim() || host.length > 255 ||
-      /[\\s]/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
+      /\s/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     return null;
   }
   return Object.freeze({
