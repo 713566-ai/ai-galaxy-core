@@ -362,6 +362,38 @@ function createAgentFactory(options = {}) {
     });
   }
 
+  function restoreAgent(agentId) {
+    const restored = core.restoreAgent(agentId);
+    const entry = restored.entry;
+    const persisted = entry.specification || {};
+    const metadataAgent = Object.freeze({
+      ...restored.agent,
+      name: typeof entry.name === 'string' ? entry.name : (persisted.name || `${entry.role}-agent`),
+      description: typeof entry.description === 'string' ? entry.description : (persisted.description || ''),
+      configuration: clone(entry.configuration || persisted.configuration || {}),
+      lifecycle: clone(entry.lifecycle || persisted.lifecycle || { status: entry.status || 'REGISTERED', state: 'active' }),
+      creationMetadata: clone(entry.creationMetadata || persisted.creationMetadata || {}),
+      specializationMetadata: clone(entry.specializationMetadata || persisted.specializationMetadata || {}),
+      originalIdentity: clone(entry.originalIdentity || {}),
+      specializationHistory: clone(entry.specializationHistory || []),
+      entry: () => registry.find(agentId),
+    });
+    const initialized = initializeAgent(metadataAgent);
+    if (!initialized || initialized.id !== agentId || typeof initialized.invoke !== 'function' ||
+        !initialized.runtime || typeof initialized.runtime.createDispatcher !== 'function') {
+      throw Object.assign(new Error('restored agent failed executable runtime validation'), {
+        code: 'agent.restore_runtime_invalid',
+      });
+    }
+    return Object.freeze({
+      agent: initialized,
+      entry: registry.find(agentId),
+      restored: true,
+      executable: true,
+      initialized: true,
+    });
+  }
+
   function createFromTemplate(template, configuration = {}) {
     const specification = buildSpecificationFromTemplate(template, configuration);
     return createAgent(specification);
@@ -445,6 +477,7 @@ function createAgentFactory(options = {}) {
     validateSpecification,
     buildSpecificationFromTemplate,
     createAgent,
+    restoreAgent,
     createFromTemplate,
     initializeAgent,
     registerAgent,
