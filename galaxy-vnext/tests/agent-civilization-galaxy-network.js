@@ -66,7 +66,9 @@ async function main() {
       a.network.directory.get(b.identity.id) &&
       b.network.directory.get(a.identity.id) &&
       a.network.secureChannels.get(b.identity.id)?.state === 'established' &&
-      b.network.secureChannels.get(a.identity.id)?.state === 'established'
+      a.network.secureChannels.get(b.identity.id)?.localHelloAcknowledged === true &&
+      b.network.secureChannels.get(a.identity.id)?.state === 'established' &&
+      b.network.secureChannels.get(a.identity.id)?.localHelloAcknowledged === true
     );
 
     assert.equal(a.registry.find(b.identity.id).authenticated, true);
