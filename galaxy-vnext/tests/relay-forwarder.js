@@ -235,7 +235,7 @@ async function runRelayForwarderTests() {
 
   const deniedBus = new EventEmitter();
   const deniedNetwork = { ...network, on: deniedBus.on.bind(deniedBus), off: deniedBus.off.bind(deniedBus) };
-  const denied = new RelayForwarder(deniedNetwork);
+  const denied = new RelayForwarder(deniedNetwork, { authorizeForward: async () => true });
   const deniedPacket = { ...packet, routeId: 'c'.repeat(32) };
   deniedPacket.originSignature = originIdentity.sign(unsignedPacket(deniedPacket));
   deniedPacket.hopProof = { routeIndex: 0, signerNodeId: originIdentity.nodeId, signature: originIdentity.sign(hopPayload(deniedPacket, 0, originIdentity.nodeId, relayIdentity.nodeId)) };
