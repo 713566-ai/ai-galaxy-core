@@ -150,6 +150,33 @@ async function main() {
     assert.equal(presenceAtB.civilizations[0].civilizationId, 'civ-a');
     assert.equal(presenceAtB.agents[0].agentId, 'agent-a');
 
+    // Replayed authenticated envelopes must not roll peer presence backwards.
+    a.network.emit('secure-message', {
+      from: b.identity.id,
+      value: {
+        protocol: 'galaxy-civilization/1', type: 'civilization_presence',
+        senderNodeId: b.identity.id, sentAt: Date.now(), sequence: 1,
+        data: {
+          civilizations: [{ civilizationId: 'civ-forged', name: 'Replay', agentCount: 99 }],
+          agents: [{ agentId: 'agent-forged', civilizationId: 'civ-forged' }],
+        },
+      },
+    });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id).civilizations[0].civilizationId, 'civ-b');
+    // Even a higher sequence is rejected when its envelope timestamp is stale.
+    a.network.emit('secure-message', {
+      from: b.identity.id,
+      value: {
+        protocol: 'galaxy-civilization/1', type: 'civilization_presence',
+        senderNodeId: b.identity.id, sentAt: Date.now() - 10 * 60 * 1000, sequence: 999,
+        data: {
+          civilizations: [{ civilizationId: 'civ-stale', name: 'Stale', agentCount: 99 }],
+          agents: [],
+        },
+      },
+    });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id).civilizations[0].civilizationId, 'civ-b');
+
     assert.equal(bridgeA.health().ok, true);
     assert.equal(bridgeB.health().ok, true);
 
@@ -158,7 +185,7 @@ async function main() {
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (22 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (24 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
