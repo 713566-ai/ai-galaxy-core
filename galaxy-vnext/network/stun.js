@@ -53,6 +53,7 @@ class StunBindingClient {
       const key = transactionId.toString('hex');
       const timer = setTimeout(() => { this.pending.delete(key); this.lastError = { code: 'stun.timeout', server: server.host }; reject(new Error('STUN binding request timed out')); }, this.timeoutMs);
       this.pending.set(key, { transactionId, address: resolved.address, port: server.port, timer,
+        reject,
         resolve: (mapped) => { this.lastResult = { server: resolved.address + ':' + server.port, mappedAddress: mapped.address, mappedPort: mapped.port, observedAt: Date.now() }; this.lastError = null; resolve(this.lastResult); } });
       this.socket.send(request, server.port, resolved.address, (error) => {
         if (!error) return;
@@ -77,7 +78,7 @@ class StunBindingClient {
   health() { return { configured: this.servers.length, mappedEndpoint: this.lastResult, lastError: this.lastError, status: this.lastResult ? 'mapped-address-discovered' : (this.servers.length ? 'not-discovered' : 'disabled') }; }
   close() {
     this.closed = true;
-    for (const pending of this.pending.values()) { clearTimeout(pending.timer); }
+    for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject(new Error('STUN client closed')); }
     this.pending.clear();
   }
 }
