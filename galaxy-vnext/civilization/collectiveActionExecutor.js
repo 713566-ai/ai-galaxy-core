@@ -130,4 +130,4 @@ function createCollectiveActionExecutor(options = {}) {
   return Object.freeze({ execute, isSupported, reconcile });
 }
 
-module.exports = { createCollectiveActionExecutor, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS };
+module.exports = { createCollectiveActionExecutor, collectiveGoalSource, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS };
