@@ -71,7 +71,7 @@ try {
   }, ['execution-agent-a', 'execution-agent-b']);
   const firstVote = governance.vote(decision.id, 'execution-agent-a', 'goal:research_technology', 2);
   assert.equal(firstVote.execution, null);
-  const finalVote = governance.vote(decision.id, 'execution-agent-b', 'goal:gather_resources', 2);
+  const finalVote = governance.vote(decision.id, 'execution-agent-b', 'goal:research_technology', 2);
   assert.equal(finalVote.decision.status, 'accepted');
   const executed = finalVote.execution;
   assert.equal(executed.applied, 2);
