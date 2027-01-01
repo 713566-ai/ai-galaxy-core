@@ -13,7 +13,7 @@ function canonical(value) {
 
 const PROTOCOL = 'galaxy-net/secure/1';
 const MAX_CLOCK_SKEW_MS = 30_000;
-const MAX_MESSAGE_BYTES = 64 * 1024;
+const MAX_MESSAGE_BYTES = 32 * 1024;
 const REPLAY_WINDOW = 64n;
 const REPLAY_MASK = (1n << REPLAY_WINDOW) - 1n;
 
