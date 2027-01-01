@@ -79,15 +79,6 @@ async function main() {
   });
 
   await network.start();
-  process.stdout.write(JSON.stringify({
-    ok: true,
-    event: 'galaxy_network.started',
-    ...network.health(),
-    advertisementCapabilities: network.advertisement().capabilities,
-    dataDir,
-    note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Relay forwarding is opt-in and requires a valid owner-signed mesh-relay consent grant. This is not full ICE, VPN or onion routing.',
-  }) + '\n');
-
   let stopping = false;
   const stop = async (signal) => {
     if (stopping) return;
@@ -113,6 +104,15 @@ async function main() {
   };
   process.on('SIGINT', () => { stop('SIGINT'); });
   process.on('SIGTERM', () => { stop('SIGTERM'); });
+
+  process.stdout.write(JSON.stringify({
+    ok: true,
+    event: 'galaxy_network.started',
+    ...network.health(),
+    advertisementCapabilities: network.advertisement().capabilities,
+    dataDir,
+    note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Relay forwarding is opt-in and requires a valid owner-signed mesh-relay consent grant. This is not full ICE, VPN or onion routing.',
+  }) + '\n');
 }
 
 main().catch((error) => {
