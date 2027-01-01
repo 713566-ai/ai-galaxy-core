@@ -1,7 +1,7 @@
 'use strict';
 
 const { assert, test } = require('./harness');
-const { adaptOrgSpecialization, selectAutonomousProductionChain } = require('../agents/organizations');
+const { adaptOrgSpecialization, selectAutonomousProductionChain, minimumOperatingReserve, availableDiscretionaryTreasury } = require('../agents/organizations');
 
 async function phase69OrganizationAdaptationTests() {
   const results = [];
@@ -85,6 +85,25 @@ async function phase69OrganizationAdaptationTests() {
     assert.equal(selectAutonomousProductionChain(organization, { knowledgeNeed: true }), 'chain_services');
     organization.org.infrastructure.assets.research.status = 'offline';
     assert.notEqual(selectAutonomousProductionChain(organization, { knowledgeNeed: true }), 'chain_services');
+  }));
+
+  results.push(await test('autonomous treasury reserve protects two infrastructure maintenance cycles', async () => {
+    const organization = {
+      id: 'org-reserve', leaderId: 'agent-lead',
+      org: {
+        treasury: 30, reservedBudget: 5,
+        infrastructure: { assets: {
+          extraction: { id: 'extraction', type: 'extraction_facility', status: 'operational', maintenanceCost: 3 },
+          manufacturing: { id: 'manufacturing', type: 'manufacturing_facility', status: 'degraded', maintenanceCost: 3 },
+          offline: { id: 'offline', type: 'research_center', status: 'offline', maintenanceCost: 9 },
+        } },
+      },
+    };
+    assert.equal(minimumOperatingReserve(organization), 12);
+    assert.equal(availableDiscretionaryTreasury(organization), 13);
+    organization.org.infrastructure.assets.manufacturing.status = 'offline';
+    assert.equal(minimumOperatingReserve(organization), 6);
+    assert.equal(availableDiscretionaryTreasury(organization), 19);
   }));
 
   return results;
