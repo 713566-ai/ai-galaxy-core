@@ -500,3 +500,11 @@ backed trade terms use discretionary funds after this reserve. Direct member
 contributions and existing Kernel accounting are unchanged. The reserve falls
 automatically when assets go offline, so it does not permanently lock unavailable
 maintenance funds. Phase 6.9 verifies the reserve calculation and available balance.
+
+The operating reserve is now enforced at the commitment boundary, not only by
+autonomous selectors: production, research, infrastructure investment, allocated
+project budgets, and treasury-backed trade offers/acceptance all calculate available
+discretionary treasury after the infrastructure reserve. This prevents direct or
+collective commands from bypassing the same solvency rule. C19-14 exercises a direct
+production-start attempt just below the reserve boundary and verifies no budget or
+project mutation occurs.
