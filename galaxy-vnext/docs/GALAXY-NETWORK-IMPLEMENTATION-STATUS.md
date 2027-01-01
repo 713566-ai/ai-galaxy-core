@@ -38,6 +38,10 @@ silently invalidate the protected architecture evidence.
   wildcard-bound sockets.
 - Discovery health metrics for announcements, accepted referrals, endpoint
   updates, hole-punch attempts and topology size.
+- Optional RFC 5389 IPv4 STUN Binding client using the same bound Galaxy UDP
+  socket, with transaction-ID and response-source validation, bounded server
+  list/timeouts, mapped-address diagnostics and periodic refresh. STUN remains
+  opt-in and does not silently replace the configured public endpoint.
 
 ## Verification actually performed
 
@@ -63,12 +67,14 @@ silently invalidate the protected architecture evidence.
   protections.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
   kill-switch or leak qualification.
-- STUN/TURN interoperability, symmetric-NAT prediction, ICE candidate gathering,
-  multi-rendezvous failover or public bootstrap infrastructure. Android Wi-Fi
+- TURN interoperability, symmetric-NAT prediction, ICE candidate gathering,
+  authenticated server-reflexive candidate publication/nomination, multi-rendezvous
+  failover or public bootstrap infrastructure. STUN Binding discovery is now
+  implemented as a diagnostic only; it does not yet make the mapped endpoint
+  usable by remote peers. Android Wi-Fi
   multicast delivery may also be filtered by the network/OS; use configured
-  rendezvous seeds as the fallback. Current
-  rendezvous-assisted UDP hole punching works only when the NAT mapping is
-  peer-reachable; symmetric or restrictive NAT may require a separately
+  rendezvous seeds as the fallback. Current rendezvous-assisted UDP hole punching works only when the NAT mapping
+  is peer-reachable; symmetric or restrictive NAT may require a separately
   configured relay path.
 - Durable owner-consent grants, revocation and hash-chained consent audit. The
   relay callback is a local fail-closed policy hook, not a substitute for that store.
@@ -86,6 +92,14 @@ application payload is encrypted end-to-end. This mode is not a VPN and does not
 hide the origin from the destination.
 
 ## Next engineering boundary
+
+The next NAT step is to exchange signed STUN-derived server-reflexive candidates,
+add consent-checked candidate nomination and connectivity checks, and implement
+TURN-compatible relay allocation only if the full protocol is provided. Do not
+label this as ICE until nomination, pair prioritization, consent freshness and
+restart behavior are implemented and tested.
+
+
 
 Onion routing must be implemented as a distinct mode with per-hop key agreement,
 layered authenticated encryption, hop-local routing metadata, replay isolation,
