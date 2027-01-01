@@ -1,6 +1,6 @@
 # AI Galaxy Subsystem Specifications
 
-**Specification set:** `GALAXY-SUBSYS` **1.2.0**  
+**Specification set:** `GALAXY-SUBSYS` **1.3.0**  
 **Authority:** `GLOBAL_MASTER_PLAN.md`  
 **Registry:** `SUBSYSTEM_CATALOG.md`  
 **Requirement IDs:** `FEATURE_REGISTRY.md`
