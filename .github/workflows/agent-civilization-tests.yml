@@ -32,3 +32,6 @@ jobs:
       - name: Run complete Agent Civilization suite
         working-directory: galaxy-vnext
         run: npm run test:agent-civilization-complete
+      - name: Run DEV-008 dependency and catalog reconciliation tests
+        working-directory: galaxy-vnext
+        run: npm run test:engineering-r2-1
