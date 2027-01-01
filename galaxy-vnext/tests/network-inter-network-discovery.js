@@ -58,6 +58,14 @@ async function runInterNetworkDiscoveryTests() {
       'real UDP secure handshakes attempted endpoint hole punching');
     assert.ok(left.health().discovery.referralsAccepted >= 1,
       'health exposes accepted signed referral metrics');
+    const candidateProbe = 'e'.repeat(64);
+    for (let index = 0; index < 10; index += 1) {
+      left._addEndpointCandidate(candidateProbe, '192.0.2.' + (index + 1), 30000 + index,
+        'signed-peer-referral');
+    }
+    assert.equal(left.endpointCandidateSets.get(candidateProbe).length, 8,
+      'per-peer endpoint candidates are bounded to prevent unbounded topology growth');
+    assert.ok(left.health().discovery.endpointAddresses >= 1);
     assert.equal(left.health().discovery.natTraversal.strategy,
       'rendezvous-assisted-udp-hole-punch');
     assert.equal(left.health().discovery.natTraversal.symmetricNat, 'may-require-relay');
