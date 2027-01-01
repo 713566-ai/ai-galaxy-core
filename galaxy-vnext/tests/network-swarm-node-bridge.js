@@ -238,6 +238,26 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(conflictEvent.taskId, 'remote-task-1');
     assert.equal(inferenceCalls, 2, 'conflicting task ID payload is rejected without execution');
 
+    const durableReceipt = receiptStoreB.get(aIdentity.nodeId, 'remote-task-1');
+    assert.equal(durableReceipt.status, 'completed',
+      'remote Agent Factory result is durably committed before the sender receives it');
+    bridgeB.stop();
+    receiptStoreB.close();
+    receiptStoreB = new SwarmTaskReceiptStore({ filePath: receiptFileB });
+    bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
+      consentStore: consentB, revocationLedger: ledgerB, taskReceiptStore: receiptStoreB,
+      taskTimeoutMs: 4000, taskRetryIntervalMs: 100, taskMaxAttempts: 3,
+      executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
+    bridgeB.start();
+    const replayAfterBridgeRestart = await bridgeA.offerTask(bIdentity.nodeId, {
+      taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
+      prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' },
+    });
+    assert.equal(replayAfterBridgeRestart.status, 'completed');
+    assert.equal(replayAfterBridgeRestart.result.agentId, 'node-worker-agent');
+    assert.equal(inferenceCalls, 2,
+      'receiver restart reloads the durable receipt and does not re-run the Agent Factory task');
+
     const revocation = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId);
     assert.equal(consentB.revoke(revocation).accepted, true);
     const propagated = await bridgeB.broadcastConsentRevocation(revocation);
@@ -265,26 +285,6 @@ async function runSwarmNodeBridgeTests() {
       member.id === 'node:' + bIdentity.nodeId)?.trust === 'revoked'), true,
       'offline node applies the caught-up revocation to its canonical Swarm roster');
 
-
-    const durableReceipt = receiptStoreB.get(aIdentity.nodeId, 'remote-task-1');
-    assert.equal(durableReceipt.status, 'completed',
-      'remote Agent Factory result is durably committed before the sender receives it');
-    bridgeB.stop();
-    receiptStoreB.close();
-    receiptStoreB = new SwarmTaskReceiptStore({ filePath: receiptFileB });
-    bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
-      consentStore: consentB, revocationLedger: ledgerB, taskReceiptStore: receiptStoreB,
-      taskTimeoutMs: 4000, taskRetryIntervalMs: 100, taskMaxAttempts: 3,
-      executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
-    bridgeB.start();
-    const replayAfterBridgeRestart = await bridgeA.offerTask(bIdentity.nodeId, {
-      taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
-      prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' },
-    });
-    assert.equal(replayAfterBridgeRestart.status, 'completed');
-    assert.equal(replayAfterBridgeRestart.result.agentId, 'node-worker-agent');
-    assert.equal(inferenceCalls, 2,
-      'receiver restart reloads the durable receipt and does not re-run the Agent Factory task');
 
     const conflicting = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId, 2);
     const conflictResult = ledgerA.accept(conflicting);
