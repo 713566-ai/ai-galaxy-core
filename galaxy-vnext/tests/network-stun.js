@@ -31,6 +31,7 @@ async function runStunTests() {
       server.send(responseFor(request, '198.51.100.27', 45678), remote.port, remote.address);
     });
     const result = await client.discoverFirst();
+    assert.ok(result, 'local STUN responder did not produce a valid mapped endpoint: ' + JSON.stringify(client.health()));
     assert.equal(result.mappedAddress, '198.51.100.27');
     assert.equal(result.mappedPort, 45678);
     assert.equal(client.health().status, 'mapped-address-discovered');
