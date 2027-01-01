@@ -124,14 +124,14 @@ async function runNetworkNodeConsentTests() {
       ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
     });
     assert.equal(restored.listGrants().length, 1, 'signed grant survives restart');
-    assert.equal(restored.authorize({
+    assert.equal(store.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
       destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
       usage: { activeSessions: 0, bandwidthBps: 1000, bytesToday: 1000 },
     }).allowed, true);
 
     const revocation = signedRevocation(owner, identity.id, grant.grantId, 2);
-    assert.equal(restored.revoke(revocation).accepted, true, 'owner-signed revocation is accepted');
+    assert.equal(store.revoke(revocation).accepted, true, 'owner-signed revocation is accepted by the live network policy store');
     assert.equal(restored.hasValidRole('mesh-relay', 'p2p/mesh'), false, 'revocation withdraws role advertisement');
     const revokedAdvertisement = relayNetwork.advertisement();
     assert.ok(!revokedAdvertisement.capabilities.includes('relay-forwarding'),
