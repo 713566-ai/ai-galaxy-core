@@ -542,3 +542,10 @@ The Composition Root integration test now covers actual Agent Factory deployment
 through the same Kernel and network-enabled root, and restores the executable Factory
 agent after reconstructing the root from persistent state. These changes remain
 inside `galaxy-vnext/`; the SimulationKernel remains the sole owner of WorldState.
+
+Collective learning consolidation now accepts only measured-learning entries carrying
+Kernel-committed provenance, a valid action identifier, a finite numeric outcome and
+a valid non-negative simulation tick. Malformed numeric values and unverified remote
+claims are excluded before aggregation; evidence is still deduplicated per active
+civilization member. Regression coverage verifies that two forged remote claims do
+not create a collective lesson and that malformed numeric evidence is ignored.
