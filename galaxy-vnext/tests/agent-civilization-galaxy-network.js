@@ -208,8 +208,10 @@ async function main() {
       agentId: 'agent-a2', civilizationId: 'civ-a', role: 'researcher', capabilities: ['research'],
     }]);
     eventBusA.publish({ type: 'agent.spawned', payload: { agentId: 'agent-a2' } });
-    const refreshedPresenceAtB = await waitFor(() =>
-      bridgeB.getPeerPresence(a.identity.id)?.agents.length === 2);
+    const refreshedPresenceAtB = await waitFor(() => {
+      const presence = bridgeB.getPeerPresence(a.identity.id);
+      return presence && presence.agents.length === 2 ? presence : null;
+    });
     assert.equal(refreshedPresenceAtB.agents.some(agent => agent.agentId === 'agent-a2'), true);
 
     // Blocked or path-suspect peers must immediately lose cached presence,
