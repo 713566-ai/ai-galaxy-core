@@ -14,7 +14,7 @@ function createCivilizationAgentDeployment(options = {}) {
     throw new TypeError('AgentScheduler with Kernel command access is required');
   }
 
-  function deploy(input = {}) {
+  async function deploy(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         typeof input.civilizationId !== 'string' || !input.civilizationId.trim() ||
         typeof input.empireId !== 'string' || !input.empireId.trim() ||
@@ -77,6 +77,14 @@ function createCivilizationAgentDeployment(options = {}) {
         });
       }
     }
+    const networkPublication = options.networkBridge
+      ? await options.networkBridge.publishAgent({
+        agentId,
+        civilizationId: input.civilizationId,
+        role: factoryEntry.role,
+        capabilities: factoryEntry.capabilities,
+      })
+      : null;
     return Object.freeze({
       agentId,
       civilizationId: input.civilizationId,
@@ -84,6 +92,8 @@ function createCivilizationAgentDeployment(options = {}) {
       factoryRegistered: true,
       factoryCreated,
       worldCreated,
+      networkPublished: Boolean(networkPublication),
+      networkPublication,
       lifecycle: scheduler.kernel.getState().agentCivilization.agents[agentId].lifecycle.state,
       factoryEntry: factory.getAgent(agentId),
     });
