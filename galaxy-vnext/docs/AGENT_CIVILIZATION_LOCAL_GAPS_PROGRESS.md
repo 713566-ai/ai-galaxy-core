@@ -436,3 +436,11 @@ organization cycle completes research, reconciliation publishes a distinct
 `organization_research` measured outcome (including the technology identifier)
 to civilization memory. Repeated execution reuses the original project; it does
 not launch duplicate research.
+
+Autonomous project execution now distinguishes failed linked work from unfinished work.
+When a Kernel-owned task reaches `failed`, the organization cycle cancels its linked
+budget project, releases unspent treasury/resources, records the cancellation, and
+lets measured-outcome reconciliation publish a failed result. It no longer continues
+spending the project budget and incorrectly reports completion after its assigned
+work package failed. The integration test drives a real failed task and verifies
+cancellation, budget release, and negative learning evidence.
