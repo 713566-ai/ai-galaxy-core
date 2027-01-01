@@ -67,6 +67,23 @@ async function main() {
     assert.equal(repeated.worldCreated, false);
     assert.equal(registry.list().filter(item => item.id === spec.id).length, 1);
 
+    const concurrentSpec = { ...spec, id: 'factory-concurrent-agent' };
+    const concurrentInput = {
+      civilizationId: 'factory-civ',
+      empireId: 'factory-emp',
+      specification: concurrentSpec,
+      worldRole: 'scout',
+      kind: 'world',
+    };
+    const concurrent = await Promise.all([
+      services.agentDeployment.deploy(concurrentInput),
+      services.agentDeployment.deploy(concurrentInput),
+    ]);
+    assert.equal(concurrent.filter(item => item.factoryCreated).length, 1);
+    assert.equal(concurrent.filter(item => item.worldCreated).length, 1);
+    assert.equal(registry.list().filter(item => item.id === concurrentSpec.id).length, 1);
+    assert.equal(services.kernel.getState().agentCivilization.agents[concurrentSpec.id].lifecycle.state, 'active');
+
     // A Kernel identity conflict must roll back only the newly-created Factory entry.
     submit(services.kernel, 'factory-other-emp', 'empire.create', {
       empireId: 'factory-other-emp', name: 'Other Empire', civilizationId: 'factory-civ',
@@ -91,7 +108,7 @@ async function main() {
     );
     assert.equal(registry.find('factory-collision-agent'), null);
     assert.equal(services.agentDeployment.get('factory-collision-agent'), null);
-    assert.equal(services.agentDeployment.status().executableFactoryAgents, 1);
+    assert.equal(services.agentDeployment.status().executableFactoryAgents, 2);
 
     await root.stop();
 
