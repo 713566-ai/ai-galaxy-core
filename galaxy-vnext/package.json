@@ -60,7 +60,8 @@
     "test:domain11-transport-recovery": "node tests/network-transport-recovery.js",
     "test:domain11-swarm-bridge": "node tests/network-swarm-node-bridge.js",
     "test:domain11-composition-bridge": "node tests/network-composition-bridge.js",
-    "test:domain11-runtime-swarm-bridge": "node tests/network-runtime-swarm-bridge.js"
+    "test:domain11-runtime-swarm-bridge": "node tests/network-runtime-swarm-bridge.js",
+    "test:domain11-task-receipts": "node tests/network-task-receipt-store.js"
   },
   "engines": {
     "node": ">=18"
