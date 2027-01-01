@@ -26,7 +26,8 @@ async function traceabilityTests() {
   results.push(await runTest('all cited implementation and verification paths exist in this checkout', async () => {
     for (const row of registry.contracts) {
       for (const rel of [...row.implementation, ...row.verification]) {
-        const full = path.resolve(__dirname, '..', '..', rel.replace(/^galaxy-vnext\\//, ''));
+        const localPath = rel.startsWith('galaxy-vnext/') ? rel.slice('galaxy-vnext/'.length) : rel;
+        const full = path.resolve(__dirname, '..', localPath);
         assert.ok(fs.existsSync(full), `${row.id}: evidence path missing: ${rel}`);
       }
     }
@@ -45,7 +46,7 @@ async function traceabilityTests() {
     assert.equal(registry.ciEvidence.aggregate, '121/121');
   }));
   const failed = results.filter(x => !x.ok);
-  console.log(`\\n${results.length - failed.length}/${results.length} traceability assertions passed`);
+  console.log(`\n${results.length - failed.length}/${results.length} traceability assertions passed`);
   if (failed.length) process.exitCode = 1;
   return results;
 }
