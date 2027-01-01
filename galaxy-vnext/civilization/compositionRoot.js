@@ -181,11 +181,13 @@ class CivilizationCompositionRoot {
           this.options.configs.economicExpansion &&
           this.options.configs.economicExpansion.expansionPaused === true,
       }, { businessBrain, financialAutonomy, economicLearning });
-      const swarmIntelligence = this.options.swarmIntelligence && this.options.swarmIntelligence.instance
-        ? this.options.swarmIntelligence.instance
-        : createSwarmIntelligence({
-          ...(this.options.swarmIntelligence || {}),
-        });
+      const swarmOptions = this.options.swarmIntelligence || {};
+      const agentFactoryOptions = this.options.agentFactory || {};
+      const swarmIntelligence = swarmOptions.instance || createSwarmIntelligence({
+        ...swarmOptions,
+        inferenceGateway: swarmOptions.inferenceGateway || agentFactoryOptions.inferenceGateway || null,
+        inferenceResultStore: swarmOptions.inferenceResultStore || agentFactoryOptions.inferenceResultStore || null,
+      });
       const agentScheduler = this._make('agentScheduler', kernel, {
         ...(this.options.agentScheduler || {}),
       });

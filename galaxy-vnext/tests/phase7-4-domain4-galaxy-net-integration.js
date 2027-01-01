@@ -15,6 +15,21 @@ async function main() {
       { id: 'historical-scout-001', name: 'Historical Scout', power: 0.66, experience: 12 },
     ],
     network: { host: '127.0.0.1', port: 0 },
+    agentFactory: {
+      inferenceGateway: {
+        async submitInference(request) {
+          return {
+            status: 'SUCCEEDED',
+            taskId: request.taskId,
+            sessionId: request.sessionId,
+            providerId: 'domain4-swarm-test-provider',
+            modelId: 'domain4-swarm-test-model',
+            responseRef: null,
+            responseHash: null,
+          };
+        },
+      },
+    },
     startServices: ['galaxyNetwork'],
   });
   try {
@@ -44,6 +59,15 @@ async function main() {
       ['historical-scout-001', 'integration-worker-001'],
       'factory-created and imported agents are registered in the shared Swarm roster',
     );
+    const swarmPlan = await services.agentFactory.swarmIntelligence.coordinate({
+      taskId: 'domain4-swarm-integration',
+      objective: 'Assign a bounded review of the agent roster.',
+      requiredCapabilities: ['completion'],
+    });
+    assert.equal(swarmPlan.distributedConsensus, false);
+    assert.deepEqual(swarmPlan.memberIds, ['historical-scout-001', 'integration-worker-001']);
+    assert.equal(swarmPlan.inference.status, 'SUCCEEDED');
+
     const specialized = services.agentFactory.specialize('integration-worker-001', {
       role: 'tester',
       capabilities: ['completion', 'testing', 'verification', 'tools'],
