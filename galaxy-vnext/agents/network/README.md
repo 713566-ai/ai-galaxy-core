@@ -85,6 +85,8 @@ the owner proof plus the replacement-key proof. Each accepted transition is
 stored in a tamper-evident local event chain with a monotonic owner sequence.
 Old node IDs resolve to their rotated/recovered successor; revoked identities
 resolve as revoked and cannot be used for new authenticated relay admission.
+Pass the lifecycle instance as `identityLifecycle` to `LoopbackDiscovery` to
+prevent an expired, rotated or revoked local identity from publishing discovery.
 
 The lifecycle store persists public records and signatures only. It does not
 export or store private keys. Replacement identity key material must be
