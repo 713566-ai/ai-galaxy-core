@@ -40,13 +40,31 @@ try {
       source: 'kernel_committed_learning', confidence: 0.8, tick: 4,
     }, { agentId, civilizationId: 'ck-civ' });
   }
+  // Memory entries without Kernel-committed provenance must never become
+  // collective knowledge, even when two distinct agents repeat the same claim.
+  for (const agentId of ['ck-agent-a', 'ck-agent-b']) {
+    memory.append({
+      id: 'untrusted-' + agentId, civilizationId: 'ck-civ', kind: 'measured_learning',
+      visibility: 'civilization',
+      content: `agent=${agentId} decision=fake action=fraud success=true measuredDelta=999 skill=none`,
+      source: 'remote_unverified_claim', confidence: 1, tick: 4,
+    }, { agentId, civilizationId: 'ck-civ' });
+  }
+  memory.append({
+    id: 'malformed-learning', civilizationId: 'ck-civ', kind: 'measured_learning',
+    visibility: 'civilization',
+    content: 'agent=ck-agent-a decision=bad action=trade success=true measuredDelta=NaN skill=trade',
+    source: 'kernel_committed_learning', confidence: 1, tick: 4,
+  }, { agentId: 'ck-agent-a', civilizationId: 'ck-civ' });
   const service = createCollectiveKnowledge({ kernel, memory });
   const first = service.consolidate();
   assert.equal(first.consolidated, 1);
+  assert.equal(first.skippedInsufficientEvidence, 1, 'unverified remote claims must not count as measured evidence');
   const collective = memory.query({ civilizationId: 'ck-civ', kind: 'collective_knowledge' }, {
     agentId: 'ck-agent-a', civilizationId: 'ck-civ',
   });
   assert.equal(collective.length, 1);
+  assert.doesNotMatch(collective[0].content, /fraud|999/);
   assert.match(collective[0].content, /action=trade/);
   assert.match(collective[0].content, /samples=2/);
   assert.match(collective[0].content, /success_rate=0.5000/);
