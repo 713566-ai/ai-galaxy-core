@@ -128,8 +128,8 @@ try {
     options: ['goal:research_technology', 'goal:gather_resources'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-a', 'execution-agent-b']);
-  governance.vote(unmeasuredDecision.id, 'execution-agent-a', 'goal:research_technology', 3);
-  governance.vote(unmeasuredDecision.id, 'execution-agent-b', 'goal:research_technology', 3);
+  governance.vote(unmeasuredDecision.id, 'execution-agent-a', 'goal:gather_resources', 3);
+  governance.vote(unmeasuredDecision.id, 'execution-agent-b', 'goal:gather_resources', 3);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const goal = kernel.getState().agentCivilization.agents[agentId].goals
       .find(item => item.source === collectiveGoalSource(unmeasuredDecision.id));
