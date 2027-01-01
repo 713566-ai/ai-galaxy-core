@@ -68,7 +68,6 @@ async function main() {
     assert.equal(registry.list().filter(item => item.id === spec.id).length, 1);
 
     await root.stop();
-    await root.stop();
 
     // Reconstruct both persistent Factory and Civilization runtime objects.
     const recoveredRegistry = createAgentRegistry(path.join(dataDir, 'factory-registry.json'));
@@ -93,7 +92,8 @@ async function main() {
 
     process.stdout.write('PASS real Agent Factory registry deployment creates and spawns a Kernel civilization agent\n');
     process.stdout.write('PASS repeated deployment reuses the existing factory and Kernel identities\n');
-    process.stdout.write('2/2 Agent Factory integration groups passed\n');
+    process.stdout.write('PASS new Composition Root restores an executable Factory agent after restart\n');
+    process.stdout.write('3/3 Agent Factory integration groups passed\n');
   } finally {
     if (root && root.state !== 'stopped') {
       try { await root.stop(); } catch (_) {}
