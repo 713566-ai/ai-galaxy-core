@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
-const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'launch_production']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -204,6 +204,55 @@ function createCollectiveActionExecutor(options = {}) {
         decisionId, action: 'pool_organization_treasury', organizationId: organization.id,
         civilizationId: decision.civilizationId, targeted: results.length,
         applied: results.filter(item => item.applied).length, results,
+      });
+    }
+
+    if (isOrganization && actionType === 'allocate_project') {
+      const organizations = Object.values(state.agentCivilization.groups || {})
+        .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+          group.members.filter(id => targets.includes(id)).length >= 2 && targets.includes(group.leaderId))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const organization = organizations[0];
+      if (!organization) throw Object.assign(new Error('no active organization led by an electorate member'), {
+        code: 'civ_action.organization_not_found',
+      });
+      const availableBudget = Math.max(0, (organization.org.treasury || 0) - (organization.org.reservedBudget || 0));
+      const budget = Math.min(10, Math.floor(availableBudget * 0.1));
+      if (budget <= 0) throw Object.assign(new Error('organization has no unreserved treasury surplus for a project'), {
+        code: 'civ_action.insufficient_treasury',
+      });
+      const activeMembers = organization.members.filter(id => targets.includes(id) &&
+        ac[id] && ac[id].lifecycle.state === 'active');
+      const assigneeId = activeMembers.slice().sort((a, b) =>
+        activeTaskLoad(state.agentCivilization, a) - activeTaskLoad(state.agentCivilization, b) ||
+        a.localeCompare(b))[0];
+      const leader = ac[organization.leaderId];
+      const taskKind = ({
+        trade: 'trade_execution', research: 'research_module',
+        governance: 'group_coordination', mutual_aid: 'group_coordination',
+        engineering: 'dev_analysis',
+      })[organization.org.specialization] || 'dev_analysis';
+      const title = `Collective organizational project ${decision.id.slice(-8)}`;
+      const allocated = scheduler.command(organization.leaderId,
+        leader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+        {
+          commandId: collectiveGroupCommandId(decision.id, organization.leaderId, 'allocate_project'),
+          op: 'organization', action: 'allocate_project', groupId: organization.id,
+          project: { title, budget, taskKind, assigneeId, decisionId: decision.id },
+        });
+      if (!allocated.applied || allocated.applied.status !== 'applied') {
+        throw Object.assign(new Error('Kernel rejected organizational project allocation'), {
+          code: allocated.applied && allocated.applied.code || 'civ_action.kernel_rejected',
+        });
+      }
+      const latestOrganization = scheduler.kernel.getState().agentCivilization.groups[organization.id];
+      const project = Object.values(latestOrganization.org.projects || {})
+        .filter(item => item && item.title === title)
+        .sort((a, b) => b.createdTick - a.createdTick || b.id.localeCompare(a.id))[0];
+      return Object.freeze({
+        decisionId, action: 'allocate_organization_project', organizationId: organization.id,
+        projectId: project ? project.id : null, assigneeId, coordinatorId: organization.leaderId,
+        budget, applied: 1, results: [{ applied: true }],
       });
     }
 
