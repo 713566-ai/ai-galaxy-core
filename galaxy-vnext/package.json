@@ -52,7 +52,8 @@
     "test:domain11-consent": "node tests/network-node-consent.js",
     "test:domain11-identity-lifecycle": "node tests/network-identity-lifecycle.js",
     "test:domain11-runtime-registry": "node tests/network-runtime-registry.js",
-    "test:domain11-inter-network": "node tests/network-inter-network-discovery.js"
+    "test:domain11-inter-network": "node tests/network-inter-network-discovery.js",
+    "test:domain11-lan": "node tests/network-lan-discovery.js"
   },
   "engines": {
     "node": ">=18"
