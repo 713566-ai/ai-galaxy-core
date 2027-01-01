@@ -188,6 +188,28 @@ async function main() {
     assert.ok(restored.agents.some((agent) => agent.id === 'minimal-worker'));
     assert.ok(restored.agents.some((agent) => agent.id === 'minimal-architect'));
     assert.equal(restored.status.agentCount, 3); // architect, planner and worker; CRUD agent was removed.
+    const executableRestore = restartedFactory.restoreAgent('minimal-worker');
+    assert.equal(executableRestore.restored, true);
+    assert.equal(executableRestore.executable, true);
+    assert.equal(executableRestore.agent.id, 'minimal-worker');
+    assert.equal(typeof executableRestore.agent.invoke, 'function');
+    assert.equal(typeof executableRestore.agent.runtime.createDispatcher, 'function');
+    const restoredInvocation = await executableRestore.agent.invoke({
+      taskId: 'minimal-worker-after-process-restart',
+      prompt: 'Return exactly: restored-runtime-ok',
+    });
+    assert.equal(restoredInvocation.agentId, 'minimal-worker');
+    assert.equal(restoredInvocation.inference.status, 'SUCCEEDED');
+    const restoredPersisted = resultStore.get(restoredInvocation.inference.responseRef);
+    assert.ok(restoredPersisted);
+    assert.equal(restoredPersisted.responseHash, restoredInvocation.inference.responseHash);
+    report.checks.executableAgentRestoreAfterRestart = true;
+    report.details.executableAgentRestore = {
+      agentId: executableRestore.agent.id,
+      role: executableRestore.agent.role,
+      invocationStatus: restoredInvocation.inference.status,
+      responseRef: restoredInvocation.inference.responseRef,
+    };
     report.checks.persistenceRestore = true;
     report.details.restore = { agentCount: restored.status.agentCount, revision: restored.status.revision };
 
