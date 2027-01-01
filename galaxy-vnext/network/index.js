@@ -257,10 +257,14 @@ class GalaxyNetwork extends EventEmitter {
 
   advertisement() {
     const capabilities = this.capabilityProvider();
+    const advertisedCapabilities = Array.isArray(capabilities) ? capabilities.slice() : [];
+    if (this.relayForwarder && !advertisedCapabilities.includes('relay-forwarding')) {
+      advertisedCapabilities.push('relay-forwarding');
+    }
     return this.identity.createAdvertisement({
       host: this.host,
       port: this.port,
-      capabilities: Array.isArray(capabilities) ? capabilities : [],
+      capabilities: advertisedCapabilities,
     });
   }
 
@@ -479,6 +483,10 @@ class GalaxyNetwork extends EventEmitter {
 
   async stop() {
     if (!this.socket) {
+      if (this.relayForwarder) {
+        this.relayForwarder.close();
+        this.relayForwarder = null;
+      }
       this.state = 'stopped';
       return this.health();
     }
