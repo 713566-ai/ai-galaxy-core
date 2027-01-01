@@ -98,7 +98,7 @@ async function main() {
       .some(item => item.decisionId === outcome.decisionId));
     await root.stop();
 
-    process.stdout.write('PASS Composition Runtime wires durable memory, collective decisions and Kernel-backed learning\n');
+    process.stdout.write('PASS Composition Runtime wires durable memory, collective decisions, Kernel-backed learning and a real GalaxyNetwork\n');
     process.stdout.write('PASS restart restores shared memory, decision ledger and Kernel learning history\n');
     process.stdout.write('2/2 integration groups passed\n');
   } finally {
