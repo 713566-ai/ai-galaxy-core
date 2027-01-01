@@ -195,8 +195,9 @@ async function main() {
       });
       assert.equal(persistedTeamTask.created, true);
       assert.equal(persistedTeamTask.dispatched, false);
-      assert.equal(persistedTeamTask.task.status, 'ASSIGNED');
-      assert.equal(persistedTeamTask.task.assignedAgent, 'integration-worker-001');
+      assert.equal(persistedTeamTask.task.status, 'READY');
+      assert.equal(persistedTeamTask.task.assignedAgent, null);
+      assert.equal(persistedTeamTask.recommendedLeadAgentId, 'integration-worker-001');
       const teamEvidence = persistedTeamTask.task.featureEvidence.find((item) =>
         item.type === 'domain4.team-assignment');
       assert.ok(teamEvidence);
@@ -208,7 +209,8 @@ async function main() {
       });
       assert.equal(idempotentTeamTask.created, false);
       assert.equal(idempotentTeamTask.planDigest, persistedTeamTask.planDigest);
-      assert.equal(taskLedger.get(taskContract.taskId).status, 'ASSIGNED');
+      assert.equal(taskLedger.get(taskContract.taskId).status, 'READY',
+        'team persistence must not bypass Controller-authorized assignment');
       assert.throws(() => teamTaskBridge.persistTeamTask({
         plan: teamA,
         task: { ...taskContract, taskId: 'domain4-stale-team-task' },
@@ -221,8 +223,8 @@ async function main() {
       const reopenedTaskLedger = createPersistentTaskLedger(ledgerPath);
       try {
         const reopenedTeamTask = reopenedTaskLedger.get(taskContract.taskId);
-        assert.equal(reopenedTeamTask.status, 'ASSIGNED');
-        assert.equal(reopenedTeamTask.assignedAgent, 'integration-worker-001');
+        assert.equal(reopenedTeamTask.status, 'READY');
+        assert.equal(reopenedTeamTask.assignedAgent, null);
         assert.equal(reopenedTeamTask.featureEvidence[0].teamPlan.planDigest, persistedTeamTask.planDigest);
       } finally {
         reopenedTaskLedger.close();
