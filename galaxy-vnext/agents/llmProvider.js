@@ -103,7 +103,7 @@ function createHttpLlmProvider({ endpoint, model, apiKey, timeoutMs = 4000, name
             max_tokens: 128,
             messages: [
               { role: 'system', content: 'Choose one actionType from the provided candidates. Respond with JSON {"actionType":"...","reason":"..."}. Do not provide commands or code.' },
-              { role: 'user', content: JSON.stringify({ observation: context.observation, understanding: context.understanding, candidates: context.candidates.map(c => ({ type: c.type, score: c.score, reason: c.reason })) }) },
+              { role: 'user', content: JSON.stringify({ observation: context.observation, understanding: context.understanding, candidates: context.candidates.map(c => ({ type: c.type, score: c.score, reason: c.reason })), memoryContext: Array.isArray(context.memoryContext) ? context.memoryContext.slice(0, 8) : [] }) },
             ],
           }),
           signal: controller.signal,
