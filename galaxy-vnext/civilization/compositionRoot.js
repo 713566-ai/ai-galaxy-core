@@ -27,8 +27,8 @@ const START_ORDER = Object.freeze([
   'businessBrain',
   'economicLearning',
   'economicExpansion',
-  'agentScheduler',
   'civilizationMemory',
+  'agentScheduler',
   'collectiveDecisions',
   'learningCycle',
 ]);
@@ -181,13 +181,14 @@ class CivilizationCompositionRoot {
           this.options.configs.economicExpansion &&
           this.options.configs.economicExpansion.expansionPaused === true,
       }, { businessBrain, financialAutonomy, economicLearning });
-      const agentScheduler = this._make('agentScheduler', kernel, {
-        ...(this.options.agentScheduler || {}),
-      });
       const civilizationMemory = this._make('civilizationMemory', {
         ...(this.options.civilizationMemory || {}),
         statePath: (this.options.civilizationMemory && this.options.civilizationMemory.statePath) ||
           path.join(this.dataDir, 'memory', 'civilization-memory.json'),
+      });
+      const agentScheduler = this._make('agentScheduler', kernel, {
+        ...(this.options.agentScheduler || {}),
+        civilizationMemory,
       });
       const collectiveDecisions = this._make('collectiveDecisions', {
         ...(this.options.collectiveDecisions || {}),
