@@ -69,6 +69,26 @@ try {
     assert.equal(decisions.get('d-3').status, 'conflicted');
     assert.equal(decisions.status().decisions, 3);
   });
+  test('stale memory writers cannot overwrite a newer committed revision', () => {
+    const stalePath = path.join(root, 'stale-memory.json');
+    const first = createPersistentCivilizationMemory({ statePath: stalePath });
+    const second = createPersistentCivilizationMemory({ statePath: stalePath });
+    first.append({ id: 'first-write', content: 'first revision', visibility: 'civilization' }, alice);
+    assert.throws(() => second.append({ id: 'stale-write', content: 'stale revision', visibility: 'civilization' }, alice), e => e.code === 'civ_memory.stale_writer');
+    const reopened = createPersistentCivilizationMemory({ statePath: stalePath });
+    assert.equal(reopened.get('first-write', alice).content, 'first revision');
+    assert.equal(reopened.get('stale-write', alice), null);
+  });
+  test('stale decision writers cannot overwrite a newer committed revision', () => {
+    const stalePath = path.join(root, 'stale-decisions.json');
+    const first = createCollectiveDecisionEngine({ statePath: stalePath });
+    const second = createCollectiveDecisionEngine({ statePath: stalePath });
+    first.create({ id: 'first-decision', civilizationId: 'civ-alpha', topic: 'first', options: ['a','b'] }, ['agent-alice','agent-bob']);
+    assert.throws(() => second.create({ id: 'stale-decision', civilizationId: 'civ-alpha', topic: 'stale', options: ['a','b'] }, ['agent-alice','agent-bob']), e => e.code === 'civ_decision.stale_writer');
+    const reopened = createCollectiveDecisionEngine({ statePath: stalePath });
+    assert.ok(reopened.get('first-decision'));
+    assert.equal(reopened.get('stale-decision'), null);
+  });
   test('corrupt persistent memory fails closed', () => {
     const corruptPath = path.join(root, 'corrupt.json');
     fs.writeFileSync(corruptPath, '{"version":1,"revision":4,"entries":{},"checksum":"bad"}');
