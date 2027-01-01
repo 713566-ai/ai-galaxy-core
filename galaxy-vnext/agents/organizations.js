@@ -644,7 +644,7 @@ function allocateProjectBudget(ac, orgIdRaw, actorIdRaw, input = {}, tick = 0) {
   if (!_hasAuthority(group, actorId)) throw err('auth.forbidden', 'governance authority required');
   const budget = Math.floor(Number(input.budget));
   if (!Number.isFinite(budget) || budget <= 0) throw err('schema.invalid', 'invalid project budget');
-  if (availableTreasury(group) < budget) throw err('limit.exceeded', 'insufficient available organization treasury');
+  if (availableDiscretionaryTreasury(group) < budget) throw err('limit.exceeded', 'insufficient discretionary organization treasury');
 
   const projects = group.org.projects;
   const activeProjects = Object.values(projects).filter(p => p.status === 'active');
@@ -1443,7 +1443,7 @@ function proposeOrgTrade(ac, state, fromOrgIdRaw, toOrgIdRaw, actorIdRaw, termsI
   const requestAmount = requestKind === 'knowledge_service' ? 1 : Math.max(1, Math.min(500, Math.floor(Number(termsInput.requestAmount || 10))));
   const installments = Math.max(1, Math.min(3, Math.floor(Number(termsInput.installments || 1))));
 
-  if (offerKind === 'treasury' && availableTreasury(fromOrg) < offerAmount) {
+  if (offerKind === 'treasury' && availableDiscretionaryTreasury(fromOrg) < offerAmount) {
     throw err('limit.exceeded', 'insufficient available treasury for trade offer');
   }
   if (offerKind === 'resources' && availableResources(fromOrg) < offerAmount) {
@@ -1495,10 +1495,10 @@ function respondOrgTrade(ac, state, agreementIdRaw, responderOrgIdRaw, actorIdRa
   _ensureOrgEconomy(fromOrg, tick);
   _ensureOrgEconomy(toOrg, tick);
 
-  if (ag.terms.offerKind === 'treasury' && availableTreasury(fromOrg) < ag.terms.offerAmount) {
+  if (ag.terms.offerKind === 'treasury' && availableDiscretionaryTreasury(fromOrg) < ag.terms.offerAmount) {
     throw err('limit.exceeded', 'proposer insufficient available treasury');
   }
-  if (ag.terms.requestKind === 'treasury' && availableTreasury(toOrg) < ag.terms.requestAmount) {
+  if (ag.terms.requestKind === 'treasury' && availableDiscretionaryTreasury(toOrg) < ag.terms.requestAmount) {
     throw err('limit.exceeded', 'responder insufficient available treasury');
   }
   if (ag.terms.offerKind === 'resources' && availableResources(fromOrg) < ag.terms.offerAmount) {
@@ -1774,7 +1774,7 @@ function startProductionProject(ac, state, orgIdRaw, actorIdRaw, input = {}, tic
     const matchingAdv = mods.unlockedTemplates
       .map(id => ADVANCED_PRODUCTION_TEMPLATES[id])
       .find(t => t && t.outputKind === tpl.outputKind);
-    if (matchingAdv && availableTreasury(group) >= matchingAdv.budget && availableResources(group) >= matchingAdv.inputResources) {
+    if (matchingAdv && availableDiscretionaryTreasury(group) >= matchingAdv.budget && availableResources(group) >= matchingAdv.inputResources) {
       tpl = matchingAdv;
     }
   }
