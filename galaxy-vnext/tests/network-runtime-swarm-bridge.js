@@ -20,10 +20,10 @@ async function startRuntime(env) {
   child.stderr.on('data', (chunk) => { stderr += chunk; });
   const startup = await new Promise((resolve, reject) => {
     let buffer = '';
-    const timer = setTimeout(() => reject(new Error('runtime startup timed out; stderr=' + stderr)), 15000);
+    const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new Error('runtime startup timed out; stdout=' + stdout + '; stderr=' + stderr)); }, 15000);
     const onData = (chunk) => {
       buffer += chunk;
-      const newline = buffer.indexOf('\\n');
+      const newline = buffer.indexOf('\n');
       if (newline < 0) return;
       clearTimeout(timer);
       child.stdout.off('data', onData);
