@@ -1,0 +1,9 @@
+# command: node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/provider-adapter-generator.js
+# startedAt: 2026-12-31T23:27:58.129Z
+# completedAt: 2026-12-31T23:27:58.613Z
+# durationMs: 484
+# status: 0
+# signal: 
+
+provider adapter generator: generated source, digest, static contract, durable lifecycle, and fail-closed activation ok
+

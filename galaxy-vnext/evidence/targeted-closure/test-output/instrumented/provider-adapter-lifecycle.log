@@ -1,0 +1,9 @@
+# command: node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/provider-adapter-lifecycle.js
+# startedAt: 2026-12-31T23:27:58.614Z
+# completedAt: 2026-12-31T23:27:59.358Z
+# durationMs: 744
+# status: 0
+# signal: 
+
+provider adapter lifecycle: activate/update/rollback/restart recovery ok; trace=/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/a3-rollback-trace.json
+

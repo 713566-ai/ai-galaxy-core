@@ -1,0 +1,78 @@
+{
+  "schema": "ai-galaxy.agent-registry-evidence.v1",
+  "purpose": "Evidence for the single persistent agent registry: register, find, update, remove, restart/reopen persistence and checksum integrity, compatible with existing role contracts.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "agents/engineering/agentRegistry.js",
+    "tests/agent-factory.js registry operation and restart persistence checks",
+    "evidence/agent-factory/agent-factory-discovery-evidence.json technical justification"
+  ],
+  "relatedSources": [
+    "evidence/agent-factory/agent-factory-discovery-evidence.json",
+    "evidence/agent-factory/agent-creation-evidence.json",
+    "evidence/agent-factory/agent-specialization-evidence.json"
+  ],
+  "evidentiaryStatus": "VERIFIED",
+  "timestamp": "2027-01-01T02:08:55.648Z",
+  "status": "VERIFIED",
+  "implementation": {
+    "path": "agents/engineering/agentRegistry.js",
+    "format": "version 1 JSON record with canonical SHA-256 checksum, atomic temp write/fsync/rename",
+    "maxAgents": 1024,
+    "idPattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+    "singleRegistryJustification": "No prior persistent registry existed under agents/engineering; this one reuses existing role contracts and dispatcher mapping rather than creating a second competing role system."
+  },
+  "operations": {
+    "passed": true,
+    "assertions": 8,
+    "registryPath": "/data/data/com.termux/files/usr/tmp/galaxy-agent-factory-yhS7G9/registry-operations.json",
+    "operations": {
+      "register": {
+        "passed": true,
+        "id": "agent-registry-op"
+      },
+      "find": {
+        "passed": true,
+        "id": "agent-registry-op"
+      },
+      "update": {
+        "passed": true,
+        "status": "UPDATED",
+        "tools": [
+          "workspace-read",
+          "inference-gateway"
+        ]
+      },
+      "remove": {
+        "passed": true,
+        "removed": true,
+        "foundAfterRemove": null
+      }
+    }
+  },
+  "creationPersistenceCheck": {
+    "registryPath": "/data/data/com.termux/files/usr/tmp/galaxy-agent-factory-yhS7G9/agent-registry.json",
+    "reopenedEntryFound": true,
+    "entryStatus": "REGISTERED"
+  },
+  "livePersistenceCheck": {
+    "registryPath": "/data/data/com.termux/files/usr/tmp/opencode/agent-factory-live-1798769405277/agent-registry.json",
+    "reopenedEntryFound": true,
+    "checks": {
+      "createdAndPersisted": true,
+      "factoryTestPassed": true,
+      "liveOllamaProviderUsed": true,
+      "responsePersistedAndPresent": true
+    }
+  },
+  "allOperationsPassed": true,
+  "evidence": {
+    "testScript": "tests/agent-factory.js",
+    "testExitCode": 0,
+    "rawOutputSha256": "4d637dca369df8806d41178f55aff35f6a811c5d305c3b54d165f64dcc9bafa7",
+    "liveTestScript": "tests/agent-factory-live.js",
+    "liveOutputSha256": "4c6a9b7edffa7aefb1166e51f9ec3582b51191b9e2efef3ab2c1d66d873296f6"
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a"
+}

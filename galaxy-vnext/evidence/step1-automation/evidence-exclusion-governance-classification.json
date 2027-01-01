@@ -1,0 +1,35 @@
+{
+  "schema": "ai-galaxy.step1.evidence-exclusion-governance-classification.v1",
+  "timestamp": "2027-01-01T00:55:00+02:00",
+  "classification": "ordinary",
+  "actualMechanismOutput": "evidence/step1-automation/evidence-exclusion-governance-evaluation.json",
+  "rationale": [
+    "The actual Step1 criticalChangeControl.evaluate() returned classification=ordinary, action=AUTO_CONTINUE, governanceRequired=false, stop=false, matchedRules=[].",
+    "Changed paths were agents/engineering/repositoryAnalyzer.js and tests/engineering-repository-analyzer-evidence-exclusion.js.",
+    "repositoryAnalyzer.js is not listed in critical-canonical-architecture, critical-production-contract, governance-authority, or DEV-009/010 path patterns.",
+    "architectureModel.js itself was not modified; only its analyzer input and generated evidence snapshots changed."
+  ],
+  "criteriaFromExistingStep1Mechanism": {
+    "ordinary": "No critical path pattern or critical keyword matches; action AUTO_CONTINUE.",
+    "critical": "Matches canonical architecture docs/model, governance/plan/policy, production contracts/approved suites/runtime factory/API, or DEV-009/010 gates; then governance authority is required and the cycle stops without an injected authorized approver.",
+    "source": "agents/engineering/criticalChangeControl.js:8-80,109-178"
+  },
+  "governanceRequired": false,
+  "relatedStep1CriticalControl": {
+    "module": "agents/engineering/criticalChangeControl.js",
+    "stage": "4.4 critical-change control",
+    "currentAuthority": "No governance authority is established by this module; it only classifies and fail-closes critical changes."
+  },
+  "futureImplications": [
+    "A future change to architectureModel.js, approvedVerificationRunner.js, engineeringRuntimeFactory.js production contracts, governance docs, or DEV-009/010 code should be classified critical by the existing rules.",
+    "A future change to repositoryAnalyzer.js that alters canonical architecture semantics could reasonably be added to critical-canonical-architecture path patterns, but that rule extension itself should be reviewed as a policy/control change.",
+    "The current evidence-directory exclusion is a bounded analyzer inventory filter, not a canonical architecture document or governance amendment."
+  ],
+  "existingMechanismCoverage": true,
+  "explicitAnalyzerRuleCoverage": false,
+  "coverageGap": "The mechanism classifies this change ordinary by default because repositoryAnalyzer.js is absent from explicit critical path patterns. It does not explicitly decide whether analyzer inventory policy is architecture-critical. If the project wants that explicit treatment, extend critical-canonical-architecture.pathPatterns with /^agents\\/engineering\\/repositoryAnalyzer\\.js$/ and add a focused classification test; do not make that extension retroactively in this evidence-only step.",
+  "evidence": [
+    "agents/engineering/criticalChangeControl.js:8-80,109-178",
+    "evidence/step1-automation/evidence-exclusion-governance-evaluation.json"
+  ]
+}

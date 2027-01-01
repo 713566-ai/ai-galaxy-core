@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-27T18:52:04.800Z",
+  "tasks": [
+    {
+      "taskId": "eng_opp_1_developer_tooling",
+      "recommendationSource": "technology_advisor",
+      "opportunityArea": "developer_tooling",
+      "knowledgeId": "opp_1",
+      "evaluationId": null,
+      "integrationProposalId": null,
+      "goal": "Assess Tool for developer_tooling in agents/dev",
+      "problemDescription": "Business plan plan_1 requires local engineering assessment",
+      "targetSubsystem": "agents/dev",
+      "requirements": [
+        "Analyze existing target subsystem files (read-only)",
+        "Produce bounded 9-point Improvement Plan",
+        "Prepare textual Change Proposal without modifying working files"
+      ],
+      "constraints": [],
+      "successCriteria": [
+        "Zero protected kernel/WAL/snapshot/C1-C20 violations",
+        "Clear regression and rollback plan defined"
+      ],
+      "requiredChecks": [
+        "node --check",
+        "isolated unit tests"
+      ],
+      "priority": "medium",
+      "risks": [],
+      "provenance": {
+        "sourceReferences": {
+          "knowledgeId": "opp_1"
+        },
+        "createdAt": "2026-12-20T00:00:00.000Z"
+      },
+      "status": "open",
+      "assignedDevAgentId": null,
+      "agentAnalysisResult": null,
+      "plan": null,
+      "createdAt": "2026-12-20T00:00:00.000Z",
+      "updatedAt": "2026-12-20T00:00:00.000Z",
+      "history": [
+        {
+          "at": "2026-12-20T00:00:00.000Z",
+          "action": "created",
+          "status": "open",
+          "note": "Created from developer_tooling recommendation"
+        }
+      ]
+    }
+  ],
+  "proposals": []
+}

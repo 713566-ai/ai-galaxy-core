@@ -1,0 +1,528 @@
+{
+  "schema": "ai-galaxy.step1.persistent-cycle-evidence.v1",
+  "taskId": "step1-persistent-recovery",
+  "checkpointId": "step1-persistent-recovery:f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593",
+  "ledgerEntry": {
+    "afterPause": {
+      "taskId": "step1-persistent-recovery",
+      "status": "FAILED",
+      "attemptCount": 1,
+      "checkpointRef": "step1-persistent-recovery:f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593",
+      "assignedAgent": "step1-deterministic-worker",
+      "failureInfo": {
+        "code": "verification.approved_suite_not_established",
+        "message": "Step 1 focused tests are local feedback only and are not an approved integration gate. Existing APPROVED_SUITES and integration approval remain unchanged."
+      },
+      "workerAttempt": {
+        "attemptId": "step1-persistent-recovery:1",
+        "attemptCount": 1,
+        "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+        "agentId": "step1-deterministic-worker",
+        "providerId": "step1-local",
+        "modelId": "step1-deterministic-worker",
+        "startedAt": "2027-01-01T00:37:11.349Z",
+        "sessions": [
+          {
+            "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+            "providerId": "step1-local",
+            "modelId": "step1-deterministic-worker",
+            "startedAt": "2027-01-01T00:37:11.349Z",
+            "childCloseObserved": true,
+            "terminalObserved": true,
+            "terminalOutcome": "succeeded"
+          }
+        ]
+      },
+      "history": [
+        {
+          "at": "2027-01-01T00:37:11.292Z",
+          "from": null,
+          "to": "READY",
+          "action": "created"
+        },
+        {
+          "at": "2027-01-01T00:37:11.330Z",
+          "from": "READY",
+          "to": "ASSIGNED",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.336Z",
+          "from": "ASSIGNED",
+          "to": "RUNNING",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.343Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "workflow_state_updated",
+          "phase": "READY"
+        },
+        {
+          "at": "2027-01-01T00:37:11.349Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_attempt_bound",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670"
+        },
+        {
+          "at": "2027-01-01T00:37:11.363Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "checkpoint_saved"
+        },
+        {
+          "at": "2027-01-01T00:37:11.369Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_session_started",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+          "providerId": "step1-local",
+          "modelId": "step1-deterministic-worker"
+        },
+        {
+          "at": "2027-01-01T00:37:11.375Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_session_terminal",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+          "providerId": "step1-local",
+          "modelId": "step1-deterministic-worker",
+          "childCloseObserved": true,
+          "terminalObserved": true,
+          "terminalOutcome": "succeeded"
+        },
+        {
+          "at": "2027-01-01T00:37:11.382Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "workflow_state_updated",
+          "phase": "READY"
+        },
+        {
+          "at": "2027-01-01T00:37:11.393Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "checkpoint_saved"
+        },
+        {
+          "at": "2027-01-01T00:37:11.397Z",
+          "from": "RUNNING",
+          "to": "VERIFYING",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.401Z",
+          "from": "VERIFYING",
+          "to": "FAILED",
+          "action": "transition"
+        }
+      ]
+    },
+    "afterResume": {
+      "taskId": "step1-persistent-recovery",
+      "status": "FAILED",
+      "attemptCount": 1,
+      "checkpointRef": "step1-persistent-recovery:f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593",
+      "assignedAgent": "step1-deterministic-worker",
+      "failureInfo": {
+        "code": "verification.approved_suite_not_established",
+        "message": "Step 1 focused tests are local feedback only and are not an approved integration gate. Existing APPROVED_SUITES and integration approval remain unchanged."
+      },
+      "workerAttempt": {
+        "attemptId": "step1-persistent-recovery:1",
+        "attemptCount": 1,
+        "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+        "agentId": "step1-deterministic-worker",
+        "providerId": "step1-local",
+        "modelId": "step1-deterministic-worker",
+        "startedAt": "2027-01-01T00:37:11.349Z",
+        "sessions": [
+          {
+            "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+            "providerId": "step1-local",
+            "modelId": "step1-deterministic-worker",
+            "startedAt": "2027-01-01T00:37:11.349Z",
+            "childCloseObserved": true,
+            "terminalObserved": true,
+            "terminalOutcome": "succeeded"
+          }
+        ]
+      },
+      "history": [
+        {
+          "at": "2027-01-01T00:37:11.292Z",
+          "from": null,
+          "to": "READY",
+          "action": "created"
+        },
+        {
+          "at": "2027-01-01T00:37:11.330Z",
+          "from": "READY",
+          "to": "ASSIGNED",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.336Z",
+          "from": "ASSIGNED",
+          "to": "RUNNING",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.343Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "workflow_state_updated",
+          "phase": "READY"
+        },
+        {
+          "at": "2027-01-01T00:37:11.349Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_attempt_bound",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670"
+        },
+        {
+          "at": "2027-01-01T00:37:11.363Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "checkpoint_saved"
+        },
+        {
+          "at": "2027-01-01T00:37:11.369Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_session_started",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+          "providerId": "step1-local",
+          "modelId": "step1-deterministic-worker"
+        },
+        {
+          "at": "2027-01-01T00:37:11.375Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_session_terminal",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+          "providerId": "step1-local",
+          "modelId": "step1-deterministic-worker",
+          "childCloseObserved": true,
+          "terminalObserved": true,
+          "terminalOutcome": "succeeded"
+        },
+        {
+          "at": "2027-01-01T00:37:11.382Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "workflow_state_updated",
+          "phase": "READY"
+        },
+        {
+          "at": "2027-01-01T00:37:11.393Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "checkpoint_saved"
+        },
+        {
+          "at": "2027-01-01T00:37:11.397Z",
+          "from": "RUNNING",
+          "to": "VERIFYING",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.401Z",
+          "from": "VERIFYING",
+          "to": "FAILED",
+          "action": "transition"
+        }
+      ]
+    },
+    "afterIdempotentSkip": {
+      "taskId": "step1-persistent-recovery",
+      "status": "FAILED",
+      "attemptCount": 1,
+      "checkpointRef": "step1-persistent-recovery:f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593",
+      "assignedAgent": "step1-deterministic-worker",
+      "failureInfo": {
+        "code": "verification.approved_suite_not_established",
+        "message": "Step 1 focused tests are local feedback only and are not an approved integration gate. Existing APPROVED_SUITES and integration approval remain unchanged."
+      },
+      "workerAttempt": {
+        "attemptId": "step1-persistent-recovery:1",
+        "attemptCount": 1,
+        "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+        "agentId": "step1-deterministic-worker",
+        "providerId": "step1-local",
+        "modelId": "step1-deterministic-worker",
+        "startedAt": "2027-01-01T00:37:11.349Z",
+        "sessions": [
+          {
+            "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+            "providerId": "step1-local",
+            "modelId": "step1-deterministic-worker",
+            "startedAt": "2027-01-01T00:37:11.349Z",
+            "childCloseObserved": true,
+            "terminalObserved": true,
+            "terminalOutcome": "succeeded"
+          }
+        ]
+      },
+      "history": [
+        {
+          "at": "2027-01-01T00:37:11.292Z",
+          "from": null,
+          "to": "READY",
+          "action": "created"
+        },
+        {
+          "at": "2027-01-01T00:37:11.330Z",
+          "from": "READY",
+          "to": "ASSIGNED",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.336Z",
+          "from": "ASSIGNED",
+          "to": "RUNNING",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.343Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "workflow_state_updated",
+          "phase": "READY"
+        },
+        {
+          "at": "2027-01-01T00:37:11.349Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_attempt_bound",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670"
+        },
+        {
+          "at": "2027-01-01T00:37:11.363Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "checkpoint_saved"
+        },
+        {
+          "at": "2027-01-01T00:37:11.369Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_session_started",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+          "providerId": "step1-local",
+          "modelId": "step1-deterministic-worker"
+        },
+        {
+          "at": "2027-01-01T00:37:11.375Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "worker_session_terminal",
+          "attemptId": "step1-persistent-recovery:1",
+          "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+          "providerId": "step1-local",
+          "modelId": "step1-deterministic-worker",
+          "childCloseObserved": true,
+          "terminalObserved": true,
+          "terminalOutcome": "succeeded"
+        },
+        {
+          "at": "2027-01-01T00:37:11.382Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "workflow_state_updated",
+          "phase": "READY"
+        },
+        {
+          "at": "2027-01-01T00:37:11.393Z",
+          "from": "RUNNING",
+          "to": "RUNNING",
+          "action": "checkpoint_saved"
+        },
+        {
+          "at": "2027-01-01T00:37:11.397Z",
+          "from": "RUNNING",
+          "to": "VERIFYING",
+          "action": "transition"
+        },
+        {
+          "at": "2027-01-01T00:37:11.401Z",
+          "from": "VERIFYING",
+          "to": "FAILED",
+          "action": "transition"
+        }
+      ]
+    },
+    "note": "Ledger worker attempt and checkpoint reference are real persisted records. The ledger task remains FAILED at the unchanged closed approved-verification gate; cycle completion is stored in persistent cycle memory."
+  },
+  "recoveryTest": {
+    "method": "stop -> restart -> continue -> restart again across three separate Node child processes sharing only persistent disk state",
+    "phases": [
+      {
+        "phase": "pause-after-verification",
+        "pid": 8514,
+        "status": "PAUSED_STAGE",
+        "resumed": false,
+        "skipped": false,
+        "checkpointId": "step1-persistent-recovery:f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593"
+      },
+      {
+        "phase": "restart-and-continue",
+        "pid": 8533,
+        "status": "COMPLETED",
+        "resumed": true,
+        "skipped": false,
+        "checkpointId": "step1-persistent-recovery:f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593"
+      },
+      {
+        "phase": "restart-again-idempotent-skip",
+        "pid": 8540,
+        "status": "COMPLETED",
+        "resumed": false,
+        "skipped": true,
+        "checkpointId": "step1-persistent-recovery:f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593"
+      }
+    ],
+    "distinctProcessIds": true,
+    "workerInvocationsBeforeRestart": 1,
+    "workerInvocationsAfterResume": 1,
+    "workerInvocationsAfterSecondRestart": 1,
+    "dispatcherTraceEntriesAfterResume": 2,
+    "dispatcherTraceEntriesAfterSkip": 2
+  },
+  "completedNotRepeated": {
+    "completed": true,
+    "skippedOnSecondRestart": true,
+    "skippedOnResumeFlag": true,
+    "executionRepeated": false,
+    "verificationRepeated": false,
+    "workerInvocationsTotal": 1,
+    "resumeStages": [
+      "task_received",
+      "critical_change_checked",
+      "task_registered",
+      "focused_verification_completed",
+      "execution_completed",
+      "cycle_paused_after_verification",
+      "critical_change_checked",
+      "resumed_from_persistent_memory",
+      "cycle_resumed_completed"
+    ],
+    "skipStages": [
+      "task_received",
+      "critical_change_checked",
+      "task_registered",
+      "focused_verification_completed",
+      "execution_completed",
+      "cycle_paused_after_verification",
+      "critical_change_checked",
+      "resumed_from_persistent_memory",
+      "cycle_resumed_completed",
+      "idempotent_skip"
+    ]
+  },
+  "sessionBindingPreserved": {
+    "preserved": true,
+    "before": {
+      "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+      "attemptCount": 1,
+      "attemptId": "step1-persistent-recovery:1",
+      "agentId": "step1-deterministic-worker",
+      "providerId": "step1-local",
+      "checkpointChecksum": "f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593",
+      "ledgerAttemptSessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+      "ledgerAttemptCount": 1,
+      "ledgerAttemptId": "step1-persistent-recovery:1"
+    },
+    "afterResume": {
+      "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+      "attemptCount": 1,
+      "attemptId": "step1-persistent-recovery:1",
+      "agentId": "step1-deterministic-worker",
+      "providerId": "step1-local",
+      "checkpointChecksum": "f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593",
+      "ledgerAttemptSessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+      "ledgerAttemptCount": 1,
+      "ledgerAttemptId": "step1-persistent-recovery:1"
+    },
+    "afterSecondRestart": {
+      "sessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+      "attemptCount": 1,
+      "attemptId": "step1-persistent-recovery:1",
+      "agentId": "step1-deterministic-worker",
+      "providerId": "step1-local",
+      "checkpointChecksum": "f9b802245e2f73a9326c711aeca7663914bfc60fe9127f16f2073695803ee593",
+      "ledgerAttemptSessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+      "ledgerAttemptCount": 1,
+      "ledgerAttemptId": "step1-persistent-recovery:1"
+    },
+    "checkpointSessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+    "ledgerWorkerAttemptSessionId": "ses_eng-470a6ec7a06d2f0de1593ad0-1-p588107670",
+    "ledgerAttemptCount": 1,
+    "note": "Recovery did not create a new worker session or retroactively alter the persisted session binding."
+  },
+  "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/persistent-cycle-evidence.json",
+  "limitations": [
+    "The restarted processes are Step 1 test/runtime harness child processes, not a restart of the production AI Galaxy runtime service.",
+    "Ledger task remains FAILED under the unchanged closed approved-verification gate; no integration or approved verification is claimed."
+  ],
+  "mockUsed": {
+    "used": true,
+    "specifics": [
+      "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+      "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+    ],
+    "verificationMocked": false,
+    "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+  },
+  "metadata": {
+    "purpose": "Stage 4.3 persistent cycle memory, checkpoint/ledger progress, idempotent recovery, and preserved session binding across process restarts.",
+    "date": "2027-01-01T00:37:12.380Z",
+    "sourceData": {
+      "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+      "taskIds": [
+        "step1-persistent-recovery"
+      ],
+      "phases": [
+        "pause-after-verification",
+        "restart-and-continue",
+        "restart-again-idempotent-skip"
+      ],
+      "processIds": [
+        8514,
+        8533,
+        8540
+      ]
+    },
+    "relatedSourceFiles": [
+      "agents/engineering/checkpointManager.js",
+      "agents/engineering/persistentCycleMemory.js",
+      "agents/engineering/persistentTaskLedger.js",
+      "agents/engineering/step1AutomationCycle.js",
+      "tests/step1-automation-cycle.js",
+      "tests/step1-persistent-child.js"
+    ],
+    "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+    "mockUsed": {
+      "used": true,
+      "specifics": [
+        "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+        "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+      ],
+      "verificationMocked": false,
+      "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+    },
+    "hashAlgorithm": "sha256",
+    "contentSha256": "898317735b34738219cf35f837f0495a98f801db863a54135483988f1901bc75"
+  }
+}

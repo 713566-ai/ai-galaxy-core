@@ -1,0 +1,69 @@
+{
+  "timestamp": "2026-12-31T14:49:53.476Z",
+  "registry": {
+    "path": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts/accounts.json",
+    "accountCount": 0,
+    "interpretation": "zero isolated profiles persisted; does not establish that global CLI accounts do not exist"
+  },
+  "calls": {
+    "createProfile": {
+      "source": "galaxy-vnext/agents/engineering/openCodeAccountManager.js:createProfile",
+      "effect": "creates an isolated service profile in pending auth state, persists registry, starts service, calls refreshOne"
+    },
+    "authenticatedProviders": {
+      "source": "openCodeAccountManager.js:authenticatedProviders",
+      "scope": "checks supplied profileEnv(item), not global process auth database"
+    },
+    "discoverProviders": {
+      "source": "openCodeAccountManager.js:discoverProviders",
+      "effect": "uses isolated catalog HOME/XDG directories and lists models; does not discover accounts"
+    },
+    "refresh": {
+      "source": "openCodeAccountManager.js:refresh/refreshOne",
+      "effect": "refreshes existing registry accounts only"
+    },
+    "engineeringRuntimeFactory": {
+      "source": "engineeringRuntimeFactory.js",
+      "effect": "calls startAll/refresh but does not call createProfile"
+    }
+  },
+  "api": {
+    "createProfile": "galaxy-vnext/api/engineeringServer.js account POST route",
+    "startAuthentication": "galaxy-vnext/api/engineeringServer.js account auth route",
+    "userActionRequired": "profile creation is explicit; interactive OAuth requires user interaction"
+  },
+  "failurePoint": "no profile-create/auth flow was completed; AccountManager does not enumerate global OpenCode auth IDs into isolated profiles",
+  "classification": "IMPLEMENTED, NOT VERIFIED",
+  "realProfilePossibleWithoutFaking": true,
+  "how": "call authenticated engineering API create-profile, then complete provider-supported auth inside that isolated profile; no credential copying; not performed in this execution",
+  "envPresence": {
+    "checkedVariableNames": [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY",
+      "GROQ_API_KEY",
+      "MISTRAL_API_KEY",
+      "TOGETHER_API_KEY",
+      "FIREWORKS_API_KEY",
+      "OPENROUTER_API_KEY",
+      "OPENCODE_API_KEY",
+      "OPENCODE_PASSWORD",
+      "OLLAMA_HOST",
+      "OLLAMA_API_KEY"
+    ],
+    "found": 0,
+    "method": "process.env own-property presence only",
+    "valuesExposed": false
+  },
+  "evidence": {
+    "previousClassification": "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/g3-mechanism-classification.json",
+    "authProviders": [
+      "abliteratedllm",
+      "github-copilot",
+      "openai",
+      "opencode"
+    ],
+    "noCredentialCopy": true
+  }
+}

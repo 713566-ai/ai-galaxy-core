@@ -1,0 +1,178 @@
+{
+  "schema": "ai-galaxy.assertion-reporting.v1",
+  "generatedAt": "2026-12-31T23:28:06.618Z",
+  "root": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+  "hook": "evidence/targeted-closure/assertion-counter-hook.cjs",
+  "requiredSevenPassed": 7,
+  "requiredSevenFailed": 0,
+  "supplementalPassed": 1,
+  "totalAssertionCallsRequiredSeven": 169,
+  "results": [
+    {
+      "id": "a1-persistence-order",
+      "test": "tests/a1-generator-persistence-order.js",
+      "group": "required-seven",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/a1-generator-persistence-order.js",
+      "startedAt": "2026-12-31T23:27:57.421Z",
+      "completedAt": "2026-12-31T23:27:58.128Z",
+      "durationMs": 706,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/a1-persistence-order.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-persistence-order.json",
+      "assertionCalls": 12,
+      "assertionCountsByMethod": {
+        "assert.strict.equal": 10,
+        "assert.strict.deepEqual": 2
+      }
+    },
+    {
+      "id": "provider-adapter-generator",
+      "test": "tests/provider-adapter-generator.js",
+      "group": "required-seven",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/provider-adapter-generator.js",
+      "startedAt": "2026-12-31T23:27:58.129Z",
+      "completedAt": "2026-12-31T23:27:58.613Z",
+      "durationMs": 484,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/provider-adapter-generator.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-generator.json",
+      "assertionCalls": 38,
+      "assertionCountsByMethod": {
+        "assert.strict.match": 1,
+        "assert.strict.equal": 27,
+        "assert.strict.notEqual": 9,
+        "assert.strict.throws": 1
+      }
+    },
+    {
+      "id": "provider-adapter-lifecycle",
+      "test": "tests/provider-adapter-lifecycle.js",
+      "group": "required-seven",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/provider-adapter-lifecycle.js",
+      "startedAt": "2026-12-31T23:27:58.614Z",
+      "completedAt": "2026-12-31T23:27:59.358Z",
+      "durationMs": 744,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/provider-adapter-lifecycle.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-lifecycle.json",
+      "assertionCalls": 12,
+      "assertionCountsByMethod": {
+        "assert.strict.equal": 12
+      }
+    },
+    {
+      "id": "provider-inference-result-store",
+      "test": "tests/provider-inference-result-store.js",
+      "group": "required-seven",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/provider-inference-result-store.js",
+      "startedAt": "2026-12-31T23:27:59.359Z",
+      "completedAt": "2026-12-31T23:27:59.622Z",
+      "durationMs": 263,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/provider-inference-result-store.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-inference-result-store.json",
+      "assertionCalls": 8,
+      "assertionCountsByMethod": {
+        "assert.strict.equal": 6,
+        "assert.strict.match": 1,
+        "assert.strict.deepEqual": 1
+      }
+    },
+    {
+      "id": "dev009-sandbox-architecture-parallel",
+      "test": "tests/dev009-sandbox-architecture-parallel.js",
+      "group": "required-seven",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/dev009-sandbox-architecture-parallel.js",
+      "startedAt": "2026-12-31T23:27:59.623Z",
+      "completedAt": "2026-12-31T23:27:59.914Z",
+      "durationMs": 291,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/dev009-sandbox-architecture-parallel.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/dev009-sandbox-architecture-parallel.json",
+      "assertionCalls": 12,
+      "assertionCountsByMethod": {
+        "assert.strict.equal": 4,
+        "assert.strict.ok": 5,
+        "assert.strict.deepEqual": 3
+      }
+    },
+    {
+      "id": "engineering-code-verification-runner",
+      "test": "tests/engineering-code-verification-runner.js",
+      "group": "required-seven",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/engineering-code-verification-runner.js",
+      "startedAt": "2026-12-31T23:27:59.914Z",
+      "completedAt": "2026-12-31T23:28:05.562Z",
+      "durationMs": 5648,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/engineering-code-verification-runner.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/engineering-code-verification-runner.json",
+      "assertionCalls": 47,
+      "assertionCountsByMethod": {
+        "assert.strict.equal": 43,
+        "assert.strict.match": 1,
+        "assert.strict.deepEqual": 3
+      }
+    },
+    {
+      "id": "engineering-runtime-factory",
+      "test": "tests/engineering-runtime-factory.js",
+      "group": "required-seven",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/engineering-runtime-factory.js",
+      "startedAt": "2026-12-31T23:28:05.563Z",
+      "completedAt": "2026-12-31T23:28:06.125Z",
+      "durationMs": 562,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/engineering-runtime-factory.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/engineering-runtime-factory.json",
+      "assertionCalls": 40,
+      "assertionCountsByMethod": {
+        "assert.strict.equal": 35,
+        "assert.strict.deepEqual": 5
+      }
+    },
+    {
+      "id": "a1-generate-return-contract",
+      "test": "tests/a1-generate-return-contract.js",
+      "group": "supplemental-return-contract",
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/a1-generate-return-contract.js",
+      "startedAt": "2026-12-31T23:28:06.125Z",
+      "completedAt": "2026-12-31T23:28:06.617Z",
+      "durationMs": 492,
+      "exitCode": 0,
+      "signal": null,
+      "passed": true,
+      "spawnError": null,
+      "logFile": "evidence/targeted-closure/test-output/instrumented/a1-generate-return-contract.log",
+      "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-generate-return-contract.json",
+      "assertionCalls": 15,
+      "assertionCountsByMethod": {
+        "assert.strict.deepEqual": 1,
+        "assert.strict.equal": 11,
+        "assert.strict.match": 2,
+        "assert.strict.rejects": 1
+      }
+    }
+  ]
+}

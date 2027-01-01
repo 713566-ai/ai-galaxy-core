@@ -1,0 +1,129 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "OS_LEVEL_SANDBOX_NOT_AVAILABLE; NODE_PERMISSION_DEFENSE_IN_DEPTH_PRESENT",
+  "availableMechanisms": {
+    "unshare": {
+      "binary": "/data/data/com.termux/files/usr/bin/unshare",
+      "userNamespaceProbe": "unshare -U -r true",
+      "userNamespaceResult": "EINVAL / unshare failed: Invalid argument",
+      "userNamespaceExit": 1,
+      "networkNamespaceProbe": "unshare -n true",
+      "networkNamespaceResult": "EPERM / Operation not permitted",
+      "networkNamespaceExit": 1
+    },
+    "bubblewrap": {
+      "binary": "bwrap",
+      "available": false
+    },
+    "firejail": {
+      "binary": "firejail",
+      "available": false
+    },
+    "chroot": {
+      "binary": "/data/data/com.termux/files/usr/bin/chroot",
+      "available": true,
+      "usableByCurrentUid": false,
+      "reason": "Current process has zero effective/permitted/bounding capabilities; CAP_SYS_CHROOT is absent."
+    },
+    "proot": {
+      "binary": "/data/data/com.termux/files/usr/bin/proot",
+      "available": true,
+      "osLevelIsolation": false,
+      "reason": "ptrace/path emulation under the same Android UID; it is not a kernel security boundary and does not provide a network/credential boundary."
+    },
+    "namespaces": {
+      "user": "unshare user namespace returned EINVAL in this Termux/Android kernel/app context",
+      "mount": "not usable by unprivileged process; prior direct namespace probe returned EACCES",
+      "network": "unshare network namespace returned EPERM"
+    },
+    "seccomp": {
+      "androidAppSeccompActive": true,
+      "observedMode": 2,
+      "note": "The application is already under Android/Zygote seccomp policy, but Galaxy cannot install or manage a task-specific seccomp filter without a privileged helper."
+    },
+    "cgroups": {
+      "usable": false,
+      "reason": "No delegated writable cgroup interface for this untrusted Android app UID was observed."
+    }
+  },
+  "termuxCompatibility": {
+    "androidRelease": "16",
+    "androidSdk": "36",
+    "kernel": "Linux localhost 6.6.118-android15-8-gc901ea41aa32-ab15981388-4k #1 SMP PREEMPT Thu Jul 30 02:48:45 UTC 2026 aarch64 Android",
+    "uid": 10397,
+    "groups": "10397,3003(inet),9997(everybody),20397(u0_a397_cache),50397(all_a397)",
+    "selinuxContext": "u:r:untrusted_app_27:s0:c141,c257,c512,c768",
+    "capEff": "0000000000000000",
+    "capPrm": "0000000000000000",
+    "capBnd": "0000000000000000"
+  },
+  "minimalSandbox": {
+    "isolatedWorkspaceDirectory": true,
+    "descriptorRelativeNoFollowWalk": true,
+    "scopeAndDigestChecks": true,
+    "nodePermissionChild": true,
+    "processTimeout": true,
+    "heapAndStackLimits": true,
+    "credentialFreeExecutionUid": false,
+    "osEnforcedNetworkDeny": false,
+    "osEnforcedFilesystemDeny": false,
+    "osEnforcedCredentialIsolation": false,
+    "cgroupResourceLimits": false,
+    "automaticTeardown": true
+  },
+  "integrationPoints": [
+    "galaxy-vnext/agents/engineering/productionCodeSandbox.js",
+    "galaxy-vnext/agents/engineering/codeVerificationRunner.js",
+    "galaxy-vnext/agents/engineering/verificationPipeline.js",
+    "galaxy-vnext/agents/engineering/workspaceManager.js"
+  ],
+  "existingMechanisms": [
+    "Task workspace scope fencing and manifest digests",
+    "O_NOFOLLOW/O_DIRECTORY and /proc/self/fd workspace walk",
+    "Symlink, special-file, path-escape, size, count, and race checks",
+    "Copied workspace under a temp verification root",
+    "Node --permission read/write restrictions for the copied sandbox",
+    "Timeout, max buffer, heap, and stack limits",
+    "Mock/dry-run rejection in ProductionCodeSandbox"
+  ],
+  "whatToImplement": [
+    "A separately privileged Android service/app UID or root-enabled namespace runner outside untrusted_app SELinux context",
+    "Mount/user/PID namespace setup with read-only source and writable task-only overlay/tmpfs where kernel support permits",
+    "Network namespace or Android-enforced egress policy for task processes",
+    "Credential-free execution environment with explicit allowlisted environment variables and no access to OpenCode auth/state",
+    "Delegated cgroup/resource limits if a privileged service exposes them",
+    "Seccomp filter installation by the privileged runner",
+    "Signed evidence for namespace creation, boundary probes, child exit, and teardown",
+    "Integration behind productionCodeSandbox.js without changing its fail-closed classification until OS boundaries are verified"
+  ],
+  "limitations": [
+    "Unprivileged user namespaces are unavailable (EINVAL).",
+    "Network namespace creation is denied (EPERM).",
+    "The process has zero Linux capabilities and an untrusted Android SELinux context.",
+    "bubblewrap and firejail are not installed.",
+    "chroot requires CAP_SYS_CHROOT and is unavailable.",
+    "proot is not a security boundary.",
+    "Node permission mode is a process-level restriction, not a kernel/OS sandbox, and should not be advertised as one."
+  ],
+  "recommendation": "Do not claim an OS-level sandbox in this unrooted Termux app process. Retain the current workspace/Node-permission verifier as defense-in-depth and require a privileged runner or externally managed Android/container boundary for DEV-009. Any future implementation must verify credential, network, filesystem, process, and teardown boundaries with adversarial tests before changing osLevelSandbox to true.",
+  "osLevelSandbox": false,
+  "boundariesVerified": false,
+  "localChecks": [
+    {
+      "command": "node tests/dev009-sandbox-architecture-parallel.js",
+      "result": "passed; assertions require osLevelSandbox=false and mock rejection",
+      "log": "galaxy-vnext/evidence/targeted-closure/test-output/06-dev009-sandbox-architecture.log"
+    },
+    {
+      "command": "node tests/engineering-code-verification-runner.js",
+      "result": "passed",
+      "log": "galaxy-vnext/evidence/targeted-closure/test-output/07-code-verification-runner.log"
+    }
+  ],
+  "evidence": [
+    "galaxy-vnext/agents/engineering/productionCodeSandbox.js:1-39",
+    "galaxy-vnext/agents/engineering/codeVerificationRunner.js:1-240",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/sandbox-os-level.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/dev009-sandbox-architecture-status.raw.json"
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "ai-galaxy.integrity.a4-requirements.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "HISTORICAL_EXISTENCE_UNDETERMINED",
+  "sourcesChecked": [
+    {
+      "source": "v7 manifest files[]",
+      "coverage": "Evidence tree at 2027-01-01T01:15:10.394Z",
+      "result": "No targeted v8 path recorded"
+    },
+    {
+      "source": "Current targeted-closure directory metadata",
+      "coverage": "Current inode mtime/ctime only; birth time unavailable",
+      "result": "Current targeted v8 mtime 2027-01-01T02:06:12.024Z"
+    },
+    {
+      "source": "Recursive text search in galaxy-vnext",
+      "coverage": "Current working tree only",
+      "result": "No prior targeted v8 SHA or 31-file targeted predecessor found"
+    },
+    {
+      "source": "Git history",
+      "coverage": "git ls-files galaxy-vnext = 0; no log for manifest path",
+      "result": "No tracked history"
+    },
+    {
+      "source": "Repository-local backups/audit logs",
+      "coverage": "galaxy-vnext evidence and scripts",
+      "result": "No immutable backup or filesystem audit log found"
+    }
+  ],
+  "sourcesMissing": [
+    "continuous filesystem audit or write log",
+    "immutable/versioned snapshot of evidence directory before 02:06Z",
+    "independent prior SHA-256 of a targeted v8 predecessor",
+    "tracked Git history or external backup index"
+  ],
+  "whatNeededForSupported": [
+    "Immutable prior manifest/snapshot containing targeted v8 path and SHA before claimed creation",
+    "Write/execution log recording creation or overwrite",
+    "Git commit/diff or backup restore point"
+  ],
+  "whatNeededForNotFound": [
+    "Complete continuous audit trail for the period",
+    "Verified immutable directory snapshots at relevant times",
+    "Searchable session/execution logs showing no targeted v8 write before current creation"
+  ],
+  "minimalSourceSet": [
+    "one pre-02:06Z immutable evidence snapshot or backup index",
+    "one authenticated execution/session record for the 02:06Z write",
+    "current SHA and metadata"
+  ],
+  "objectivelyAbsent": false,
+  "canBeObtained": "Potentially from external OpenCode session storage, Termux shell history, backup system, or filesystem audit if enabled; none available inside galaxy-vnext and no external search authorized.",
+  "evidence": [
+    "v8-existence-check.json",
+    "v8-overwrite-check.json"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "ai-galaxy.verification-suite-approval-proposal.v1",
+  "timestamp": "2026-12-31T23:50:00Z",
+  "status": "PROPOSAL_ONLY_NOT_APPROVED",
+  "proposedSuites": [
+    {
+      "suiteId": "provider-adapter-a1-persistence-order-v1",
+      "version": "1.0.0",
+      "type": "javascript-project-test",
+      "projectTest": "tests/a1-generator-persistence-order.js",
+      "coveredProperties": [
+        "generation event",
+        "source SHA-256 integrity",
+        "source read before staging",
+        "static and isolated contract validation",
+        "registry staging and recordValidation order",
+        "activation digest/evidence gate",
+        "source persistence and registry reopen"
+      ],
+      "evidence": [
+        "evidence/targeted-closure/a1-focused-regression-assertions.json",
+        "evidence/targeted-closure/test-output/instrumented/a1-persistence-order.log",
+        "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-persistence-order.json"
+      ],
+      "currentResult": { "exitCode": 0, "assertionCalls": 12, "status": "passed" },
+      "limitations": ["Synthetic provider response", "Temp state root", "No live generation", "No OS sandbox requirement for unit test"]
+    },
+    {
+      "suiteId": "provider-adapter-generator-lifecycle-v1",
+      "version": "1.0.0",
+      "type": "javascript-project-test",
+      "projectTest": "tests/provider-adapter-generator.js",
+      "coveredProperties": [
+        "generator extraction/hash/atomic write",
+        "eight error classification scenarios",
+        "static forbidden capability rejection",
+        "registry/lifecycle validation and fail-closed activation"
+      ],
+      "evidence": [
+        "evidence/targeted-closure/test-output/instrumented/provider-adapter-generator.log",
+        "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-generator.json"
+      ],
+      "currentResult": { "exitCode": 0, "assertionCalls": 38, "status": "passed" }
+    },
+    {
+      "suiteId": "provider-adapter-lifecycle-rollback-v1",
+      "version": "1.0.0",
+      "type": "javascript-project-test",
+      "projectTest": "tests/provider-adapter-lifecycle.js",
+      "coveredProperties": [
+        "isolated contract runner",
+        "activation/update/rollback/reactivation",
+        "registry restart recovery"
+      ],
+      "evidence": [
+        "evidence/targeted-closure/test-output/instrumented/provider-adapter-lifecycle.log",
+        "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-lifecycle.json"
+      ],
+      "currentResult": { "exitCode": 0, "assertionCalls": 12, "status": "passed" }
+    },
+    {
+      "suiteId": "provider-inference-result-store-v1",
+      "version": "1.0.0",
+      "type": "javascript-project-test",
+      "projectTest": "tests/provider-inference-result-store.js",
+      "coveredProperties": [
+        "response SHA-256 contract",
+        "redaction",
+        "corruption detection",
+        "checksummed persistence and restart"
+      ],
+      "evidence": [
+        "evidence/targeted-closure/test-output/instrumented/provider-inference-result-store.log",
+        "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-inference-result-store.json"
+      ],
+      "currentResult": { "exitCode": 0, "assertionCalls": 8, "status": "passed" }
+    },
+    {
+      "suiteId": "a1-generate-return-contract-v1",
+      "version": "1.0.0",
+      "type": "javascript-project-test",
+      "projectTest": "tests/a1-generate-return-contract.js",
+      "coveredProperties": [
+        "generate() wrapper return schema",
+        "post-validation generation record",
+        "pre-stage digest mismatch rejection"
+      ],
+      "evidence": [
+        "evidence/targeted-closure/a1-generate-return-contract.json",
+        "evidence/targeted-closure/test-output/instrumented/a1-generate-return-contract.log"
+      ],
+      "currentResult": { "exitCode": 0, "assertionCalls": 15, "status": "passed" }
+    }
+  ],
+  "existingRegisteredSuiteNote": {
+    "suiteId": "engineering-runtime-factory-v1",
+    "registeredAt": "approvedVerificationRunner.js:36-43",
+    "projectTest": "tests/engineering-runtime-factory.js",
+    "newEvidence": "After adding canonicalStateRoot output/registry assertions, focused run passed with 43 assertion calls: evidence/targeted-closure/test-output/instrumented/engineering-runtime-factory-post-canonical-root.log",
+    "approvalGap": "Отдельный approval record для изменения test file не найден; это не блокирует локальный запуск, но не является новым governance approval."
+  },
+  "proposalBoundary": "Этот файл только предложение. APPROVED_SUITES не изменён, suite IDs не активированы, governance approval не создан.",
+  "requiredApprover": "Внешне учреждённый governance authority или уполномоченный им operator/security committee с проверяемым identity/authority record.",
+  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED"
+}

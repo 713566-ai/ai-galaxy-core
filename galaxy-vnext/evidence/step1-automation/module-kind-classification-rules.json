@@ -1,0 +1,82 @@
+{
+  "schema": "ai-galaxy.step1.module-kind-classification-rules.v1",
+  "timestamp": "2027-01-01T03:50:00+02:00",
+  "status": "RULES_IMPLEMENTED",
+  "priorityOrder": [
+    "evidence",
+    "config",
+    "root-script",
+    "fixture",
+    "test",
+    "production",
+    "unclassified/null"
+  ],
+  "rules": [
+    {
+      "kind": "evidence",
+      "priority": 1,
+      "pathPatterns": ["(^|/)evidence/"],
+      "extensions": [".js", ".cjs", ".mjs", ".json", ".txt", ".log", ".patch"],
+      "contentPatterns": [],
+      "rationale": "Evidence directories contain reports, snapshots, hooks and audit artifacts, not runtime production modules."
+    },
+    {
+      "kind": "config",
+      "priority": 2,
+      "pathPatterns": ["^config/", "\\.config\\.(js|cjs|mjs)$", "(^|/)package\\.json$"],
+      "extensions": [".js", ".cjs", ".mjs", ".json"],
+      "contentPatterns": [],
+      "rationale": "Global configuration and tool config modules are configuration rather than runtime domain code. A config.js inside a production subsystem remains production unless it is under top-level config/ or matches *.config.js."
+    },
+    {
+      "kind": "root-script",
+      "priority": 3,
+      "pathPatterns": ["^[^/]+\\.(js|cjs|mjs)$"],
+      "extensions": [".js", ".cjs", ".mjs"],
+      "contentPatterns": [],
+      "rationale": "Root-level run/tick/validation entry scripts are operational entry points."
+    },
+    {
+      "kind": "fixture",
+      "priority": 4,
+      "pathPatterns": ["(^|[/_-])fixtures?([/_.\\-]|$)"],
+      "extensions": [".js", ".cjs", ".mjs"],
+      "contentPatterns": [],
+      "rationale": "Test fixtures must be classified before ordinary tests so fixture modules do not enter the test aggregate."
+    },
+    {
+      "kind": "test",
+      "priority": 5,
+      "pathPatterns": ["^tests/"],
+      "extensions": [".js", ".cjs", ".mjs"],
+      "contentPatterns": [],
+      "rationale": "Ordinary tests and test helpers under tests/ are verification assets."
+    },
+    {
+      "kind": "production",
+      "priority": 6,
+      "pathPatterns": [
+        "^agents/", "^runtime/", "^kernel/", "^technology-intelligence/",
+        "^civilization/", "^economy/", "^api/", "^domain/", "^events/",
+        "^adapters/", "^persistence/", "^rng/", "^clock/", "^commands/"
+      ],
+      "extensions": [".js", ".cjs", ".mjs"],
+      "contentPatterns": [],
+      "rationale": "These are the explicit runtime/source directories supplied by the task."
+    }
+  ],
+  "explicitClassification": {
+    "tests/step1-cycle-fixture.js": "fixture because fixture pattern is checked before tests/ prefix",
+    "tests/fixtures/data.js": "fixture",
+    "economy/real-economy/config.js": "production because it is subsystem configuration, not top-level config/",
+    "config/config.js": "config",
+    "run-runtime.js": "root-script",
+    "tick.js": "root-script",
+    "scripts/recover-ingress-lock.js": "null/unclassified because scripts/ is not in the explicit production directory list"
+  },
+  "unclassifiedModules": ["scripts/recover-ingress-lock.js"],
+  "unclassifiedModuleKindValue": null,
+  "allModulesClassified": false,
+  "nullIsNotSeventhKind": true,
+  "evidence": ["agents/engineering/architectureModel.js:11-94", "module-kind-rebuild-summary.json"]
+}

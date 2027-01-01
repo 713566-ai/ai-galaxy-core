@@ -1,0 +1,108 @@
+{
+  "schema": "ai-galaxy.a1-generate-return-contract.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "status": "BREAKING_INTERNAL_RETURN_CONTRACT_DISCLOSED; NO_IN_REPOSITORY_PRODUCTION_CALLER_FOUND; FOCUSED_REGRESSION_ADDED",
+  "contracts": {
+    "beforeFinalBaseline": {
+      "source": "galaxy-vnext/evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "sha256": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7",
+      "implementation": "async function generate(input) { const generated = await generator.generate(input); return registry.stage(generated); }",
+      "returnShape": "The raw registry.stage() record: generationId, providerId, sourcePath, sourceSha256, state='GENERATED', validationHistory=[], activationHistory=[], timestamps, and other registry entry fields.",
+      "evidenceLines": "baseline copy lines 18-21"
+    },
+    "intermediateWorkingTree": {
+      "source": "Immediate pre-edit file read in this continuation and reconstructed in providerAdapterLifecycle.before-a1.js",
+      "sha256": "7c40a2c3a67c1dd702e7ee6decddf1bb50839c77132a9d7b8c301d896079ead8",
+      "note": "An externally added generateAndValidate wrapper was present when this continuation edited the file. Its provenance is attributed to the concurrent runtime/parallel work, not this agent. It staged first and then validated."
+    },
+    "current": {
+      "source": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+      "currentSha256": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125",
+      "implementationLines": "68-84",
+      "returnShape": "Object.freeze({ generation, validation, sourcePath, sourceSha256, registryState, activationEligible })",
+      "generationField": "The recorded registry entry after recordValidation, so generation.state is VALIDATED for a successful run.",
+      "generateDelegation": "generate(input) returns generateAndValidate(input) at lines 82-84."
+    }
+  },
+  "callerSearch": {
+    "searchRoot": "galaxy-vnext/",
+    "fileTypes": ["*.js"],
+    "patterns": [
+      "createProviderAdapterLifecycle",
+      "providerAdapterLifecycle",
+      "lifecycle.generate",
+      ".generate(input)",
+      "generateAndValidate("
+    ],
+    "productionReferences": [
+      {
+        "file": "agents/engineering/engineeringRuntimeFactory.js",
+        "lines": "10-12,363-364,421-431,650-658,922-932",
+        "usage": "Constructs generator/registry/lifecycle, exposes providerAdapterLifecycle in the runtime object, and passes providerAdapterGenerator/providerAdapterLifecycle into createRoutedOpenCodeAgentAdapter options."
+      },
+      {
+        "file": "agents/engineering/routedOpenCodeAgentAdapter.js",
+        "lines": "11-27,29-245",
+        "usage": "It destructures only providerRouter, agentAdapter, accountManager, and routing options. It never reads options.providerAdapterGenerator or options.providerAdapterLifecycle and never calls lifecycle.generate/generateAndValidate. The factory wiring is currently unused by this adapter."
+      }
+    ],
+    "apiReferences": {
+      "directory": "galaxy-vnext/api",
+      "result": "No providerAdapterLifecycle or provider-adapter route references found."
+    },
+    "runRuntimeReferences": {
+      "file": "galaxy-vnext/run-runtime.js",
+      "result": "No direct providerAdapterLifecycle references found."
+    },
+    "testReferences": [
+      {
+        "file": "tests/a1-generator-persistence-order.js",
+        "call": "lifecycle.generateAndValidate({...})",
+        "compatibility": "Compatible with current wrapper."
+      },
+      {
+        "file": "tests/a1-generate-return-contract.js",
+        "call": "lifecycle.generate({...}) and badLifecycle.generate({...})",
+        "compatibility": "New regression explicitly covers current wrapper and pre-stage digest failure."
+      },
+      {
+        "file": "tests/provider-adapter-generator.js",
+        "lines": "132-140",
+        "call": "Creates lifecycle but calls lifecycle.validate(generation.generationId), not generate().",
+        "compatibility": "Compatible; validate() still returns registry.recordValidation result."
+      }
+    ],
+    "indirectOrDynamicConsumers": "No dependency-injection registration other than engineeringRuntimeFactory was found. The runtime object is returned to run-runtime/API composition, but no API route or other in-repo module invokes lifecycle.generate. A dynamic external consumer of the returned runtime object cannot be ruled out from repository search alone."
+  },
+  "compatibilityAssessment": {
+    "inRepositoryConsumersBroken": 0,
+    "potentialExternalConsumerRisk": "An external script using runtime.providerAdapterLifecycle.generate() and expecting the old registry record directly would now receive a wrapper. It should read result.generation or call validate/registry.get as needed.",
+    "whyNotReverted": "Restoring generate() to stage-first would restore the order defect where validation happens after staging and could be skipped by callers. The order fix is required by the task.",
+    "migration": [
+      "Old: const record = await lifecycle.generate(input); use record.generationId/state.",
+      "New: const result = await lifecycle.generate(input); use result.generation.generationId/state, result.validation, result.sourcePath, result.sourceSha256, result.registryState, result.activationEligible.",
+      "For the old raw staged record after validation, use lifecycle.registry.get(result.generation.generationId)."
+    ],
+    "compatibilityAdapter": "Not added because no in-repository old-shape caller exists. If an external caller is identified, add a separately named generateRecord()/generateLegacyStagedRecord() adapter rather than weakening the ordered generate() contract."
+  },
+  "regressionTest": {
+    "file": "galaxy-vnext/tests/a1-generate-return-contract.js",
+    "lastRun": {
+      "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/a1-generate-return-contract.js",
+      "exitCode": 0,
+      "durationMs": 492,
+      "assertionCalls": 15,
+      "log": "evidence/targeted-closure/test-output/instrumented/a1-generate-return-contract.log"
+    },
+    "coverage": [
+      "Exact wrapper key set.",
+      "sourcePath/sourceSha256/registryState/activationEligible types and values.",
+      "generation is the post-validation registry record with state VALIDATED.",
+      "validation evidence and isolated runtime booleans.",
+      "Registry persistence of VALIDATED state.",
+      "Digest mismatch rejects before registry.stage and leaves generationCount=0."
+    ]
+  },
+  "blockerClassification": "AUTONOMOUS_NEXT_STEP",
+  "recommendedNextAction": "Keep the explicit contract test; if the engineering runtime API is later exposed, document the wrapper response schema and add an API contract test. Do not claim external runtime compatibility beyond the searched repository."
+}

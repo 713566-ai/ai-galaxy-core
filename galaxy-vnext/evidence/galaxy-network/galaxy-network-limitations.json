@@ -1,0 +1,293 @@
+{
+  "schema": "ai-galaxy.gal-network-limitations.v1",
+  "purpose": "Platform capabilities, external infrastructure and privilege boundaries, and required boundary tests for GAL-NET, with separate VPN-mode and onion-mode limitations. Specification only; no tests executed.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#GAL-NET (stages, acceptance, no verified vNext network)",
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-01..#NET-03",
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#DNC-01 (owner grants, distributed qualification boundary)",
+    "docs/ARCHITECTURE_OVERVIEW.md#4 (mode-specific security boundaries)",
+    "docs/DEVELOPMENT_ROADMAP.md (GAL-NET proposed, multi-node evidence required)",
+    "Repository inspection 2027-01-01: no GAL-NET implementation or network tests executed for this task"
+  ],
+  "relatedSources": [
+    "evidence/galaxy-network/galaxy-network-architecture.md",
+    "evidence/galaxy-network/galaxy-network-components.json",
+    "evidence/galaxy-network/galaxy-network-protocols.json",
+    "evidence/galaxy-network/galaxy-network-node-consent.json",
+    "evidence/galaxy-network/galaxy-network-roadmap.json"
+  ],
+  "evidentiaryStatus": "SPEC_READY",
+  "implementationStatus": "NOT_IMPLEMENTED",
+  "verificationStatus": "NOT_RUN",
+  "sha256": "8e42556095b966a2e4a03a176761b9cd621f8b6de1a9cc214057d7b51c85bed9",
+  "termuxCapabilities": {
+    "status": "THEORETICAL_PLATFORM_ASSESSMENT_NOT_TESTED",
+    "available": [
+      "User-space processes and daemons via Termux packages (candidate Node.js/Go/Rust implementations)",
+      "Outbound TCP/UDP and local SOCKS5/proxy listeners for client use",
+      "App-private filesystem storage for configuration, local audit and encrypted-at-rest key files if encrypted by the application",
+      "Node identity signing/verification and local consent-store operations in user space",
+      "Client-side mesh/P2P participation and local onion proxy for proxy-aware applications",
+      "Limited mesh-relay/NAT-helper or experimental onion relay only with explicit owner consent, quotas and battery/data policy"
+    ],
+    "notAvailableOrUnreliableByBaseline": [
+      "No root by default: cannot create system TUN/TAP interfaces, modify system routes/DNS, set global firewall/NAT or enforce device-wide kill-switch",
+      "No Android VpnService from a plain Termux process; VpnService requires a dedicated Android app and explicit user permission",
+      "No reliable inbound public listener behind mobile carrier NAT/CGNAT; outbound-only plus relay/rendezvous fallback required",
+      "Background execution constrained by Android doze/process lifecycle/battery optimization; long-lived relay/exit roles unreliable",
+      "No hardware-backed keystore access from plain no-root Termux unless an Android helper/termux-api component provides it; hardware-backed custody is not assumed",
+      "Device time/clock skew, storage encryption and notification/wake behavior vary by device and are operator responsibilities"
+    ],
+    "clientUseCases": [
+      "Proxy-aware application access through local SOCKS5 onion proxy",
+      "Mesh peer/control participation with outbound connections and cached peer paths",
+      "VPN/onion per-app device capture only via separate Android VpnService app (not present here)"
+    ],
+    "serverRoleSuitability": "Poor for public relay/gateway/exit roles without a stable external host; acceptable only for constrained experimentation with owner consent and explicit limits."
+  },
+  "linuxVpsCapabilities": {
+    "status": "THEORETICAL_PLATFORM_ASSESSMENT_NOT_TESTED",
+    "available": [
+      "Stable public IPv4/IPv6 reachability and listen ports subject to provider firewall/terms",
+      "Always-on process supervision (systemd/container), monitoring and log rotation",
+      "Kernel or user-space WireGuard/TUN for VPN client/gateway with root or CAP_NET_ADMIN",
+      "Routing, IP forwarding, nftables/iptables NAT and DNS policy enforcement with privileges",
+      "Onion entry/middle/exit relay roles with bandwidth quotas, exit policy and abuse handling (subject to legal/provider policy)",
+      "OS keystore/file permissions, system time synchronization and backup of identity/public records"
+    ],
+    "requirementsAndLimits": [
+      "Provider terms, jurisdiction, acceptable-use and abuse response must be reviewed before public relay/gateway/exit operation",
+      "Bandwidth, transfer caps, DDoS exposure and persistent public IP costs are external dependencies",
+      "Kernel module/version and container capability constraints vary; containers may need NET_ADMIN and explicit port publishing",
+      "Root/privileged operations must be least-privilege and separated from user-space GAL-NET services where possible",
+      "Still requires independent security review and multi-host qualification; a single VPS does not prove distributed properties"
+    ],
+    "containerNote": "Containerized gateway/relay requires NET_ADMIN (or equivalent capabilities), TUN device access or host networking, and explicit firewall/NAT rules; availability depends on hosting environment."
+  },
+  "externalInfrastructureRequired": {
+    "status": "REQUIRED_FOR_LIVE_DISTRIBUTED_QUALIFICATION",
+    "items": [
+      {
+        "item": "At least two independently reachable Linux VPS/other nodes on distinct networks (plus an Android/Termux client where applicable)",
+        "neededFor": "Proving discovery alternatives, NAT/relay paths, partition/rejoin, VPN gateway reachability, onion multi-hop circuits and kill-switch/leak behavior.",
+        "whyLocalhostIsInsufficient": "Localhost/single-host processes do not prove distributed reachability, network churn, NAT traversal, privacy against network observers or multi-node fault tolerance."
+      },
+      {
+        "item": "Public DNS/rendezvous/bootstrap endpoints with TLS/firewall and rate limiting",
+        "neededFor": "Replaceable bootstrap/rendezvous service operation and reachability testing.",
+        "notes": "Must remain replaceable and not become a single required global authority."
+      },
+      {
+        "item": "Android device with app signing/install capability for VpnService testing and explicit user permission",
+        "neededFor": "Validating Android system VPN/kill-switch/leak behavior and per-app onion capture beyond proxy-aware apps.",
+        "notes": "A Termux-only environment cannot serve as valid VpnService evidence."
+      },
+      {
+        "item": "Independent security review and legal/abuse policy review",
+        "neededFor": "Cryptographic protocol review, exit relay/abuse/jurisdiction determination and release governance.",
+        "notes": "Not an infrastructure purchase; requires real authorized humans/governance and cannot be fabricated."
+      },
+      {
+        "item": "Multi-node test lab/observability for correlation, timing/volume, fault injection and multi-host deployment",
+        "neededFor": "Adversarial/privacy qualification and operational readiness.",
+        "notes": "Requires budget, credentials and owner authorization for real hosts."
+      }
+    ],
+    "notRequiredFor": [
+      "Writing this architecture/specification/roadmap (done document-only)",
+      "Local schema/signing/negative unit tests in a development environment (possible without infrastructure, but insufficient for distributed claims)"
+    ]
+  },
+  "privilegedEnvironmentRequired": {
+    "status": "MODE_AND_PLATFORM_SPECIFIC",
+    "linuxRootOrCapabilities": [
+      "TUN/TAP creation and system route/DNS changes for VPN client/gateway",
+      "IP forwarding, NAT (nftables/iptables) and firewall/kill-switch rules for VPN gateway",
+      "Kernel WireGuard module loading where used; container NET_ADMIN or host networking",
+      "Optional binding to privileged ports (avoidable by using unprivileged ports/redirection; not required by architecture)"
+    ],
+    "androidPrivileges": [
+      "No-root Termux baseline cannot change system routes/DNS/TUN; root is not assumed",
+      "Android VpnService requires a dedicated app + explicit user consent (OS permission, not root), but app implementation and permission grant are external prerequisites"
+    ],
+    "unprivilegedUserSpace": [
+      "Identity signing, discovery client, mesh peer connections, local SOCKS5 proxy, onion client circuits and relay forwarding over unprivileged ports do not require root in principle",
+      "Relay/gateway operations still require explicit owner consent grants even when no OS privilege is needed"
+    ],
+    "governanceBoundary": "OS privilege does not equal network/community authority; owner consent and mode policy remain mandatory, and privileged gateway/exit operation requires real operator/legal review."
+  },
+  "boundaryTests": {
+    "status": "PLANNED_NOT_RUN",
+    "note": "No test below was executed in this task. Passing local tests would not establish distributed/privacy guarantees; multi-node VPS/device tests and independent review are required before any VERIFIED claim.",
+    "tests": [
+      {
+        "id": "BT-01",
+        "name": "Canonical signing, identity derivation, rotation and revocation",
+        "scope": "Local/unit + two-node",
+        "mode": "p2p",
+        "status": "NOT_RUN",
+        "acceptance": "Tampered signatures/records rejected; revoked/expired keys fail closed; rotation overlap bounded; deterministic nodeId independent of IP/role."
+      },
+      {
+        "id": "BT-02",
+        "name": "Cross-mode parser and replay isolation",
+        "scope": "Local/unit + two-node",
+        "mode": "p2p",
+        "status": "NOT_RUN",
+        "acceptance": "VPN frames rejected by onion parser and vice versa; replayed/downgraded/oversized frames rejected; no key-context confusion."
+      },
+      {
+        "id": "BT-03",
+        "name": "Owner consent grant/verify/deny/expire/revoke",
+        "scope": "Local/unit + two-node",
+        "mode": "relay",
+        "status": "NOT_RUN",
+        "acceptance": "No grant/expired grant/wrong role or mode/scope mismatch denies relay/gateway/exit; revocation stops new work immediately and tears down affected paths; no implicit consent."
+      },
+      {
+        "id": "BT-04",
+        "name": "Discovery alternatives, partition/rejoin, churn and malicious advertisements",
+        "scope": "Multi-node VPS",
+        "mode": "p2p",
+        "status": "NOT_RUN",
+        "acceptance": "Loss of one bootstrap/rendezvous does not make peers undiscoverable; stale/duplicate/revoked records rejected; topology recovers after partition/rejoin."
+      },
+      {
+        "id": "BT-05",
+        "name": "Mesh NAT traversal and relay fallback with quotas",
+        "scope": "Multi-node across distinct networks",
+        "mode": "relay",
+        "status": "NOT_RUN",
+        "acceptance": "Direct/relayed paths work under CGNAT/NAT; relay quota/rate/buffer limits enforced; unconsented relay denied; relay failure triggers bounded fallback."
+      },
+      {
+        "id": "BT-06",
+        "name": "VPN tunnel establishment, reconnect, route/DNS/IPv4/IPv6 leak and kill-switch",
+        "scope": "Linux VPS gateway + Android VpnService app + Linux client",
+        "mode": "vpn",
+        "status": "NOT_RUN",
+        "acceptance": "No leaks when tunnel drops; only allowed segments/routes reachable; unauthorized gateway/revoked consent denied; reconnect bounded; key rotation/rekey works; gateway audit/denials visible without payload logs."
+      },
+      {
+        "id": "BT-07",
+        "name": "VPN gateway privilege and container capability boundaries",
+        "scope": "Linux VPS root vs CAP_NET_ADMIN vs unprivileged failure",
+        "mode": "vpn",
+        "status": "NOT_RUN",
+        "acceptance": "Documented failures/clear errors without privileges; least-privilege capability set verified; no accidental host route/firewall exposure; container published-port/NET_ADMIN behavior verified."
+      },
+      {
+        "id": "BT-08",
+        "name": "Onion 3+ hop circuit build, layering, failure replacement and rotation",
+        "scope": "Multi-node VPS relays + Termux client",
+        "mode": "onion",
+        "status": "NOT_RUN",
+        "acceptance": "Each relay sees only adjacent-hop routing info; revoked/unconsented relay excluded and active circuit replaced; rotation by age/bytes and failure replacement bounded; exit policy enforced; no silent clearnet fallback."
+      },
+      {
+        "id": "BT-09",
+        "name": "Onion DNS/application leaks, malicious exit, Sybil/collusion and correlation/timing measurements",
+        "scope": "Multi-node adversarial lab",
+        "mode": "onion",
+        "status": "NOT_RUN",
+        "acceptance": "Leak tests fail closed; malicious exit/Sybil relays do not bypass policy; measured timing/volume/correlation limits documented; no absolute anonymity claim; abuse reporting path works."
+      },
+      {
+        "id": "BT-10",
+        "name": "Android/Termux no-root limitations and Android VpnService permission boundary",
+        "scope": "Real Android device (Termux + separate test app if authorized)",
+        "mode": "p2p",
+        "status": "NOT_RUN",
+        "acceptance": "Termux baseline cannot modify system routes/TUN; local SOCKS5 proxy works for proxy-aware apps; background/doze reconnect behavior documented; VpnService requires explicit user consent and separate app."
+      },
+      {
+        "id": "BT-11",
+        "name": "Crash/restart persistence, safe shutdown and key-compromise recovery",
+        "scope": "Local + two-node",
+        "mode": "relay",
+        "status": "NOT_RUN",
+        "acceptance": "Durable identity/consent/audit survive restart; restart re-verifies consent before advertising; crash does not bypass revocation/kill-switch; compromised key quarantine/revocation propagates."
+      },
+      {
+        "id": "BT-12",
+        "name": "Independent cryptographic/protocol security review and legal/abuse review",
+        "scope": "Human review gate",
+        "mode": "vpn",
+        "status": "NOT_RUN",
+        "acceptance": "Written review of chosen crypto/protocol profiles and threat models; separately for VPN and onion; unresolved findings block release."
+      },
+      {
+        "id": "BT-13",
+        "name": "Independent onion privacy/security review and exit abuse/jurisdiction determination",
+        "scope": "Human review gate",
+        "mode": "onion",
+        "status": "NOT_RUN",
+        "acceptance": "Written review of onion cell/circuit design, correlation risks, exit policy and legal/abuse obligations; unresolved findings block release."
+      }
+    ]
+  },
+  "vpnSpecificLimitations": {
+    "status": "SPEC_ONLY_NOT_IMPLEMENTED",
+    "limitations": [
+      "Android/Termux cannot apply system TUN/routes/DNS/kill-switch without root; requires a dedicated Android VpnService app with explicit user permission, which is outside Termux and not implemented.",
+      "Linux VPS gateway requires root/CAP_NET_ADMIN, TUN, forwarding, NAT/firewall and DNS policy; misconfiguration can leak traffic or expose networks.",
+      "Gateway operator can observe client endpoints, destinations and metadata allowed by policy; VPN is not anonymity.",
+      "Provider terms, bandwidth costs, public IP/firewall/DDoS exposure and jurisdiction/abuse obligations are external.",
+      "Kernel/container differences (WireGuard module availability, NET_ADMIN, published ports) require host-specific qualification.",
+      "Mobile network transitions, CGNAT/doze and reconnect/route changes need explicit kill-switch and leak tests; not yet run."
+    ],
+    "blockingPrerequisitesForLiveClaim": [
+      "Linux VPS/container with explicit privileges and authorized operator",
+      "Android VpnService test app/device permission for Android VPN validation",
+      "Multi-node leak/route/kill-switch tests and independent security review"
+    ]
+  },
+  "onionSpecificLimitations": {
+    "status": "SPEC_ONLY_NOT_IMPLEMENTED",
+    "limitations": [
+      "Onion adds latency/overhead; unsuitable for latency-sensitive or high-bandwidth workloads.",
+      "Exit relay legal/abuse/jurisdiction exposure requires real operator policy and legal review; cannot be resolved by software alone.",
+      "Termux relay/exit roles are unreliable due to doze/background limits, battery/data quotas, CGNAT and lack of stable public reachability; Linux VPS is required for serious relay testing/operation.",
+      "Android per-app/device capture needs a dedicated VpnService app with user permission; plain Termux is limited to local SOCKS5 for proxy-aware apps.",
+      "Traffic correlation/timing/volume, colluding/Sybil relays, malicious exits, route fingerprinting and application/DNS leaks remain residual risks; no absolute anonymity or global-observer resistance.",
+      "UDP/arbitrary protocols depend on exit support; circuit/cell protocol details require independent security review and multi-node adversarial testing."
+    ],
+    "blockingPrerequisitesForLiveClaim": [
+      "Multiple independently operated Linux VPS relays on distinct networks with owner consent and exit policy",
+      "Real multi-node adversarial/privacy/correlation testing and independent security review",
+      "Legal/abuse policy for exit operation and real governance approval"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "EV-LIM-01",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-02 and #NET-03",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "Separate VPN and onion threat models, leak/correlation/abuse requirements and platform modes."
+    },
+    {
+      "id": "EV-LIM-02",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#DNC-01",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "Distributed claims require independent multi-node tests; simulated/localhost/central demo insufficient; owner-controlled local grants."
+    },
+    {
+      "id": "EV-LIM-03",
+      "source": "docs/ARCHITECTURE_OVERVIEW.md#4",
+      "kind": "architecture_requirement",
+      "status": "READ_CONFIRMED",
+      "note": "Separate interface/threat models for VPN and onion; mode-specific claims only."
+    },
+    {
+      "id": "EV-LIM-04",
+      "source": "environment-observation-2027-01-01",
+      "kind": "platform_context_note",
+      "status": "OBSERVED_NO_EXECUTION",
+      "note": "This Task 3 run executed no network tests, no privileged operations and no VPS provisioning. Boundary tests are planned and marked NOT_RUN."
+    }
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in galaxy-network-manifest.json"
+}

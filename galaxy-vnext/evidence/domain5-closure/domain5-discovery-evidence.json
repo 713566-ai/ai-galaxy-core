@@ -1,0 +1,204 @@
+{
+  "schema": "ai-galaxy.domain5-discovery-evidence.v1",
+  "purpose": "Evidence-backed discovery for Domain #5 (AI Provider & Model Management): checked isolated Galaxy provider profiles, local provider mechanisms, local loopback inference availability and sources. No external provider credentials were used.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "tests/domain5-discovery.js executed 2027-01-01 (output timestamp preserved below)",
+    "Local filesystem inspection of isolated Galaxy OpenCode account roots (metadata only; no credentials read)",
+    "Local loopback Ollama HTTP probes: GET /api/tags, POST /api/show, POST /api/chat (127.0.0.1, no credentials)",
+    "Local executable version checks: opencode, ollama, node",
+    "Global OpenCode auth metadata excluded as external and not an isolated Galaxy profile"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/g3-post-auth-verification.json",
+    "evidence/domain5-closure/account-switching-trace.json",
+    "evidence/domain5-closure/galaxy-wide-integration-evidence.json",
+    "evidence/domain5-closure/scheduler-live-evidence.json"
+  ],
+  "evidentiaryStatus": "DISCOVERY_VERIFIED; REAL_LOCAL_INFERENCE_AVAILABLE; ISOLATED_PROFILES_ABSENT",
+  "timestamp": "2027-01-01T02:05:42.784Z",
+  "profilesChecked": [
+    "/data/data/com.termux/files/home/.local/share/galaxy/opencode-accounts",
+    "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts"
+  ],
+  "profilesFound": 0,
+  "localMechanismsChecked": [
+    "opencode --version",
+    "ollama --version",
+    "node --version",
+    "loopback Ollama HTTP /api/tags",
+    "loopback Ollama HTTP /api/show",
+    "loopback Ollama HTTP /api/chat"
+  ],
+  "localMechanismsFound": [
+    "opencode",
+    "ollama",
+    "node",
+    "ollama-loopback-real-inference"
+  ],
+  "realInferenceAvailable": true,
+  "checkedSources": [
+    "/data/data/com.termux/files/home/.local/share/galaxy/opencode-accounts",
+    "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts",
+    "local loopback Ollama HTTP endpoint /api/tags, /api/show, /api/chat",
+    "local executables opencode, ollama, node",
+    "global OpenCode auth metadata is external and is not an isolated Galaxy profile; not used"
+  ],
+  "results": {
+    "accountRoots": [
+      {
+        "root": "/data/data/com.termux/files/home/.local/share/galaxy/opencode-accounts",
+        "exists": false,
+        "registryExists": false,
+        "accountCount": null,
+        "checksumValid": null,
+        "profileDirectories": [],
+        "accounts": []
+      },
+      {
+        "root": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts",
+        "exists": true,
+        "registryExists": true,
+        "accountCount": 0,
+        "checksumValid": true,
+        "profileDirectories": [],
+        "accounts": []
+      }
+    ],
+    "profileDirectoriesFound": [],
+    "localMechanisms": {
+      "opencode": {
+        "executable": "opencode",
+        "available": true,
+        "exitCode": 0,
+        "errorCode": null,
+        "version": "opencode v2.6.7"
+      },
+      "ollama": {
+        "executable": "ollama",
+        "available": true,
+        "exitCode": 0,
+        "errorCode": null,
+        "version": "ollama version is 0.40.26"
+      },
+      "node": {
+        "executable": "node",
+        "available": true,
+        "exitCode": 0,
+        "errorCode": null,
+        "version": "v24.24.0"
+      }
+    },
+    "ollamaUrl": {
+      "present": true,
+      "protocol": "http:",
+      "hostname": "127.0.0.1",
+      "port": "11434",
+      "isLoopback": true,
+      "hasCredentials": false,
+      "hasQuery": false
+    },
+    "ollama": {
+      "tags": {
+        "httpStatus": 200,
+        "modelCount": 1,
+        "models": [
+          {
+            "name": "qwen3:4b",
+            "size": 2497293931,
+            "modifiedAt": "2026-12-28T00:14:53.631132256Z",
+            "family": "qwen3",
+            "parameterSize": "4.0B",
+            "quantization": "Q4_K_M"
+          }
+        ]
+      },
+      "show": {
+        "model": "qwen3:4b",
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ]
+      },
+      "chatProbe": {
+        "timestamp": "2027-01-01T02:05:42.772Z",
+        "httpStatus": 200,
+        "latencyMs": 19591,
+        "contentPresent": true,
+        "contentBytes": 13,
+        "contentSha256": "1c1f237471ae17b73cde99800c5b8aa47101e62c82cc70001f3d1839cdf63596",
+        "done": true,
+        "doneReason": "length",
+        "evalCount": 4
+      },
+      "totalMs": 19888
+    },
+    "realInferenceAvailable": true
+  },
+  "blocker": "Isolated Galaxy provider profiles: 0 found. Creating or authenticating an isolated profile requires user interactive login, which this session did not perform. G3 external-provider certification and A/B account switching remain blocked/user-action-required.",
+  "blockerClassification": "USER_ACTION_REQUIRED",
+  "evidence": {
+    "testScript": "tests/domain5-discovery.js",
+    "testExitCode": 0,
+    "rawOutputTimestamp": "2027-01-01T02:05:42.784Z",
+    "rawOutputSha256": "789ff97f9cc0251133897c82be6d2dfe92b9822506e463c9b66f8dc92be653f8",
+    "accountRegistryChecks": [
+      {
+        "root": "/data/data/com.termux/files/home/.local/share/galaxy/opencode-accounts",
+        "exists": false,
+        "registryExists": false,
+        "accountCount": null,
+        "checksumValid": null,
+        "profileDirectories": [],
+        "accounts": []
+      },
+      {
+        "root": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts",
+        "exists": true,
+        "registryExists": true,
+        "accountCount": 0,
+        "checksumValid": true,
+        "profileDirectories": [],
+        "accounts": []
+      }
+    ],
+    "ollamaChatProbe": {
+      "timestamp": "2027-01-01T02:05:42.772Z",
+      "httpStatus": 200,
+      "latencyMs": 19591,
+      "contentPresent": true,
+      "contentBytes": 13,
+      "contentSha256": "1c1f237471ae17b73cde99800c5b8aa47101e62c82cc70001f3d1839cdf63596",
+      "done": true,
+      "doneReason": "length",
+      "evalCount": 4
+    },
+    "ollamaTags": {
+      "httpStatus": 200,
+      "modelCount": 1,
+      "models": [
+        {
+          "name": "qwen3:4b",
+          "size": 2497293931,
+          "modifiedAt": "2026-12-28T00:14:53.631132256Z",
+          "family": "qwen3",
+          "parameterSize": "4.0B",
+          "quantization": "Q4_K_M"
+        }
+      ]
+    },
+    "ollamaShow": {
+      "model": "qwen3:4b",
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ]
+    }
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1"
+}

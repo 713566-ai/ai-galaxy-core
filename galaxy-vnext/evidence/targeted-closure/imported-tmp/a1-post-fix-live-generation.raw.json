@@ -1,0 +1,225 @@
+{
+  "fixTimestamp": "2026-12-31T14:00:00.000Z",
+  "retryTimestamp": "2026-12-31T14:18:35.799Z",
+  "retryCompletedAt": "2026-12-31T14:19:49.040Z",
+  "status": "BLOCKED_ARTIFACT_NOT_PERSISTED",
+  "generationId": "pag_199716f6-ff56-400e-a561-617c630dfeac",
+  "generationTaskId": "provider-adapter-generation-ca84ce12-38b9-4e62-ae9b-59e2519db557",
+  "providerId": "previously-unseen-live-provider",
+  "generatorVersion": "1.0.0",
+  "contractVersion": 1,
+  "sourceMaterials": [
+    "https://example.com/docs/openapi",
+    "https://example.com/sdk/javascript"
+  ],
+  "researchMaterialsSha256": "afe33653247c83e13c2e8bf8950cffcce396c71941d0b576d65937d57b8856e5",
+  "sourcePath": "/data/data/com.termux/files/usr/tmp/galaxy-a1-postfix-5ekHHq/generated/previously-unseen-live-provider/pag_199716f6-ff56-400e-a561-617c630dfeac.cjs",
+  "sourceSha256": "220c7e1e19d4d9efaca642f0d10beb816232fdd3e59b15e35d9485d53b8528d6",
+  "sourceExtracted": true,
+  "activationStatus": "NOT_ACTIVATED",
+  "candidates": [
+    {
+      "providerId": "opencode",
+      "modelId": "big-pickle",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "crux-alpha-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "deepseek-v4.1-flash-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "flint-v1.1-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "hy4-flash-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "iceman-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "mimo-v2.6-flash-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "muse-ember-1.1-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "nemotron-3.5-lightning-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "opencode",
+      "modelId": "nemotron-3.5-super-vl-free",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 10,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "abliteratedllm",
+      "modelId": "deepseek-v4.1-flash-1017",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 20,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    },
+    {
+      "providerId": "abliteratedllm",
+      "modelId": "deepseek-v4.1-flash-1017-priority",
+      "capabilities": [
+        "completion"
+      ],
+      "priority": 20,
+      "endpointAvailable": false,
+      "inferenceVerified": null,
+      "freeStatus": "unknown",
+      "authStatus": "connected",
+      "latencyEwmaMs": null,
+      "maxContextTokens": null,
+      "costPerMillionTokens": null
+    }
+  ],
+  "jsonl": {
+    "toolUse": false,
+    "text": true,
+    "finishReason": null,
+    "error": null
+  },
+  "timeoutOwner": "none",
+  "reason": "Live model response produced source, but post-fix test deleted the temporary output root before registry validation/activation. No B7 digest-registry match is claimed.",
+  "evidence": {
+    "routerHistory": [
+      {
+        "at": "2026-12-31T14:19:48.946Z",
+        "providerId": "opencode",
+        "modelId": "big-pickle",
+        "outcome": "succeeded",
+        "complexity": "low"
+      }
+    ],
+    "postFixLiveRouterSuccess": true,
+    "sourcePathDeleted": true,
+    "sourceSha256Stored": "220c7e1e19d4d9efaca642f0d10beb816232fdd3e59b15e35d9485d53b8528d6"
+  },
+  "sourcePersisted": false
+}

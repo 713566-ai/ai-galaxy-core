@@ -1,0 +1,149 @@
+{
+  "schema": "ai-galaxy.targeted-evidence-completion.v1",
+  "timestamp": "2026-12-31T23:40:00Z",
+  "confirmation": "Продолжаю Targeted Evidence Completion в рамках Verification Path Clarification & Independent Continuation. Не провожу новый аудит Section 9, не пересматриваю принятые A2-A7/D1/D3/C1/I2, не начинаю DEV-009/DEV-010 и не объявляю Sandbox/Architecture Model готовыми.",
+  "preservedStatuses": {
+    "A2-A7": "Not reopened; prior accepted results preserved.",
+    "D1": "Not rewritten.",
+    "D3": "Not rewritten.",
+    "C1": "IMPLEMENTED, MECHANICS VERIFIED, NOT LIVE VERIFIED.",
+    "I2": "NOT IMPLEMENTED.",
+    "LIVE_OK_9472_OPENCODE": "Preserved; not rerun or overwritten.",
+    "A1Historical": "BLOCKED_ARTIFACT_NOT_PERSISTED; sourceExtracted=true; artifactPersisted=false; sourceContentLost=true; recoveryPossible=false.",
+    "Section9": "NOT CLOSED."
+  },
+  "codeChangesInThisCompletion": [
+    {
+      "path": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+      "change": "generateAndValidate now returns the post-validation registry record as generation; generate delegates to the ordered flow. Prior order/evaluation change was already present from the preceding continuation.",
+      "currentSha256": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125"
+    },
+    {
+      "path": "galaxy-vnext/tests/a1-generate-return-contract.js",
+      "change": "Added focused return-contract and pre-stage digest-failure regression.",
+      "currentSha256": "6f29e0cf7bfb9514d65b3ab3de6bb7975771bcdc8277a26eed587de9f631f9ed"
+    }
+  ],
+  "table": [
+    {
+      "direction": "Verification procedure",
+      "previous": "RULE_PARTIAL",
+      "newResult": "NO_FORMAL_APPROVAL_PROCEDURE_FOUND; NO_APPROVAL_AUTHORITY_FOUND; GOVERNANCE_APPROVAL_REQUIRED",
+      "evidence": "verification-suite-approval-procedure.json",
+      "residual": "No authorized actor or signed approval record for new suites.",
+      "nextAction": "GOVERNANCE_APPROVAL_REQUIRED"
+    },
+    {
+      "direction": "A1 assertions",
+      "previous": "FOCUSED_REGRESSION_VERIFIED",
+      "newResult": "12 executed assertions mapped to real FS/registry/contract-child behavior; not mock-only; temp state root rather than production canonical root.",
+      "evidence": "a1-focused-regression-assertions.json; test-output/instrumented/a1-persistence-order.log",
+      "residual": "Production canonical-root path assertion and approved suite registration remain missing.",
+      "nextAction": "AUTONOMOUS_NEXT_STEP"
+    },
+    {
+      "direction": "A1 generate() contract",
+      "previous": "DISCLOSED",
+      "newResult": "Old/new shapes and all in-repo callers mapped; no production caller found; 15-assertion regression added and passing.",
+      "evidence": "a1-generate-return-contract.json; tests/a1-generate-return-contract.js",
+      "residual": "Hidden external consumers of runtime.providerAdapterLifecycle.generate cannot be excluded.",
+      "nextAction": "AUTONOMOUS_NEXT_STEP"
+    },
+    {
+      "direction": "G3 certification",
+      "previous": "NOT VERIFIED",
+      "newResult": "Current global CLI providers/methods and storage/standalone semantics established; isolated profile auth remains unconfirmed.",
+      "evidence": "g3-provider-certification.json; g3-auth-providers-redacted.json",
+      "residual": "No isolated interactive login, model discovery, or live binding verification; account count remains 0.",
+      "nextAction": "USER_ACTION_REQUIRED"
+    },
+    {
+      "direction": "D2 status",
+      "previous": "VERIFIED WITH DIFF DISCLOSURE",
+      "newResult": "D2_CRITERIA_NOT_FORMALIZED; historical status preserved; test evidence remains VWD; requested source unified diff is PARTIAL because inference-store preimage is absent.",
+      "evidence": "d2-status-resolution.json; d2-diff-fragment-exact.json",
+      "residual": "96e195... inferenceResultStore preimage bytes unavailable; exact historical source diff cannot be reconstructed.",
+      "nextAction": "EVIDENCE_UNAVAILABLE"
+    },
+    {
+      "direction": "Sandbox",
+      "previous": "NOT OS-LEVEL",
+      "newResult": "All local options and external runner path assessed; EXTERNAL_RUNNER_REQUIRED; osLevelSandbox remains false.",
+      "evidence": "sandbox-execution-path.json; sandbox-probe.txt",
+      "residual": "No kernel/container boundary on unrooted Termux; external Linux runner/VM not provisioned.",
+      "nextAction": "EXTERNAL_INFRASTRUCTURE_REQUIRED"
+    },
+    {
+      "direction": "Architecture Model",
+      "previous": "PLANNER-WIRED",
+      "newResult": "Exact signatures/call graph and DEV-009/DEV-010 component/interface paths prepared; both integrations remain false.",
+      "evidence": "architecture-model-dev009-dev010-path.json; architecture-model-current.json",
+      "residual": "No GapResolver, native source writer, autonomous gap loop, or post-integration rebuild loop.",
+      "nextAction": "GOVERNANCE_APPROVAL_REQUIRED"
+    },
+    {
+      "direction": "Assertion reporting",
+      "previous": "LIMITED",
+      "newResult": "Evidence-only runtime instrumentation gives actual executed assertion counts: 169 across seven required suites, all passing; supplemental contract suite adds 15.",
+      "evidence": "test-assertion-reporting.json; test-assertion-reporting.generated.json",
+      "residual": "Custom scripts have no native scenario reporter; child-process assertions are not instrumented.",
+      "nextAction": "AUTONOMOUS_NEXT_STEP"
+    }
+  ],
+  "closed": [
+    "Verification suite storage and current approval mechanics are identified.",
+    "A1 regression assertions are individually mapped to real persistence/order behavior.",
+    "generate() old/new return contract and in-repo caller search are documented with a passing regression.",
+    "Current OpenCode CLI provider/auth-method metadata is redacted and preserved.",
+    "D2 evidence inventory, hash transitions, and unrecoverable preimage limitation are documented.",
+    "Termux/Android sandbox limitations and recommended external runner architecture are documented.",
+    "Architecture Model current interfaces and DEV-009/DEV-010 integration gaps are mapped.",
+    "Actual assertion-call counts for the seven required suites are measured and preserved."
+  ],
+  "unresolved": [
+    "No formal suite approval procedure or approval authority exists.",
+    "A1 historical live source remains permanently lost; A1 historical status remains BLOCKED_ARTIFACT_NOT_PERSISTED.",
+    "A1 focused tests are not an approved engineering integration suite.",
+    "G3 isolated profile authentication/model/binding is not live verified.",
+    "D2 inference-store byte-exact historical source diff is unavailable.",
+    "No OS-level sandbox exists in the current Termux environment.",
+    "DEV-009 native source-writing executor and DEV-010 autonomous gap loop are not implemented or authorized.",
+    "Section 9 remains open."
+  ],
+  "externalParticipation": {
+    "userActionRequired": [
+      "Create/approve one isolated provider profile and complete interactive `opencode auth login <provider> --standalone` inside that profile; then allow Galaxy refresh/model/binding verification."
+    ],
+    "governanceApprovalRequired": [
+      "Approve verification-suite admission criteria and an authorized approver/authority record.",
+      "Authorize DEV-009/DEV-010 implementation beyond the prepared technical path."
+    ],
+    "externalInfrastructureRequired": [
+      "Provide a hardened Linux container runner or VM with namespaces/seccomp/cgroups, network policy, ephemeral workspace, and no Galaxy credentials in the image."
+    ]
+  },
+  "autonomousNextSteps": [
+    "Add an explicit canonicalStateRoot output/registry path assertion to the factory composition test if a future scoped task permits it.",
+    "Prepare a suite proposal bundle for the A1/provider-adapter tests without modifying APPROVED_SUITES.",
+    "Preserve the assertion-count hook and machine-readable logs for future focused runs.",
+    "Keep architecture model read-only and refresh its evidence snapshot after any future integrated source change.",
+    "Define the OsSandboxRunner and GapResolver interface schemas as non-executing design artifacts."
+  ],
+  "testSummary": {
+    "requiredSevenPassed": 7,
+    "requiredSevenFailed": 0,
+    "requiredSevenAssertionCalls": 169,
+    "supplementalContractPassed": 1,
+    "supplementalAssertionCalls": 15,
+    "fullSuiteRun": false,
+    "liveProviderCall": false,
+    "publicNetworking": false,
+    "commitOrPush": false,
+    "runtimeRestart": false
+  },
+  "persistentStorage": {
+    "directory": "galaxy-vnext/evidence/targeted-closure/",
+    "manifest": "persistent-storage-manifest.json",
+    "checksumFile": "persistent-storage-manifest.sha256"
+  }
+}

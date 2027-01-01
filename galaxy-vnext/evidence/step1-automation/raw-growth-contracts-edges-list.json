@@ -1,0 +1,449 @@
+{
+  "schema": "ai-galaxy.step1.raw-growth-contracts-edges-list.v1",
+  "timestamp": "2027-01-01T01:13:09.851Z",
+  "status": "LIST_READY",
+  "addedContracts": [
+    {
+      "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 21,
+      "status": "declared"
+    },
+    {
+      "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 23,
+      "status": "declared"
+    },
+    {
+      "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 24,
+      "status": "declared"
+    },
+    {
+      "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 25,
+      "status": "declared"
+    },
+    {
+      "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 26,
+      "status": "declared"
+    },
+    {
+      "path": "tests/step1-cycle-fixture.js",
+      "symbol": "exports.add",
+      "type": "export",
+      "sourceLine": 11,
+      "status": "declared"
+    },
+    {
+      "path": "tests/step1-cycle-fixture.js",
+      "symbol": "exports.add",
+      "type": "export",
+      "sourceLine": 12,
+      "status": "declared"
+    },
+    {
+      "path": "tests/step1-cycle-fixture.js",
+      "symbol": "exports.add",
+      "type": "export",
+      "sourceLine": 13,
+      "status": "declared"
+    },
+    {
+      "path": "tests/step1-cycle-fixture.js",
+      "symbol": "exports.add",
+      "type": "export",
+      "sourceLine": 14,
+      "status": "declared"
+    },
+    {
+      "path": "tests/step1-cycle-fixture.js",
+      "symbol": "exports.add",
+      "type": "export",
+      "sourceLine": 15,
+      "status": "declared"
+    },
+    {
+      "path": "tests/step1-cycle-fixture.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 229,
+      "status": "declared"
+    }
+  ],
+  "removedContracts": [
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 71
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "symbol": "module.exports",
+      "type": "export",
+      "sourceLine": 59
+    }
+  ],
+  "addedEdges": [
+    {
+      "from": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "to": "node:assert/strict",
+      "sourceLine": 3
+    },
+    {
+      "from": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "to": "node:fs",
+      "sourceLine": 4
+    },
+    {
+      "from": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "to": "node:os",
+      "sourceLine": 5
+    },
+    {
+      "from": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "to": "node:path",
+      "sourceLine": 6
+    },
+    {
+      "from": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "to": "../agents/engineering/repositoryAnalyzer",
+      "sourceLine": 7
+    },
+    {
+      "from": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "to": "../src/production",
+      "sourceLine": 22
+    },
+    {
+      "from": "tests/step1-agent-dispatcher.js",
+      "to": "node:assert/strict",
+      "sourceLine": 3
+    },
+    {
+      "from": "tests/step1-agent-dispatcher.js",
+      "to": "node:fs",
+      "sourceLine": 4
+    },
+    {
+      "from": "tests/step1-agent-dispatcher.js",
+      "to": "node:os",
+      "sourceLine": 5
+    },
+    {
+      "from": "tests/step1-agent-dispatcher.js",
+      "to": "node:path",
+      "sourceLine": 6
+    },
+    {
+      "from": "tests/step1-agent-dispatcher.js",
+      "to": "../agents/engineering/agentDispatcher",
+      "sourceLine": 12
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "node:assert/strict",
+      "sourceLine": 3
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "node:fs",
+      "sourceLine": 4
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "node:os",
+      "sourceLine": 5
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "node:path",
+      "sourceLine": 6
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "../agents/engineering/persistentTaskLedger",
+      "sourceLine": 8
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "../agents/engineering/checkpointManager",
+      "sourceLine": 9
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "../agents/engineering/workspaceManager",
+      "sourceLine": 10
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "../agents/engineering/integrationManager",
+      "sourceLine": 11
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "../agents/engineering/step1AutomationCycle",
+      "sourceLine": 12
+    },
+    {
+      "from": "tests/step1-automation-cycle.js",
+      "to": "./step1-cycle-fixture",
+      "sourceLine": 18
+    },
+    {
+      "from": "tests/step1-critical-change-control.js",
+      "to": "node:assert/strict",
+      "sourceLine": 3
+    },
+    {
+      "from": "tests/step1-critical-change-control.js",
+      "to": "../agents/engineering/criticalChangeControl",
+      "sourceLine": 8
+    },
+    {
+      "from": "tests/step1-cycle-fixture.js",
+      "to": "node:fs",
+      "sourceLine": 8
+    },
+    {
+      "from": "tests/step1-cycle-fixture.js",
+      "to": "node:path",
+      "sourceLine": 9
+    },
+    {
+      "from": "tests/step1-cycle-fixture.js",
+      "to": "node:assert/strict",
+      "sourceLine": 25
+    },
+    {
+      "from": "tests/step1-cycle-fixture.js",
+      "to": "../src/calc",
+      "sourceLine": 26
+    },
+    {
+      "from": "tests/step1-cycle-fixture.js",
+      "to": "node:assert/strict",
+      "sourceLine": 37
+    },
+    {
+      "from": "tests/step1-cycle-fixture.js",
+      "to": "node:crypto",
+      "sourceLine": 187
+    },
+    {
+      "from": "tests/step1-focused-verification.js",
+      "to": "node:assert/strict",
+      "sourceLine": 3
+    },
+    {
+      "from": "tests/step1-focused-verification.js",
+      "to": "node:fs",
+      "sourceLine": 4
+    },
+    {
+      "from": "tests/step1-focused-verification.js",
+      "to": "node:os",
+      "sourceLine": 5
+    },
+    {
+      "from": "tests/step1-focused-verification.js",
+      "to": "node:path",
+      "sourceLine": 6
+    },
+    {
+      "from": "tests/step1-focused-verification.js",
+      "to": "../agents/engineering/focusedVerification",
+      "sourceLine": 10
+    },
+    {
+      "from": "tests/step1-focused-verification.js",
+      "to": "./step1-cycle-fixture",
+      "sourceLine": 15
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "node:assert/strict",
+      "sourceLine": 7
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "node:fs",
+      "sourceLine": 8
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "node:os",
+      "sourceLine": 9
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "node:path",
+      "sourceLine": 10
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "node:child_process",
+      "sourceLine": 11
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "../agents/engineering/persistentTaskLedger",
+      "sourceLine": 13
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "../agents/engineering/checkpointManager",
+      "sourceLine": 14
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "../agents/engineering/workspaceManager",
+      "sourceLine": 15
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "../agents/engineering/integrationManager",
+      "sourceLine": 16
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "../agents/engineering/step1AutomationCycle",
+      "sourceLine": 17
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "../agents/engineering/step1Evidence",
+      "sourceLine": 18
+    },
+    {
+      "from": "tests/step1-generate-evidence.js",
+      "to": "./step1-cycle-fixture",
+      "sourceLine": 24
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "node:fs",
+      "sourceLine": 6
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "node:path",
+      "sourceLine": 7
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "../agents/engineering/persistentTaskLedger",
+      "sourceLine": 9
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "../agents/engineering/checkpointManager",
+      "sourceLine": 10
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "../agents/engineering/workspaceManager",
+      "sourceLine": 11
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "../agents/engineering/integrationManager",
+      "sourceLine": 12
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "../agents/engineering/step1AutomationCycle",
+      "sourceLine": 13
+    },
+    {
+      "from": "tests/step1-persistent-child.js",
+      "to": "./step1-cycle-fixture",
+      "sourceLine": 17
+    }
+  ],
+  "removedEdges": [
+    {
+      "from": "evidence/targeted-closure/assertion-counter-hook.cjs",
+      "to": "node:fs",
+      "sourceLine": 5
+    },
+    {
+      "from": "evidence/targeted-closure/assertion-counter-hook.cjs",
+      "to": "node:module",
+      "sourceLine": 6
+    },
+    {
+      "from": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+      "to": "node:fs",
+      "sourceLine": 3
+    },
+    {
+      "from": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+      "to": "./providerAdapterValidator",
+      "sourceLine": 4
+    },
+    {
+      "from": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+      "to": "./providerAdapterContractRunner",
+      "sourceLine": 5
+    },
+    {
+      "from": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "to": "node:fs",
+      "sourceLine": 3
+    },
+    {
+      "from": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "to": "./providerAdapterValidator",
+      "sourceLine": 4
+    },
+    {
+      "from": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "to": "./providerAdapterContractRunner",
+      "sourceLine": 5
+    },
+    {
+      "from": "evidence/targeted-closure/run-assertion-reporting.cjs",
+      "to": "node:fs",
+      "sourceLine": 3
+    },
+    {
+      "from": "evidence/targeted-closure/run-assertion-reporting.cjs",
+      "to": "node:path",
+      "sourceLine": 4
+    },
+    {
+      "from": "evidence/targeted-closure/run-assertion-reporting.cjs",
+      "to": "node:child_process",
+      "sourceLine": 5
+    }
+  ],
+  "disappearedDomain": {
+    "name": "evidence",
+    "reason": "All four evidence source files were excluded by repositoryAnalyzer directory policy; architectureModel derives domains from module top-level paths."
+  },
+  "newDomains": [],
+  "moduleKindConnection": "These test contracts/edges belong to test/fixture modules, not production runtime architecture. A future moduleKind split should place them in a separate test inventory while retaining them for verification traceability.",
+  "counts": {
+    "addedContracts": 11,
+    "removedEvidenceContracts": 2,
+    "addedEdges": 55,
+    "removedEvidenceEdges": 11
+  },
+  "evidence": [
+    "architecture-model-before-exclusion.json",
+    "architecture-model-post-exclusion.snapshot.json",
+    "architecture-model-diff.json"
+  ]
+}

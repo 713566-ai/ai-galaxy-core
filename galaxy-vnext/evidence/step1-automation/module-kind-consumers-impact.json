@@ -1,0 +1,65 @@
+{
+  "schema": "ai-galaxy.step1.module-kind-consumers-impact.v1",
+  "timestamp": "2027-01-01T03:50:00+02:00",
+  "status": "CONSUMERS_VERIFIED",
+  "consumers": [
+    {
+      "path": "agents/engineering/architectureModel.js",
+      "receives": "Owns modules and new aggregates; snapshot() returns all existing fields plus moduleKind fields.",
+      "changeImpact": "Additive fields only; modules gain moduleKind.",
+      "notChanged": "contracts, dependencyEdges, domains, queryGaps, findModule signatures.",
+      "broken": false
+    },
+    {
+      "path": "agents/engineering/engineeringRuntimeFactory.js",
+      "receives": "Full architecture snapshot from rebuild(); planner input includes new aggregates if it chooses to read them.",
+      "changeImpact": "No factory code change required; snapshot is backward-compatible.",
+      "notChanged": "Planner call shape and task scope validation.",
+      "broken": false,
+      "verificationLog": "module-kind-consumer-factory-final.log"
+    },
+    {
+      "path": "agents/engineering/repositoryAnalystAgent.js",
+      "receives": "Analyzer facts, not architectureModel aggregates directly.",
+      "changeImpact": "None from moduleKind; analyzer exclusion remains unchanged.",
+      "notChanged": "analyzeFile/listSourceFiles contracts.",
+      "broken": false
+    },
+    {
+      "path": "agents/engineering/step1AutomationCycle.js",
+      "receives": "Repository analyzer file/fact lists in architectHandler; does not consume architectureModel aggregates directly.",
+      "changeImpact": "None required; focused cycle test passed.",
+      "notChanged": "Step1 workflow and verification loop.",
+      "broken": false,
+      "verificationLog": "module-kind-consumer-step1-final.log"
+    },
+    {
+      "path": "agents/engineering/roadmapEngine.js",
+      "receives": "Repository analyzer source/facts for roadmap evidence.",
+      "changeImpact": "No direct moduleKind dependency; master-plan integration passed.",
+      "notChanged": "Roadmap task schema and milestone gates.",
+      "broken": false,
+      "verificationLog": "module-kind-consumer-master-final.log"
+    },
+    {
+      "path": "agents/engineering/internalEngineeringTeam.js",
+      "receives": "Default analyzer and architecture planner wiring; architecture model object can be passed as before.",
+      "changeImpact": "Additive snapshot fields do not alter constructor contract.",
+      "notChanged": "Role composition and orchestrator interfaces.",
+      "broken": false
+    }
+  ],
+  "plannerImpact": {
+    "whatReceives": "engineeringRuntimeFactory.planTask passes architectureSnapshot to createOpenCodeArchitecturePlanner.",
+    "decisionImpact": "Planner still receives the full snapshot. It can now distinguish productionModules from testModules/fixtureModules and avoid treating test exports as production architecture, but no planner prompt or decision rule was changed in this step."
+  },
+  "testRuns": [
+    { "command": "node tests/architecture-model-module-kind.js", "exitCode": 0, "assertionCalls": 33 },
+    { "command": "node tests/dev009-sandbox-architecture-parallel.js", "exitCode": 0, "log": "module-kind-consumer-dev009-final.log" },
+    { "command": "node tests/engineering-runtime-factory.js", "exitCode": 0, "log": "module-kind-consumer-factory-final.log" },
+    { "command": "node tests/engineering-master-plan-integration.js", "exitCode": 0, "log": "module-kind-consumer-master-final.log" },
+    { "command": "node tests/step1-automation-cycle.js", "exitCode": 0, "log": "module-kind-consumer-step1-final.log" },
+    { "command": "node tests/engineering-repository-analyzer.js", "exitCode": 0, "log": "module-kind-consumer-analyzer.log" }
+  ],
+  "brokenConsumers": []
+}

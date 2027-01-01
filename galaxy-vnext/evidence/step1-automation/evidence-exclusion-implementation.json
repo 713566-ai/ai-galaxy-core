@@ -1,0 +1,85 @@
+{
+  "schema": "ai-galaxy.step1.evidence-exclusion-implementation.v1",
+  "timestamp": "2027-01-01T00:40:00+02:00",
+  "status": "IMPLEMENTED, VERIFIED",
+  "excludedPaths": [
+    "evidence/",
+    "evidence/targeted-closure/",
+    "evidence/step1-automation/",
+    "any directory segment named evidence, including nested evidence/ directories"
+  ],
+  "notExcluded": [
+    "agents/",
+    "tests/",
+    "configuration files",
+    "production JavaScript/CJS/MJS modules",
+    "non-source evidence artifacts via readArtifact()"
+  ],
+  "whereImplemented": {
+    "file": "galaxy-vnext/agents/engineering/repositoryAnalyzer.js",
+    "constant": "EXCLUDED_SOURCE_DIRECTORY_NAMES at lines 16-18",
+    "helper": "isExcludedSourceRelativePath at lines 20-24",
+    "directoryTraversal": "listSourceFiles walk skips excluded directories at lines 113-116",
+    "directSourceReadGuard": "openRelativeFile rejects source reads under evidence at lines 64-71",
+    "exports": "module.exports includes helper and excluded directory set at lines 249-254"
+  },
+  "implementationApproach": "Extended the existing repositoryAnalyzer rather than creating a parallel analyzer. Directory traversal skips evidence directories before opening child FDs; direct source-file reads are also rejected. readArtifact(relativePath, false) remains available for JSON/text evidence storage.",
+  "productionModulesBefore": {
+    "rawSnapshot": "evidence/step1-automation/architecture-model-before-exclusion.json",
+    "modules": 489,
+    "dependencyEdges": 1891,
+    "contracts": 419,
+    "domains": 22,
+    "evidenceModules": 4,
+    "productionOnlyNormalized": {
+      "modules": 485,
+      "dependencyEdges": 1880,
+      "contracts": 417,
+      "domains": 21
+    }
+  },
+  "productionModulesAfter": {
+    "rawSnapshot": "evidence/step1-automation/architecture-model-post-exclusion.snapshot.json",
+    "report": "evidence/step1-automation/architecture-model-post-exclusion.json",
+    "modules": 493,
+    "dependencyEdges": 1935,
+    "contracts": 428,
+    "domains": 21,
+    "evidenceModules": 0,
+    "sameTreeNormalizedAfterExclusion": {
+      "note": "Eight new test files appeared concurrently during this step, including the new exclusion regression and seven Step1 tests. Removing those eight additions from the after snapshot reproduces the old production tree.",
+      "modules": 485,
+      "dependencyEdges": 1880,
+      "contracts": 417,
+      "domains": 21
+    }
+  },
+  "evidenceModulesExcluded": [
+    "evidence/targeted-closure/assertion-counter-hook.cjs",
+    "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+    "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+    "evidence/targeted-closure/run-assertion-reporting.cjs"
+  ],
+  "concurrentTreeChanges": {
+    "observed": "Parallel Step1 automation files/tests were added during execution.",
+    "newTestFiles": [
+      "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "tests/step1-agent-dispatcher.js",
+      "tests/step1-automation-cycle.js",
+      "tests/step1-critical-change-control.js",
+      "tests/step1-cycle-fixture.js",
+      "tests/step1-focused-verification.js",
+      "tests/step1-generate-evidence.js",
+      "tests/step1-persistent-child.js"
+    ],
+    "attribution": "The exclusion change and its regression test are this step; other Step1 files are recorded as concurrent runtime/parallel work and are not claimed as this implementation."
+  },
+  "evidence": [
+    "agents/engineering/repositoryAnalyzer.js",
+    "tests/engineering-repository-analyzer-evidence-exclusion.js",
+    "evidence/step1-automation/evidence-exclusion-regression.log",
+    "evidence/step1-automation/evidence-exclusion-regression.count.json",
+    "evidence/step1-automation/before-summary.json",
+    "evidence/step1-automation/after-summary.json"
+  ]
+}

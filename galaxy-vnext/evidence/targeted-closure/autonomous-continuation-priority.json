@@ -1,0 +1,94 @@
+{
+  "schema": "ai-galaxy.autonomous-continuation-priority.v1",
+  "timestamp": "2026-12-31T23:59:00Z",
+  "priorities": [
+    {
+      "rank": 1,
+      "name": "Canonical state-root factory assertion",
+      "dependency": "Existing engineeringRuntimeFactory test and runtime exports.",
+      "blockingConditions": "None for a test-only assertion; approved suite status remains separate.",
+      "risk": "Low; assertion could be brittle if stateRoot realpath differs, handled with fs.realpathSync.",
+      "value": "Prevents regression to temp outputRoot for generated provider adapters.",
+      "autonomousNow": true,
+      "expectedArtifact": "tests/engineering-runtime-factory.js assertion + instrumented log/count.",
+      "status": "DONE"
+    },
+    {
+      "rank": 2,
+      "name": "A1 extractSource and REJECTED-path unit tests",
+      "dependency": "Existing providerAdapterGenerator/Validator and lifecycle.",
+      "blockingConditions": "None for local focused tests.",
+      "risk": "Low; test-only changes.",
+      "value": "Closes PARTIALLY_VERIFIED source extraction and invalid lifecycle path gaps.",
+      "autonomousNow": true,
+      "expectedArtifact": "Extended focused tests with assertion counts and logs.",
+      "status": "NEXT_RECOMMENDED"
+    },
+    {
+      "rank": 3,
+      "name": "Suite proposal bundle maintenance",
+      "dependency": "Existing proposal/criteria artifacts and focused test logs.",
+      "blockingConditions": "Governance authority approval before APPROVED_SUITES activation.",
+      "risk": "Low for proposal documents; high if mistaken for approval.",
+      "value": "Makes future approval decision concrete without self-approval.",
+      "autonomousNow": true,
+      "expectedArtifact": "verification-suite-approval-proposal.json kept current with hashes/counts.",
+      "status": "DONE_PROPOSAL_ONLY"
+    },
+    {
+      "rank": 4,
+      "name": "Interface contracts for OsSandboxRunner, GapResolver, AutonomyLoop",
+      "dependency": "Current sandbox/architecture evidence.",
+      "blockingConditions": "No implementation authority for DEV-009/010; external runner for sandbox.",
+      "risk": "Low as design artifacts; risk of being misread as implemented if status labels are weak.",
+      "value": "Reduces future implementation ambiguity and separates schema from running components.",
+      "autonomousNow": true,
+      "expectedArtifact": "JSON/Markdown contracts with NOT_IMPLEMENTED status.",
+      "status": "DONE_FOR_SANDBOX; GAP/AUTONOMY_SCHEMAS_DESCRIBED_IN_ARTIFACTS"
+    },
+    {
+      "rank": 5,
+      "name": "Read-only Architecture Model refresh after source changes",
+      "dependency": "architectureModel and repositoryAnalyzer.",
+      "blockingConditions": "Evidence .js/.cjs snapshots are currently included by lexical scan.",
+      "risk": "Low; generated snapshot can be misread as production module count.",
+      "value": "Detects source/import changes and records current architecture facts.",
+      "autonomousNow": true,
+      "expectedArtifact": "architecture-model-current-post-h.json plus caveat.",
+      "status": "DONE_WITH_CAVEAT"
+    },
+    {
+      "rank": 6,
+      "name": "Child-process persistence/crash recovery test",
+      "dependency": "A small lifecycle runner fixture and persistent temp/evidence root.",
+      "blockingConditions": "None for local test; must not use live provider.",
+      "risk": "Medium-low; process orchestration and cleanup must be bounded.",
+      "value": "Closes survival-after-process-exit gap.",
+      "autonomousNow": true,
+      "expectedArtifact": "Focused test spawning lifecycle child and reopening registry/source.",
+      "status": "RECOMMENDED_AFTER_RANK_2"
+    },
+    {
+      "rank": 7,
+      "name": "Governance approval and external runner provisioning",
+      "dependency": "Authorized human/governance actor and infrastructure owner.",
+      "blockingConditions": "No Council/authority verifier; no Linux container/VM runner.",
+      "risk": "High if bypassed; cannot be solved by more local documents.",
+      "value": "Unblocks approved verification and OS-level DEV-009 execution boundary.",
+      "autonomousNow": false,
+      "expectedArtifact": "Signed authority/approval record and runner boundary report.",
+      "status": "BLOCKED_EXTERNAL"
+    }
+  ],
+  "orderedExecutionPlan": [
+    "Keep all changes inside galaxy-vnext and preserve evidence provenance.",
+    "After each test-only hardening change, run only the affected focused suite with the assertion hook.",
+    "Update property mapping and coverage gaps with actual line numbers/counts.",
+    "Regenerate persistent manifest hashes and verify sha256sum -c.",
+    "Do not modify APPROVED_SUITES until an external authority record exists.",
+    "Do not implement DEV-009/010 runtime components; interface proposals remain non-operative.",
+    "When user completes G3 interactive auth, run isolated post-auth verification and update only G3 evidence.",
+    "When external runner exists, execute acceptance checklist before changing osLevelSandbox."
+  ],
+  "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock."
+}

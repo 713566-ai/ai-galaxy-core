@@ -1,0 +1,64 @@
+{
+  "schema": "ai-galaxy.architecture-governance-authority.v1",
+  "timestamp": "2026-12-31T23:59:00Z",
+  "status": "CANONICAL_AUTHORITY_DOCUMENTED; COUNCIL_NOT_FOUNDED; DEV009_DEV010_SEPARATE_GATES",
+  "masterPlanAuthority": {
+    "source": "docs/GLOBAL_MASTER_PLAN.md:180-186",
+    "facts": [
+      "GALAXY-DEV-009 is separately designed/implemented as a native internal source-writing executor.",
+      "GALAXY-DEV-010 is separately gated controlled autonomous development across the ecosystem.",
+      "Version authority and change procedure are in MASTER_PLAN_CHANGE_POLICY.md."
+    ]
+  },
+  "directiveAuthority": {
+    "source": "docs/MASTER_DEVELOPMENT_DIRECTIVE.md:37-43,64-72,122-137",
+    "facts": [
+      "A task cannot grant itself authority by editing task, test, evidence or policy records.",
+      "Security-boundary changes and high-impact actions require separate human/legal or designated independent authority.",
+      "Ordinary tasks may eventually avoid permanent per-task approval only after standing policies/gates are accepted.",
+      "DEV-009 and DEV-010 are explicitly not included in the current directive scope."
+    ]
+  },
+  "changePolicy": {
+    "source": "docs/MASTER_PLAN_CHANGE_POLICY.md:7-15,25-33,63-77",
+    "facts": [
+      "Canonical version changes require an authorized governance decision.",
+      "Behavioral/architectural changes require impact analysis, compatibility plan and independent acceptance.",
+      "No self-approved/model-only change; passing tests do not grant approval.",
+      "Markdown audit records are not cryptographic proof of identity."
+    ]
+  },
+  "governanceCouncilStatus": {
+    "created": false,
+    "authorityDefinedInOperatingDocument": false,
+    "proposalOnly": [
+      "docs/GALAXY_DEV_007_1_GOVERNANCE_COUNCIL_FOUNDING_FRAMEWORK_PROPOSAL.md",
+      "docs/GALAXY_DEV_008_R2_2_2_HYBRID_AUTONOMOUS_GOVERNANCE_ARCHITECTURE.md",
+      "docs/GALAXY_DEV_008_R2_2_4_HYBRID_AUTONOMOUS_GOVERNANCE_ARCHITECTURE.md"
+    ],
+    "reason": "These documents propose a future Council and explicitly state they do not create a Council, member, identity, credential, authority verifier or canonical write permission."
+  },
+  "decisionsAlreadyAllowedByCurrentArchitecture": [
+    "Read-only repository analysis and evidence collection.",
+    "Local synthetic/focused tests that do not claim approved integration status.",
+    "Bounded code changes explicitly requested by the user within galaxy-vnext, subject to existing technical gates and no canonical policy amendment.",
+    "Preparation of proposals, interface contracts, checklists and non-authoritative design artifacts.",
+    "Use of existing local provider discovery/read-only CLI metadata without external inference."
+  ],
+  "decisionsRequiringSeparateFormalApproval": [
+    "Amending Global Master Plan, canonical architecture invariants or governance policy.",
+    "Constituting Governance Council/CGP or appointing members/reviewers.",
+    "Approving verification suites as integration/acceptance gates.",
+    "Starting DEV-009 native source-writing executor implementation as a milestone.",
+    "Starting DEV-010 controlled autonomous development.",
+    "Changing security sandbox boundaries, credential roots, external deployment, spending or legal actions."
+  ],
+  "technicalPreparationAllowedWithoutCouncil": [
+    "Interface schemas and readiness criteria.",
+    "Test hardening and evidence mapping within user-requested scope.",
+    "Read-only architecture model rebuilds.",
+    "Runner requirement specifications and acceptance checklists.",
+    "Proposal bundles that remain non-active."
+  ],
+  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED for milestone/approval decisions; technical preparation remains autonomous."
+}

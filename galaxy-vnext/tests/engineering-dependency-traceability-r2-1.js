@@ -1,0 +1,115 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {
+  createMasterSpecIngestor,
+  parseDependencyGraph,
+  parseCatalogDependencies,
+  classifyFeatureReferences,
+  EXPECTED_SUBSYSTEM_IDS,
+  EXPECTED_FEATURE_IDS,
+} = require('../agents/engineering/masterSpecIngestor');
+
+const sourceRef = { document: 'docs/DEPENDENCY_GRAPH.md', digest: 'a'.repeat(64) };
+const parse = (declarations) => parseDependencyGraph([
+  '## Whole-ecosystem dependency graph', '```text', ...declarations, '```',
+  '## End',
+].join('\n'), EXPECTED_SUBSYSTEM_IDS, sourceRef);
+
+const directed = parse(['DEPENDS_ON: AI-INTEL -> GAL-CORE']);
+assert.deepEqual(directed.edges.map(({ prerequisiteId, dependentId }) =>
+  [prerequisiteId, dependentId]), [['GAL-CORE', 'AI-INTEL']]);
+assert.equal(directed.edges[0].relationshipType, 'DEPENDS_ON');
+assert.equal(directed.edges[0].sourceRef.line, 3);
+assert.equal(directed.edges[0].originalDeclaration, 'DEPENDS_ON: AI-INTEL -> GAL-CORE');
+
+const reverse = parse(['DEPENDENT_OF: AI-INTEL -> GAL-CORE']);
+assert.deepEqual(reverse.edges.map(({ prerequisiteId, dependentId }) =>
+  [prerequisiteId, dependentId]), [['AI-INTEL', 'GAL-CORE']]);
+
+for (const relationship of ['OWNS', 'CREATES', 'ASSOCIATED_WITH']) {
+  assert.equal(parse([`${relationship}: AGENT-FACTORY -> AGENT-CIV`]).edges.length, 0);
+}
+assert.equal(parse(['GAL-CORE', '  └─ AI-INTEL']).edges.length, 0,
+  'indentation alone is not dependency evidence');
+assert.ok(parse(['DEPENDS_ON: AI-INTEL ->']).findings
+  .some((item) => item.id.startsWith('dependency.graph_malformed_declaration')));
+assert.ok(parse(['AGENT-FACTORY → AGENT-CIV and SWARM']).findings
+  .some((item) => item.id.startsWith('dependency.graph_ambiguous_declaration')));
+
+const twoNodeCycle = parse([
+  'DEPENDS_ON: AI-INTEL -> GAL-CORE',
+  'DEPENDS_ON: GAL-CORE -> AI-INTEL',
+]);
+assert.equal(twoNodeCycle.findings.filter((item) => item.id.startsWith('dependency.graph_cycle')).length, 1);
+assert.deepEqual(twoNodeCycle.findings.find((item) => item.id.startsWith('dependency.graph_cycle'))
+  .evidence[0].cyclePath, ['AI-INTEL', 'GAL-CORE', 'AI-INTEL']);
+
+const multiCycle = parse([
+  'DEPENDS_ON: AI-INTEL -> GAL-CORE',
+  'DEPENDS_ON: GAL-CORE -> AGENT-CIV',
+  'DEPENDS_ON: AGENT-CIV -> AI-INTEL',
+]);
+assert.equal(multiCycle.findings.filter((item) => item.id.startsWith('dependency.graph_cycle')).length, 1);
+const selfCycle = parse(['DEPENDS_ON: GAL-CORE -> GAL-CORE']);
+assert.equal(selfCycle.findings.filter((item) => item.id.startsWith('dependency.graph_cycle')).length, 1);
+
+const canonicalGraph = require('node:fs').readFileSync(
+  path.join(__dirname, '../docs/DEPENDENCY_GRAPH.md'), 'utf8');
+const canonicalParsed = parseDependencyGraph(canonicalGraph, EXPECTED_SUBSYSTEM_IDS, sourceRef);
+assert.ok(!canonicalParsed.edges.some((edge) =>
+  (edge.prerequisiteId === 'FIN-PLATFORM' && edge.dependentId === 'GALAXY-ECON-EXT') ||
+  (edge.prerequisiteId === 'GALAXY-ECON-EXT' && edge.dependentId === 'FIN-PLATFORM')),
+'visual and prose declarations do not become edges absent typed declarations');
+assert.deepEqual(canonicalParsed,
+  parseDependencyGraph(canonicalGraph, EXPECTED_SUBSYSTEM_IDS, sourceRef),
+  'canonical parsing is deterministic');
+
+const rows = EXPECTED_SUBSYSTEM_IDS.map((id) => ({ id, subsystem: id }));
+const catalog = (text, owner = 'GAL-NET') => parseCatalogDependencies(text, owner, rows, {
+  document: 'docs/SUBSYSTEM_CATALOG.md', line: 7, digest: 'b'.repeat(64),
+});
+assert.ok(catalog('Shared security; no Kernel dependency').dependencies.includes('SHARED-INFRA'));
+assert.ok(catalog('Shared security; no Kernel dependency').negativeDeclarations
+  .some((item) => item.subsystemId === 'GAL-CORE'));
+assert.ok(!catalog('Core, providers').dependencies.includes('AI-INTEL'));
+assert.ok(catalog('Core, providers').dependencies.includes('AI-PROVIDER'));
+assert.ok(!catalog('product').dependencies.includes('PRODUCT-FACTORY'));
+assert.ok(catalog('TI').dependencies.includes('TECH-INTEL'));
+assert.ok(catalog('shared identity/security').dependencies.includes('SHARED-INFRA'));
+assert.ok(catalog('external economy').dependencies.includes('GALAXY-ECON-EXT'));
+assert.ok(catalog('FIN-PLATFORM').dependencies.includes('FIN-PLATFORM'));
+assert.ok(!catalog('FIN-PLATFORM').dependencies.includes('PLATFORM'));
+assert.ok(catalog('Core, Core').dependencies.includes('GAL-CORE'));
+assert.equal(catalog('Core, Core').declarations.filter((item) =>
+  item.subsystemId === 'GAL-CORE').length, 2);
+assert.ok(catalog('Shared security; infrastructure mention').unresolved.length > 0,
+  'ambiguous aliases remain explicit rather than being merged');
+assert.deepEqual(catalog('Core, providers'), catalog('Core, providers'),
+  'catalog parsing is deterministic');
+
+const refs = classifyFeatureReferences([
+  '| `F-CORE-001` | Kernel is sole owner and writer. |',
+  'Context mentions `F-CORE-001` without a contract.',
+  'Grouped range `F-CORE-001`–`F-CORE-003`.',
+].join('\n'), ['F-CORE-001', 'F-CORE-002']);
+assert.deepEqual(refs.get('F-CORE-001').exactLines, [1]);
+assert.deepEqual(refs.get('F-CORE-001').contextualLines, [2]);
+assert.deepEqual(refs.get('F-CORE-001').groupedLines, [3]);
+assert.deepEqual(refs.get('F-CORE-002').exactLines, []);
+
+const architecture = createMasterSpecIngestor(path.resolve(__dirname, '..')).ingest()
+  .canonicalArchitecture;
+assert.equal(architecture.features.length, 73,
+  'the current feature total is derived from the actual registry, not the earlier report');
+assert.ok(architecture.findings.some((item) =>
+  item.id === 'feature.registry_entry_missing.f-ext-metric-001'));
+const core = architecture.features.find((item) => item.id === 'F-CORE-001');
+assert.equal(core.lifecycleState, 'VERIFIED_BOUNDED');
+assert.equal(core.traceability.mappingStatus, 'MISSING_SPECIFICATION');
+assert.ok(architecture.findings.some((item) =>
+  item.id === 'feature.lifecycle_evidence_unbound.f-core-001'));
+assert.ok(architecture.integrity.missingFeatureSpecificationReferences.length > 0);
+
+console.log('R2.1 dependency grammar, catalog reconciliation, and feature traceability: ok');

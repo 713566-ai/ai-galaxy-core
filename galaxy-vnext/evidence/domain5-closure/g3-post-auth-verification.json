@@ -1,0 +1,98 @@
+{
+  "schema": "ai-galaxy.domain5-g3-post-auth-verification.v1",
+  "purpose": "Post-auth verification checklist for G3 first-provider (github-copilot) certification. Checklist is ready but not executed because no interactive login or isolated profile exists.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json (profilesFound=0, timestamp 2027-01-01T02:05:42.784Z)",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "Read-only reference: evidence/targeted-closure/g3-post-auth-verification.json and g3-post-auth-checks.json (protected; not modified)"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/account-switching-trace.json"
+  ],
+  "evidentiaryStatus": "CHECKLIST_READY_NOT_EXECUTED; USER_ACTION_REQUIRED",
+  "timestamp": "2027-01-01T02:05:42.784Z",
+  "provider": "github-copilot",
+  "status": "CHECKLIST_READY_NOT_EXECUTED",
+  "currentState": {
+    "profilesFound": 0,
+    "interactiveLoginPerformed": false,
+    "checksExecuted": [],
+    "blockedBy": "No isolated authenticated profile; user interactive OAuth action required."
+  },
+  "requiredInputs": [
+    "accountRef",
+    "serviceProfileId"
+  ],
+  "checks": [
+    {
+      "id": "profile-paths",
+      "command": "test -f \"$PROFILE_ROOT/opencode.db\" && test -f \"$PROFILE_ROOT/service-password\" && realpath \"$OPENCODE_DB\"",
+      "expected": "DB and service-password exist inside PROFILE_ROOT; OPENCODE_DB resolves inside PROFILE_ROOT."
+    },
+    {
+      "id": "no-symlink-escape",
+      "command": "find \"$PROFILE_ROOT\" -type l -ls",
+      "expected": "No symlink escapes to global HOME, ~/.local/share/opencode or ~/.config/opencode."
+    },
+    {
+      "id": "isolated-auth-list",
+      "command": "opencode auth list --format json --standalone",
+      "expected": "Redacted provider metadata contains github-copilot OAuth connection in the isolated DB."
+    },
+    {
+      "id": "isolated-model-discovery",
+      "command": "opencode models --standalone | grep '^github-copilot/' | head -20",
+      "expected": "At least one github-copilot/<model> is listed in isolated env; this is model discovery, not inference."
+    },
+    {
+      "id": "galaxy-refresh",
+      "command": "accountManager.refresh() or GET /accounts with engineering token",
+      "expected": "providerId=github-copilot, authStatus=connected, serviceStatus=available, non-empty availableModels."
+    },
+    {
+      "id": "binding",
+      "command": "accountManager.binding(accountRef, modelId); accountManager.serviceForBinding(binding)",
+      "expected": "binding is non-null; serviceForBinding returns profile env, loopback apiBaseUrl and owned service."
+    },
+    {
+      "id": "credential-leakage",
+      "command": "Check env key names, DB realpath, symlinks and evidence redaction without printing values.",
+      "expected": "All credential paths remain inside PROFILE_ROOT; evidence contains only provider/model IDs, statuses, paths and hashes; no tokens, passwords, DB contents or auth export."
+    }
+  ],
+  "successCriteria": [
+    "Isolated auth list shows github-copilot in the profile DB.",
+    "Isolated model discovery lists at least one github-copilot model.",
+    "Galaxy account refresh reports connected/available with non-empty availableModels.",
+    "binding and serviceForBinding succeed with profile-scoped env and owned service.",
+    "No credential path escapes PROFILE_ROOT and no secret appears in evidence."
+  ],
+  "failureClassification": {
+    "interactiveLoginNotCompleted": "USER_ACTION_REQUIRED",
+    "providerDeniedOrNoCopilotEntitlement": "USER_ACTION_REQUIRED / PROVIDER_ACCOUNT_ACTION",
+    "isolatedCliFallsBackToGlobalStore": "IMPLEMENTATION_REQUIRED: fix profile env/path resolution",
+    "serviceUnavailable": "IMPLEMENTATION_REQUIRED: managed service/health diagnostics",
+    "modelListEmpty": "AUTH_FLOW_NOT_CONFIRMED or provider entitlement/model discovery issue"
+  },
+  "evidenceToSaveAfterUserAction": [
+    "Redacted auth provider/method JSON",
+    "Model count and first model IDs only",
+    "Galaxy public account JSON (no secrets)",
+    "Profile path containment and symlink check output",
+    "Timestamp, command names and exit codes",
+    "Credential-leakage scan result without secret values"
+  ],
+  "notPerformed": [
+    "No login executed.",
+    "No post-auth checks marked passed.",
+    "No external inference executed.",
+    "No credential material written."
+  ],
+  "blockerClassification": "USER_ACTION_REQUIRED",
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "561d64b76947ba429a96f7e2653aa4a6bf8f35c7bd62c989181bcddfbf6a6ff4"
+}

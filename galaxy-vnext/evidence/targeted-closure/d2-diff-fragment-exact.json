@@ -1,0 +1,137 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "preservedD2Status": "VERIFIED WITH DIFF DISCLOSURE",
+  "status": "D2_PRESERVED_VERIFIED_WITH_DIFF_DISCLOSURE; REQUESTED_SOURCE_UNIFIED_DIFF_PARTIAL; CURRENT_GUARDS_AUDITED",
+  "scopeCorrection": "The requested three paths are production source files. The earlier D2 diff artifacts primarily documented the three corresponding test files. The repository is untracked, and only lifecycle has a reconstructable final-baseline source image in this continuation. Inference-store preimage bytes were not retained.",
+  "actualD2TestEvidence": [
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/d2-diff-fragment.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/d2-diff-fragment-exact.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/d2-three-test-diff.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/d2-and-eight-modified-files.raw.json"
+  ],
+  "files": [
+    {
+      "file": "galaxy-vnext/agents/engineering/providerAdapterGenerator.js",
+      "currentSha256": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc",
+      "hashLineage": {
+        "aiGalaxyFinal": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc",
+        "continuationFinal": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc",
+        "parallelFinal": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc",
+        "current": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc"
+      },
+      "historicalDiff": "No source diff since the final manifest: hash is unchanged. The file was newly added relative to the 519-file baseline in ai-galaxy-final/comparison.json.",
+      "addedAssertions": [
+        {
+          "lines": "54-62",
+          "fragment": "const source = (fenced ? fenced[1] : trimmed).trim();\nif (!source || Buffer.byteLength(source, 'utf8') > 256 * 1024) {\n  throw new RangeError('generated adapter source is empty or too large');\n}"
+        },
+        {
+          "lines": "127-136",
+          "fragment": "if (!response || response.status !== 'SUCCEEDED' || typeof response.content !== 'string') {\n  throw Object.assign(new Error('Provider Router did not produce adapter source'), { ... });\n}"
+        },
+        {
+          "lines": "137-142",
+          "fragment": "const source = extractSource(response.content);\nconst validation = validateProviderAdapterSource(source, { providerId });\nconst generationId = `pag_${crypto.randomUUID()}`;\nconst sourceSha256 = sha256(source);\nconst sourcePath = path.join(root, providerId, `${generationId}.cjs`);\natomicWrite(sourcePath, source, fsApi);"
+        },
+        {
+          "lines": "153-157",
+          "fragment": "activationStatus: 'NOT_ACTIVATED',\nactivationReason: validation.activationEligible\n  ? 'lifecycle_registry_required'\n  : 'static_validation_is_not_executable_contract_evidence',"
+        }
+      ],
+      "changedAssertions": [],
+      "removedAssertions": [],
+      "reason": "No D2-period source change is visible in manifest hashes; current generator retains fail-closed response, size, hash, atomic-write, and no-auto-activation guards.",
+      "notWeakened": true,
+      "notWeakenedBasis": "Hash unchanged across retained manifests and current focused generator test passes.",
+      "evidence": [
+        "galaxy-vnext/agents/engineering/providerAdapterGenerator.js",
+        "galaxy-vnext/evidence/targeted-closure/test-output/03-provider-adapter-generator.log"
+      ]
+    },
+    {
+      "file": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+      "currentSha256": "3be2981fe3b88307413032a2e286570ed926c86a691907a7645949e36b57fd82",
+      "hashLineage": {
+        "aiGalaxyFinal": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7",
+        "continuationFinal": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7",
+        "parallelFinal": "3be2981fe3b88307413032a2e286570ed926c86a691907a7645949e36b57fd82",
+        "current": "3be2981fe3b88307413032a2e286570ed926c86a691907a7645949e36b57fd82"
+      },
+      "historicalD2Diff": "The D2 continuation comparison did not list providerAdapterLifecycle.js as modified; its hash remained c942e67. Therefore the post-final patch below is the A1 persistence/order correction, not a D2 assertion change.",
+      "byteExactBaseline": "galaxy-vnext/evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js reconstructs the c942e67 final/continuation image and its SHA-256 verifies c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7.",
+      "unifiedDiff": "galaxy-vnext/evidence/targeted-closure/providerAdapterLifecycle.since-final.patch",
+      "addedAssertions": [
+        {
+          "lines": "28-33",
+          "fragment": "const source = fsApi.readFileSync(generated.sourcePath, 'utf8');\nif (sha256(source) !== generated.sourceSha256) {\n  throw Object.assign(new Error('generated adapter source digest mismatch before validation'), {\n    code: 'provider.adapter_source_digest_mismatch',\n  });\n}"
+        },
+        {
+          "lines": "36-56",
+          "fragment": "if (staticResult.ok === true && staticResult.syntaxPassed === true &&\n    staticResult.contractMethodsPresent === true) {\n  runtimeResult = runner.run(...);\n} else {\n  runtimeResult = { ok: false, code: staticResult.code || 'static_validation_failed', ... };\n}"
+        }
+      ],
+      "changedAssertions": [
+        {
+          "before": "generate() staged immediately; validate() was a separate later call that read source and ran the contract runner.",
+          "after": "generateAndValidate() evaluates source before registry.stage, stages, then records validation; generate() delegates to that ordered path.",
+          "diffFragment": "-  async function generate(input) {\n-    const generated = await generator.generate(input);\n-    return registry.stage(generated);\n-  }\n+  async function generateAndValidate(input) {\n+    const generated = await generator.generate(input);\n+    const validation = evaluate(generated);\n+    const staged = registry.stage(generated);\n+    const recorded = registry.recordValidation(generated.generationId, validation);\n+    ...\n+  }",
+          "reason": "Close the A1 window where cleanup could occur between generation, validation, and staging."
+        }
+      ],
+      "removedAssertions": [],
+      "interfaceChangeDisclosure": "lifecycle.generate() now returns the generateAndValidate() result wrapper instead of the raw staged registry record. Repository search found no production caller of lifecycle.generate; tests use validate/generateAndValidate. This is disclosed rather than hidden.",
+      "notWeakened": true,
+      "notWeakenedBasis": "The change adds a pre-validation digest check and preserves registry activation evidence requirements; focused generator/lifecycle/A1 tests pass.",
+      "evidence": [
+        "galaxy-vnext/evidence/targeted-closure/providerAdapterLifecycle.since-final.patch",
+        "galaxy-vnext/evidence/targeted-closure/test-output/02-a1-persistence-order.log",
+        "galaxy-vnext/evidence/targeted-closure/test-output/04-provider-adapter-lifecycle.log"
+      ]
+    },
+    {
+      "file": "galaxy-vnext/agents/engineering/inferenceResultStore.js",
+      "currentSha256": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1",
+      "hashLineage": {
+        "aiGalaxyFinal": "96e19549318bfcb9012933ac294595e4ba32f2ca41d330b6874e5dbf5af3fabc",
+        "continuationFinal": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1",
+        "parallelFinal": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1",
+        "current": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1"
+      },
+      "historicalDiff": "Hash changed from 96e195... to 8c9683..., but the pre-change file bytes were not retained in git, a patch, or a snapshot. A byte-exact unified diff cannot be reconstructed from SHA-256 alone.",
+      "addedAssertions": [
+        {
+          "lines": "15-20",
+          "fragment": "const RESPONSE_HASH_CONTRACT = Object.freeze({\n  algorithm: 'SHA-256',\n  encoding: 'UTF-8',\n  canonicalization: 'none; responseText is hashed exactly as stored',\n  hashedValue: 'responseText',\n});"
+        },
+        {
+          "lines": "78-86",
+          "fragment": "function verifyResponseHash(entry) {\n  if (entry.responseText === null) return ...;\n  const actual = sha256(entry.responseText);\n  if (entry.responseHash !== actual) return { ...entry, corrupted: true };\n  return { ...entry, corrupted: entry.corrupted === true ? true : false };\n}"
+        },
+        {
+          "lines": "96-99,115-116",
+          "fragment": "const responseText = ... redactSensitiveText(input.responseText).slice(...);\nconst responseHash = responseText === null ? null : sha256(responseText);\n...\nresponseText,\nresponseHash,"
+        }
+      ],
+      "changedAssertions": [],
+      "removedAssertions": [],
+      "reason": "Current source enforces exact stored-response hashing, corruption marking, secret redaction, size limits, and checksummed persistence. The historical source diff is unavailable; the corresponding test diff/assertion disclosure is retained in imported D2 evidence.",
+      "notWeakened": null,
+      "currentChecksNotWeakened": true,
+      "historicalByteExactProof": false,
+      "notWeakenedBasis": "Current strict guards and the focused result-store test pass. Historical byte-level non-weakening cannot be proven because the 96e195 preimage is absent; no current weakened guard was found and no restoration was possible without inventing missing bytes.",
+      "evidence": [
+        "galaxy-vnext/agents/engineering/inferenceResultStore.js",
+        "galaxy-vnext/evidence/targeted-closure/test-output/05-inference-result-store.log",
+        "galaxy-vnext/evidence/targeted-closure/imported-tmp/d2-diff-fragment-exact.raw.json"
+      ]
+    }
+  ],
+  "overallConclusion": "No current contract guard was observed to be weakened. A complete historical unified diff for all three source files is not available from retained evidence; claiming one would be fabrication. The lifecycle post-final/A1 diff is byte-exact against reconstructed c942 baseline and is persisted as a patch.",
+  "evidence": [
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/ai-galaxy-final.sha256.txt",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/ai-galaxy-continuation-final.sha256.txt",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/ai-galaxy-parallel-final.sha256.txt",
+    "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-final/comparison.json",
+    "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-continuation-final/comparison.json"
+  ]
+}

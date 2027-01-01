@@ -1,0 +1,14 @@
+{
+  "timestamp": "2027-01-01T00:32:07.496Z",
+  "modules": 489,
+  "dependencyEdges": 1891,
+  "contracts": 419,
+  "domains": 22,
+  "evidenceModulePaths": [
+    "evidence/targeted-closure/assertion-counter-hook.cjs",
+    "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+    "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+    "evidence/targeted-closure/run-assertion-reporting.cjs"
+  ],
+  "evidenceModuleCount": 4
+}

@@ -1,0 +1,26 @@
+{
+  "timestamp": "2027-01-01T01:54:51.685Z",
+  "snapshotPath": "evidence/step1-automation/architecture-model-module-kind-rebuild.json",
+  "modules": 494,
+  "moduleKindCounts": {
+    "production": 372,
+    "test": 115,
+    "fixture": 1,
+    "evidence": 0,
+    "config": 1,
+    "root-script": 4
+  },
+  "unclassifiedModules": [
+    "scripts/recover-ingress-lock.js"
+  ],
+  "allModulesClassified": false,
+  "productionCount": 372,
+  "testCount": 115,
+  "fixtureCount": 1,
+  "evidenceCount": 0,
+  "configCount": 1,
+  "rootScriptCount": 4,
+  "contracts": 429,
+  "edges": 1941,
+  "domains": 21
+}

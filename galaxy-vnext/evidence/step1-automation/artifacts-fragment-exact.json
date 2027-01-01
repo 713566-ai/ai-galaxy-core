@@ -1,0 +1,50 @@
+{
+  "schema": "ai-galaxy.step1.artifacts-fragment-exact.v1",
+  "timestamp": "2027-01-01T01:10:00+02:00",
+  "status": "FRAGMENT_READY",
+  "files": [
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-implementation.json",
+      "fields": ["status", "excludedPaths", "whereImplemented", "productionModulesBefore", "productionModulesAfter", "evidenceModulesExcluded", "concurrentTreeChanges"],
+      "keyValues": { "status": "IMPLEMENTED, VERIFIED", "evidenceModulesExcluded": 4, "normalizedModules": "485 -> 485" },
+      "accessibleForVerification": true,
+      "manifestRecorded": true
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-post-exclusion.json",
+      "fields": ["before", "after", "normalizedSameTreeComparison", "evidenceExcluded", "growthFromEvidenceRemoved", "snapshotPath"],
+      "keyValues": { "rawBefore": "489/1891/419/22", "rawAfter": "493/1935/428/21", "normalized": "485/1880/417/21 both" },
+      "accessibleForVerification": true,
+      "manifestRecorded": true
+    },
+    {
+      "path": "evidence/step1-automation/before-summary.json",
+      "fields": ["modules", "dependencyEdges", "contracts", "domains", "evidenceModuleCount", "evidenceModulePaths"],
+      "keyValues": { "modules": 489, "edges": 1891, "contracts": 419, "domains": 22, "evidenceModules": 4 },
+      "accessibleForVerification": true,
+      "manifestRecorded": true
+    },
+    {
+      "path": "evidence/step1-automation/after-summary.json",
+      "fields": ["modules", "dependencyEdges", "contracts", "domains", "evidenceModuleCount", "evidenceModules"],
+      "keyValues": { "modules": 493, "edges": 1935, "contracts": 428, "domains": 21, "evidenceModules": 0 },
+      "accessibleForVerification": true,
+      "manifestRecorded": true
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-regression-test.json",
+      "fields": ["testFile", "assertions", "assertionCalls", "passed", "failed", "exitCode", "log", "countFile"],
+      "keyValues": { "assertionCalls": 7, "passed": 1, "failed": 0, "exitCode": 0 },
+      "accessibleForVerification": true,
+      "manifestRecorded": true
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-consumers-mapping.json",
+      "fields": ["consumers", "plannerIntegration", "testRuns", "brokenConsumers"],
+      "keyValues": { "consumerCount": 6, "brokenConsumers": 0, "plannerIntegration": true },
+      "accessibleForVerification": true,
+      "manifestRecorded": true
+    }
+  ],
+  "verification": "All paths are under galaxy-vnext/evidence/step1-automation and are hashed by persistent-storage-manifest.json after the v7 update."
+}

@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-31T23:30:43.644Z",
+  "cliVersion": "2.6.7",
+  "command": "opencode auth list --format json --standalone",
+  "exitCode": 0,
+  "providers": [
+    {
+      "id": "abliteratedllm",
+      "name": "AbliteratedLLM",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "key",
+          "label": "AbliteratedLLM"
+        }
+      ]
+    },
+    {
+      "id": "claude-agent",
+      "name": "Claude Agent",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "external",
+          "label": "Claude Agent 2",
+          "status": {
+            "status": "needs_auth",
+            "message": "Claude Code is not installed. Install it, then run `claude auth login`.",
+            "url": "https://code.claude.com/docs/en/setup"
+          }
+        },
+        {
+          "type": "credential",
+          "method": "external",
+          "label": "Claude Agent"
+        }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "key",
+          "label": "DeepSeek"
+        }
+      ]
+    },
+    {
+      "id": "github-copilot",
+      "name": "GitHub Copilot",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "GitHub Copilot 3"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "GitHub Copilot 2"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "GitHub Copilot"
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 11"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 10"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 9"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 8"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 7"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 6"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 5"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 4"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 3"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI 2"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "OpenAI"
+        }
+      ]
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "713566@gmail.com"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "713566@gmail.com"
+        },
+        {
+          "type": "credential",
+          "method": "oauth",
+          "label": "713566@gmail.com"
+        }
+      ]
+    },
+    {
+      "id": "tencent-token-plan",
+      "name": "Tencent Token Plan",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "key",
+          "label": "Tencent Token Plan"
+        }
+      ]
+    },
+    {
+      "id": "zerogpu",
+      "name": "ZeroGPU",
+      "connections": [
+        {
+          "type": "credential",
+          "method": "key",
+          "label": "ZeroGPU"
+        }
+      ]
+    }
+  ]
+}

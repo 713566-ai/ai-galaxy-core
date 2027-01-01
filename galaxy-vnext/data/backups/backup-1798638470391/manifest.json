@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "label": "startup",
+  "createdAt": "2026-12-30T13:47:50.391Z",
+  "sourceDataDir": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/data",
+  "files": [
+    {
+      "name": "snapshot.json",
+      "size": 1764,
+      "sha256": "2eec5c228eba012357c26c9a9a357836515f90765d9d2241ce74ea39ecb1b6ff"
+    }
+  ],
+  "ingressConsistency": {
+    "kernelLastCommittedEventSeq": 0,
+    "captureMode": "sequential-cursor-validated",
+    "pointInTimeCoordinated": false,
+    "replayReconciliationRequired": true,
+    "restoreBoundary": "restore requires explicit allowReplayReconciliation; Kernel recovery and ingress replay must then complete without a gap",
+    "ledgers": []
+  }
+}

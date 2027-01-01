@@ -1,0 +1,72 @@
+{
+  "schema": "ai-galaxy.agent-specialization-evidence.v1",
+  "purpose": "Evidence for bounded agent specialization (role/capabilities/tools/constraints/model requirements) while preserving compatibility with existing role contracts and approval constraints; no evolution/DEV-010 claim.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "agents/engineering/agentFactory.js specialize() and validation",
+    "tests/agent-factory.js specialization checks"
+  ],
+  "relatedSources": [
+    "evidence/agent-factory/agent-factory-discovery-evidence.json",
+    "evidence/agent-factory/agent-specification-format.json",
+    "evidence/agent-factory/agent-registry-evidence.json"
+  ],
+  "evidentiaryStatus": "VERIFIED",
+  "timestamp": "2027-01-01T02:08:55.648Z",
+  "status": "VERIFIED",
+  "specialization": {
+    "passed": true,
+    "assertions": 10,
+    "agentId": "agent-worker-specialist",
+    "role": "architect",
+    "capabilities": [
+      "completion",
+      "coding",
+      "planning",
+      "tools"
+    ],
+    "tools": [
+      "inference-gateway",
+      "planning",
+      "workspace-read"
+    ],
+    "constraints": {
+      "maxAttempts": 4,
+      "readOnly": true,
+      "requiresHumanApproval": true,
+      "allowedFileScope": [
+        "agents/engineering/a.js"
+      ],
+      "maxToolCalls": 3
+    },
+    "compatibleWithExistingRoles": true,
+    "compatibilityWithExisting": {
+      "existingRole": "architect",
+      "dispatcherAgent": "Architect",
+      "runtimeContract": "plan",
+      "existingImplementation": "agents/engineering/architectAgent.js",
+      "compatible": true
+    },
+    "approvalConstraintEnforced": true,
+    "invalidRoleRejected": "agent.invalid_role"
+  },
+  "compatibility": {
+    "compatibleWithArchitectPlannerWorker": true,
+    "compatibleWithExistingRoles": true,
+    "runtimeContractChecked": "plan",
+    "existingImplementation": "agents/engineering/architectAgent.js",
+    "dispatcherAgent": "Architect"
+  },
+  "nonClaims": [
+    "No autonomous self-evolution or evolution loop claimed.",
+    "No DEV-009/DEV-010 entry or approval claimed.",
+    "Specialization is bounded configuration extension compatible with existing role contracts."
+  ],
+  "evidence": {
+    "testScript": "tests/agent-factory.js",
+    "testExitCode": 0,
+    "rawOutputSha256": "4d637dca369df8806d41178f55aff35f6a811c5d305c3b54d165f64dcc9bafa7"
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "3851a29fb3f0e6d053a2674890d321bc387665902d46b32dcc5ecdaf02c5161b"
+}

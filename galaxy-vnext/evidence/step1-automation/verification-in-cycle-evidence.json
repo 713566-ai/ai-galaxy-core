@@ -1,0 +1,174 @@
+{
+  "schema": "ai-galaxy.step1.verification-in-cycle-evidence.v1",
+  "taskId": "step1-code-pass",
+  "changedFiles": [
+    {
+      "path": "src/calc.js",
+      "beforeDigest": "3287c2099845184d0cb7949a08e88a646e51520fb82bb346cc71dc39850b751e",
+      "afterDigest": "0ec5062faab170572a435284b5253963013467df51ba80c8508952311335954a",
+      "kind": "modified"
+    }
+  ],
+  "selectedTests": [
+    {
+      "path": "tests/calc.test.js",
+      "reasons": [
+        "test_imports_changed_file:src/calc.js",
+        "test_naming_convention:src/calc.js"
+      ],
+      "selectionReason": "test_imports_changed_file:src/calc.js; test_naming_convention:src/calc.js",
+      "command": "node -r ../../../../../../../home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js tests/calc.test.js",
+      "passed": true,
+      "exitCode": 0,
+      "assertions": 2,
+      "durationMs": 230
+    }
+  ],
+  "testOutput": {
+    "passed": true,
+    "failed": false,
+    "passedTests": 1,
+    "failedTests": 0,
+    "assertions": 2,
+    "exitCode": 0,
+    "timestamp": "2027-01-01T00:37:07.345Z",
+    "tests": [
+      {
+        "path": "tests/calc.test.js",
+        "passed": true,
+        "exitCode": 0,
+        "assertions": 2,
+        "durationMs": 230
+      }
+    ]
+  },
+  "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+  "mockUsed": {
+    "used": true,
+    "specifics": [
+      "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+      "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+    ],
+    "verificationMocked": false,
+    "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+  },
+  "limitations": [
+    "Focused tests are local feedback only; they are not an approved integration suite and do not satisfy the approved verification gate."
+  ],
+  "executionIntegration": {
+    "integratedInto": "agents/engineering/engineeringExecutionService.js",
+    "hook": "verificationInCycle after controller.step()",
+    "controllerResultStatusBeforeFocusedVerification": null,
+    "cycleStatus": "COMPLETED",
+    "ledgerTaskStatus": "FAILED",
+    "ledgerFailureCode": "verification.approved_suite_not_established",
+    "approvedSuitesModified": false,
+    "approvedIntegrationGateSatisfied": false,
+    "note": "Focused verification is local cycle feedback only. The existing closed approved-verification gate remains blocked and integration is not claimed."
+  },
+  "failedVerificationObservation": {
+    "taskId": "step1-code-fix",
+    "verification": {
+      "status": "FAILED",
+      "taskId": "step1-code-fix",
+      "selectedTests": [
+        {
+          "path": "tests/calc.test.js",
+          "reasons": [
+            "test_imports_changed_file:src/calc.js",
+            "test_naming_convention:src/calc.js"
+          ],
+          "selectionReason": "test_imports_changed_file:src/calc.js; test_naming_convention:src/calc.js",
+          "command": "node -r ../../../../../../../home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js tests/calc.test.js",
+          "passed": false,
+          "exitCode": 1,
+          "signal": null,
+          "timedOut": false,
+          "error": null,
+          "assertions": 1,
+          "assertionMethods": {
+            "assert.strict.equal": 1
+          },
+          "durationMs": 213,
+          "stdout": "",
+          "stderr": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: add(2, 3) must equal 5\n\n-1 !== 5\n\n    at strict.galaxyStep1AssertionWrapper [as equal] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:29:23)\n    at Object.<anonymous> (/data/data/com.termux/files/usr/tmp/galaxy-step1-evidence-run-2cm90z/main/workspaces/step1-code-fix/repo/tests/calc.test.js:4:8)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at Module.galaxyStep1InstrumentedLoad [as _load] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:43:31)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.24.0\n"
+        }
+      ],
+      "failedTests": [
+        {
+          "path": "tests/calc.test.js",
+          "exitCode": 1,
+          "assertions": 1,
+          "stderr": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: add(2, 3) must equal 5\n\n-1 !== 5\n\n    at strict.galaxyStep1AssertionWrapper [as equal] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:29:23)\n    at Object.<anonymous> (/data/data/com.termux/files/usr/tmp/galaxy-step1-evidence-run-2cm90z/main/workspaces/step1-code-fix/repo/tests/calc.test.js:4:8)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at Module.galaxyStep1InstrumentedLoad [as _load] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:43:31)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.24.0\n"
+        }
+      ],
+      "testOutput": {
+        "passed": false,
+        "failed": true,
+        "passedTests": 0,
+        "failedTests": 1,
+        "assertions": 1,
+        "exitCode": 1,
+        "timestamp": "2027-01-01T00:37:07.772Z",
+        "tests": [
+          {
+            "path": "tests/calc.test.js",
+            "passed": false,
+            "exitCode": 1,
+            "assertions": 1,
+            "durationMs": 213
+          }
+        ]
+      },
+      "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+      "mockUsed": {
+        "used": true,
+        "specifics": [
+          "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+          "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+        ],
+        "verificationMocked": false,
+        "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+      },
+      "limitations": [
+        "Focused tests are local feedback only; they are not an approved integration suite and do not satisfy the approved verification gate."
+      ]
+    },
+    "cycleStatus": "COMPLETED_AFTER_FIX"
+  },
+  "metadata": {
+    "purpose": "Stage 4.1 automatic real focused-test verification executed inside the existing Execution Service after worker execution.",
+    "date": "2027-01-01T00:37:10.891Z",
+    "sourceData": {
+      "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+      "taskIds": [
+        "step1-code-pass",
+        "step1-code-fix"
+      ],
+      "changedFile": "src/calc.js",
+      "focusedTest": "tests/calc.test.js",
+      "verificationReportTaskId": "step1-code-pass"
+    },
+    "relatedSourceFiles": [
+      "agents/engineering/assertionCounterHook.js",
+      "agents/engineering/engineeringExecutionService.js",
+      "agents/engineering/focusedVerification.js",
+      "agents/engineering/step1AutomationCycle.js",
+      "tests/step1-automation-cycle.js",
+      "tests/step1-cycle-fixture.js",
+      "tests/step1-focused-verification.js"
+    ],
+    "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+    "mockUsed": {
+      "used": true,
+      "specifics": [
+        "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+        "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+      ],
+      "verificationMocked": false,
+      "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+    },
+    "hashAlgorithm": "sha256",
+    "contentSha256": "4ccc26b307838395025e83ee81809d17fc3362cbb7641e84196ff47e152f9c39"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "pid": 8176,
+  "totalAssertionCalls": 7,
+  "byMethod": {
+    "assert.strict.deepEqual": 1,
+    "assert.strict.equal": 4,
+    "assert.strict.throws": 2
+  },
+  "note": "Counts executed assert-method calls in the parent test process. Assertions inside spawned child runners are counted only if those children also load this hook."
+}

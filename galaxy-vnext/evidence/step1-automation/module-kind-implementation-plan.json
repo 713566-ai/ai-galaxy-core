@@ -1,0 +1,40 @@
+{
+  "schema": "ai-galaxy.step1.module-kind-implementation-plan.v1",
+  "timestamp": "2027-01-01T01:10:00+02:00",
+  "status": "PLAN_READY",
+  "scopedChange": {
+    "file": "agents/engineering/architectureModel.js",
+    "supportingFile": "agents/engineering/repositoryAnalyzer.js only if path classification helpers are needed; no analyzer exclusion change for tests.",
+    "logic": [
+      "Classify each analyzed file by repository-relative path: production, test, fixture, evidence, config, root-script.",
+      "Add moduleKind to each module record without removing the existing modules array.",
+      "Build productionModules, testModules, fixtureModules and evidenceModules views.",
+      "Compute production dependencyEdges/contracts/domains from production modules only; retain allEdges/allContracts for compatibility.",
+      "Expose queryProductionArchitecture() and queryTestInventory() or equivalent snapshot fields."
+    ],
+    "schema": {
+      "moduleKind": "production|test|fixture|evidence|config|root-script",
+      "snapshotAdditions": ["productionModules", "testModules", "fixtureModules", "productionDependencyEdges", "productionContracts", "productionDomains"],
+      "compatibility": "Keep existing modules/dependencyEdges/contracts/domains fields during one migration window."
+    }
+  },
+  "when": "Can be implemented as an ordinary scoped architecture-model improvement after the current evidence-exclusion step; it does not require DEV-009/010 governance approval unless it changes canonical architecture documents or production runtime contracts.",
+  "readinessCriterion": [
+    "Existing architecture model tests pass.",
+    "New regression test proves tests/ are moduleKind=test and excluded from productionDomains/productionContracts.",
+    "Planner snapshot explicitly receives production architecture plus mapped test inventory.",
+    "Persistent snapshot reopens with the new schema or a versioned migration."
+  ],
+  "plannerImpact": "Planner should use productionModules/productionDependencyEdges for implementation context and testModules/requiredTests for verification planning. It should not treat test fixture exports as production contracts.",
+  "contractsDomainsImpact": "Test contracts/edges remain in the full inventory but move out of productionContracts/productionDomains. Current raw totals will remain available for audit; production totals should exclude tests and evidence.",
+  "regressionTestAssertions": [
+    "agents/** module has kind production.",
+    "tests/**/*.test.js or tests/**/*.js has kind test unless under fixtures.",
+    "tests/step1-cycle-fixture.js has kind fixture.",
+    "evidence/** has kind evidence and is absent from source modules after current exclusion.",
+    "productionDomains does not include tests.",
+    "testModules count matches analyzer test file count."
+  ],
+  "existingTestsHandling": "Keep all existing tests in the full modules array initially, add moduleKind=test/fixture, and exclude them only from new production-only aggregates. Do not delete or move tests.",
+  "evidence": ["architecture-model-tests-policy.json", "architecture-model-diff.json", "raw-growth-contracts-edges-list.json"]
+}

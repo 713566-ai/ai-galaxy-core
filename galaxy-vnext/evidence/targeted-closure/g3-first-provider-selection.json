@@ -1,0 +1,47 @@
+{
+  "schema": "ai-galaxy.g3-first-provider-selection.v1",
+  "timestamp": "2026-12-31T23:58:00Z",
+  "selectedProvider": "github-copilot",
+  "status": "SELECTED_FOR_USER_ACTION; NOT_CERTIFIED",
+  "selectionBasis": {
+    "presentInCli": true,
+    "currentModelCount": 31,
+    "modelExamples": [
+      "github-copilot/claude-sonnet-4.6",
+      "github-copilot/claude-opus-4.8",
+      "github-copilot/claude-haiku-4.5"
+    ],
+    "authMetadata": "Current redacted `opencode auth list --format json --standalone` shows github-copilot with three oauth connections.",
+    "flowDocumentedInInstalledSource": "OpenCode chunk-3v80qcsf.js defines GitHub Copilot device authorization with verification_uri, user_code, device_code and token polling.",
+    "minimalSecretHandling": "Device/browser OAuth avoids asking the user to paste an API key into Galaxy or this chat.",
+    "postAuthDiscovery": "`opencode models --standalone` currently lists 31 github-copilot models globally; isolated profile discovery must be repeated after login.",
+    "dependencies": "A GitHub account with Copilot access and a browser/device-code confirmation."
+  },
+  "rejectedAlternatives": [
+    {
+      "provider": "openai",
+      "reason": "OAuth is available but installed source includes browser callback/headless/device variants; first certification has more callback/browser complexity than GitHub device flow."
+    },
+    {
+      "provider": "opencode",
+      "reason": "Device flow and free models are available, but it is the same provider/control plane used by the current engineering runtime, making isolation evidence less independent."
+    },
+    {
+      "provider": "abliteratedllm/deepseek/tencent-token-plan/zerogpu",
+      "reason": "Key auth is simple at protocol level, but requires the user to supply/enter a provider secret and the exact --answer form fields were not fully certified from local metadata."
+    }
+  ],
+  "notPerformed": [
+    "No interactive login launched.",
+    "No isolated profile created by this selection artifact.",
+    "No credential copied from global OpenCode storage.",
+    "No inference call made."
+  ],
+  "evidence": [
+    "g3-auth-providers-redacted.json",
+    "g3-cli-auth-help.txt",
+    "g3-user-auth-instructions.md",
+    "g3-post-auth-verification.json"
+  ],
+  "blockerClassification": "USER_ACTION_REQUIRED"
+}

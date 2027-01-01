@@ -1,0 +1,134 @@
+{
+  "schema": "ai-galaxy.a1-assertion-property-mapping.v1",
+  "timestamp": "2026-12-31T23:55:00Z",
+  "testFiles": [
+    "galaxy-vnext/tests/a1-generator-persistence-order.js",
+    "galaxy-vnext/tests/a1-generate-return-contract.js",
+    "galaxy-vnext/tests/provider-adapter-generator.js"
+  ],
+  "statusLegend": ["VERIFIED", "PARTIALLY_VERIFIED", "NOT_VERIFIED", "NOT_APPLICABLE"],
+  "properties": [
+    {
+      "n": 1,
+      "property": "Generation",
+      "location": "tests/a1-generator-persistence-order.js:43-46,87-95; agents/engineering/providerAdapterGenerator.js:119-142",
+      "assertionOrCheck": "Router execute pushes 'generation'; lifecycle.generateAndValidate calls generator.generate; event order assertion includes generation first.",
+      "realObjects": "Real ProviderRouter, real ProviderAdapterGenerator, real filesystem; router provider is a synthetic in-memory fixture.",
+      "positivePath": true,
+      "negativePath": "Provider failure path is covered by provider-adapter-generator/lifecycle suites and generator response validation, not by this A1 happy-path test.",
+      "syntheticBoundary": "Inference response is synthetic; no live provider.",
+      "status": "VERIFIED",
+      "limitation": "Generation mechanics are verified, not live model quality."
+    },
+    {
+      "n": 2,
+      "property": "Source extraction",
+      "location": "agents/engineering/providerAdapterGenerator.js:54-62,137; tests/a1-generator-persistence-order.js:14-32,43-46",
+      "assertionOrCheck": "The fixture returns plain JavaScript without a fence; generator extractSource trims and validates non-empty/size. Successful generation and later hash/contract checks prove extraction produced source, but there is no direct extractSource() assertion in the A1 test.",
+      "realObjects": "Real extractSource through generator.generate.",
+      "positivePath": true,
+      "negativePath": "Empty/oversized extraction is implemented in providerAdapterGenerator.js:59-61 but not directly asserted in A1 mapping; provider-adapter-generator uses a valid fixture only.",
+      "syntheticBoundary": "Fixture source is synthetic.",
+      "status": "PARTIALLY_VERIFIED",
+      "limitation": "Indirect success-path coverage only; fenced/empty/oversized extraction unit cases are not in the A1 regression."
+    },
+    {
+      "n": 3,
+      "property": "SHA-256 integrity",
+      "location": "tests/a1-generator-persistence-order.js:78-81,100-103; tests/a1-generate-return-contract.js:67-70,91-94; agents/engineering/providerAdapterLifecycle.js:28-33",
+      "assertionOrCheck": "Re-reads source and compares SHA-256 before contract validation and after lifecycle; return-contract test verifies result/record hashes; bad digest test expects provider.adapter_source_digest_mismatch before staging.",
+      "realObjects": "Real crypto, filesystem, lifecycle and registry.",
+      "positivePath": true,
+      "negativePath": true,
+      "syntheticBoundary": "None for hash mechanics.",
+      "status": "VERIFIED",
+      "limitation": "Hash proves byte integrity, not source correctness."
+    },
+    {
+      "n": 4,
+      "property": "Read before staging",
+      "location": "agents/engineering/providerAdapterLifecycle.js:23-46,68-72; tests/a1-generator-persistence-order.js:73-83,95",
+      "assertionOrCheck": "evaluate(generated) reads source and verifies hash/static/contract before registry.stage; wrapper asserts file exists and hash matches inside contractRunner.run before stage event; event order is generation, validation, stage, recordValidation.",
+      "realObjects": "Real lifecycle, fs, contract runner, registry event wrapper.",
+      "positivePath": true,
+      "negativePath": "Digest mismatch return-contract test proves staging is not reached when pre-read hash fails.",
+      "syntheticBoundary": "Contract source is fixture.",
+      "status": "VERIFIED",
+      "limitation": "The event wrapper records stage calls; it does not instrument every internal registry read."
+    },
+    {
+      "n": 5,
+      "property": "Static validation",
+      "location": "agents/engineering/providerAdapterValidator.js:15-62; agents/engineering/providerAdapterLifecycle.js:34-56; tests/a1-generator-persistence-order.js:95-97",
+      "assertionOrCheck": "Lifecycle calls validateProviderAdapterSource; registry reaches VALIDATED only after recordValidation receives syntaxPassed/contractMethodsPresent true. Provider generator test also asserts forbidden ambient source returns ambient_capability_reference.",
+      "realObjects": "Real validator and lifecycle/registry.",
+      "positivePath": true,
+      "negativePath": "Forbidden source negative path exists in tests/provider-adapter-generator.js:121-126; invalid lifecycle source order is not separately tested in A1 file.",
+      "syntheticBoundary": "Valid adapter source is a minimal fixture.",
+      "status": "VERIFIED",
+      "limitation": "Static method-name/regex checks are not semantic proof of adapter behavior."
+    },
+    {
+      "n": 6,
+      "property": "Isolated contract validation",
+      "location": "agents/engineering/providerAdapterContractRunner.js:13-103; tests/a1-generator-persistence-order.js:69-83; tests/a1-generate-return-contract.js:57-60",
+      "assertionOrCheck": "Real contract runner spawns Node with --permission and read-only source/harness paths; lifecycle records contractTestsPassed/isolatedRuntimeVerified/compatibilityVerified and evidenceRef. Registry VALIDATED state requires these booleans.",
+      "realObjects": "Real child Node process and permission flags; no mock contract runner in A1 test.",
+      "positivePath": true,
+      "negativePath": "Runner failure result shape is implemented; A1 tests do not inject a failing child contract.",
+      "syntheticBoundary": "Adapter implements only the contract surface, not a real provider.",
+      "status": "VERIFIED",
+      "limitation": "Contract runner checks module load, factory and required methods/metadata; it does not test real provider network behavior."
+    },
+    {
+      "n": 7,
+      "property": "Registry staging",
+      "location": "agents/engineering/providerAdapterRegistry.js:73-106; tests/a1-generator-persistence-order.js:56-60,95",
+      "assertionOrCheck": "Wrapped registry.stage pushes stage event and delegates to durable registry; registry independently reads source and verifies digest; event order proves staging occurs after validation.",
+      "realObjects": "Real JSON registry with checksum and atomic persistence.",
+      "positivePath": true,
+      "negativePath": "Duplicate/invalid/digest mismatch staging errors are implemented in registry; A1 return-contract covers pre-stage digest failure.",
+      "syntheticBoundary": "None for registry mechanics.",
+      "status": "VERIFIED",
+      "limitation": "Staging is local durable state, not production deployment."
+    },
+    {
+      "n": 8,
+      "property": "recordValidation",
+      "location": "agents/engineering/providerAdapterLifecycle.js:72,85-88; agents/engineering/providerAdapterRegistry.js:107-134; tests/a1-generator-persistence-order.js:61-64,95",
+      "assertionOrCheck": "Wrapped recordValidation pushes event and delegates; registry appends validation history and sets VALIDATED/REJECTED from evidence booleans; event order places recordValidation after stage.",
+      "realObjects": "Real registry and lifecycle.",
+      "positivePath": true,
+      "negativePath": "Registry sets REJECTED when required evidence booleans are false; not directly asserted in A1 happy path.",
+      "syntheticBoundary": "Validation evidence comes from fixture contract run.",
+      "status": "VERIFIED",
+      "limitation": "The test does not inspect every persisted validationHistory field beyond state/evidence used for activation."
+    },
+    {
+      "n": 9,
+      "property": "Activation",
+      "location": "agents/engineering/providerAdapterLifecycle.js:90-97; agents/engineering/providerAdapterRegistry.js:135-167; tests/a1-generator-persistence-order.js:105-111",
+      "assertionOrCheck": "activate requires exact sourceSha256 and runtime evidence; test calls lifecycle.activate with result.validation.evidenceRef and asserts ACTIVE plus final event order.",
+      "realObjects": "Real lifecycle/registry activation and evidence digest checks.",
+      "positivePath": true,
+      "negativePath": "Missing evidence activation rejection is asserted in tests/provider-adapter-generator.js:137-140; wrong digest is guarded in lifecycle/registry but not separately tested in A1.",
+      "syntheticBoundary": "Runtime evidence is local Node-permission contract evidence, not live provider certification.",
+      "status": "VERIFIED",
+      "limitation": "Activation means local adapter registry activation, not external provider approval."
+    },
+    {
+      "n": 10,
+      "property": "Persistence after generation",
+      "location": "tests/a1-generator-persistence-order.js:98-103,113-118; tests/a1-generate-return-contract.js:88-94",
+      "assertionOrCheck": "Source exists and hash matches after lifecycle; after activation a new registry instance reopens JSON and source still exists. Return-contract test also checks source under stateRoot.",
+      "realObjects": "Real filesystem and new registry instance.",
+      "positivePath": true,
+      "negativePath": "No test simulates deletion after staging/activation; historical loss is preserved as BLOCKED evidence.",
+      "syntheticBoundary": "Root is an OS temp directory removed in finally after all assertions.",
+      "status": "VERIFIED",
+      "limitation": "Persistence is proven through operation and registry reopen inside the test root, not survival after harness cleanup or production canonicalStateRoot. Production path wiring is now separately asserted in engineering-runtime-factory."
+    }
+  ],
+  "overallCoverage": "Nine properties are directly or indirectly verified by real components; source extraction is PARTIALLY_VERIFIED because it has only indirect success-path coverage. The ten-property set is therefore covered at behavior level, but not every property has a dedicated direct assertion or negative test.",
+  "blockerClassification": "AUTONOMOUS_NEXT_STEP"
+}

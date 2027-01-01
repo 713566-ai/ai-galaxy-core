@@ -1,0 +1,45 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "IMPLEMENTED_FIX_MECHANICS_VERIFIED; LOST_LIVE_SOURCE_NOT_RECOVERED",
+  "generatorFix": {
+    "file": "galaxy-vnext/agents/engineering/providerAdapterGenerator.js",
+    "changedInThisContinuation": false,
+    "logic": "The generator requires an absolute caller-supplied outputRoot, creates <outputRoot>/<providerId>/<generationId>.cjs, extracts source, validates static shape, computes SHA-256, and atomically writes/fsyncs the file.",
+    "currentLines": "85-96,137-165",
+    "persistenceBoundary": "The generator makes the write durable inside the supplied root; it cannot make a caller-owned os.tmpdir() root permanent or prevent that caller from deleting it."
+  },
+  "compositionFix": {
+    "file": "galaxy-vnext/agents/engineering/engineeringRuntimeFactory.js",
+    "changedInThisContinuation": false,
+    "logic": "Production wiring passes path.join(canonicalStateRoot, 'generated-provider-adapters') as outputRoot and path.join(canonicalStateRoot, 'provider-adapter-registry.json') as registry path. canonicalStateRoot is outside sourceRoot/workspaceRoot and is created with mode 0700.",
+    "currentLines": "304-329,421-431"
+  },
+  "callerFix": {
+    "file": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+    "changedInThisContinuation": true,
+    "logic": "generateAndValidate now keeps generation, source evaluation, staging, validation recording, and activation in one ordered lifecycle call. A caller must not clean a generator output root before this lifecycle reaches the required state; production uses a durable state root rather than a harness temp root."
+  },
+  "regressionTest": {
+    "file": "galaxy-vnext/tests/a1-generator-persistence-order.js",
+    "command": "node tests/a1-generator-persistence-order.js",
+    "npmCommand": "npm run test:a1-persistence-order",
+    "result": "passed",
+    "suitesPassed": 1,
+    "suitesFailed": 0,
+    "assertionCounts": "The custom runner does not emit assertion counts; it exits 0 after all assert/strict checks.",
+    "timestampUtc": "2026-12-31T22:46:47Z",
+    "log": "galaxy-vnext/evidence/targeted-closure/test-output/02-a1-persistence-order.log",
+    "mode": "synthetic local provider fixture; no live provider call"
+  },
+  "sourcePersisted": true,
+  "sourcePersistedScope": "Verified for the synthetic regression under the injected durable state root and registry reopen. The lost live source remains unrecoverable and is not replaced.",
+  "lostLiveSourceRecovered": false,
+  "liveGenerationRerun": false,
+  "evidence": [
+    "galaxy-vnext/evidence/targeted-closure/test-output/02-a1-persistence-order.log",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/a1-generator-persistence-fix.raw.json",
+    "galaxy-vnext/agents/engineering/providerAdapterGenerator.js",
+    "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+    "galaxy-vnext/agents/engineering/engineeringRuntimeFactory.js"
+  ]
+}

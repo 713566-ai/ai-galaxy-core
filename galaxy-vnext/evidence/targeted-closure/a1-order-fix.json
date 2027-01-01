@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "IMPLEMENTED, REGRESSION_VERIFIED",
+  "file": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+  "currentOrder": [
+    "generator.generate(input): extract, static-check, hash, and atomically write source",
+    "evaluate(generated): re-read source and verify exact SHA-256 before validation",
+    "static provider-adapter validation",
+    "isolated Node-permission contract runner when static contract shape is present",
+    "registry.stage(generated): registry independently re-reads source and verifies SHA-256",
+    "registry.recordValidation(...)",
+    "registry.activate(...) only with matching source SHA-256 and runtime evidence"
+  ],
+  "requiredOrder": [
+    "generation",
+    "validation",
+    "staging",
+    "activation"
+  ],
+  "orderNote": "Validation computation now occurs before registry.stage. Validation evidence is persisted through recordValidation immediately after staging because the durable registry owns validation history. Activation remains a separate fail-closed step.",
+  "previousDefect": "The prior lifecycle.generate staged first and returned; validation was a separate later call. The incident harness deleted its temp root before that later validation/staging sequence completed.",
+  "regressionTest": {
+    "file": "galaxy-vnext/tests/a1-generator-persistence-order.js",
+    "command": "node tests/a1-generator-persistence-order.js",
+    "observedEventOrder": [
+      "generation",
+      "validation",
+      "stage",
+      "recordValidation",
+      "activation"
+    ],
+    "assertions": [
+      "source exists before contract runner",
+      "source SHA matches before validation",
+      "event order is generation -> validation -> stage -> recordValidation -> activation",
+      "registry state is VALIDATED before activation",
+      "activation state is ACTIVE",
+      "source remains after activation and registry reopen"
+    ],
+    "result": "passed",
+    "timestampUtc": "2026-12-31T22:46:47Z",
+    "log": "galaxy-vnext/evidence/targeted-closure/test-output/02-a1-persistence-order.log"
+  },
+  "orderVerified": true,
+  "deletionPolicy": "No deletion is performed by lifecycle. Temporary contract-runner harness files are removed in a finally block after the contract run; generated adapter source is not deleted. Harness-owned temp roots may be removed only after all required persistence, validation, staging, activation, and evidence copying are complete.",
+  "evidence": [
+    "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js:23-103",
+    "galaxy-vnext/tests/a1-generator-persistence-order.js",
+    "galaxy-vnext/evidence/targeted-closure/test-output/02-a1-persistence-order.log"
+  ]
+}

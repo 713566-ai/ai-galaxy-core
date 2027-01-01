@@ -1,0 +1,27 @@
+{
+  "schema": "ai-galaxy.residual.a4-timestamp-provenance.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "TIMESTAMP_ORIGIN_PARTIALLY_PROVEN",
+  "value": "2027-01-01T02:06:12Z",
+  "preciseManifestValue": "2027-01-01T02:06:12.018Z",
+  "filesystemMtime": "2027-01-01T02:06:12.024Z",
+  "filesystemCtime": "2027-01-01T02:06:12.024Z",
+  "firstAvailableDocument": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+  "firstAvailableField": "timestamp",
+  "corroboratingRecord": "evidence/integrity-check/v8-existence-check.json fields createdAtMtime,currentMtime",
+  "eventMeaning": "Generation/write of the targeted v8 manifest by the moduleKind manifest-generation command in the current agent task.",
+  "boundaryUse": "Used in v8-existence-check.json as the earliest current metadata boundary for targeted v8 creation.",
+  "actor": "The moduleKind agent shell command is the likely actor from the current task execution record, but no independent session ID or OS audit record is persisted.",
+  "boundaryActorStatus": "TIMESTAMP_BOUNDARY_ACTOR_UNDETERMINED_FROM_PERSISTED_SOURCES",
+  "purposeStatus": "TIMESTAMP_BOUNDARY_PURPOSE_SUPPORTED_BY_REPORT_CONTEXT",
+  "notProven": [
+    "That this is the first creation of a path that may have existed earlier",
+    "That no overwrite occurred at the same path",
+    "Independent user/OpenCode/system attribution beyond current agent execution"
+  ],
+  "evidence": [
+    "targeted v8 manifest timestamp",
+    "stat mtime/ctime",
+    "v8-existence-check.json"
+  ]
+}

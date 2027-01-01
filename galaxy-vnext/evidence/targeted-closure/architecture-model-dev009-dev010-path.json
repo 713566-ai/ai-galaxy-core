@@ -1,0 +1,128 @@
+{
+  "schema": "ai-galaxy.architecture-model-dev009-dev010-path.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "previousStatus": "PLANNER-WIRED",
+  "status": "PLANNER_WIRED; DEV009_INTEGRATION_FALSE; DEV010_INTEGRATION_FALSE; TECHNICAL_PATH_PREPARED",
+  "actualInterfaces": {
+    "architectureModel": {
+      "file": "galaxy-vnext/agents/engineering/architectureModel.js",
+      "signatures": [
+        "createArchitectureModel({ repositoryAnalyzer, filePath, fs })",
+        "rebuild({ workspacePath, entryPoints, expectedModules }) -> snapshot",
+        "snapshot() -> object|null",
+        "queryGaps(expectedModules: string[]) -> Array<{path,status}>",
+        "findModule(modulePath: string) -> moduleRecord|null"
+      ],
+      "persistence": "Checksummed JSON at filePath; constructor verifies schema/checksum and reopens state (lines 22-35).",
+      "currentEvidenceRebuild": "evidence/targeted-closure/architecture-model-current.json reports 473 modules, 1820 dependency edges, 408 contracts, 21 domains."
+    },
+    "runtimeWiring": {
+      "construction": "engineeringRuntimeFactory.js:399-409 creates model with stateRoot/architecture-model.json and rebuilds at composition.",
+      "plannerUse": "engineeringRuntimeFactory.js:750-766 rebuilds before planning and passes architectureModel snapshot into planner input.",
+      "plannerAdapter": "openCodeTeamAdapters.js:130-154 sends the plan request and validates returned task scopes against input.allowedFileScope; the architecture snapshot is read-only context, not an execution command.",
+      "controllerCall": "engineeringController.js:511-532 calls planTask when no plan exists or correction planning is required.",
+      "export": "engineeringRuntimeFactory.js:935 exports architectureModel in the runtime object."
+    },
+    "unusedWorkflowHooks": {
+      "queryGapsCallers": "Only tests/dev009-sandbox-architecture-parallel.js:54 calls queryGaps; no production caller found.",
+      "findModuleCallers": "No callers outside architectureModel.js found.",
+      "roadmapEngine": "No architectureModel/queryGaps/findModule references found.",
+      "autonomousProviderScheduler": "No architectureModel/queryGaps/findModule references found; its cycle discovers providers, refreshes accounts, and continues existing controller tasks (autonomousProviderScheduler.js:71-130)."
+    }
+  },
+  "dev009Path": {
+    "chain": [
+      "Architecture Model identifies module/interface/gap with findModule/queryGaps.",
+      "Gap Resolver converts the architectural gap into an exact engineering task: target file, allowed scope, acceptance criteria, required tests, rollback plan.",
+      "Existing roadmap/controller admits and plans the task under current approval gates.",
+      "DEV-009 native source-writing executor applies a bounded patch inside the task workspace.",
+      "Workspace manager records digest/changes; production code sandbox/verification runner executes approved checks.",
+      "Independent reviewer and exact artifact-digest approval gate integration.",
+      "Integration manager applies the patch with backup/rollback; architecture model rebuilds after integration."
+    ],
+    "existingComponents": [
+      "architectureModel and repositoryAnalyzer",
+      "workspaceManager with scopes, digests, no-follow traversal and change manifests",
+      "verificationPipeline, approvedVerificationRunner, codeVerificationRunner, productionCodeSandbox",
+      "engineeringOrchestrator, engineeringController, integrationManager, checkpointManager, persistentTaskLedger",
+      "provider adapter lifecycle and inference result store for provider-related code generation"
+    ],
+    "missingComponents": [
+      {
+        "name": "ArchitectureGapResolver",
+        "interface": "resolve({ gap, snapshot, taskContext }) -> { taskId, title, description, allowedFileScope, acceptanceCriteria, requiredTests, dependencies, rollback }",
+        "responsibility": "Turn queryGaps/findModule output into a bounded task without expanding scope or self-approving governance."
+      },
+      {
+        "name": "NativeSourceWritingExecutor",
+        "interface": "applyPatch({ workspacePath, allowedFileScope, patch, expectedDigests }) -> { changedFiles, beforeDigests, afterDigests }",
+        "responsibility": "Write only inside the task workspace, reject symlink/path escape, produce exact change manifest; this is the DEV-009 executor."
+      },
+      {
+        "name": "OsSandboxRunner",
+        "interface": "start/exec/collectEvidence/destroy as defined in sandbox-execution-path.json",
+        "responsibility": "Kernel/container boundary for untrusted generated code."
+      },
+      {
+        "name": "ApprovedVerificationSuiteForDev009",
+        "interface": "APPROVED_SUITES entry plus governance approval record",
+        "responsibility": "Authorized test/security/regression evidence before integration."
+      }
+    ],
+    "integrationPoint": "The safest insertion is after architectureModel.rebuild and before/within planTask: GapResolver produces a proposed task, but existing admission/approval and controller gates remain authoritative. The executor then replaces or supplements the external OpenCode worker only for explicitly authorized native-write tasks.",
+    "securityRequirements": [
+      "No direct canonical/protected policy writes from generated tasks.",
+      "Exact allowedFileScope and digest binding.",
+      "OS-level or approved isolated verification boundary.",
+      "Independent review and integration approval.",
+      "Backup, rollback, checkpoint and crash recovery.",
+      "No self-approval from architecture gap detection or passing tests."
+    ],
+    "dev009Integration": false
+  },
+  "dev010Path": {
+    "chain": [
+      "Scheduler triggers an architecture refresh.",
+      "ArchitectureAutonomyLoop calls rebuild/queryGaps against a versioned expected-module/contract set.",
+      "Prioritization policy ranks gaps by dependency, risk, scope, test coverage, and current phase.",
+      "GapResolver creates a bounded task proposal.",
+      "Roadmap/controller admission applies existing approval policy and scope digest.",
+      "DEV-009 executor implements the task.",
+      "Verification, review, integration and rollback gates run.",
+      "Architecture model rebuilds from integrated source and records before/after gap state.",
+      "Scheduler persists cycle evidence and continues only with the next authorized task."
+    ],
+    "existingComponents": [
+      "autonomousProviderScheduler has durable state, cycles, provider discovery, account refresh, and controller task continuation.",
+      "roadmapEngine has task admission and orchestrator/control-plane integration.",
+      "architectureModel has gap/module query primitives.",
+      "engineeringRuntimeFactory rebuilds architecture before planner calls."
+    ],
+    "missingComponents": [
+      {
+        "name": "ArchitectureAutonomyLoop",
+        "interface": "runCycle({ reason }) -> { gaps, proposals, admittedTaskIds, skipped, evidenceRefs }",
+        "responsibility": "Detect and prioritize architecture gaps without bypassing task admission."
+      },
+      {
+        "name": "GapPrioritizationPolicy",
+        "interface": "rank(gaps, snapshot, roadmapState) -> rankedGap[]",
+        "responsibility": "Deterministic, auditable ordering with risk/dependency/scope limits."
+      },
+      {
+        "name": "RoadmapTaskFactory",
+        "interface": "createFromGap(proposal) -> roadmapTask/admissionRequest",
+        "responsibility": "Map gap proposal to existing roadmap/controller task schema and required tests."
+      },
+      {
+        "name": "PostIntegrationArchitectureRefresh",
+        "interface": "afterIntegrate(taskId, integrationResult) -> architectureSnapshot",
+        "responsibility": "Rebuild model and verify the targeted gap changed status without broad unrelated drift."
+      }
+    ],
+    "notAutonomousYetReason": "The current scheduler continues existing controller tasks; it does not create architecture-derived tasks, prioritize gaps, or close the model→task→integration→model feedback loop.",
+    "dev010Integration": false
+  },
+  "blockerClassification": "GOVERNANCE_APPROVAL_REQUIRED",
+  "recommendedNextAction": "Keep architecture model read-only and planner-wired. Prepare GapResolver/AutonomyLoop interface designs and evidence schemas as non-executing proposals; implementation starts only after DEV-009/DEV-010 authorization, approved verification, and OS sandbox path are resolved."
+}

@@ -1,0 +1,359 @@
+{
+  "schema": "ai-galaxy.gal-network-roadmap.v1",
+  "purpose": "Staged implementation roadmap for GAL-NET (Domain #11) with dependencies, readiness criteria, autonomy/governance/infrastructure requirements and separate VPN and onion mode tracks. Roadmap only; no implementation is authorized or claimed by this document.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#GAL-NET stages: threat models/crypto review -> identity/P2P protocol -> mesh/NAT/relay -> VPN tunnel mode -> onion mode -> multi-node adversarial/privacy qualification",
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-01..#NET-03 and #DNC-01 acceptance boundaries",
+    "docs/ARCHITECTURE_OVERVIEW.md#4 (separate mode policies/threat models)",
+    "docs/DEVELOPMENT_ROADMAP.md (GAL-NET proposed, not verified)",
+    "evidence/galaxy-network/galaxy-network-limitations.json (infrastructure/privilege/test prerequisites)",
+    "Repository inspection 2027-01-01: no GAL-NET implementation present"
+  ],
+  "relatedSources": [
+    "evidence/galaxy-network/galaxy-network-architecture.md",
+    "evidence/galaxy-network/galaxy-network-components.json",
+    "evidence/galaxy-network/galaxy-network-protocols.json",
+    "evidence/galaxy-network/galaxy-network-limitations.json",
+    "evidence/galaxy-network/galaxy-network-node-consent.json"
+  ],
+  "evidentiaryStatus": "ROADMAP_READY",
+  "implementationStatus": "NOT_IMPLEMENTED",
+  "currentBaseline": "No GAL-NET implementation, deployment, live multi-node test or verified network exists. Previous statuses (Section 9 open, A1 BLOCKED_ARTIFACT_NOT_PERSISTED, G3/D2/Sandbox constraints, DEV-009/010 not started) are unchanged.",
+  "fieldSemantics": {
+    "autonomous": "true means bounded specification/local non-privileged work could be prepared autonomously only under an explicit future task scope and without claiming live/distributed verification; it is not blanket authorization and never includes external infrastructure provisioning, real owner credentials, governance approval or release.",
+    "governanceRequired": "true means a real authorized governance/security/legal review or approval is required before completing the phase or making any capability claim; no governance body or approval is fabricated here.",
+    "infrastructureRequired": "true means external hosts/networks/device permissions are required; localhost or single-phone tests are insufficient.",
+    "mode": "One of vpn | onion | p2p | relay; separate phases exist for vpn and onion."
+  },
+  "phases": [
+    {
+      "id": "GN-R1",
+      "name": "Specification, threat-model and data-flow freeze",
+      "mode": "p2p",
+      "status": "DOCUMENT_PREPARED_NOT_APPROVED",
+      "dependencies": [
+        "This architecture document, components, protocols, limitations, node-consent and roadmap artifacts",
+        "Canonical GAL-NET/NET-01..03/DNC-01 contracts"
+      ],
+      "readinessCriteria": [
+        "Written security review of identity, consent, transport and mode-separation design",
+        "Documented threat models for mesh (P2P not anonymity), VPN (gateway/routing/leaks), and onion (collusion/correlation/timing/exit)",
+        "Explicit data-flow/retention/privacy specification and unresolved-risk register",
+        "No implementation or capability claim before review closure"
+      ],
+      "autonomous": true,
+      "governanceRequired": true,
+      "infrastructureRequired": false,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-architecture.md",
+        "evidence/galaxy-network/galaxy-network-protocols.json",
+        "evidence/galaxy-network/galaxy-network-limitations.json"
+      ]
+    },
+    {
+      "id": "GN-R2",
+      "name": "Identity, signed records, owner-consent store and transport primitives (local prototype)",
+      "mode": "p2p",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R1 review closure and explicit implementation task scope",
+        "GN-C01 identity/key lifecycle, GN-C03 transport, GN-C06 consent store designs"
+      ],
+      "readinessCriteria": [
+        "Node identity derivation, enrollment/rotation/revocation and signed-record verification tests",
+        "Consent grant/verify/deny/expire/revoke fail-closed tests and hash-chained audit",
+        "Transport handshake/replay/cross-mode parser isolation tests on Termux user-space and Linux VPS",
+        "No private-key export; no SimulationKernel dependency",
+        "Independent crypto review of chosen suites before any production use"
+      ],
+      "autonomous": true,
+      "governanceRequired": true,
+      "infrastructureRequired": false,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-components.json#GN-C01",
+        "evidence/galaxy-network/galaxy-network-components.json#GN-C03",
+        "evidence/galaxy-network/galaxy-network-components.json#GN-C06",
+        "evidence/galaxy-network/galaxy-network-limitations.json#boundaryTests (BT-01, BT-02, BT-03)"
+      ]
+    },
+    {
+      "id": "GN-R3",
+      "name": "P2P discovery, mesh routing, NAT traversal and owner-consented relay",
+      "mode": "p2p",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R2 primitives",
+        "Independent security review of discovery/relay design",
+        "Multiple network paths/nodes for distributed tests"
+      ],
+      "readinessCriteria": [
+        "Discovery works via replaceable bootstrap/invitation/cache; loss of one bootstrap does not break discovery",
+        "Partition/rejoin, churn, stale/duplicate/revoked records and malicious advertisement handling verified",
+        "NAT traversal/direct and relayed fallback tested across distinct networks with quotas/rate limits",
+        "Relay requires valid owner consent; unconsented/revoked relay denied and removed",
+        "Multi-node test evidence from at least two independently reachable hosts; no anonymity claim"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": true,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-limitations.json#externalInfrastructureRequired",
+        "evidence/galaxy-network/galaxy-network-limitations.json#boundaryTests (BT-03, BT-04, BT-05)",
+        "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-01"
+      ]
+    },
+    {
+      "id": "GN-R4",
+      "name": "Relay operations policy and abuse controls for mesh/VPN/onion roles",
+      "mode": "relay",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R1 governance/legal review",
+        "GN-R2 consent/audit primitives",
+        "Real operator policy and designated governance/legal owners"
+      ],
+      "readinessCriteria": [
+        "Written role-specific operator policy, abuse reporting channel and jurisdiction/legal determination",
+        "Quota/egress/exit policy enforcement and redacted audit demonstrated",
+        "Delegated emergency revocation, if any, established only by a real governance instrument; otherwise owner-only revocation",
+        "No fabricated governance authority, approvals or accounts"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": false,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-node-consent.json#securityGovernanceConnection",
+        "evidence/galaxy-network/galaxy-network-protocols.json#relay",
+        "docs/SUBSYSTEM_SPECIFICATIONS.md#GAL-NET security/ops"
+      ]
+    },
+    {
+      "id": "GN-R5",
+      "name": "VPN mode specification and separate threat-model/security review",
+      "mode": "vpn",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R1 common review",
+        "VPN-specific profile decision (candidate WireGuard-compatible baseline)",
+        "Legal/operator policy for gateway roles"
+      ],
+      "readinessCriteria": [
+        "Separate VPN interface, protocol profile, gateway enrollment/consent and threat model frozen and reviewed",
+        "Leak/kill-switch/route/DNS/IPv6 test plan approved",
+        "Explicit statement: VPN is protected transport, not anonymity",
+        "No reuse of onion interface or conditional shared protocol"
+      ],
+      "autonomous": true,
+      "governanceRequired": true,
+      "infrastructureRequired": false,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-protocols.json#vpnMode",
+        "evidence/galaxy-network/galaxy-network-architecture.md#6",
+        "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-02"
+      ]
+    },
+    {
+      "id": "GN-R6",
+      "name": "VPN client/gateway local implementation and local validation",
+      "mode": "vpn",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R5 review closure and explicit implementation task scope",
+        "GN-R2 identity/consent/transport primitives",
+        "Linux host/container with TUN capability and explicit admin authorization for development"
+      ],
+      "readinessCriteria": [
+        "Enrolled gateway/client identity binding, owner-consented gateway route/segment/egress policy",
+        "Tunnel establish/rekey/reconnect/revoke lifecycle with fail-closed kill-switch",
+        "Local loopback/network-namespace leak tests (IPv4/IPv6/DNS) and route allowlist checks",
+        "Separate VPN protocol parser rejects onion/mesh frames; audit/denial records without payload logs",
+        "Not yet a distributed qualification claim"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": true,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-components.json#GN-C07",
+        "evidence/galaxy-network/galaxy-network-limitations.json#vpnSpecificLimitations",
+        "evidence/galaxy-network/galaxy-network-limitations.json#boundaryTests (BT-06, BT-07)"
+      ]
+    },
+    {
+      "id": "GN-R7",
+      "name": "VPN multi-node/Linux VPS + Android VpnService qualification",
+      "mode": "vpn",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R6 local validation",
+        "Public Linux VPS gateway with appropriate privileges, provider/legal review",
+        "Android device and dedicated VpnService test app with explicit user permission"
+      ],
+      "readinessCriteria": [
+        "End-to-end tunnel from real Android VpnService client and Linux client to Linux VPS gateway",
+        "IPv4/IPv6/DNS leak, tunnel-drop kill-switch, reconnect and network-change tests pass",
+        "Unauthorized/revoked gateway and segment escape denied; gateway operator visibility documented",
+        "Least-privilege privilege/container boundary behavior verified; multi-node evidence recorded",
+        "Independent security review and governance approval for any release claim"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": true,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-limitations.json#externalInfrastructureRequired",
+        "evidence/galaxy-network/galaxy-network-limitations.json#boundaryTests (BT-06, BT-07)",
+        "evidence/galaxy-network/galaxy-network-limitations.json#vpnSpecificLimitations"
+      ]
+    },
+    {
+      "id": "GN-R8",
+      "name": "Onion mode specification and separate threat-model/security review",
+      "mode": "onion",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R1 common review",
+        "Onion-specific cell/circuit profile decision (candidate Tor-like fixed-cell baseline)",
+        "Exit relay legal/abuse policy inputs"
+      ],
+      "readinessCriteria": [
+        "Separate onion interface/cell format, circuit build/rotation/failure/exit-policy design frozen and reviewed",
+        "Threat model covers collusion/Sybil, traffic correlation/timing/volume, malicious exits, leaks and route fingerprinting",
+        "Explicit statement: onion reduces some linkage, no absolute anonymity or global-observer resistance",
+        "No reuse of VPN interface or conditional shared protocol"
+      ],
+      "autonomous": true,
+      "governanceRequired": true,
+      "infrastructureRequired": false,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-protocols.json#onionMode",
+        "evidence/galaxy-network/galaxy-network-architecture.md#7",
+        "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-03"
+      ]
+    },
+    {
+      "id": "GN-R9",
+      "name": "Onion relay/circuit local implementation and proxy validation",
+      "mode": "onion",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R8 review closure and explicit implementation task scope",
+        "GN-R2 identity/consent/transport primitives",
+        "Local multi-process relay test environment"
+      ],
+      "readinessCriteria": [
+        "Entry/middle/exit role descriptors require valid role-specific owner consent; revoked/unconsented relay denied",
+        "Three-hop layered cell construction/stream multiplexing/exit policy locally validated",
+        "Rotation by age/bytes, failure replacement, drain/teardown and no silent clearnet fallback",
+        "Separate onion parser rejects VPN/mesh frames; audit/denial records without destination content logging",
+        "Not yet a distributed privacy/anonymity claim"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": true,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-components.json#GN-C08",
+        "evidence/galaxy-network/galaxy-network-limitations.json#onionSpecificLimitations",
+        "evidence/galaxy-network/galaxy-network-limitations.json#boundaryTests (BT-08)"
+      ]
+    },
+    {
+      "id": "GN-R10",
+      "name": "Onion multi-node adversaries, correlation/leak testing and independent privacy review",
+      "mode": "onion",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R9 local validation",
+        "Multiple independently operated Linux VPS relays on distinct networks with owner consent and exit policy",
+        "Independent security/privacy review and legal/abuse determination for exits"
+      ],
+      "readinessCriteria": [
+        "Multi-node entry/middle/exit circuits tested with churn/failure/revocation and hop diversity",
+        "DNS/application leak tests fail closed; malicious exit/Sybil/collusion scenarios evaluated",
+        "Timing/volume/correlation measurement limits documented; no absolute anonymity claim",
+        "Exit policy/abuse handling/legal review complete; real governance approval for any release claim",
+        "Android/Termux client proxy limitations documented; VpnService capture only if separately implemented"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": true,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-limitations.json#externalInfrastructureRequired",
+        "evidence/galaxy-network/galaxy-network-limitations.json#boundaryTests (BT-09, BT-13)",
+        "evidence/galaxy-network/galaxy-network-limitations.json#onionSpecificLimitations"
+      ]
+    },
+    {
+      "id": "GN-R11",
+      "name": "VPN mode release gate and operational readiness",
+      "mode": "vpn",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R7 all qualification evidence",
+        "Independent security review closure",
+        "Operational monitoring/abuse/incident plan and real governance sign-off"
+      ],
+      "readinessCriteria": [
+        "All VPN boundary tests pass with recorded multi-node/device evidence",
+        "Legal/provider terms, gateway operator policy and key/revocation operations approved",
+        "Monitoring, safe shutdown, backup/recovery and abuse handling operational",
+        "Status may be promoted only under separate real approval with evidence; this roadmap does not promote it"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": true,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-limitations.json#vpnSpecificLimitations",
+        "evidence/galaxy-network/galaxy-network-roadmap.json#GN-R7"
+      ]
+    },
+    {
+      "id": "GN-R12",
+      "name": "Onion mode release gate and operational readiness",
+      "mode": "onion",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "GN-R10 all qualification/privacy evidence",
+        "Independent security/privacy review closure",
+        "Exit relay abuse/jurisdiction policy and real governance sign-off"
+      ],
+      "readinessCriteria": [
+        "All onion boundary tests including adversarial/correlation/leak tests pass with recorded evidence",
+        "Exit relay/operator policy, abuse response and privacy/retention approvals in place",
+        "Monitoring, safe shutdown, revocation propagation and recovery operational",
+        "Status may be promoted only under separate real approval with evidence; this roadmap does not promote it"
+      ],
+      "autonomous": false,
+      "governanceRequired": true,
+      "infrastructureRequired": true,
+      "evidence": [
+        "evidence/galaxy-network/galaxy-network-limitations.json#onionSpecificLimitations",
+        "evidence/galaxy-network/galaxy-network-roadmap.json#GN-R10"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EV-ROAD-01",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#GAL-NET stages and acceptance",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "Staged progression from threat models/crypto review through identity/P2P, mesh/NAT/relay, VPN, onion and multi-node adversarial/privacy qualification."
+    },
+    {
+      "id": "EV-ROAD-02",
+      "source": "evidence/galaxy-network/galaxy-network-limitations.json",
+      "kind": "derived_specification",
+      "status": "SPEC_READY_NOT_IMPLEMENTED",
+      "note": "Infrastructure, privilege and boundary-test prerequisites driving phase dependencies."
+    },
+    {
+      "id": "EV-ROAD-03",
+      "source": "repo-state-2027-01-01",
+      "kind": "baseline_observation",
+      "status": "OBSERVED_NOT_STARTED",
+      "note": "No GAL-NET implementation exists in galaxy-vnext; no phase is complete. Roadmap is document-only, and no governance approval or infrastructure provisioning was performed."
+    }
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in galaxy-network-manifest.json",
+  "sha256": "f7376222c688103724715bc16057c3814a6dad1097e5f4184a8679dcd3a16772"
+}

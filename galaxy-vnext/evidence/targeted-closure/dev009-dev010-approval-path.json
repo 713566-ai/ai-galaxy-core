@@ -1,0 +1,56 @@
+{
+  "schema": "ai-galaxy.dev009-dev010-approval-path.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "whoApprovesDev009": {
+    "currentAnswer": "NO_ACTIVE_AUTHORITY_IDENTIFIED_IN_REPOSITORY",
+    "futurePath": "A legitimately founded Governance Council may approve DEV-009 only within an explicit delegation from the founding authority; before Council formation, the external project owner/authorized human/legal entity or a formally delegated security/release authority must approve milestone start and security-boundary changes.",
+    "notSufficient": ["AI agent self-approval", "passing focused tests", "engineering API token", "approvedBy string", "technical file-write access"]
+  },
+  "whoApprovesDev010": {
+    "currentAnswer": "NO_ACTIVE_AUTHORITY_IDENTIFIED_IN_REPOSITORY",
+    "futurePath": "Same external founding authority or a Council with explicit strategic-autonomy delegation. DEV-010 additionally requires accepted DEV-009 evidence, standing policy, revocation controls and independent security/operational review; ordinary task approval cannot authorize ecosystem-wide autonomous development."
+  },
+  "entryCriteria": {
+    "dev009": [
+      "Authorized milestone decision and bounded scope.",
+      "OS-level/external sandbox boundary verified.",
+      "Native source writer with workspace/path/digest protections.",
+      "Approved verification path or explicit task-scoped authorization.",
+      "Independent review, integration preflight, backup/rollback and audit trail.",
+      "Architecture Model trace from module/gap to changed files."
+    ],
+    "dev010": [
+      "DEV-009 accepted and operationally verified.",
+      "ArchitectureGapResolver and deterministic prioritization implemented/tested.",
+      "Gap-to-task admission preserves scope, approval and digest gates.",
+      "Autonomous cycle has quotas, stop/pause/revocation and recovery.",
+      "Post-integration architecture rebuild and drift detection.",
+      "Formal standing policy/delegation from the authorized governance body."
+    ],
+    "evidenceRequired": ["signed/authorized decision record", "scope digest", "test/security evidence", "rollback plan", "audit log location", "reviewer/authority identity"]
+  },
+  "autonomousPreparationWithoutApproval": [
+    "Read-only architecture analysis and model rebuilds.",
+    "Test specs and focused test additions that do not alter production contracts.",
+    "Interface schemas for GapResolver, AutonomyLoop and OsSandboxRunner.",
+    "Verification suite proposals without APPROVED_SUITES activation.",
+    "Documentation of readiness criteria and blockers."
+  ],
+  "approvalRequired": [
+    "Starting DEV-009 implementation as a milestone.",
+    "Starting DEV-010 autonomous ecosystem development.",
+    "Changing Global Master Plan or canonical architecture invariants.",
+    "Creating governance authority or changing its delegation.",
+    "Changing security sandbox/credential/network boundaries.",
+    "Activating approved verification suites as integration gates."
+  ],
+  "alreadyAllowedByArchitecture": [
+    "Read-only inspection and evidence collection.",
+    "Local synthetic/focused tests under user-requested scope.",
+    "Bounded test-only changes in galaxy-vnext.",
+    "Preparation of non-operative proposals and specs.",
+    "Use of existing local provider discovery metadata without external inference."
+  ],
+  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+  "recommendedNextAction": "Obtain an external founding/owner decision naming who may approve DEV-009 and verification-suite admission. In parallel, agents may finish test hardening and interface specs, but must not begin DEV-009/010 runtime implementation."
+}

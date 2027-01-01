@@ -1,0 +1,33 @@
+$ date -u
+2026-12-31T23:31:03Z
+$ uname -a
+Linux localhost 6.6.118-android15-8-gc901ea41aa32-ab15981388-4k #1 SMP PREEMPT Thu Jul 30 02:48:45 UTC 2026 aarch64 Android
+$ id
+uid=10397(u0_a397) gid=10397(u0_a397) groups=10397(u0_a397),3003(inet),9997(everybody),20397(u0_a397_cache),50397(all_a397) context=u:r:untrusted_app_27:s0:c141,c257,c512,c768
+$ getprop ro.build.version.release
+16
+$ getprop ro.build.version.sdk
+36
+$ grep Cap /proc/self/status
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+$ command -v unshare bwrap firejail chroot proot proot-distro docker podman lxc-start qemu-system-aarch64
+unshare=/data/data/com.termux/files/usr/bin/unshare
+bwrap=absent
+firejail=absent
+chroot=/data/data/com.termux/files/usr/bin/chroot
+proot=/data/data/com.termux/files/usr/bin/proot
+proot-distro=/data/data/com.termux/files/usr/bin/proot-distro
+docker=absent
+podman=absent
+lxc-start=absent
+qemu-system-aarch64=absent
+$ unshare -U -r true
+unshare: unshare failed: Invalid argument
+exit=1
+$ unshare -n true
+unshare: unshare failed: Operation not permitted
+exit=1
+$ ls proot-distro containers
+ubuntu

@@ -1,0 +1,112 @@
+{
+  "schema": "ai-galaxy.integrity.a1-inventories.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "FRAGMENT_READY",
+  "completionReportContainsFullInventories": false,
+  "completionReportPath": "evidence/integrity-check/integrity-evidence-completion-report.json",
+  "fullInventoriesLocation": "Full arrays remain in respective manifest JSON files; completion report contains summaries/references, not all entries.",
+  "inventories": [
+    {
+      "id": "v7",
+      "full": true,
+      "artifactPath": "evidence/targeted-closure/persistent-storage-manifest.json",
+      "entryCount": 172,
+      "fragment": [
+        {
+          "path": "agents/engineering/repositoryAnalyzer.js",
+          "sha256": "16d4da1614ea7c9d472147d759d793b94d6da86da6df25dcf775b2dd8e9ba820",
+          "size": 10707
+        },
+        {
+          "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+          "sha256": "ddfc5ca0a2f19a216c6fe8f41eed72c830c99ad0c2aa14d232b98a975d0a806e",
+          "size": 2497
+        },
+        {
+          "path": "agents/engineering/providerAdapterLifecycle.js",
+          "sha256": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125",
+          "size": 4285
+        },
+        {
+          "path": "tests/a1-source-extraction-unit.js",
+          "sha256": "7df2936fa8ef9f7c3ae4cbf9de830d61cff0f39e94d919560a45a5fde16eedc1",
+          "size": 1347
+        },
+        {
+          "path": "tests/a1-lifecycle-rejected-path.js",
+          "sha256": "03fa79c4665af1165df04c2c5133b785cda3397c1f22205f5bdca492d1255d15",
+          "size": 2943
+        }
+      ]
+    },
+    {
+      "id": "v8-A",
+      "full": true,
+      "artifactPath": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+      "entryCount": 204,
+      "fragment": [
+        {
+          "path": "agents/engineering/architectureModel.js",
+          "sha256": "430981e7653e0dd09e08d3b3068634003f836fafa266e12494c7492f9edaa2f2",
+          "size": 8787
+        },
+        {
+          "path": "agents/engineering/repositoryAnalyzer.js",
+          "sha256": "16d4da1614ea7c9d472147d759d793b94d6da86da6df25dcf775b2dd8e9ba820",
+          "size": 10707
+        },
+        {
+          "path": "tests/architecture-model-module-kind.js",
+          "sha256": "7a0918fd9570e669ef1503f4285094ac57075e5f1ac762de1b6fc53079e06d2e",
+          "size": 6378
+        },
+        {
+          "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+          "sha256": "ddfc5ca0a2f19a216c6fe8f41eed72c830c99ad0c2aa14d232b98a975d0a806e",
+          "size": 2497
+        },
+        {
+          "path": "agents/engineering/providerAdapterLifecycle.js",
+          "sha256": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125",
+          "size": 4285
+        }
+      ]
+    },
+    {
+      "id": "v8-B",
+      "full": true,
+      "artifactPath": "evidence/persistent-storage-manifest.v8.json",
+      "entryCount": 31,
+      "fragment": [
+        {
+          "path": "agents/engineering/gatewayIntegration.js",
+          "sha256": "c23290c602ac4149896c47fc34d83aa866fb8887be1c358a785196e2fa0522ab",
+          "size": 2332
+        },
+        {
+          "path": "agents/engineering/architectAgent.js",
+          "sha256": "e912ff7703acc5be7975879a628257083dcff06de884976804a039e541916068",
+          "size": 5410
+        },
+        {
+          "path": "agents/engineering/openCodeTeamAdapters.js",
+          "sha256": "4fdae1a375e75928a16c84e5c1fc339766dc666560253b7b7b2026312a981be6",
+          "size": 12615
+        },
+        {
+          "path": "agents/engineering/internetSourceResearcher.js",
+          "sha256": "6c1b394c734a24e4c6dec899a9466ffd4c9acb020523abb54172e975bb3b5879",
+          "size": 24272
+        },
+        {
+          "path": "agents/engineering/repositoryAnalystAgent.js",
+          "sha256": "a3553ca968579f57a9d8815a7c764aa2d09f699a5e120ee6fa8e64370dcc0f06",
+          "size": 5633
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    "three manifest files"
+  ]
+}

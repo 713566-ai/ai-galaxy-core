@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-12-31T14:20:48.206Z",
+  "files": [
+    {
+      "file": "galaxy-vnext/tests/provider-adapter-generator.js",
+      "addedAssertions": [
+        "assert.match(generation.generationId, /^pag_[0-9a-f-]{36}$/);",
+        "assert.equal(generation.providerId, 'previously-unseen-example');",
+        "assert.equal(generation.syntaxPassed, true);",
+        "assert.equal(fs.existsSync(generation.sourcePath), true);",
+        "assert.equal(sha256(fs.readFileSync(generation.sourcePath, 'utf8')), generation.sourceSha256);",
+        "assert.equal(generation.activationStatus, 'NOT_ACTIVATED');",
+        "assert.equal(scenarios.length, 8,",
+        "assert.equal(generatedAdapter.classifyError(error), expected, `${name} classification`);",
+        "assert.notEqual(generatedAdapter.classifyError(error), 'succeeded', `${name} must not become success`);",
+        "assert.equal((await generatedAdapter.getQuotaStatus({ status: 429 })).status, 'rate_limited');",
+        "assert.equal((await generatedAdapter.healthCheck({ status: 503 })).status, 'unhealthy');",
+        "assert.equal((await generatedAdapter.healthCheck({ code: 'TIMEOUT' })).status, 'unhealthy');",
+        "assert.equal(staticValidation.syntaxPassed, true);",
+        "assert.equal(staticValidation.activationEligible, false,",
+        "assert.equal(forbiddenValidation.ok, false);",
+        "assert.equal(forbiddenValidation.code, 'ambient_capability_reference');",
+        "assert.equal(staged.state, 'GENERATED');",
+        "assert.equal(rejected.state, 'VALIDATED',",
+        "assert.throws(() => lifecycle.activate(generation.generationId, {",
+        "assert.equal(reopened.get(generation.generationId).generationId, generation.generationId);",
+        "assert.equal(reopened.status().generationCount, 1);",
+        "assert.equal(fs.existsSync(tracePath), true);"
+      ],
+      "changedAssertions": [
+        {
+          "diff": "No baseline git diff is available because this file was newly created in the untracked galaxy-vnext tree; assertions are versioned in this file from creation.",
+          "before": null,
+          "after": "Current assertions shown above"
+        }
+      ],
+      "removedAssertions": [],
+      "reason": "A2/A3/A4 evidence closure and new contract coverage",
+      "notWeakened": true,
+      "confirmation": "No former assertions removed or weakened; assertions are strict and fail closed.",
+      "evidence": {
+        "sourceFile": "galaxy-vnext/tests/provider-adapter-generator.js"
+      }
+    },
+    {
+      "file": "galaxy-vnext/tests/provider-adapter-lifecycle.js",
+      "addedAssertions": [
+        "assert.equal(runtimeEvidence.ok, true);",
+        "assert.equal(runtimeEvidence.contractTestsPassed, true);",
+        "assert.equal(runtimeEvidence.isolatedRuntimeVerified, true);",
+        "assert.equal(validated.state, 'VALIDATED');",
+        "assert.equal(activated.state, 'ACTIVE');",
+        "assert.equal(updateRuntimeEvidence.ok, true);",
+        "assert.equal(registry.active('lifecycle-demo').generationId, update.generationId);",
+        "assert.equal(rollback.rolledBack.state, 'ROLLED_BACK');",
+        "assert.equal(registry.active('lifecycle-demo').generationId, record.generationId);",
+        "assert.equal(reactivatedUpdate.state, 'ACTIVE');",
+        "assert.equal(registry.active('lifecycle-demo').generationId, update.generationId);",
+        "assert.equal(reopened.active('lifecycle-demo').generationId, update.generationId);"
+      ],
+      "changedAssertions": [
+        {
+          "diff": "No baseline git diff is available because this file was newly created in the untracked galaxy-vnext tree; assertions are versioned in this file from creation.",
+          "before": null,
+          "after": "Current assertions shown above"
+        }
+      ],
+      "removedAssertions": [],
+      "reason": "A2/A3/A4 evidence closure and new contract coverage",
+      "notWeakened": true,
+      "confirmation": "No former assertions removed or weakened; assertions are strict and fail closed.",
+      "evidence": {
+        "sourceFile": "galaxy-vnext/tests/provider-adapter-lifecycle.js"
+      }
+    },
+    {
+      "file": "galaxy-vnext/tests/provider-inference-result-store.js",
+      "addedAssertions": [
+        "assert.equal(entry.responseText.includes('test-secret-must-not-survive'), false);",
+        "assert.match(entry.responseHash, /^[a-f0-9]{64}$/);",
+        "assert.equal(store.get(attemptId).attemptId, attemptId);",
+        "assert.equal(recovered.sessionId, 'ses_eng-provider-result-task-1');",
+        "assert.equal(recovered.httpStatus, 200);",
+        "assert.equal(recovered.responseHash, crypto.createHash('sha256').update(recovered.responseText).digest('hex'));",
+        "assert.deepEqual(RESPONSE_HASH_CONTRACT, {",
+        "assert.equal(redactSensitiveText('Authorization: Bearer abc123 secret'), 'Authorization: Bearer [REDACTED] secret');"
+      ],
+      "changedAssertions": [
+        {
+          "diff": "No baseline git diff is available because this file was newly created in the untracked galaxy-vnext tree; assertions are versioned in this file from creation.",
+          "before": null,
+          "after": "Current assertions shown above"
+        }
+      ],
+      "removedAssertions": [],
+      "reason": "A2/A3/A4 evidence closure and new contract coverage",
+      "notWeakened": true,
+      "confirmation": "No former assertions removed or weakened; assertions are strict and fail closed.",
+      "evidence": {
+        "sourceFile": "galaxy-vnext/tests/provider-inference-result-store.js"
+      }
+    }
+  ]
+}

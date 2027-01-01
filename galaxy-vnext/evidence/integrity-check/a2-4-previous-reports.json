@@ -1,0 +1,67 @@
+{
+  "schema": "ai-galaxy.integrity.a2-4-previous-reports.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "LIST_READY",
+  "count": 4,
+  "reportType": "integrity-check",
+  "additions": [
+    {
+      "relativePath": "evidence/integrity-check/targeted-closure-integrity-check.json",
+      "actualSha256": "9ba073cb8ed4d835dd0c1404ab1c6bdae101b6c7ffcc72e82a5bfc43a8942325",
+      "fileSize": 11059,
+      "sourceReference": {
+        "sourcePath": "evidence/integrity-check/targeted-closure-integrity-check.json",
+        "exactField": "timestamp,schema",
+        "verificationMethod": "created by the preceding read-only integrity verification script in this task"
+      },
+      "relatedSessionOrTask": "Current integrity-check task",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Post-v8-A integrity-check report; not registered in v8-A or v8-B"
+    },
+    {
+      "relativePath": "evidence/integrity-check/v8-31-files-check.json",
+      "actualSha256": "5bba4514be9092bf7819bb8a69f1d896d31b4ae8091f76d41264f9957febb311",
+      "fileSize": 2450,
+      "sourceReference": {
+        "sourcePath": "evidence/integrity-check/v8-31-files-check.json",
+        "exactField": "timestamp,schema",
+        "verificationMethod": "created by the preceding read-only integrity verification script in this task"
+      },
+      "relatedSessionOrTask": "Current integrity-check task",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Post-v8-A integrity-check report; not registered in v8-A or v8-B"
+    },
+    {
+      "relativePath": "evidence/integrity-check/v8-existence-check.json",
+      "actualSha256": "d56be0ddf3c9fbbb2fc79c57c340c0fda88b8d235ad47190ce42301904326728",
+      "fileSize": 1750,
+      "sourceReference": {
+        "sourcePath": "evidence/integrity-check/v8-existence-check.json",
+        "exactField": "timestamp,schema",
+        "verificationMethod": "created by the preceding read-only integrity verification script in this task"
+      },
+      "relatedSessionOrTask": "Current integrity-check task",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Post-v8-A integrity-check report; not registered in v8-A or v8-B"
+    },
+    {
+      "relativePath": "evidence/integrity-check/v8-overwrite-check.json",
+      "actualSha256": "7777bee807fe42958a2d12a8dc16d2b8ac2a2fc4fabd7b6d6cc85f1e2d4f5248",
+      "fileSize": 1282,
+      "sourceReference": {
+        "sourcePath": "evidence/integrity-check/v8-overwrite-check.json",
+        "exactField": "timestamp,schema",
+        "verificationMethod": "created by the preceding read-only integrity verification script in this task"
+      },
+      "relatedSessionOrTask": "Current integrity-check task",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Post-v8-A integrity-check report; not registered in v8-A or v8-B"
+    }
+  ],
+  "evidence": [
+    "evidence/integrity-check/targeted-closure-integrity-check.json",
+    "evidence/integrity-check/v8-31-files-check.json",
+    "evidence/integrity-check/v8-existence-check.json",
+    "evidence/integrity-check/v8-overwrite-check.json"
+  ]
+}

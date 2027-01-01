@@ -1,0 +1,9 @@
+# command: node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/dev009-sandbox-architecture-parallel.js
+# startedAt: 2026-12-31T23:27:59.623Z
+# completedAt: 2026-12-31T23:27:59.914Z
+# durationMs: 291
+# status: 0
+# signal: 
+
+DEV-009/010 parallel blockers: sandbox architecture status trace=/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/dev009-sandbox-architecture-parallel.json; sha256=04266e08012f5da4df61f85451fd33e77f541c49d84d92d88e4c4d916010681d
+

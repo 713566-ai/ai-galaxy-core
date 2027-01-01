@@ -1,0 +1,35 @@
+{
+  "schema": "ai-galaxy.step1.module-kind-backward-compatibility.v1",
+  "timestamp": "2027-01-01T03:50:00+02:00",
+  "status": "BACKWARD_COMPATIBLE_VERIFIED",
+  "existingSnapshotsReadable": true,
+  "newFieldsOptional": true,
+  "oldConsumersNotBroken": true,
+  "contractsDomainsPreserved": true,
+  "oldSnapshotHandling": "A snapshot without moduleKind passes the existing checksum check because normalization occurs after checksum validation. normalizeLoadedModel adds moduleKind in memory using the same classifier and derives unclassifiedModules only when absent. The on-disk historical JSON is not rewritten.",
+  "fieldsAdded": [
+    "modules[].moduleKind",
+    "moduleKindVersion",
+    "moduleKinds",
+    "moduleKindCounts",
+    "productionModules",
+    "testModules",
+    "fixtureModules",
+    "evidenceModules",
+    "configModules",
+    "rootScriptModules",
+    "unclassifiedModules",
+    "allModulesClassified",
+    "moduleKindCompatibility (loaded snapshots only)"
+  ],
+  "fieldsChanged": [
+    "modules records gain moduleKind; all prior fields remain."
+  ],
+  "fieldsRemoved": [],
+  "regressionCoverage": "tests/architecture-model-module-kind.js writes a checksum-valid old snapshot without moduleKind, loads it, verifies derived production/test/null kinds, preserves contracts/domains, and verifies the raw old file still lacks moduleKind.",
+  "evidence": [
+    "tests/architecture-model-module-kind.js",
+    "module-kind-regression.log",
+    "module-kind-regression.count.json"
+  ]
+}

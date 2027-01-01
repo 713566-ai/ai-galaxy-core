@@ -1,0 +1,26 @@
+{
+  "schema": "ai-galaxy.residual.a7-canonical-detail.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "VERIFIED",
+  "runtime": "Node.js v24.24.0 (from current shell runtime)",
+  "algorithm": "SHA-256 over UTF-8 bytes of compact JSON.stringify(recursivelySortedObject); object keys sorted by Unicode code point; arrays preserve order; top-level sha256 omitted; no trailing newline in hashed bytes.",
+  "workingDirectory": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+  "reproductionCommand": "node -e \"const fs=require('fs'),crypto=require('crypto');function s(v){if(Array.isArray(v))return v.map(s);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,s(v[k])]));return v;}for(const p of ['evidence/domain5-closure/domain5-discovery-evidence.json','evidence/agent-factory/agent-registry-evidence.json']){const o=JSON.parse(fs.readFileSync(p,'utf8'));const r=o.sha256;const {sha256:_,...b}=o;const c=crypto.createHash('sha256').update(JSON.stringify(s(b)),'utf8').digest('hex');console.log(p,r,c,r===c);}\"",
+  "actualStdout": "evidence/domain5-closure/domain5-discovery-evidence.json: recorded=4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1 computed=4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1 match=true\nevidence/agent-factory/agent-registry-evidence.json: recorded=a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a computed=a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a match=true",
+  "exitCode": 0,
+  "artifacts": [
+    {
+      "path": "evidence/domain5-closure/domain5-discovery-evidence.json",
+      "recordedSha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1",
+      "computedSha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1",
+      "match": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-registry-evidence.json",
+      "recordedSha256": "a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a",
+      "computedSha256": "a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a",
+      "match": true
+    }
+  ],
+  "originalHashGenerationProcedure": "CURRENT_REPRODUCIBLE_VERIFICATION only. The original generation script/execution for these artifacts was not preserved as an auditable log; the current convention is verified, not the historical generation process."
+}

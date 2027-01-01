@@ -1,0 +1,12 @@
+{
+  "taskId": "step1-architecture-evidence-exclusion",
+  "classification": "ordinary",
+  "action": "AUTO_CONTINUE",
+  "reason": "classified_ordinary_change",
+  "categories": [],
+  "matchedRules": [],
+  "governanceRequired": false,
+  "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+  "stop": false,
+  "executionDispatched": false
+}

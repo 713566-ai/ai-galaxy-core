@@ -1,0 +1,71 @@
+{
+  "schema": "ai-galaxy.gal-network-manifest.v1",
+  "purpose": "Own manifest for Task 3 Galaxy Network architecture artifacts: inventory, self-digest convention and full-file SHA-256 checksums. Does not replace or modify persistent-storage-manifest.json v6.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "docs/GLOBAL_MASTER_PLAN.md",
+    "docs/ARCHITECTURE_OVERVIEW.md",
+    "docs/SUBSYSTEM_SPECIFICATIONS.md",
+    "docs/SUBSYSTEM_CATALOG.md",
+    "docs/FEATURE_REGISTRY.md",
+    "evidence/galaxy-network/* artifacts listed below"
+  ],
+  "relatedSources": [
+    "evidence/galaxy-network/galaxy-network-architecture.md",
+    "evidence/galaxy-network/galaxy-network-components.json",
+    "evidence/galaxy-network/galaxy-network-protocols.json",
+    "evidence/galaxy-network/galaxy-network-limitations.json",
+    "evidence/galaxy-network/galaxy-network-node-consent.json",
+    "evidence/galaxy-network/galaxy-network-roadmap.json"
+  ],
+  "evidentiaryStatus": "DOCUMENT_READY",
+  "implementationStatus": "NOT_IMPLEMENTED",
+  "scopeStatement": "Task 3 (Domain #11 Galaxy Network) architecture documents only. No source implementation, no runtime/network test, no infrastructure, no governance approval, no changes to evidence/step1-automation/, evidence/targeted-closure/, evidence/domain5-closure/, evidence/agent-factory/, persistent-storage-manifest.json v6, ProviderRouter, GalaxyInferenceGateway, inferenceResultStore, account manager or Agent Factory components.",
+  "selfDigestMethod": {
+    "json": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field. Each JSON artifact records this in sha256Method.",
+    "markdown": "SHA-256 over UTF-8 markdown content with the single metadata line beginning \"- **SHA-256:**\" removed. Each file states this inline.",
+    "manifest": "This manifest records its own self digest in the top-level sha256 field using the same canonical JSON rule excluding top-level sha256."
+  },
+  "verificationCommands": [
+    "sha256sum -c evidence/galaxy-network/galaxy-network-artifacts.sha256",
+    "sha256sum -c evidence/galaxy-network/galaxy-network-manifest.sha256"
+  ],
+  "checksumFiles": {
+    "galaxy-network-artifacts.sha256": "sha256sum-format checksums for the six architecture artifacts plus galaxy-network-manifest.json",
+    "galaxy-network-manifest.sha256": "sha256sum-format checksum for galaxy-network-manifest.json"
+  },
+  "files": [
+    {
+      "path": "galaxy-network-architecture.md",
+      "bytes": 31491,
+      "sha256": "e1ec10f3384dfd1c1f9157b7e8f36f4c20388eefad109a0e82417ed5bbbaeed6"
+    },
+    {
+      "path": "galaxy-network-components.json",
+      "bytes": 34703,
+      "sha256": "b98227fd7f951eb7b5f59bc231c687f369b0a725c1099bbdec41b3f361811198"
+    },
+    {
+      "path": "galaxy-network-protocols.json",
+      "bytes": 21367,
+      "sha256": "2bd511154bbad4e33c101b88df7cfb5e1ddf1c1769b5ff1f931a3429cfd250dc"
+    },
+    {
+      "path": "galaxy-network-limitations.json",
+      "bytes": 18671,
+      "sha256": "a4557751d1e82f2e52f41cfa044cbf47d5c925a43a03afb6ce27c4b93044bcdc"
+    },
+    {
+      "path": "galaxy-network-node-consent.json",
+      "bytes": 16049,
+      "sha256": "42b7c9d8be5ff89a95af32f4d06034173d97295c5feb4e9711cb5167e4dbcc46"
+    },
+    {
+      "path": "galaxy-network-roadmap.json",
+      "bytes": 18467,
+      "sha256": "66590a571c96a4a7dc3b26580928b90d3288581033d83ebb2efe0025a3beb179"
+    }
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in galaxy-network-manifest.json",
+  "sha256": "bdbd034c647cd17e0aaa46fd207b822b9aa83960530d4d153a34c417a75e2bfc"
+}

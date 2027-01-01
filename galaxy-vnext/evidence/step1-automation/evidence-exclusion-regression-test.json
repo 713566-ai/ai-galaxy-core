@@ -1,0 +1,33 @@
+{
+  "schema": "ai-galaxy.step1.evidence-exclusion-regression-test.v1",
+  "timestamp": "2027-01-01T00:40:00+02:00",
+  "status": "TEST_ADDED, PASSED",
+  "testFile": "galaxy-vnext/tests/engineering-repository-analyzer-evidence-exclusion.js",
+  "assertions": [
+    "listSourceFiles returns exactly src/production.js and tests/sample-test.js",
+    "no evidence/ path is listed",
+    "no nested /evidence/ path is listed",
+    "test files remain included",
+    "analyzeFile rejects evidence source with exclusion error",
+    "readFile rejects evidence source with exclusion error",
+    "readArtifact can still read evidence/artifact.json"
+  ],
+  "assertionCalls": 7,
+  "passed": 1,
+  "failed": 0,
+  "exitCode": 0,
+  "command": "node --require <evidence>/assertion-counter-hook.cjs tests/engineering-repository-analyzer-evidence-exclusion.js",
+  "log": "evidence/step1-automation/evidence-exclusion-regression.log",
+  "countFile": "evidence/step1-automation/evidence-exclusion-regression.count.json",
+  "realObjects": [
+    "real temporary repository directory",
+    "real repositoryAnalyzer filesystem traversal",
+    "real file descriptors and files",
+    "no mock analyzer"
+  ],
+  "evidence": [
+    "tests/engineering-repository-analyzer-evidence-exclusion.js",
+    "evidence/step1-automation/evidence-exclusion-regression.log",
+    "evidence/step1-automation/evidence-exclusion-regression.count.json"
+  ]
+}

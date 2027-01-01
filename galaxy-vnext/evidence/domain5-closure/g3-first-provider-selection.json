@@ -1,0 +1,175 @@
+{
+  "schema": "ai-galaxy.domain5-g3-first-provider-selection.v1",
+  "purpose": "Select and document one provider (github-copilot) for G3 first-provider certification: flow, exact command, isolated environment variables, post-auth checks, success/failure signs and credential-leakage checks. Interactive login is intentionally not executed.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json (discovery timestamp 2027-01-01T02:05:42.784Z; profilesFound=0)",
+    "Read-only reference: evidence/targeted-closure/g3-provider-certification.json and g3-cli-auth-help.txt (protected historical files; not modified)",
+    "Installed OpenCode CLI version observed: opencode v2.6.7",
+    "OpenCode account manager root: /data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/g3-post-auth-verification.json",
+    "evidence/domain5-closure/account-switching-trace.json"
+  ],
+  "evidentiaryStatus": "USER_ACTION_REQUIRED; SELECTED_NOT_CERTIFIED",
+  "timestamp": "2027-01-01T02:05:42.784Z",
+  "selectedProvider": "github-copilot",
+  "authFlow": {
+    "type": "OAuth device/browser flow",
+    "cliCommand": "opencode auth login github-copilot --standalone",
+    "accountManagerCreateProfile": "manager.createProfile({ providerId: \"github-copilot\" })",
+    "deploymentChoiceIfPrompted": "GitHub.com",
+    "isolationMechanism": "Per-profile HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, OPENCODE_DB, TMPDIR and profile-owned service password; --standalone alone is not credential isolation."
+  },
+  "flow": {
+    "steps": [
+      "Create an isolated pending Galaxy profile with the OpenCode account manager and save accountRef/serviceProfileId.",
+      "Export the profile-scoped environment variables and create the profile directories.",
+      "User runs the OAuth device/browser login interactively in a Termux terminal; this agent never runs login and never asks for or prints secrets.",
+      "Run isolated auth/model discovery commands and redact provider metadata.",
+      "Refresh Galaxy AccountManager and verify connected/available status, non-empty availableModels and binding/serviceForBinding.",
+      "Verify profile path containment, absence of symlink escapes and absence of credential material in evidence."
+    ],
+    "stepsCount": 6
+  },
+  "commands": {
+    "createProfile": "node - <<'NODE' ... createOpenCodeAccountManager({ root }).createProfile({ providerId: 'github-copilot' }) ... NODE",
+    "login": "opencode auth login github-copilot --standalone",
+    "postAuthAuthList": "opencode auth list --format json --standalone",
+    "postAuthModelDiscovery": "opencode models --standalone | grep '^github-copilot/' | head -20",
+    "galaxyRefresh": "accountManager.refresh() or GET $GALAXY_ENGINEERING_API_BASE/accounts with existing bearer token",
+    "binding": "accountManager.binding(accountRef, modelId) and accountManager.serviceForBinding(binding)"
+  },
+  "environment": {
+    "ACCOUNT_ROOT": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts",
+    "HOME": "<PROFILE_ROOT>/home",
+    "XDG_CONFIG_HOME": "<PROFILE_ROOT>/config",
+    "XDG_DATA_HOME": "<PROFILE_ROOT>/data",
+    "XDG_STATE_HOME": "<PROFILE_ROOT>/state",
+    "OPENCODE_DB": "<PROFILE_ROOT>/opencode.db",
+    "TMPDIR": "<PROFILE_ROOT>/tmp",
+    "OPENCODE_SERVER_PASSWORD": "read from <PROFILE_ROOT>/service-password; never print or store in evidence"
+  },
+  "postAuthChecks": [
+    {
+      "id": "profile-paths",
+      "command": "test -f \"$PROFILE_ROOT/opencode.db\" && test -f \"$PROFILE_ROOT/service-password\" && realpath \"$OPENCODE_DB\"",
+      "expected": "DB and service-password exist inside PROFILE_ROOT; OPENCODE_DB resolves inside PROFILE_ROOT."
+    },
+    {
+      "id": "no-symlink-escape",
+      "command": "find \"$PROFILE_ROOT\" -type l -ls",
+      "expected": "No symlink escapes to global HOME, ~/.local/share/opencode or ~/.config/opencode."
+    },
+    {
+      "id": "isolated-auth-list",
+      "command": "opencode auth list --format json --standalone",
+      "expected": "Redacted provider metadata contains github-copilot OAuth connection in the isolated DB."
+    },
+    {
+      "id": "isolated-model-discovery",
+      "command": "opencode models --standalone | grep '^github-copilot/' | head -20",
+      "expected": "At least one github-copilot/<model> is listed in isolated env; this is model discovery, not inference."
+    },
+    {
+      "id": "galaxy-refresh",
+      "command": "accountManager.refresh() or GET /accounts with engineering token",
+      "expected": "providerId=github-copilot, authStatus=connected, serviceStatus=available, non-empty availableModels."
+    },
+    {
+      "id": "binding",
+      "command": "accountManager.binding(accountRef, modelId); accountManager.serviceForBinding(binding)",
+      "expected": "binding is non-null; serviceForBinding returns profile env, loopback apiBaseUrl and owned service."
+    },
+    {
+      "id": "credential-leakage",
+      "command": "Check env key names, DB realpath, symlinks and evidence redaction without printing values.",
+      "expected": "All credential paths remain inside PROFILE_ROOT; evidence contains only provider/model IDs, statuses, paths and hashes; no tokens, passwords, DB contents or auth export."
+    }
+  ],
+  "successCriteria": [
+    "Isolated auth list shows github-copilot in the profile DB.",
+    "Isolated model discovery lists at least one github-copilot model.",
+    "Galaxy account refresh reports connected/available with non-empty availableModels.",
+    "binding and serviceForBinding succeed with profile-scoped env and owned service.",
+    "No credential path escapes PROFILE_ROOT and no secret appears in evidence."
+  ],
+  "failureSigns": [
+    "authStatus pending or disconnected after OAuth completion",
+    "serviceStatus unavailable",
+    "Isolated auth list lacks github-copilot",
+    "Isolated model discovery lacks github-copilot models",
+    "OPENCODE_DB resolves to global ~/.local/share/opencode/opencode.db",
+    "Symlink escape exists or global auth.json was copied",
+    "binding returns null"
+  ],
+  "credentialLeakageCheck": {
+    "doNotPrintOrStore": [
+      "access token",
+      "refresh token",
+      "API key",
+      "OPENCODE_SERVER_PASSWORD",
+      "opencode.db contents",
+      "auth export JSON"
+    ],
+    "safeToRecord": [
+      "provider ID",
+      "model IDs",
+      "accountRef",
+      "serviceProfileId",
+      "statuses",
+      "path containment result",
+      "redacted auth method/type",
+      "timestamps"
+    ],
+    "method": "Compare realpath of OPENCODE_DB to PROFILE_ROOT, scan profile tree for symlinks, inspect env variable names only with values redacted, and review all evidence files for secret patterns."
+  },
+  "selectionBasis": {
+    "presentInCli": true,
+    "currentModelCountObservedHistorically": 31,
+    "modelExamples": [
+      "github-copilot/claude-sonnet-4.6",
+      "github-copilot/claude-opus-4.8",
+      "github-copilot/claude-haiku-4.5"
+    ],
+    "whySelected": "Device/browser OAuth avoids pasting an API key into Galaxy/chat; documented CLI auth flow; multiple models discovered historically in CLI metadata.",
+    "rejectedAlternatives": [
+      {
+        "provider": "openai",
+        "reason": "More callback/browser variants in installed source; higher flow complexity for first certification."
+      },
+      {
+        "provider": "opencode",
+        "reason": "Same provider/control-plane family as the current runtime; weaker isolation independence."
+      },
+      {
+        "provider": "abliteratedllm/deepseek/tencent-token-plan/zerogpu",
+        "reason": "Requires user-supplied provider secret; exact standalone answer fields not fully certified from local metadata."
+      }
+    ]
+  },
+  "notPerformed": [
+    "No interactive login launched.",
+    "No isolated profile created by this selection artifact.",
+    "No credential copied from global OpenCode storage.",
+    "No external provider inference call made.",
+    "No secrets printed or stored."
+  ],
+  "currentDiscoveryContext": {
+    "profilesFound": 0,
+    "isolatedProfilesAvailable": false,
+    "localLoopbackInferenceAvailable": true,
+    "localInferenceIsNotG3Certification": true
+  },
+  "evidence": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/g3-post-auth-verification.json"
+  ],
+  "blockerClassification": "USER_ACTION_REQUIRED",
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "ddab895097512b71a14484d803a78f47e367d3eb1bfe26eb0b8249a40dc0517a"
+}

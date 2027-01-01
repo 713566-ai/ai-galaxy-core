@@ -1,0 +1,94 @@
+{
+  "schema": "ai-galaxy.domain5-account-switching-trace.v1",
+  "purpose": "Trace evidence for provider account switching A->B with real profile A, real profile B and one linked task continuation. Required trace cannot be produced because no isolated profiles exist.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json (timestamp 2027-01-01T02:05:42.784Z; profilesFound=0)",
+    "Local account registry roots inspected: /data/data/com.termux/files/home/.local/share/galaxy/opencode-accounts, /data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/g3-post-auth-verification.json"
+  ],
+  "evidentiaryStatus": "BLOCKED_NO_ISOLATED_PROFILES",
+  "status": "BLOCKED",
+  "timestamp": "2027-01-01T02:05:42.784Z",
+  "blocker": "Cannot create a real linked A->B account-switching trace: discovery found 0 isolated Galaxy profiles (profilesFound=0). Two real isolated authenticated profiles A and B are required. Creating/authenticating them requires user interactive login, which is prohibited for this agent; fabricating profiles, credentials or trace IDs is forbidden.",
+  "blockerClassification": "USER_ACTION_REQUIRED",
+  "profilesFound": 0,
+  "requiredProfiles": {
+    "profileA": null,
+    "profileB": null,
+    "profileAExists": false,
+    "profileBExists": false
+  },
+  "requiredTraceFields": [
+    "switchId",
+    "taskId",
+    "attemptAId",
+    "terminalState",
+    "checkpointId",
+    "attemptBId",
+    "sessionIdentityB",
+    "accountBindingB",
+    "modelBindingB",
+    "continuedExecutionRef",
+    "timestamp"
+  ],
+  "traceProduced": false,
+  "traceStatus": "NOT_PRODUCED_BLOCKED",
+  "trace": {
+    "switchId": null,
+    "taskId": null,
+    "attemptAId": null,
+    "terminalState": null,
+    "checkpointId": null,
+    "attemptBId": null,
+    "sessionIdentityB": null,
+    "accountBindingB": null,
+    "modelBindingB": null,
+    "continuedExecutionRef": null,
+    "timestamp": null
+  },
+  "proof": {
+    "discoveryEvidence": "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "discoveryTimestamp": "2027-01-01T02:05:42.784Z",
+    "accountRoots": [
+      {
+        "root": "/data/data/com.termux/files/home/.local/share/galaxy/opencode-accounts",
+        "exists": false,
+        "registryExists": false,
+        "accountCount": null,
+        "checksumValid": null,
+        "profileDirectories": [],
+        "accounts": []
+      },
+      {
+        "root": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts",
+        "exists": true,
+        "registryExists": true,
+        "accountCount": 0,
+        "checksumValid": true,
+        "profileDirectories": [],
+        "accounts": []
+      }
+    ],
+    "profileDirectoriesFound": [],
+    "noFakeIdentitiesCreated": true,
+    "noInteractiveLoginExecuted": true
+  },
+  "unblockRequirements": [
+    "User creates and authenticates real isolated profile A via G3 instructions.",
+    "User creates and authenticates real isolated profile B via the same isolated profile mechanism.",
+    "Run a bounded task on A to a terminal/checkpoint state, switch to B, resume from persisted checkpoint and record all required trace fields with real values.",
+    "Verify session/account/model bindings and continued execution reference from persisted inference/checkpoint evidence."
+  ],
+  "evidence": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md"
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "f7817d0ffc4fdf10abdb3c332944c2c4711e525e3b1a592fef8cc26417a6fc12"
+}

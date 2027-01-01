@@ -1,0 +1,56 @@
+{
+  "schema": "ai-galaxy.integrity.a2-3-profile-a.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "LIST_READY",
+  "count": 3,
+  "stage": "Domain #5 Profile-A",
+  "additions": [
+    {
+      "relativePath": "evidence/domain5-closure/profile-a-creation-process.json",
+      "actualSha256": "70d58f3fba9b392209c8a5d18f8337657515d79635e737e2d1d88ee087dba660",
+      "fileSize": 12787,
+      "sourceReference": {
+        "sourcePath": "evidence/domain5-closure/profile-a-creation-process.json",
+        "lineRange": "1-20",
+        "exactField": "relatedSources,sourceData",
+        "verificationMethod": "artifact self-reference to Profile-A isolation, creation process and G3 sources; no session ID recorded"
+      },
+      "relatedSessionOrTask": "Domain #5 Profile-A isolation follow-up stage",
+      "originStatus": "PARTIALLY_CONFIRMED",
+      "relationshipToV8": "Post-v8-B Profile-A follow-up evidence; not registered in v8-A or v8-B files[]"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/profile-a-isolation-confirmation.json",
+      "actualSha256": "c4c1bf9af1f2f01c46f685df0248081a0f0265c39fd3d5be05cce4fabf46197d",
+      "fileSize": 21257,
+      "sourceReference": {
+        "sourcePath": "evidence/domain5-closure/profile-a-isolation-confirmation.json",
+        "lineRange": "1-20",
+        "exactField": "relatedSources,sourceData",
+        "verificationMethod": "artifact self-reference to Profile-A isolation, creation process and G3 sources; no session ID recorded"
+      },
+      "relatedSessionOrTask": "Domain #5 Profile-A isolation follow-up stage",
+      "originStatus": "PARTIALLY_CONFIRMED",
+      "relationshipToV8": "Post-v8-B Profile-A follow-up evidence; not registered in v8-A or v8-B files[]"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/profile-a-user-instructions.md",
+      "actualSha256": "0a023030e1c084b758793949ff5a57134981e1cb43fec2a8a72c8e3f1d1d686a",
+      "fileSize": 9276,
+      "sourceReference": {
+        "sourcePath": "evidence/domain5-closure/profile-a-user-instructions.md",
+        "lineRange": "1-12",
+        "exactField": "relatedSources,sourceData",
+        "verificationMethod": "artifact self-reference to Profile-A isolation, creation process and G3 sources; no session ID recorded"
+      },
+      "relatedSessionOrTask": "Domain #5 Profile-A isolation follow-up stage",
+      "originStatus": "PARTIALLY_CONFIRMED",
+      "relationshipToV8": "Post-v8-B Profile-A follow-up evidence; not registered in v8-A or v8-B files[]"
+    }
+  ],
+  "evidence": [
+    "evidence/domain5-closure/profile-a-creation-process.json",
+    "evidence/domain5-closure/profile-a-isolation-confirmation.json",
+    "evidence/domain5-closure/profile-a-user-instructions.md"
+  ]
+}

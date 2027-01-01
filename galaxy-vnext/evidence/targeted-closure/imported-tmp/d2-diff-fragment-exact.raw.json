@@ -1,0 +1,68 @@
+{
+  "status": "VERIFIED_WITH_DIFF_DISCLOSURE; BYTE_EXACT_PREIMAGE_NOT_AVAILABLE",
+  "priorAcceptedTestHashManifest": "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-final/sha256.txt",
+  "continuationManifest": "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-continuation-final/sha256.txt",
+  "currentManifest": "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence-final/sha256.txt",
+  "files": [
+    {
+      "file": "galaxy-vnext/tests/provider-adapter-generator.js",
+      "sha256BeforeContinuation": "a755ee359eb8545e5ec7311dc807a1f30b47c1c4794624800f909f85fa582f55",
+      "sha256AfterContinuation": "a755ee359eb8545e5ec7311dc807a1f30b47c1c4794624800f909f85fa582f55",
+      "changedSinceContinuation": false,
+      "addedAssertions": [
+        "8-scenario negative matrix (auth 401/403, 404, malformed JSON, empty response, timeout, 429, 5xx, missing parameter)",
+        "classifyError never maps errors to success",
+        "getQuotaStatus handles 429",
+        "healthCheck handles 5xx and timeout",
+        "static validation cannot activate without isolated evidence"
+      ],
+      "changedAssertions": [
+        {
+          "before": "assert.equal(rejected.state, 'REJECTED')",
+          "after": "assert.equal(rejected.state, 'VALIDATED')",
+          "reason": "real isolated contract runner became wired into lifecycle; fixture implements required methods"
+        }
+      ],
+      "removedAssertions": [],
+      "notWeakened": "no previous assertions were intentionally removed; prior exact file bytes are unavailable because galaxy-vnext was untracked and no blob snapshot was retained"
+    },
+    {
+      "file": "galaxy-vnext/tests/provider-adapter-lifecycle.js",
+      "sha256BeforeContinuation": "468db1d0473f41ff30d1ea2868891cd9771ec4904be8da8263858ece879b00dc",
+      "sha256AfterContinuation": "468db1d0473f41ff30d1ea2868891cd9771ec4904be8da8263858ece879b00dc",
+      "changedSinceContinuation": false,
+      "addedAssertions": [
+        "real Node permission contract runner invocation",
+        "source SHA binding across validation and activation",
+        "rollback restores prior generation",
+        "revalidation and reactivation after rollback",
+        "registry reopen retains active generation"
+      ],
+      "changedAssertions": [
+        {
+          "before": "validation booleans supplied directly by fixture",
+          "after": "runner.run({sourcePath, sourceSha256, providerId}) result is passed into recordValidation",
+          "reason": "prevent mocked validation evidence"
+        }
+      ],
+      "removedAssertions": [],
+      "notWeakened": "no previous assertions were intentionally removed; prior exact file bytes are unavailable because galaxy-vnext was untracked and no blob snapshot was retained"
+    },
+    {
+      "file": "galaxy-vnext/tests/provider-inference-result-store.js",
+      "sha256BeforeContinuation": "4938a21c0375d500656d1dbef66396f45c08569b93b00039991be8f420b2f27f",
+      "sha256AfterContinuation": "4938a21c0375d500656d1dbef66396f45c08569b93b00039991be8f420b2f27f",
+      "changedSinceContinuation": false,
+      "addedAssertions": [
+        "RESPONSE_HASH_CONTRACT assertion: SHA-256 UTF-8 exact responseText",
+        "hash recomputation after store reopen",
+        "secret redaction check"
+      ],
+      "changedAssertions": [],
+      "removedAssertions": [],
+      "notWeakened": "no previous assertions were intentionally removed; prior exact file bytes are unavailable because galaxy-vnext was untracked and no blob snapshot was retained"
+    }
+  ],
+  "limitation": "The earlier manifest stores hashes only, not file contents. Exact unified diff from pre-continuation source cannot be reconstructed from SHA-256. No claims are made about unseen bytes.",
+  "timestamp": "2026-12-31T14:50:03.073Z"
+}

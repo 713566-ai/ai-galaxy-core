@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-12-31T14:49:22.097Z",
+  "scriptType": "inline node shell command",
+  "tempRootCreation": "fs.mkdtempSync(path.join(os.tmpdir(),'galaxy-a1-postfix-'))",
+  "generatorOutputRoot": "path.join(root,'generated')",
+  "cleanup": "fs.rmSync(root,{recursive:true,force:true})",
+  "cleanupExecuted": true,
+  "rootCause": "The inline harness removed the temporary root containing the generated adapter after emitting its trace. Source was not copied to the persistent state root or registry before cleanup.",
+  "sourcePresentNow": false,
+  "hashCannotRestoreSource": true
+}

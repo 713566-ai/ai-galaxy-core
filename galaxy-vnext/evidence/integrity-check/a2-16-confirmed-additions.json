@@ -1,0 +1,332 @@
+{
+  "schema": "ai-galaxy.integrity.a2-16-confirmed.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "LIST_READY",
+  "count": 16,
+  "additions": [
+    {
+      "relativePath": "evidence/agent-factory/agent-creation-evidence.json",
+      "actualSha256": "20d38088877e2f1e57cbce7ebbd280fb80c7426519f91d47e5af5c6d871780bf",
+      "fileSize": 8252,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/agent-factory/agent-creation-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/agent-factory/agent-factory-discovery-evidence.json",
+      "actualSha256": "cac2717ff36b5996109cefd0f5796dd1d6b13589f817c1e3c1776cb862d4b679",
+      "fileSize": 10645,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/agent-factory/agent-factory-discovery-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/agent-factory/agent-registry-evidence.json",
+      "actualSha256": "1a6c77f261936dcc23992ef7933e393b0535886e106c640d17c8cd94af236c20",
+      "fileSize": 3148,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/agent-factory/agent-registry-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/agent-factory/agent-specialization-evidence.json",
+      "actualSha256": "cc700d9ea4219511fb54926c122fca3b984d8003d8b275da1788699a80ca6138",
+      "fileSize": 2633,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/agent-factory/agent-specialization-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/agent-factory/agent-specification-format.json",
+      "actualSha256": "0dac6f0d31583e25bf46d51493fa30e22ca69a3acf180804d3d3f73d71e9c961",
+      "fileSize": 7325,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/agent-factory/agent-specification-format.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/agent-factory/agent-testing-evidence.json",
+      "actualSha256": "2c0e9963233f0e538348da6406f7ac5a54dbd01ed213e546ef38805044f671c2",
+      "fileSize": 7253,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/agent-factory/agent-testing-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/account-switching-trace.json",
+      "actualSha256": "822a60e1b3001c8390a80e072745791261d62458ff77e582fc25b71747f6e519",
+      "fileSize": 4038,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/domain5-closure/account-switching-trace.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/domain5-discovery-evidence.json",
+      "actualSha256": "f3f4f9392a82370e633cb89346f97f09ee33a73a9b1ef04351dda21c459da4ad",
+      "fileSize": 7080,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/domain5-closure/domain5-discovery-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/g3-first-provider-selection.json",
+      "actualSha256": "496784c5f8aeeb1ef389ebc0962c210c1dff75c12595d06a80561aafc8d90655",
+      "fileSize": 8984,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/domain5-closure/g3-first-provider-selection.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/g3-post-auth-verification.json",
+      "actualSha256": "2a4ca841728cf8630bb090c98c145a71098412e1932299975d22f2410a713ebe",
+      "fileSize": 4968,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/domain5-closure/g3-post-auth-verification.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/g3-user-auth-instructions.md",
+      "actualSha256": "b9db74e91f263e249bd5faca7f2329528004ae6155f155cb755818f6d22761c6",
+      "fileSize": 5886,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/domain5-closure/g3-user-auth-instructions.md"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/galaxy-wide-integration-evidence.json",
+      "actualSha256": "d7df8b76274412d164946de2618591719ae3b2d67149f90694cdba9866478d06",
+      "fileSize": 20021,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/domain5-closure/galaxy-wide-integration-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/domain5-closure/scheduler-live-evidence.json",
+      "actualSha256": "fc9228bdbeeebdb66de9414dc9d3712f099a43ef3824e3afd556a26c6d332ced",
+      "fileSize": 30366,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/domain5-closure/scheduler-live-evidence.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    },
+    {
+      "relativePath": "evidence/persistent-storage-manifest.v8.json",
+      "actualSha256": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c",
+      "fileSize": 15847,
+      "sourceReference": {
+        "sourcePath": "evidence/three-domains-final-report.json",
+        "lineRange": "26-27,314-316",
+        "record": "root v8 manifest and checksum references"
+      },
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "v8-B envelope/manifest for concurrent 31-file set; post-v8-A addition"
+    },
+    {
+      "relativePath": "evidence/persistent-storage-manifest.v8.sha256",
+      "actualSha256": "285652ad7bd033c7589a76b0fa2a4cfb2afd9affe32e122b77222cde9a5d157a",
+      "fileSize": 111,
+      "sourceReference": {
+        "sourcePath": "evidence/three-domains-final-report.json",
+        "lineRange": "26-27,314-316",
+        "record": "root v8 manifest and checksum references"
+      },
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "v8-B envelope/manifest for concurrent 31-file set; post-v8-A addition"
+    },
+    {
+      "relativePath": "evidence/three-domains-final-report.json",
+      "actualSha256": "6363c671345412a7205f1dfc00c5a35a08a64d03ebda41ec5802da4e47176f3f",
+      "fileSize": 16096,
+      "sourceReference": [
+        {
+          "sourcePath": "evidence/persistent-storage-manifest.v8.json",
+          "exactField": "files[]",
+          "verificationMethod": "path and SHA-256 registered in v8-B",
+          "recordIdentifier": "evidence/three-domains-final-report.json"
+        },
+        {
+          "sourcePath": "evidence/three-domains-final-report.json",
+          "lineRange": "261-278",
+          "record": "concurrent session write-scope and protected-change note"
+        }
+      ],
+      "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session",
+      "originStatus": "CONFIRMED",
+      "relationshipToV8": "Registered in v8-B files[] and added after targeted v8-A creation; not part of v8-A 204-file set"
+    }
+  ],
+  "evidence": [
+    "evidence/persistent-storage-manifest.v8.json",
+    "evidence/three-domains-final-report.json"
+  ]
+}

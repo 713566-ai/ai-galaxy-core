@@ -1,0 +1,53 @@
+{
+  "schema": "ai-galaxy.integrity.v8-31-files.v1",
+  "timestamp": "2027-01-01T02:35:25.273Z",
+  "interpretation": "The 31 registered files belong to the separate concurrent root evidence manifest evidence/persistent-storage-manifest.v8.json, not to a prior targeted-closure v8.",
+  "targetedV8PredecessorExisted": false,
+  "targetedPreviouslyRegisteredFiles": [],
+  "separateRootV8": {
+    "path": "evidence/persistent-storage-manifest.v8.json",
+    "sha256": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c",
+    "declaredFileCount": 31,
+    "summaryTotalFilesHashed": 31
+  },
+  "previouslyRegistered": [
+    "agents/engineering/gatewayIntegration.js",
+    "agents/engineering/architectAgent.js",
+    "agents/engineering/openCodeTeamAdapters.js",
+    "agents/engineering/internetSourceResearcher.js",
+    "agents/engineering/repositoryAnalystAgent.js",
+    "agents/engineering/selfDevelopmentEngine.js",
+    "agents/engineering/ollamaProvider.js",
+    "agents/providers/autonomousProviderScheduler.js",
+    "technology-intelligence/engine.js",
+    "agents/engineering/swarmIntelligence.js",
+    "agents/engineering/agentRegistry.js",
+    "agents/engineering/agentFactory.js",
+    "tests/domain5-galaxy-wide-integration.js",
+    "tests/agent-factory.js",
+    "tests/domain5-discovery.js",
+    "tests/domain5-scheduler-live.js",
+    "tests/agent-factory-live.js",
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/g3-post-auth-verification.json",
+    "evidence/domain5-closure/account-switching-trace.json",
+    "evidence/domain5-closure/galaxy-wide-integration-evidence.json",
+    "evidence/domain5-closure/scheduler-live-evidence.json",
+    "evidence/agent-factory/agent-factory-discovery-evidence.json",
+    "evidence/agent-factory/agent-specification-format.json",
+    "evidence/agent-factory/agent-creation-evidence.json",
+    "evidence/agent-factory/agent-testing-evidence.json",
+    "evidence/agent-factory/agent-registry-evidence.json",
+    "evidence/agent-factory/agent-specialization-evidence.json",
+    "evidence/three-domains-final-report.json"
+  ],
+  "allPreserved": true,
+  "missingOrChanged": [],
+  "verifiedCount": 31,
+  "evidence": [
+    "evidence/persistent-storage-manifest.v8.json",
+    "evidence/persistent-storage-manifest.v8.sha256"
+  ]
+}

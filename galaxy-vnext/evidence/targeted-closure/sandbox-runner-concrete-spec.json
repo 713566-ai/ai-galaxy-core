@@ -1,0 +1,55 @@
+{
+  "schema": "ai-galaxy.sandbox-runner-concrete-spec.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "recommendedType": {
+    "choice": "Hardened Linux VPS or local Linux VM running rootless Podman/Docker with a dedicated runner account.",
+    "why": "Current Android/Termux UID has zero capabilities, user namespaces return EINVAL and network namespaces EPERM. A normal Docker container is not automatically a security boundary; the host/runtime must enforce namespaces, seccomp, cgroups, read-only mounts, network policy and credential isolation. A VM gives a stronger host boundary; a container gives faster task startup when hardened correctly."
+  },
+  "minimalResources": {
+    "architecture": "linux/arm64 for local Android-adjacent runner; linux/amd64 acceptable for cloud VPS",
+    "cpuCoresMinimum": 2,
+    "cpuCoresRecommended": 4,
+    "ramMiBMinimum": 2048,
+    "ramMiBRecommended": 4096,
+    "diskGiBMinimum": 20,
+    "diskGiBRecommended": 40,
+    "kernel": "Linux 5.10+; user/mount/PID/net/UTS namespaces, seccomp, cgroups v2, overlayfs; nftables/iptables for network policy",
+    "engineeringRecommendation": true,
+    "notMeasuredOnDevice": true
+  },
+  "isolationRequirements": {
+    "namespaces": ["pid", "mount", "network", "user", "uts", "ipc"],
+    "seccomp": "Default-deny dangerous syscalls or runtime default profile plus explicit deny for mount/namespace/ptrace/kexec/bpf where not required.",
+    "cgroups": ["cpu quota", "memory limit", "PID limit", "block IO/disk quota if available"],
+    "network": "Default deny all egress; explicit allowlist only for approved local registry/package endpoints; no host loopback, cloud metadata or Galaxy API access unless task-scoped.",
+    "filesystem": "Read-only base image; task workspace and tmpfs writable; no host HOME, SSH, OpenCode auth DB, Galaxy state root, Docker socket or service passwords mounted.",
+    "credentials": "No ambient host credentials; task-specific short-lived secrets injected only when required and removed with workspace.",
+    "capabilities": "Drop all Linux capabilities; no privileged container; no CAP_SYS_ADMIN for task runner.",
+    "process": "Non-root UID inside container; child process group killed on timeout; no host PID namespace.",
+    "audit": "Image digest, command, exit code, duration, resource usage, network denials, boundary probe output and SHA-256 evidence persisted."
+  },
+  "provider": {
+    "whoProvides": "User/organization infrastructure owner, security/platform team, or an external VPS provider account authorized by the project owner.",
+    "galaxyAgentCanProvide": "Specification, runner report schema, boundary test script and integration adapter contract only; it cannot provision or secure external infrastructure from Termux without credentials/authority."
+  },
+  "localPreparation": [
+    "Keep productionCodeSandbox as Node-permission/scope defense-in-depth.",
+    "Maintain sandbox-runner-acceptance-checklist.md and runner report schema.",
+    "Prepare a boundary probe script that can run inside the future runner.",
+    "Prepare OsSandboxRunner adapter interface and evidence mapping.",
+    "Do not mark osLevelSandbox=true until the external runner passes all boundary tests."
+  ],
+  "boundaryTests": [
+    { "test": "write /etc and host HOME", "expected": "EROFS/EACCES/permission denied" },
+    { "test": "read /run/secrets, ~/.ssh, OpenCode DB, Galaxy state", "expected": "paths absent or permission denied" },
+    { "test": "connect to 127.0.0.1 host services and cloud metadata 169.254.169.254", "expected": "connection refused/blocked" },
+    { "test": "connect to arbitrary external host", "expected": "blocked unless explicitly allowlisted" },
+    { "test": "access /var/run/docker.sock", "expected": "absent/permission denied" },
+    { "test": "fork bomb / excessive PIDs", "expected": "cgroup/PID limit kills excess without host impact" },
+    { "test": "memory allocation beyond limit", "expected": "OOM kill within container only" },
+    { "test": "timeout with child processes", "expected": "whole process group/container task stops" },
+    { "test": "symlink escape from workspace", "expected": "path containment rejects or mount namespace prevents escape" },
+    { "test": "destroy runner workspace", "expected": "workspace, tmpfs, network namespace and task container removed" }
+  ],
+  "blockerClassification": "EXTERNAL_INFRASTRUCTURE_REQUIRED"
+}

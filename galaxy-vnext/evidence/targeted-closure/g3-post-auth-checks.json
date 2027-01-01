@@ -1,0 +1,69 @@
+{
+  "schema": "ai-galaxy.g3-post-auth-checks.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "provider": "github-copilot",
+  "authFlow": "OAuth device/browser flow via `opencode auth login github-copilot --standalone`",
+  "exactCommand": "opencode auth login github-copilot --standalone",
+  "envVars": {
+    "HOME": "<ROOT>/<SERVICE_PROFILE_ID>/home",
+    "XDG_CONFIG_HOME": "<ROOT>/<SERVICE_PROFILE_ID>/config",
+    "XDG_DATA_HOME": "<ROOT>/<SERVICE_PROFILE_ID>/data",
+    "XDG_STATE_HOME": "<ROOT>/<SERVICE_PROFILE_ID>/state",
+    "OPENCODE_DB": "<ROOT>/<SERVICE_PROFILE_ID>/opencode.db",
+    "TMPDIR": "<ROOT>/<SERVICE_PROFILE_ID>/tmp",
+    "OPENCODE_SERVER_PASSWORD": "read from <ROOT>/<SERVICE_PROFILE_ID>/service-password; never print"
+  },
+  "postAuthChecks": [
+    {
+      "id": "isolated-auth-list",
+      "command": "opencode auth list --format json --standalone",
+      "expected": "github-copilot OAuth connection exists in isolated OPENCODE_DB; no secret values copied into evidence."
+    },
+    {
+      "id": "model-discovery",
+      "command": "opencode models --standalone | grep '^github-copilot/' | head -20",
+      "expected": "At least one github-copilot/<model> line."
+    },
+    {
+      "id": "galaxy-refresh",
+      "command": "GET /accounts with Bearer token or accountManager.refresh()",
+      "expected": "github-copilot account has authStatus=connected, serviceStatus=available, non-empty availableModels."
+    },
+    {
+      "id": "binding",
+      "command": "accountManager.binding(accountRef, modelId); accountManager.serviceForBinding(binding)",
+      "expected": "binding is non-null and serviceForBinding returns profile env, loopback apiBaseUrl and owned service."
+    },
+    {
+      "id": "db-containment",
+      "command": "realpath \"$OPENCODE_DB\"; find \"$PROFILE_ROOT\" -type l -ls",
+      "expected": "DB realpath is inside PROFILE_ROOT; no symlink escapes to global OpenCode state."
+    },
+    {
+      "id": "credential-leakage",
+      "command": "env | grep -E 'TOKEN|KEY|SECRET|PASSWORD|CREDENTIAL' (names only, redact values)",
+      "expected": "No secret is written to logs/evidence; OPENCODE_SERVER_PASSWORD remains in profile env and is not printed."
+    }
+  ],
+  "successSigns": [
+    "authStatus connected",
+    "serviceStatus available",
+    "providerId github-copilot",
+    "availableModels contains github-copilot models",
+    "binding/serviceForBinding succeed",
+    "OPENCODE_DB and all XDG paths are profile-scoped"
+  ],
+  "failureSigns": [
+    "pending/disconnected after completed OAuth",
+    "service unavailable",
+    "no github-copilot models in isolated env",
+    "OPENCODE_DB points to global ~/.local/share/opencode/opencode.db",
+    "symlink escape or copied global auth.json",
+    "binding returns null"
+  ],
+  "credentialLeakageCheck": {
+    "doNotPrint": ["access token", "refresh token", "API key", "OPENCODE_SERVER_PASSWORD", "opencode.db contents", "auth export JSON"],
+    "safeToRecord": ["provider ID", "model IDs", "accountRef", "serviceProfileId", "statuses", "path containment result", "redacted auth method/type", "timestamps"]
+  },
+  "blockerClassification": "USER_ACTION_REQUIRED"
+}

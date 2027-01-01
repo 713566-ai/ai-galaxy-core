@@ -1,0 +1,34 @@
+{
+  "schema": "ai-galaxy.step1.architecture-model-post-exclusion.v1",
+  "timestamp": "2027-01-01T00:40:00+02:00",
+  "status": "IMPLEMENTED, VERIFIED",
+  "before": {
+    "modules": 489,
+    "dependencyEdges": 1891,
+    "contracts": 419,
+    "domains": 22,
+    "evidenceModules": 4
+  },
+  "after": {
+    "modules": 493,
+    "dependencyEdges": 1935,
+    "contracts": 428,
+    "domains": 21,
+    "evidenceModules": 0
+  },
+  "normalizedSameTreeComparison": {
+    "beforeProductionOnly": { "modules": 485, "dependencyEdges": 1880, "contracts": 417, "domains": 21 },
+    "afterExcludingConcurrentNewTests": { "modules": 485, "dependencyEdges": 1880, "contracts": 417, "domains": 21 },
+    "result": "IDENTICAL_FOR_THE_PRE_EXISTING_TREE"
+  },
+  "evidenceExcluded": true,
+  "growthFromEvidenceRemoved": true,
+  "growthExplanation": "Raw totals rose because eight new test files were added concurrently during this step. The evidence domain disappeared (22 -> 21 domains), evidence module count fell 4 -> 0, and normalized old-tree counts are unchanged after filtering evidence.",
+  "snapshotPath": "evidence/step1-automation/architecture-model-post-exclusion.snapshot.json",
+  "beforeSnapshotPath": "evidence/step1-automation/architecture-model-before-exclusion.json",
+  "evidence": [
+    "evidence/step1-automation/before-summary.json",
+    "evidence/step1-automation/after-summary.json",
+    "evidence/step1-automation/architecture-model-post-exclusion.snapshot.json"
+  ]
+}

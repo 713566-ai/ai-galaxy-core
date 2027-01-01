@@ -1,0 +1,50 @@
+{
+  "schema": "ai-galaxy.step1.architecture-model-diff.v1",
+  "timestamp": "2027-01-01T00:55:00+02:00",
+  "separationStatement": "RAW and NORMALIZED are different comparisons. Raw compares the actual before and after snapshot files including concurrent tree changes. Normalized compares the pre-existing tree after removing the eight concurrently added test files and filtering evidence. Raw growth must not be described as evidence distortion; normalized equality must not be used to claim the raw growth did not happen.",
+  "raw": {
+    "before": { "modules": 489, "dependencyEdges": 1891, "contracts": 419, "domains": 22 },
+    "after": { "modules": 493, "dependencyEdges": 1935, "contracts": 428, "domains": 21 },
+    "changedFields": {
+      "modules": "+4",
+      "dependencyEdges": "+44",
+      "contracts": "+9",
+      "domains": "-1"
+    },
+    "explanation": [
+      "Eight new test files were added concurrently during Step 1: one evidence-exclusion regression and seven Step1 test files.",
+      "Four evidence source files were excluded by the analyzer change.",
+      "Module net change: +8 test modules -4 evidence modules = +4.",
+      "Contract net change: +11 contracts from tests/step1-cycle-fixture.js (6) and tests/engineering-repository-analyzer-evidence-exclusion.js (5), minus 2 evidence baseline module.exports contracts = +9.",
+      "Edge net change: +55 test dependency edges minus 11 evidence dependency edges = +44.",
+      "The evidence domain disappeared; no new domain was added because tests/ already existed."
+    ]
+  },
+  "normalized": {
+    "before": { "modules": 485, "dependencyEdges": 1880, "contracts": 417, "domains": 21 },
+    "after": { "modules": 485, "dependencyEdges": 1880, "contracts": 417, "domains": 21 },
+    "exactMatch": true,
+    "method": "Before production-only values exclude the four evidence modules. After normalized values remove the eight concurrently added test modules and their contract/edge contributions; evidence is already absent after exclusion.",
+    "evidence": [
+      "before-summary.json",
+      "after-summary.json",
+      "architecture-model-before-exclusion.json",
+      "architecture-model-post-exclusion.snapshot.json"
+    ]
+  },
+  "disappearedContracts": [
+    { "modulePath": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js", "symbol": "module.exports" },
+    { "modulePath": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js", "symbol": "module.exports" }
+  ],
+  "addedContracts": [
+    { "modulePath": "tests/step1-cycle-fixture.js", "count": 6 },
+    { "modulePath": "tests/engineering-repository-analyzer-evidence-exclusion.js", "count": 5 }
+  ],
+  "disappearedDomains": ["evidence"],
+  "addedDomains": [],
+  "plannerImplication": [
+    "The planner should no longer see evidence baseline/hook/runner files as architecture modules.",
+    "It still sees test modules in the current raw model; those should be interpreted as verification assets, not production runtime dependencies.",
+    "Normalized equality shows the exclusion did not alter pre-existing production architecture facts; raw additions are concurrent test work and should be attributed separately."
+  ]
+}

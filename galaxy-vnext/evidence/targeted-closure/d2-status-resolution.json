@@ -1,0 +1,115 @@
+{
+  "schema": "ai-galaxy.d2-status-resolution.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "preservedHistoricalStatus": "VERIFIED WITH DIFF DISCLOSURE",
+  "status": "D2_CRITERIA_NOT_FORMALIZED; HISTORICAL_STATUS_PRESERVED; ANALYTIC_TEST_CLASSIFICATION=VERIFIED_WITH_DIFF_DISCLOSURE; REQUESTED_SOURCE_UNIFIED_DIFF=PARTIAL",
+  "criteriaSearch": {
+    "repositoryDocs": "No formal D2 status definition or transition rule was found in galaxy-vnext docs/source. D2 appears in task/evidence artifacts rather than a canonical policy.",
+    "evidenceArtifacts": [
+      "imported-tmp/d2-diff-fragment.raw.json",
+      "imported-tmp/d2-diff-fragment-exact.raw.json",
+      "imported-tmp/d2-three-test-diff.raw.json",
+      "imported-tmp/d2-and-eight-modified-files.raw.json"
+    ],
+    "conclusion": "D2_CRITERIA_NOT_FORMALIZED"
+  },
+  "evidenceInventory": {
+    "manifests": [
+      {
+        "name": "ai-galaxy-final",
+        "manifestSha256": "9a91f5475315223c1c92af3a276fdc64969ca1fcdbbcf7461002b0d3b377c565",
+        "comparison": "ai-galaxy-final/comparison.json"
+      },
+      {
+        "name": "ai-galaxy-continuation-final",
+        "manifestSha256": "61c30dfd783861a3a1f4d16a4a1cb4f38ba6ebd0c65157d6701a5d5357a3f8f9",
+        "comparison": "ai-galaxy-continuation-final/comparison.json"
+      },
+      {
+        "name": "ai-galaxy-parallel-final",
+        "manifest": "imported-tmp/ai-galaxy-parallel-final.sha256.txt"
+      }
+    ],
+    "preimageSearch": {
+      "searched": [
+        "/data/data/com.termux/files/home/projects/ai-galaxy-core",
+        "/data/data/com.termux/files/usr/tmp/opencode"
+      ],
+      "result": "No alternate copy of inferenceResultStore.js, providerAdapterGenerator.js, or providerAdapterLifecycle.js was found outside the working tree and retained evidence baseline copies. Git does not track galaxy-vnext, so no Git blob preimage exists."
+    }
+  },
+  "fileResolutions": [
+    {
+      "file": "galaxy-vnext/agents/engineering/providerAdapterGenerator.js",
+      "hashTransitions": {
+        "final": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc",
+        "continuation": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc",
+        "parallel": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc",
+        "current": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc"
+      },
+      "byteExactDiff": "Not applicable for D2 continuation: file was newly added in final comparison and hash did not change during continuation.",
+      "currentGuards": "Response status/content validation, source extraction size limit, static validation, SHA-256, atomic write, NOT_ACTIVATED default.",
+      "classification": "NO_D2_SOURCE_CHANGE; CURRENT_GUARDS_AUDITED"
+    },
+    {
+      "file": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+      "hashTransitions": {
+        "final": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7",
+        "continuation": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7",
+        "parallelAfterA1OrderFix": "3be2981fe3b88307413032a2e286570ed926c86a691907a7645949e36b57fd82",
+        "currentAfterReturnContractFix": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125"
+      },
+      "byteExactDiff": "The c942e67 baseline was reconstructed byte-exactly at providerAdapterLifecycle.d2-baseline.js; its SHA-256 verifies. The post-final/A1 patch is providerAdapterLifecycle.since-final.patch.",
+      "d2PeriodChange": "Continuation comparison did not list this file as modified; the patch is the later A1 order/return-contract correction, not a D2 assertion change.",
+      "classification": "D2_PERIOD_NO_SOURCE_CHANGE; LATER_A1_CHANGE_BYTE_EXACT_DISCLOSED"
+    },
+    {
+      "file": "galaxy-vnext/agents/engineering/inferenceResultStore.js",
+      "hashTransitions": {
+        "final": "96e19549318bfcb9012933ac294595e4ba32f2ca41d330b6874e5dbf5af3fabc",
+        "continuation": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1",
+        "parallel": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1",
+        "current": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1"
+      },
+      "preimageExists": false,
+      "alternateCopyExists": false,
+      "byteExactDiff": "Unavailable. SHA-256 cannot reconstruct source bytes.",
+      "currentEvidence": [
+        "RESPONSE_HASH_CONTRACT at inferenceResultStore.js:15-20.",
+        "verifyResponseHash at :78-86.",
+        "redaction and response hash recording at :22-28,96-99,115-116.",
+        "checksummed persistence at :52-76.",
+        "Focused test passed with 8 instrumented assertions."
+      ],
+      "whatCanBeProved": "Current source contains strict hash/redaction/persistence guards and current tests pass; manifest proves the file changed between final and continuation.",
+      "whatCannotBeProved": "Exact added/changed/removed source lines, whether any historical source assertion/guard was weakened, or the precise D2 diff.",
+      "classification": "PARTIAL_SOURCE_DIFF; HASH_TRANSITION_AND_CURRENT_GUARDS_VERIFIED"
+    }
+  ],
+  "proposedFormalCriteria": {
+    "VERIFIED": [
+      "Byte-exact before/after source or VCS diff is available.",
+      "Added/changed/removed assertions are enumerated.",
+      "Tests execute successfully and no required check is weakened without replacement."
+    ],
+    "VERIFIED_WITH_DIFF_DISCLOSURE": [
+      "Byte-exact preimage is unavailable, but hash manifests, current source, test fragments, and provenance are retained.",
+      "All unavailable diff portions are explicitly disclosed.",
+      "Current guards and tests are audited; no current weakening is found."
+    ],
+    "PARTIAL": [
+      "At least one requested file lacks preimage/assertion mapping or evidence coverage.",
+      "Claims are limited to hash transitions/current state rather than complete historical diff."
+    ],
+    "BLOCKED_OR_FAILED": [
+      "An assertion was removed/weakened without an equivalent replacement or contract justification, or tests fail."
+    ]
+  },
+  "analyticApplication": {
+    "d2TestFiles": "VERIFIED_WITH_DIFF_DISCLOSURE under proposed criteria because hash transitions, assertion fragments, reasons, and no-removal statements were preserved, while byte-exact test preimages were not retained.",
+    "requestedSourceFiles": "PARTIAL overall because inferenceResultStore preimage is missing; generator/lifecycle have stronger current/baseline evidence but were not the files with D2-period source changes.",
+    "historicalStatusAction": "Do not change the canonical/historical D2 status without an authorized criteria/acceptance decision. This artifact records an analytical classification only."
+  },
+  "blockerClassification": "EVIDENCE_UNAVAILABLE",
+  "recommendedNextAction": "Preserve current manifests and artifacts; if an external backup or CI artifact containing 96e195... is later found, reconstruct the exact diff. Otherwise close the historical source-diff question as unrecoverable and require byte-exact diffs for all future changes."
+}

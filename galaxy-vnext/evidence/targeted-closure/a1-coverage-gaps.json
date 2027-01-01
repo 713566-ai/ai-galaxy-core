@@ -1,0 +1,70 @@
+{
+  "schema": "ai-galaxy.a1-coverage-gaps.v1",
+  "timestamp": "2026-12-31T23:55:00Z",
+  "gaps": [
+    {
+      "id": "A1-GAP-01",
+      "property": "Source extraction direct unit coverage",
+      "current": "extractSource is exercised indirectly with one valid plain source.",
+      "missing": "Direct cases for fenced js/cjs/javascript, trimmed output, missing fence, empty source, oversized source, and non-string response.",
+      "impact": "A regression in fence parsing could break generation without a focused diagnostic.",
+      "recommendedTest": "Unit-test extractSource(content) with table-driven inputs and exact outputs/error codes.",
+      "autonomous": true,
+      "blocksGovernanceApproval": false
+    },
+    {
+      "id": "A1-GAP-02",
+      "property": "Production canonicalStateRoot path",
+      "current": "A1 test uses injected temp stateRoot; factory wiring uses canonicalStateRoot/generated-provider-adapters.",
+      "missing": "Explicit factory assertion was missing before this completion.",
+      "statusAfterAction": "Added to tests/engineering-runtime-factory.js; focused run passed with 43 assertions.",
+      "impact": "Reduces risk that production wiring regresses to a temp outputRoot.",
+      "autonomous": true,
+      "evidence": "test-output/instrumented/engineering-runtime-factory-post-canonical-root.log"
+    },
+    {
+      "id": "A1-GAP-03",
+      "property": "Survival after harness/process exit",
+      "current": "Registry reopen occurs in the same Node test process; source remains until finally cleanup.",
+      "missing": "A child-process lifecycle run that exits, followed by parent verification of source/registry.",
+      "impact": "Does not prove recovery from abrupt test harness cleanup or process crash after write.",
+      "recommendedTest": "Spawn a small lifecycle runner script against a persistent evidence/temp state root, let it exit, then reopen registry and verify source.",
+      "autonomous": true,
+      "blocksGovernanceApproval": false
+    },
+    {
+      "id": "A1-GAP-04",
+      "property": "Invalid lifecycle source/contract negative path",
+      "current": "Validator forbidden-source and registry evidence gates are tested elsewhere.",
+      "missing": "A lifecycle-level test where static validation fails and registry records REJECTED without activation eligibility.",
+      "impact": "Could clarify order behavior for invalid generated source.",
+      "recommendedTest": "Generate forbidden/empty adapter source, call generateAndValidate, assert registryState REJECTED and activation throws.",
+      "autonomous": true,
+      "blocksGovernanceApproval": false
+    },
+    {
+      "id": "A1-GAP-05",
+      "property": "Approved suite registration",
+      "current": "Focused tests pass but no provider-adapter suite is in APPROVED_SUITES.",
+      "missing": "Governance-approved suite ID, approval record and security/regression review.",
+      "impact": "Focused tests cannot unblock engineering integration gate.",
+      "autonomous": false,
+      "blocksGovernanceApproval": true
+    },
+    {
+      "id": "A1-GAP-06",
+      "property": "Historical live artifact recovery",
+      "current": "Source content lost; only SHA/metadata remain.",
+      "missing": "No recoverable source bytes and no live rerun authorized.",
+      "impact": "A1 historical status remains BLOCKED_ARTIFACT_NOT_PERSISTED.",
+      "autonomous": false,
+      "blocksGovernanceApproval": false
+    }
+  ],
+  "nextAutonomousTestPriority": [
+    "A1-GAP-01 direct extractSource table tests",
+    "A1-GAP-04 lifecycle REJECTED path",
+    "A1-GAP-03 child-process persistence test"
+  ],
+  "blockerClassification": "IMPLEMENTATION_REQUIRED for optional test hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED for approved suite status."
+}

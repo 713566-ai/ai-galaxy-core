@@ -1,0 +1,662 @@
+{
+  "schema": "ai-galaxy.domain5-scheduler-live-evidence.v1",
+  "purpose": "Live evidence for persistent autonomous provider scheduler using real local loopback Ollama inference through GalaxyInferenceGateway and the existing Provider Router: three cycles, persisted inference result references, stop/restart/continue recovery, completed task not repeated and preserved session bindings.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "tests/domain5-scheduler-live.js executed with real local Ollama HTTP endpoint http://127.0.0.1:11434",
+    "Persistent scheduler state, Provider Router state, InferenceResultStore and CheckpointManager files under statePaths.root",
+    "Model metadata from /api/tags and /api/show in evidence/domain5-closure/domain5-discovery-evidence.json"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/galaxy-wide-integration-evidence.json",
+    "evidence/persistent-storage-manifest.v8.json"
+  ],
+  "evidentiaryStatus": "LIVE_VERIFIED_LOCAL_OLLAMA",
+  "timestamp": "2027-01-01T02:08:21.282Z",
+  "liveInference": true,
+  "externalProviderUsed": false,
+  "liveInferenceProvider": {
+    "providerId": "ollama-local",
+    "modelId": "qwen3:4b",
+    "baseUrl": "http://127.0.0.1:11434",
+    "routerCandidates": [
+      {
+        "providerId": "ollama-local",
+        "modelId": "qwen3:4b"
+      }
+    ]
+  },
+  "cyclesRun": 3,
+  "cycles": [
+    {
+      "cycleId": "psc_1d4088df-f716-441a-b10c-77a086eb8ef7",
+      "reason": "live_cycle_1",
+      "startedAt": "2027-01-01T02:07:37.854Z",
+      "completedAt": "2027-01-01T02:07:58.319Z",
+      "latencyMs": 20465,
+      "actions": [
+        "provider_discovery",
+        "started:live-scheduler-continuing-task",
+        "checkpoint:eb312c2d4a05bf7389efd9b91c9034ce2e0ec3a2303cb4f3cfed057200816180",
+        "inference_succeeded:live-scheduler-continuing-task:live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+        "continued:live-scheduler-continuing-task:1_of_3",
+        "started:live-scheduler-completed-task",
+        "checkpoint:98ba61a7882786dc8c3d7ab0c6de952b7cde6c5f0d2a0c745eeb3362156a1218",
+        "inference_succeeded:live-scheduler-completed-task:live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+        "completed:live-scheduler-completed-task",
+        "provider_router_ready"
+      ],
+      "tasksProcessed": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "state": "continued",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "attemptId": "live-scheduler-continuing-task:1",
+          "lastInferenceRef": {
+            "taskId": "live-scheduler-continuing-task",
+            "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "providerId": "ollama-local",
+            "modelId": "qwen3:4b",
+            "accountRef": null,
+            "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+            "status": "SUCCEEDED",
+            "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+            "timestamp": "2027-01-01T02:07:48.879Z"
+          }
+        },
+        {
+          "taskId": "live-scheduler-completed-task",
+          "state": "completed",
+          "sessionId": "ses_eng-fe8a8582e9abb9e6cafeef0d-1",
+          "attemptId": "live-scheduler-completed-task:1",
+          "lastInferenceRef": {
+            "taskId": "live-scheduler-completed-task",
+            "attemptId": "live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+            "sessionId": "ses_eng-fe8a8582e9abb9e6cafeef0d-1",
+            "providerId": "ollama-local",
+            "modelId": "qwen3:4b",
+            "accountRef": null,
+            "responseRef": "live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+            "responseHash": "4b1fcb4b456307f3644952c0514f1450bee0f5080bbb3025e90d5cbe70137679",
+            "status": "SUCCEEDED",
+            "checkpointRef": "f9a8721295765043ee5f614e158943fb0b09dc6ea24d5ce7a7cd7e6132ef3612",
+            "timestamp": "2027-01-01T02:07:58.319Z"
+          }
+        }
+      ],
+      "inferenceRefs": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+          "status": "SUCCEEDED",
+          "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+          "timestamp": "2027-01-01T02:07:48.879Z"
+        },
+        {
+          "taskId": "live-scheduler-completed-task",
+          "attemptId": "live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+          "sessionId": "ses_eng-fe8a8582e9abb9e6cafeef0d-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+          "responseHash": "4b1fcb4b456307f3644952c0514f1450bee0f5080bbb3025e90d5cbe70137679",
+          "status": "SUCCEEDED",
+          "checkpointRef": "f9a8721295765043ee5f614e158943fb0b09dc6ea24d5ce7a7cd7e6132ef3612",
+          "timestamp": "2027-01-01T02:07:58.319Z"
+        }
+      ],
+      "errors": [],
+      "before": {
+        "status": "STOPPED",
+        "activeTaskIds": [],
+        "completedTaskIds": [],
+        "activeTaskBindings": {}
+      },
+      "after": {
+        "status": "STOPPED",
+        "activeTaskIds": [
+          "live-scheduler-continuing-task"
+        ],
+        "completedTaskIds": [
+          "live-scheduler-completed-task"
+        ],
+        "activeTaskBindings": {
+          "live-scheduler-continuing-task": {
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "attemptId": "live-scheduler-continuing-task:1",
+            "attemptCount": 1,
+            "inferenceCount": 1,
+            "lastInferenceRef": {
+              "taskId": "live-scheduler-continuing-task",
+              "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+              "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+              "providerId": "ollama-local",
+              "modelId": "qwen3:4b",
+              "accountRef": null,
+              "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+              "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+              "status": "SUCCEEDED",
+              "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+              "timestamp": "2027-01-01T02:07:48.879Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "cycleId": "psc_2728e8ae-7ea9-4a73-9de8-5695c2b36473",
+      "reason": "live_cycle_2_after_restart",
+      "startedAt": "2027-01-01T02:07:58.324Z",
+      "completedAt": "2027-01-01T02:08:07.945Z",
+      "latencyMs": 9621,
+      "actions": [
+        "provider_discovery",
+        "resume_active:live-scheduler-continuing-task",
+        "checkpoint:65fb891b53674dbbb2630b0e81c88e4bdbedf866becc323ef0dca5e50e727cd7",
+        "inference_succeeded:live-scheduler-continuing-task:live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+        "continued:live-scheduler-continuing-task:2_of_3",
+        "skip_completed:live-scheduler-completed-task",
+        "provider_router_ready"
+      ],
+      "tasksProcessed": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "state": "continued",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "attemptId": "live-scheduler-continuing-task:1",
+          "lastInferenceRef": {
+            "taskId": "live-scheduler-continuing-task",
+            "attemptId": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "providerId": "ollama-local",
+            "modelId": "qwen3:4b",
+            "accountRef": null,
+            "responseRef": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+            "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+            "status": "SUCCEEDED",
+            "checkpointRef": "8485ba9ab2f9cccdc1f700c8188ddfb838885d8fec6264773c36448cf76a2659",
+            "timestamp": "2027-01-01T02:08:07.945Z"
+          }
+        },
+        {
+          "taskId": "live-scheduler-completed-task",
+          "state": "skipped_completed"
+        }
+      ],
+      "inferenceRefs": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "attemptId": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+          "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+          "status": "SUCCEEDED",
+          "checkpointRef": "8485ba9ab2f9cccdc1f700c8188ddfb838885d8fec6264773c36448cf76a2659",
+          "timestamp": "2027-01-01T02:08:07.945Z"
+        }
+      ],
+      "errors": [],
+      "before": {
+        "status": "RECOVERED",
+        "activeTaskIds": [
+          "live-scheduler-continuing-task"
+        ],
+        "completedTaskIds": [
+          "live-scheduler-completed-task"
+        ],
+        "activeTaskBindings": {
+          "live-scheduler-continuing-task": {
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "attemptId": "live-scheduler-continuing-task:1",
+            "attemptCount": 1,
+            "inferenceCount": 1,
+            "lastInferenceRef": {
+              "taskId": "live-scheduler-continuing-task",
+              "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+              "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+              "providerId": "ollama-local",
+              "modelId": "qwen3:4b",
+              "accountRef": null,
+              "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+              "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+              "status": "SUCCEEDED",
+              "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+              "timestamp": "2027-01-01T02:07:48.879Z"
+            }
+          }
+        }
+      },
+      "after": {
+        "status": "RECOVERED",
+        "activeTaskIds": [
+          "live-scheduler-continuing-task"
+        ],
+        "completedTaskIds": [
+          "live-scheduler-completed-task"
+        ],
+        "activeTaskBindings": {
+          "live-scheduler-continuing-task": {
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "attemptId": "live-scheduler-continuing-task:1",
+            "attemptCount": 1,
+            "inferenceCount": 2,
+            "lastInferenceRef": {
+              "taskId": "live-scheduler-continuing-task",
+              "attemptId": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+              "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+              "providerId": "ollama-local",
+              "modelId": "qwen3:4b",
+              "accountRef": null,
+              "responseRef": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+              "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+              "status": "SUCCEEDED",
+              "checkpointRef": "8485ba9ab2f9cccdc1f700c8188ddfb838885d8fec6264773c36448cf76a2659",
+              "timestamp": "2027-01-01T02:08:07.945Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "cycleId": "psc_3119b032-efe5-47b4-bac6-5b0c92523c1c",
+      "reason": "live_cycle_3",
+      "startedAt": "2027-01-01T02:08:07.946Z",
+      "completedAt": "2027-01-01T02:08:21.279Z",
+      "latencyMs": 13333,
+      "actions": [
+        "provider_discovery",
+        "resume_active:live-scheduler-continuing-task",
+        "checkpoint:16f39233483905cbb948237dd05653f8a2475341e578a4d50dda42df7ab5ba1c",
+        "inference_succeeded:live-scheduler-continuing-task:live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737",
+        "completed:live-scheduler-continuing-task",
+        "skip_completed:live-scheduler-completed-task",
+        "provider_router_ready"
+      ],
+      "tasksProcessed": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "state": "completed",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "attemptId": "live-scheduler-continuing-task:1",
+          "lastInferenceRef": {
+            "taskId": "live-scheduler-continuing-task",
+            "attemptId": "live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737",
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "providerId": "ollama-local",
+            "modelId": "qwen3:4b",
+            "accountRef": null,
+            "responseRef": "live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737",
+            "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+            "status": "SUCCEEDED",
+            "checkpointRef": "055339e2fe3d1e5ba7a3bbebb79b05e73b570c3f23ba5174c7e7046c619d520f",
+            "timestamp": "2027-01-01T02:08:21.279Z"
+          }
+        },
+        {
+          "taskId": "live-scheduler-completed-task",
+          "state": "skipped_completed"
+        }
+      ],
+      "inferenceRefs": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "attemptId": "live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737",
+          "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+          "status": "SUCCEEDED",
+          "checkpointRef": "055339e2fe3d1e5ba7a3bbebb79b05e73b570c3f23ba5174c7e7046c619d520f",
+          "timestamp": "2027-01-01T02:08:21.279Z"
+        }
+      ],
+      "errors": [],
+      "before": {
+        "status": "RUNNING",
+        "activeTaskIds": [
+          "live-scheduler-continuing-task"
+        ],
+        "completedTaskIds": [
+          "live-scheduler-completed-task"
+        ],
+        "activeTaskBindings": {
+          "live-scheduler-continuing-task": {
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "attemptId": "live-scheduler-continuing-task:1",
+            "attemptCount": 1,
+            "inferenceCount": 2,
+            "lastInferenceRef": {
+              "taskId": "live-scheduler-continuing-task",
+              "attemptId": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+              "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+              "providerId": "ollama-local",
+              "modelId": "qwen3:4b",
+              "accountRef": null,
+              "responseRef": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+              "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+              "status": "SUCCEEDED",
+              "checkpointRef": "8485ba9ab2f9cccdc1f700c8188ddfb838885d8fec6264773c36448cf76a2659",
+              "timestamp": "2027-01-01T02:08:07.945Z"
+            }
+          }
+        }
+      },
+      "after": {
+        "status": "RUNNING",
+        "activeTaskIds": [],
+        "completedTaskIds": [
+          "live-scheduler-completed-task",
+          "live-scheduler-continuing-task"
+        ],
+        "activeTaskBindings": {}
+      }
+    }
+  ],
+  "inferenceResults": [
+    {
+      "taskId": "live-scheduler-continuing-task",
+      "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+      "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "accountRef": null,
+      "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+      "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+      "status": "SUCCEEDED",
+      "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+      "timestamp": "2027-01-01T02:07:48.879Z",
+      "persisted": true,
+      "persistedResponseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+      "persistedSessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "responsePresent": true,
+      "contentBytes": 30,
+      "contentPreview": "Hmm, the user just said \"Reply"
+    },
+    {
+      "taskId": "live-scheduler-completed-task",
+      "attemptId": "live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+      "sessionId": "ses_eng-fe8a8582e9abb9e6cafeef0d-1",
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "accountRef": null,
+      "responseRef": "live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+      "responseHash": "4b1fcb4b456307f3644952c0514f1450bee0f5080bbb3025e90d5cbe70137679",
+      "status": "SUCCEEDED",
+      "checkpointRef": "f9a8721295765043ee5f614e158943fb0b09dc6ea24d5ce7a7cd7e6132ef3612",
+      "timestamp": "2027-01-01T02:07:58.319Z",
+      "persisted": true,
+      "persistedResponseHash": "4b1fcb4b456307f3644952c0514f1450bee0f5080bbb3025e90d5cbe70137679",
+      "persistedSessionId": "ses_eng-fe8a8582e9abb9e6cafeef0d-1",
+      "responsePresent": true,
+      "contentBytes": 30,
+      "contentPreview": "Hmm, the user just asked me to"
+    },
+    {
+      "taskId": "live-scheduler-continuing-task",
+      "attemptId": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+      "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "accountRef": null,
+      "responseRef": "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+      "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+      "status": "SUCCEEDED",
+      "checkpointRef": "8485ba9ab2f9cccdc1f700c8188ddfb838885d8fec6264773c36448cf76a2659",
+      "timestamp": "2027-01-01T02:08:07.945Z",
+      "persisted": true,
+      "persistedResponseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+      "persistedSessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "responsePresent": true,
+      "contentBytes": 30,
+      "contentPreview": "Hmm, the user just said \"Reply"
+    },
+    {
+      "taskId": "live-scheduler-continuing-task",
+      "attemptId": "live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737",
+      "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "accountRef": null,
+      "responseRef": "live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737",
+      "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+      "status": "SUCCEEDED",
+      "checkpointRef": "055339e2fe3d1e5ba7a3bbebb79b05e73b570c3f23ba5174c7e7046c619d520f",
+      "timestamp": "2027-01-01T02:08:21.279Z",
+      "persisted": true,
+      "persistedResponseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+      "persistedSessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "responsePresent": true,
+      "contentBytes": 30,
+      "contentPreview": "Hmm, the user just said \"Reply"
+    }
+  ],
+  "referencesToInferenceResults": [
+    "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+    "live-scheduler-completed-task:9d34c5b7-dede-499b-aa04-fd8b8ea7c7b2",
+    "live-scheduler-continuing-task:7e9f52d5-5291-4051-9560-3a3847844719",
+    "live-scheduler-continuing-task:95046fb1-b43d-4b7a-9cde-a2445032b737"
+  ],
+  "recovery": {
+    "stopped": true,
+    "schedulerReopenedFromPersistedState": true,
+    "recovered": {
+      "status": "RECOVERED",
+      "activeTaskIds": [
+        "live-scheduler-continuing-task"
+      ],
+      "activeTasks": {
+        "live-scheduler-continuing-task": {
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "attemptId": "live-scheduler-continuing-task:1",
+          "attemptCount": 1,
+          "inferenceCount": 1,
+          "lastInferenceRef": {
+            "taskId": "live-scheduler-continuing-task",
+            "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "providerId": "ollama-local",
+            "modelId": "qwen3:4b",
+            "accountRef": null,
+            "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+            "status": "SUCCEEDED",
+            "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+            "timestamp": "2027-01-01T02:07:48.879Z"
+          }
+        }
+      },
+      "completedTaskIds": [
+        "live-scheduler-completed-task"
+      ]
+    },
+    "statusAfterStopActiveTasks": {
+      "live-scheduler-continuing-task": {
+        "taskId": "live-scheduler-continuing-task",
+        "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+        "attemptId": "live-scheduler-continuing-task:1",
+        "attemptCount": 1,
+        "inferenceCount": 1,
+        "inferenceRefs": [
+          {
+            "taskId": "live-scheduler-continuing-task",
+            "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "providerId": "ollama-local",
+            "modelId": "qwen3:4b",
+            "accountRef": null,
+            "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+            "status": "SUCCEEDED",
+            "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+            "timestamp": "2027-01-01T02:07:48.879Z"
+          }
+        ],
+        "startedAt": "2027-01-01T02:07:37.904Z",
+        "updatedAt": "2027-01-01T02:07:48.879Z",
+        "lastInferenceRef": {
+          "taskId": "live-scheduler-continuing-task",
+          "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+          "status": "SUCCEEDED",
+          "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+          "timestamp": "2027-01-01T02:07:48.879Z"
+        }
+      }
+    },
+    "statusAfterReopenActiveTasks": {
+      "live-scheduler-continuing-task": {
+        "taskId": "live-scheduler-continuing-task",
+        "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+        "attemptId": "live-scheduler-continuing-task:1",
+        "attemptCount": 1,
+        "inferenceCount": 1,
+        "inferenceRefs": [
+          {
+            "taskId": "live-scheduler-continuing-task",
+            "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+            "providerId": "ollama-local",
+            "modelId": "qwen3:4b",
+            "accountRef": null,
+            "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+            "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+            "status": "SUCCEEDED",
+            "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+            "timestamp": "2027-01-01T02:07:48.879Z"
+          }
+        ],
+        "startedAt": "2027-01-01T02:07:37.904Z",
+        "updatedAt": "2027-01-01T02:07:48.879Z",
+        "lastInferenceRef": {
+          "taskId": "live-scheduler-continuing-task",
+          "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+          "status": "SUCCEEDED",
+          "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+          "timestamp": "2027-01-01T02:07:48.879Z"
+        }
+      }
+    },
+    "statusAfterCycle3ActiveTasks": {},
+    "persistedStateBytesAfterStop": 6060,
+    "persistedStateBytesAfterCycle3": 11473
+  },
+  "bindings": {
+    "afterCycle1": {
+      "taskId": "live-scheduler-continuing-task",
+      "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "attemptId": "live-scheduler-continuing-task:1",
+      "attemptCount": 1,
+      "inferenceCount": 1,
+      "inferenceRefs": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+          "status": "SUCCEEDED",
+          "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+          "timestamp": "2027-01-01T02:07:48.879Z"
+        }
+      ]
+    },
+    "afterReopenBeforeCycle2": {
+      "taskId": "live-scheduler-continuing-task",
+      "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "attemptId": "live-scheduler-continuing-task:1",
+      "attemptCount": 1,
+      "inferenceCount": 1,
+      "inferenceRefs": [
+        {
+          "taskId": "live-scheduler-continuing-task",
+          "attemptId": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "accountRef": null,
+          "responseRef": "live-scheduler-continuing-task:8a7dc5a0-1997-4563-8eb5-7f3c9e0d309b",
+          "responseHash": "2f15ff30805df995418248a4d2dc285ceed5dcbe9a487567de9a3bd3daa7abe6",
+          "status": "SUCCEEDED",
+          "checkpointRef": "7b9309b54469f249887560e2a7f657d0236cf98f8d2af2b39313a0d82bfa7f43",
+          "timestamp": "2027-01-01T02:07:48.879Z"
+        }
+      ]
+    },
+    "afterCycle3": null,
+    "terminalTaskBindingAfterCycle3": {
+      "sessionId": "ses_eng-2f02e49158503b4ba0e5a61c-1",
+      "attemptId": "live-scheduler-continuing-task:1"
+    }
+  },
+  "checks": {
+    "atLeastThreeCycles": true,
+    "allInferenceResultsPersisted": true,
+    "stopRestartContinueRecovery": true,
+    "unfinishedTaskContinuedSameSession": true,
+    "sessionBindingsPreserved": true,
+    "completedTaskNotRepeated": true,
+    "providerRouterWasRealOllama": true
+  },
+  "allPassed": true,
+  "statePaths": {
+    "root": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432",
+    "schedulerStatePath": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432/scheduler-state.json",
+    "routerStatePath": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432/router-state.json",
+    "resultStorePath": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432/inference-results.json",
+    "checkpointDir": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432/checkpoints"
+  },
+  "stateFileHashesAtVerification": {
+    "schedulerStatePath": {
+      "path": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432/scheduler-state.json",
+      "bytes": 11473,
+      "sha256": "f340258a4c1a9a006a828f70a7ed4b1c6aeb1e952137b8f1cd2216b09f6533cc"
+    },
+    "routerStatePath": {
+      "path": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432/router-state.json",
+      "bytes": 1538,
+      "sha256": "3cfd5218273ce149bb3930ad13a33ce21c4e8d5ce7bc98a8c397e628a5f764bb"
+    },
+    "resultStorePath": {
+      "path": "/data/data/com.termux/files/usr/tmp/opencode/domain5-scheduler-live-1798769257432/inference-results.json",
+      "bytes": 2811,
+      "sha256": "0279d261e5e4f66afdf25ee31785568376a5c1b343b3d00ac190ddba714a54d9"
+    }
+  },
+  "evidence": {
+    "testScript": "tests/domain5-scheduler-live.js",
+    "testExitCode": 0,
+    "command": "node tests/domain5-scheduler-live.js",
+    "rawOutputSha256": "0e0c1e43f5c695627e3582dca391412d32b67c240a33e7ed879aa2a5b3d01a65"
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "30d83fe3e906162be9f6e3a5855fa2c3bc678ee7662d1dd8fff9f5b89f5635ee"
+}

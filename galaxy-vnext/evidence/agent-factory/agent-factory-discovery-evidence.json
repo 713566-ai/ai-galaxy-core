@@ -1,0 +1,272 @@
+{
+  "schema": "ai-galaxy.agent-factory-discovery-evidence.v1",
+  "purpose": "Discovery of existing Galaxy agent roles, contracts and registry state for Domain #4 Agent Development & Evolution Factory, including technical justification for one new persistent registry compatible with existing roles and Engineering Runtime.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "Repository inspection 2027-01-01 of agents/engineering role factories, developer/tester/reviewer/architect/analyst modules, agentDispatcher.js and internalEngineeringTeam.js",
+    "Read-only inspection of docs/SUBSYSTEM_SPECIFICATIONS.md AGENT-FACTORY section and engineering runtime composition",
+    "Search for pre-existing persistent agent registry under agents/engineering",
+    "tests/agent-factory.js and tests/agent-factory-live.js execution evidence"
+  ],
+  "relatedSources": [
+    "evidence/agent-factory/agent-specification-format.json",
+    "evidence/agent-factory/agent-creation-evidence.json",
+    "evidence/agent-factory/agent-testing-evidence.json",
+    "evidence/agent-factory/agent-registry-evidence.json",
+    "evidence/agent-factory/agent-specialization-evidence.json",
+    "evidence/domain5-closure/galaxy-wide-integration-evidence.json"
+  ],
+  "evidentiaryStatus": "DISCOVERY_VERIFIED",
+  "timestamp": "2027-01-01T02:12:10.583Z",
+  "status": "DISCOVERY_COMPLETE",
+  "inspectedExistingComponents": [
+    {
+      "path": "agents/engineering/agentDispatcher.js",
+      "exists": true,
+      "bytes": 7413,
+      "sha256": "ee43ae571559f20fbc28a9a70e35bf3560174c68fc8db9cac93b03fec4a93bdb",
+      "roleOrNote": "Existing dispatcher mapping and task classification"
+    },
+    {
+      "path": "agents/engineering/architectAgent.js",
+      "exists": true,
+      "bytes": 5410,
+      "sha256": "e912ff7703acc5be7975879a628257083dcff06de884976804a039e541916068",
+      "roleOrNote": "Architect role factory (Gateway-integrated)"
+    },
+    {
+      "path": "agents/engineering/developerAgent.js",
+      "exists": true,
+      "bytes": 2700,
+      "sha256": "a74f7176bdad808fb9661be0513b7187b62a1a58c726885b4f20f174ec7b36ca",
+      "roleOrNote": "Worker role factory"
+    },
+    {
+      "path": "agents/engineering/testerAgent.js",
+      "exists": true,
+      "bytes": 1515,
+      "sha256": "b562d6bacfbea45a1ff49ffc5d54849b7d214753886c5fee233ea1fe8d29ea99",
+      "roleOrNote": "Tester role factory"
+    },
+    {
+      "path": "agents/engineering/reviewerAgent.js",
+      "exists": true,
+      "bytes": 1715,
+      "sha256": "b39dd13283478ac02eea1ddf2916c9209dec2f137b2ead4494598ce7a7aafedc",
+      "roleOrNote": "Reviewer role factory"
+    },
+    {
+      "path": "agents/engineering/repositoryAnalystAgent.js",
+      "exists": true,
+      "bytes": 5633,
+      "sha256": "a3553ca968579f57a9d8815a7c764aa2d09f699a5e120ee6fa8e64370dcc0f06",
+      "roleOrNote": "Analyst role factory (Gateway-integrated)"
+    },
+    {
+      "path": "agents/engineering/openCodeTeamAdapters.js",
+      "exists": true,
+      "bytes": 12615,
+      "sha256": "4fdae1a375e75928a16c84e5c1fc339766dc666560253b7b7b2026312a981be6",
+      "roleOrNote": "Architect/Planner and worker/reviewer OpenCode adapters (Planner Gateway-integrated)"
+    },
+    {
+      "path": "agents/engineering/internalEngineeringTeam.js",
+      "exists": true,
+      "bytes": 5147,
+      "sha256": "60624126b8fa7439653183ec38abc054bff74dc1adcd5300ebd20facd6f8331b",
+      "roleOrNote": "Existing engineering team composition of role instances"
+    },
+    {
+      "path": "agents/engineering/selfDevelopmentEngine.js",
+      "exists": true,
+      "bytes": 7030,
+      "sha256": "0ad9a4f5b9b476fab79f42a00f515ea40f81e4dbf75a69ba96e9022d99cfb43e",
+      "roleOrNote": "Autonomous self-development role engine (Gateway-integrated)"
+    },
+    {
+      "path": "agents/engineering/agentRegistry.js",
+      "exists": true,
+      "bytes": 5138,
+      "sha256": "316d13ce970dfc281fedebdd2ec3dfb4ef46524e68496c216de61cb06b2c93d4",
+      "roleOrNote": "New single persistent agent registry"
+    },
+    {
+      "path": "agents/engineering/agentFactory.js",
+      "exists": true,
+      "bytes": 26192,
+      "sha256": "b35289c6c099155312db7294f40e67aad4b570bba20036de6491ca82fdaa615e",
+      "roleOrNote": "New agent specification/factory/test/specialization implementation"
+    },
+    {
+      "path": "tests/phase6-5-self-sustaining.js",
+      "exists": true,
+      "bytes": 13612,
+      "sha256": "88e3d2de1c67d260ba84e6e059d1a053a4bae12d8d187e316faae7743c0e024f",
+      "roleOrNote": "Unrelated dependency-injection reference to an agentRegistry object; no engineering registry implementation existed there"
+    },
+    {
+      "path": "tests/phase6-7-economic-expansion.js",
+      "exists": true,
+      "bytes": 12066,
+      "sha256": "85aba2e60ea6816f6f8a626e1a787274c8b750f52aac1098d0ea74342addc8c1",
+      "roleOrNote": "Unrelated dependency-injection reference to an agentRegistry stub; no engineering registry implementation existed there"
+    }
+  ],
+  "existingRegistrySearch": {
+    "searchScope": "agents/engineering and technology-intelligence",
+    "priorState": "No standalone persistent agent registry implementation existed under agents/engineering. Existing composition created role instances (analyst, architect, developers, testers, reviewer, orchestrator) and mapping used fixed AGENT_MAPPING roles; it did not persist dynamic agent specifications or provide registry lifecycle operations.",
+    "unrelatedReferences": [
+      "tests/phase6-5-self-sustaining.js injects a stub { listAgents } object into an unrelated self-sustaining economy test",
+      "tests/phase6-7-economic-expansion.js injects a stub agentRegistry into an unrelated economic expansion test"
+    ],
+    "newImplementation": [
+      "agents/engineering/agentRegistry.js",
+      "agents/engineering/agentFactory.js"
+    ],
+    "technicalJustification": "A single persistent, checksummed catalog is required to store dynamically created agent specifications and lifecycle state, validate uniqueness, reopen across restarts and support specialization. No existing registry implementation existed to extend; the new registry reuses existing role contracts and dispatcher mapping rather than introducing a second competing role registry.",
+    "noSecondIndependentRegistry": true
+  },
+  "existingRoleContracts": {
+    "architect": {
+      "role": "architect",
+      "requiredCapabilities": [
+        "planning"
+      ],
+      "dispatcherAgent": "Architect",
+      "runtimeContract": "plan",
+      "existingImplementation": "agents/engineering/architectAgent.js"
+    },
+    "planner": {
+      "role": "planner",
+      "requiredCapabilities": [
+        "planning"
+      ],
+      "dispatcherAgent": "Architect",
+      "runtimeContract": "plan",
+      "existingImplementation": "agents/engineering/openCodeTeamAdapters.js"
+    },
+    "worker": {
+      "role": "worker",
+      "requiredCapabilities": [
+        "coding"
+      ],
+      "dispatcherAgent": "Worker",
+      "runtimeContract": "implement",
+      "existingImplementation": "agents/engineering/developerAgent.js"
+    },
+    "tester": {
+      "role": "tester",
+      "requiredCapabilities": [
+        "verification"
+      ],
+      "dispatcherAgent": "tester",
+      "runtimeContract": "verify",
+      "existingImplementation": "agents/engineering/testerAgent.js"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "requiredCapabilities": [
+        "review"
+      ],
+      "dispatcherAgent": "independent-reviewer",
+      "runtimeContract": "inspect",
+      "existingImplementation": "agents/engineering/reviewerAgent.js"
+    },
+    "analyst": {
+      "role": "analyst",
+      "requiredCapabilities": [
+        "analysis"
+      ],
+      "dispatcherAgent": "Architect",
+      "runtimeContract": "analyze",
+      "existingImplementation": "agents/engineering/repositoryAnalystAgent.js"
+    }
+  },
+  "dispatcherMapping": {
+    "code": {
+      "taskType": "code",
+      "agent": "Worker",
+      "agentId": "worker",
+      "handlerKey": "worker"
+    },
+    "fix": {
+      "taskType": "fix",
+      "agent": "Worker",
+      "agentId": "worker",
+      "handlerKey": "worker"
+    },
+    "test": {
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "handlerKey": "tester"
+    },
+    "research": {
+      "taskType": "research",
+      "agent": "Architect",
+      "agentId": "architect",
+      "handlerKey": "architect"
+    }
+  },
+  "engineeringRuntimeCompatibility": {
+    "compatibleWithArchitect": true,
+    "compatibleWithPlanner": true,
+    "compatibleWithWorker": true,
+    "compatibleWithExistingRoles": [
+      "architect",
+      "planner",
+      "worker",
+      "tester",
+      "reviewer",
+      "analyst"
+    ],
+    "runtimeContour": "engineering-runtime-external",
+    "dispatcherMappingChecked": true,
+    "existingImplementationFilesExist": true,
+    "contractFields": [
+      "role",
+      "requiredCapabilities",
+      "dispatcherAgent",
+      "runtimeContract",
+      "existingImplementation"
+    ],
+    "runtimeCompatibilityTestPassed": {
+      "value": true,
+      "role": "worker",
+      "existingRoleContracts": [
+        "analyst",
+        "architect",
+        "planner",
+        "reviewer",
+        "tester",
+        "worker"
+      ],
+      "dispatcherMappingChecked": true,
+      "implementationFilesVerified": true,
+      "engineeringRuntimeContour": "engineering-runtime-external"
+    },
+    "liveRuntimeCompatibilityTestPassed": true
+  },
+  "nonClaims": [
+    "No self-evolution capability is claimed.",
+    "No evolution engine is claimed; Agent Development & Evolution Factory scope here is specification, creation, persistent registry, testing and bounded specialization.",
+    "DEV-009 and DEV-010 remain untouched/not entered.",
+    "No governance authority or approval was fabricated."
+  ],
+  "evidence": {
+    "deterministicTestScript": "tests/agent-factory.js",
+    "deterministicTestExitCode": 0,
+    "deterministicTestOutputSha256": "4d637dca369df8806d41178f55aff35f6a811c5d305c3b54d165f64dcc9bafa7",
+    "liveTestScript": "tests/agent-factory-live.js",
+    "liveTestExitCode": 0,
+    "liveTestOutputSha256": "4c6a9b7edffa7aefb1166e51f9ec3582b51191b9e2efef3ab2c1d66d873296f6",
+    "liveInference": true,
+    "liveProvider": {
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "baseUrl": "http://127.0.0.1:11434"
+    }
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "87797ea3cf8af4715345e75c00df16a60e611ff4e0ea9a87781792fb3b91269a"
+}

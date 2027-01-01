@@ -1,0 +1,64 @@
+{
+  "stage": 6,
+  "checks": [
+    {
+      "name": "01 all memory layers, goals, tasks, messages and knowledge populated",
+      "pass": true,
+      "detail": {
+        "working": 1,
+        "episodic": 3,
+        "semantic": 1,
+        "procedural": 3,
+        "knowledge": 2,
+        "sharedKnowledge": 3,
+        "goals": 1
+      }
+    },
+    {
+      "name": "02 identity, personality, lifecycle, memory, goals, tasks, messages, history restored byte-identically",
+      "pass": true,
+      "detail": {
+        "domainStateHash": "5987cd52e7f530345cc830140994ca9a3138a38b5503f2df55226ce603234d8e",
+        "identicalAgents": true,
+        "eventsBefore": 33,
+        "eventsAfter": 33
+      }
+    },
+    {
+      "name": "03 after restore, agents continue acting and hash chain extends cleanly",
+      "pass": true,
+      "detail": {
+        "lastSeqBefore": 33,
+        "lastSeqAfter": 43,
+        "events": 43
+      }
+    },
+    {
+      "name": "04 Supervisor stop/start preserves restored state",
+      "pass": true,
+      "detail": {
+        "hash": "52884b9d32d0efc7b01b380cc6ca5df64a4c2529c77f1f00d6b5dad64767fb2f"
+      }
+    }
+  ],
+  "pass": true,
+  "before": {
+    "hash": "5987cd52e7f530345cc830140994ca9a3138a38b5503f2df55226ce603234d8e",
+    "sizesBefore": {
+      "snapshot": 24932,
+      "events": 19953
+    },
+    "chain": {
+      "count": 33,
+      "baseSeq": 1,
+      "lastSeq": 33
+    }
+  },
+  "after": {
+    "chainContinued": {
+      "count": 43,
+      "baseSeq": 1,
+      "lastSeq": 43
+    }
+  }
+}

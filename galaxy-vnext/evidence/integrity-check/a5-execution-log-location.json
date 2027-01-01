@@ -1,0 +1,54 @@
+{
+  "schema": "ai-galaxy.residual.a5-execution-log-location.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "EXECUTION_LOG_NOT_FOUND_IN_CHECKED_SOURCES",
+  "checkedLocations": [
+    {
+      "path": "galaxy-vnext/evidence/**/*.log",
+      "type": "test/verification output logs",
+      "coverage": "Current evidence tree",
+      "finding": "Logs record test stdout/stderr, not manifest write syscalls or audit events."
+    },
+    {
+      "path": "galaxy-vnext/**/*.json",
+      "type": "evidence/report records",
+      "coverage": "Current project tree",
+      "finding": "References to manifest paths are evidence records, not execution audit logs."
+    },
+    {
+      "path": "/data/data/com.termux/files/usr/tmp/opencode",
+      "type": "temporary evidence/build scripts and outputs",
+      "coverage": "maxdepth 3 filename/content search",
+      "finding": "build_evidence.py and common-verification.json mention v8; they are generation artifacts/outputs, not an append-only write audit."
+    },
+    {
+      "path": "/data/data/com.termux/files/home/.bash_history",
+      "type": "shell history",
+      "coverage": "Available history file",
+      "finding": "No matching persistent-storage-manifest.v8/module-kind/architectureModel commands found."
+    },
+    {
+      "path": "/data/data/com.termux/files/home/.local/share/opencode/log/opencode.log",
+      "type": "OpenCode runtime log",
+      "coverage": "Current log file, size 2162406 bytes at check time",
+      "finding": "No matching manifest/moduleKind write records found by bounded grep."
+    },
+    {
+      "path": "Git history",
+      "type": "version control",
+      "coverage": "git ls-files galaxy-vnext = 0; no log for manifest/architectureModel paths",
+      "finding": "No tracked commit/diff audit."
+    }
+  ],
+  "missingSources": [
+    "filesystem auditd/inotify log",
+    "OpenCode session tool-call audit export for the relevant session",
+    "shell history from noninteractive agent execution",
+    "immutable directory snapshot or backup journal"
+  ],
+  "coveragePeriod": "COVERAGE_PERIOD_UNKNOWN for external OpenCode log rotation and temporary-session retention; project evidence covers only files currently present.",
+  "targetFileWriteConfirmedByLog": false,
+  "evidence": [
+    "bounded read-only searches executed in this task"
+  ]
+}

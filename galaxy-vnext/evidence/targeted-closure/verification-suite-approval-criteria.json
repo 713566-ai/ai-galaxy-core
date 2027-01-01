@@ -1,0 +1,76 @@
+{
+  "schema": "ai-galaxy.verification-suite-approval-criteria.v1",
+  "timestamp": "2026-12-31T23:50:00Z",
+  "status": "PROPOSED_CRITERIA_NOT_ACTIVE",
+  "purpose": "Минимальные критерии для будущего утверждения verification suite. Документ не изменяет APPROVED_SUITES и не является approval.",
+  "criteria": [
+    {
+      "id": "identity-version",
+      "requirement": "Stable suite ID, semantic version, owner, purpose, target paths and exact test entry point.",
+      "evidence": "Suite manifest with SHA-256 of test and runner files."
+    },
+    {
+      "id": "property-coverage",
+      "requirement": "Перечислить проверяемые свойства, positive и negative paths, а также явные непокрытые свойства.",
+      "evidence": "Assertion/property mapping and failure-case inventory."
+    },
+    {
+      "id": "reproducibility",
+      "requirement": "Команда, рабочая директория, Node version, переменные окружения, timeout, resource limits и зависимые fixture должны быть зафиксированы.",
+      "evidence": "Machine-readable test log, exit code, duration, assertion/scenario counts."
+    },
+    {
+      "id": "isolation-independence",
+      "requirement": "Тест не использует production credentials, global auth state, external inference, public network или удаляемые harness-артефакты как единственное хранилище.",
+      "evidence": "Environment allowlist, temp/state root description, secret scan, network boundary evidence."
+    },
+    {
+      "id": "real-assertions",
+      "requirement": "Assertions должны непосредственно проверять заявленное свойство; mock не должен выдаваться за production behavior.",
+      "evidence": "Assertion mapping with file/line, real objects, synthetic boundaries and negative tests."
+    },
+    {
+      "id": "failure-cases",
+      "requirement": "Для security/order/digest/persistence-рисков должны быть negative tests или объяснение, почему они неприменимы.",
+      "evidence": "Failing-input tests, expected error codes, rollback/cleanup behavior."
+    },
+    {
+      "id": "security-regression",
+      "requirement": "Проверка path escape, symlink/race, command injection, secret leakage, resource exhaustion, scope expansion и регрессии контракта.",
+      "evidence": "Security review, focused regression results, dependency/import analysis."
+    },
+    {
+      "id": "runner-verification",
+      "requirement": "Suite должен запускаться через фиксированный runner без shell, с bounded env/timeout и проверкой workspace digest; либо должно быть объяснено, почему approvedVerificationRunner неприменим.",
+      "evidence": "Runner dry-run, approvedVerificationRunner contract, resource-limit output."
+    },
+    {
+      "id": "authority-approval",
+      "requirement": "Решение принимает субъект с подтверждёнными полномочиями; approval привязан к suite ID, версии, content hash, scope digest и evidence digest.",
+      "evidence": "Signed/authenticated approval record with actor, role, authority reference, timestamp, expiry/revocation."
+    },
+    {
+      "id": "review-revocation",
+      "requirement": "Предусмотреть periodic review, отзыв при изменении suite/тестов, истечение и немедленную блокировку при обнаружении обхода.",
+      "evidence": "Review/revocation procedure and audit log location."
+    }
+  ],
+  "approvalRecordShapeProposal": {
+    "suiteId": "string",
+    "suiteVersion": "semver",
+    "approvedContentSha256": "sha256 of suite definition + test files",
+    "scopeDigest": "task/file scope digest",
+    "evidenceDigest": "test output and security review digest",
+    "actorId": "authenticated identity",
+    "authorityRef": "founding instrument/delegation record",
+    "decision": "approved|rejected|revoked",
+    "decidedAt": "ISO timestamp",
+    "expiresAt": "ISO timestamp or null",
+    "signatureOrVerifierReceipt": "required; plain approvedBy string is insufficient"
+  },
+  "currentApplicability": {
+    "providerAdapterSuites": "Могут пройти technical preflight по этим критериям, но не могут быть зарегистрированы до authority approval.",
+    "engineeringRuntimeFactory": "Существующий suite engineering-runtime-factory-v1 уже зарегистрирован в APPROVED_SUITES; изменение самого test file требует повторной проверки content hash и совместимости с approval record, если такой record существует. В репозитории отдельного approval record для него не найдено."
+  },
+  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED"
+}

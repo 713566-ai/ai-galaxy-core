@@ -1,0 +1,82 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "IMPLEMENTED, FOCUSED_REGRESSION_VERIFIED; ENGINEERING_INTEGRATION_SUITE_STILL_UNAPPROVED",
+  "generatorFix": {
+    "file": "galaxy-vnext/agents/engineering/providerAdapterGenerator.js",
+    "change": "No generator write-path change was required in this continuation; existing atomic write uses caller-supplied absolute outputRoot. Production factory supplies canonicalStateRoot/generated-provider-adapters.",
+    "evidenceLines": "85-96,137-165"
+  },
+  "callerFix": {
+    "file": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+    "change": "Added evaluate() with pre-validation SHA re-read and moved generateAndValidate() to generation -> validation -> staging -> validation record. generate() now uses the same ordered path.",
+    "evidenceLines": "23-89"
+  },
+  "orderFix": {
+    "file": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+    "order": [
+      "generation",
+      "source hash verification",
+      "static + isolated contract validation",
+      "registry staging",
+      "validation persistence",
+      "activation with exact digest/evidence"
+    ]
+  },
+  "regressionTests": [
+    {
+      "name": "A1 persistence/order regression",
+      "command": "node tests/a1-generator-persistence-order.js",
+      "passed": 1,
+      "failed": 0,
+      "timestampUtc": "2026-12-31T22:46:47Z",
+      "log": "evidence/targeted-closure/test-output/02-a1-persistence-order.log"
+    },
+    {
+      "name": "provider adapter generator",
+      "command": "node tests/provider-adapter-generator.js",
+      "passed": 1,
+      "failed": 0,
+      "timestampUtc": "2026-12-31T22:46:47Z",
+      "log": "evidence/targeted-closure/test-output/03-provider-adapter-generator.log"
+    },
+    {
+      "name": "provider adapter lifecycle",
+      "command": "node tests/provider-adapter-lifecycle.js",
+      "passed": 1,
+      "failed": 0,
+      "timestampUtc": "2026-12-31T22:46:47Z",
+      "log": "evidence/targeted-closure/test-output/04-provider-adapter-lifecycle.log"
+    },
+    {
+      "name": "inference result store",
+      "command": "node tests/provider-inference-result-store.js",
+      "passed": 1,
+      "failed": 0,
+      "timestampUtc": "2026-12-31T22:46:47Z",
+      "log": "evidence/targeted-closure/test-output/05-inference-result-store.log"
+    },
+    {
+      "name": "syntax check",
+      "command": "node --check agents/engineering/providerAdapterLifecycle.js && node --check tests/a1-generator-persistence-order.js",
+      "passed": 1,
+      "failed": 0,
+      "timestampUtc": "2026-12-31T22:46:46Z",
+      "log": "evidence/targeted-closure/test-output/01-syntax.log"
+    }
+  ],
+  "sourcePersisted": true,
+  "orderVerified": true,
+  "liveGenerationRerun": false,
+  "lostLiveSourceRecovered": false,
+  "approvedEngineeringSuite": {
+    "registeredForThesePaths": false,
+    "note": "Focused direct tests were run as permitted local checks, but approvedVerificationRunner has no provider-adapter suite; this does not unblock engineering-pipeline integration."
+  },
+  "evidence": [
+    "evidence/targeted-closure/a1-artifact-loss-declaration.json",
+    "evidence/targeted-closure/a1-harness-bug-investigation.json",
+    "evidence/targeted-closure/a1-generator-persistence-fix.json",
+    "evidence/targeted-closure/a1-order-fix.json",
+    "evidence/targeted-closure/verification-path-rule.json"
+  ]
+}

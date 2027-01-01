@@ -1,0 +1,50 @@
+{
+  "schema": "ai-galaxy.a1-adapter-lifecycle-ownership.v1",
+  "timestamp": "2026-12-31T23:55:00Z",
+  "status": "CALL_GRAPH_ESTABLISHED",
+  "creationAndWiring": {
+    "generator": "engineeringRuntimeFactory.js:421-424 creates ProviderAdapterGenerator with providerRouter and canonicalStateRoot/generated-provider-adapters.",
+    "registry": "engineeringRuntimeFactory.js:425-427 creates ProviderAdapterRegistry at canonicalStateRoot/provider-adapter-registry.json.",
+    "lifecycle": "engineeringRuntimeFactory.js:428-431 creates ProviderAdapterLifecycle with generator and registry.",
+    "runtimeExport": "engineeringRuntimeFactory.js:922-932 returns providerAdapterGenerator and providerAdapterLifecycle in the runtime object.",
+    "routedAdapterInjection": "engineeringRuntimeFactory.js:650-658 passes providerAdapterGenerator and providerAdapterLifecycle into createRoutedOpenCodeAgentAdapter options."
+  },
+  "routedAdapterContract": {
+    "file": "agents/engineering/routedOpenCodeAgentAdapter.js",
+    "constructorInputsUsed": [
+      "providerRouter",
+      "agentAdapter",
+      "accountManager",
+      "providerMap",
+      "maxCandidates",
+      "requiredCapabilities"
+    ],
+    "constructorInputsIgnored": ["providerAdapterGenerator", "providerAdapterLifecycle"],
+    "runContract": "run(input) expects input.task, routing/model/provider fields, attemptCount, sessionId and worker context; it selects provider candidates, invokes boundAdapter.run, records provider execution, and returns worker result with provider/model/session metadata.",
+    "responsibility": "Inference routing and worker-session failover, not adapter artifact generation or registry activation."
+  },
+  "actualProductionCallers": {
+    "lifecycleGenerate": [],
+    "lifecycleGenerateAndValidate": [],
+    "lifecycleValidate": [],
+    "note": "Repository-wide search found lifecycle method calls only in tests. Factory constructs/exports/injects lifecycle but no production component invokes generate/generateAndValidate/validate."
+  },
+  "possibleOwners": [
+    {
+      "option": "routedOpenCodeAgentAdapter directly calls generateAndValidate",
+      "assessment": "Not appropriate. Routing is on the inference hot path and should not generate/activate provider adapters as a side effect of every worker task. It also lacks registry administration context and would mix request routing with artifact lifecycle governance.",
+      "compatibilityRisk": "High: changes run() contract and latency/failure modes; could trigger generation during task execution."
+    },
+    {
+      "option": "Separate ProviderAdapterOrchestrationService",
+      "assessment": "Best future owner if adapter generation becomes an operational workflow. It can own generate → validate → review → stage → activate/rollback and expose an explicit admin/API/control-plane interface.",
+      "compatibilityRisk": "Medium: new service/interface, but does not alter inference routing contract."
+    },
+    {
+      "option": "Factory/runtime object and future engineering control plane",
+      "assessment": "Current realistic owner. Factory already constructs and exports lifecycle; an explicit administration route or control-plane task should call it only for a bounded adapter-generation task with scope/approval.",
+      "compatibilityRisk": "Low for current code because no production caller exists."
+    }
+  ],
+  "blockerClassification": "IMPLEMENTATION_REQUIRED only for future operational wiring; no current production defect from an uncalled lifecycle."
+}

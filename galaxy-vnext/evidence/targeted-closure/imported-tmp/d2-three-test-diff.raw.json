@@ -1,0 +1,47 @@
+{
+  "status": "VERIFIED",
+  "classification": "Files are newly created in this work and modified after earlier acceptance; they are not legacy existing tests.",
+  "existingTestsModified": false,
+  "threeFiles": {
+    "galaxy-vnext/tests/provider-adapter-generator.js": {
+      "sha256": "a755ee359eb8545e5ec7311dc807a1f30b47c1c4794624800f909f85fa582f55",
+      "bytes": 8630,
+      "changes": [
+        "Added 8-scenario negative matrix",
+        "Added real isolated contract/lifecycle calls",
+        "Added generation digest trace assertions"
+      ],
+      "assertionsRemoved": [],
+      "assertionsWeakended": [],
+      "assertionsStrengthened": true,
+      "reason": "Changes strengthened or completed missing A2/A3/A4 evidence; no former assertion was removed or weakened."
+    },
+    "galaxy-vnext/tests/provider-adapter-lifecycle.js": {
+      "sha256": "468db1d0473f41ff30d1ea2868891cd9771ec4904be8da8263858ece879b00dc",
+      "bytes": 7617,
+      "changes": [
+        "Added activate/update/rollback/revalidate/reactivate sequence",
+        "Added source SHA and runtime evidence checks",
+        "Added restart reopen assertion"
+      ],
+      "assertionsRemoved": [],
+      "assertionsWeakended": [],
+      "assertionsStrengthened": true,
+      "reason": "Changes strengthened or completed missing A2/A3/A4 evidence; no former assertion was removed or weakened."
+    },
+    "galaxy-vnext/tests/provider-inference-result-store.js": {
+      "sha256": "4938a21c0375d500656d1dbef66396f45c08569b93b00039991be8f420b2f27f",
+      "bytes": 2410,
+      "changes": [
+        "Added responseHash contract assertion",
+        "Added UTF-8 exact responseText recomputation",
+        "Added restart reopen and corruption behavior checks"
+      ],
+      "assertionsRemoved": [],
+      "assertionsWeakended": [],
+      "assertionsStrengthened": true,
+      "reason": "Changes strengthened or completed missing A2/A3/A4 evidence; no former assertion was removed or weakened."
+    }
+  },
+  "timestamp": "2026-12-31T14:08:13.458Z"
+}

@@ -1,0 +1,57 @@
+{
+  "fields": {
+    "modules": "source path, imports, exports, declarations, top-level domain, present status",
+    "dependencyEdges": "from module -> literal import and source line",
+    "contracts": "export symbol, module path, source line, status declared",
+    "domains": "derived from top-level source directory",
+    "entryPoints": "explicit runtime and planner entry points",
+    "expectedModules": "caller-provided paths",
+    "gaps": "expected path missing/present"
+  },
+  "updateMechanism": "EngineeringRuntimeFactory rebuilds on composition and immediately before each Architect/Planner task plan; checksummed JSON at stateRoot/architecture-model.json",
+  "dev009Usage": "Planner receives architectureModel snapshot as read-only planning context; no native source-writing executor exists",
+  "dev010Usage": "queryGaps(expectedModules) is available but no autonomous prioritization or scheduler calls it",
+  "workingProcessIntegration": {
+    "runtime": "engineeringRuntimeFactory.js creates/rebuilds architecture model",
+    "planner": "planTask rebuilds and passes architectureModel in planner input",
+    "targetedClosure": "no task object consumes it directly outside Engineering Planner",
+    "dev009": false,
+    "dev010": false
+  },
+  "interfaces": [
+    "rebuild({workspacePath,entryPoints,expectedModules})",
+    "snapshot()",
+    "queryGaps(expectedModules)",
+    "findModule(relativePath)"
+  ],
+  "taskIntegration": true,
+  "actuality": true,
+  "measured": {
+    "sourceRoot": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+    "moduleCount": 473,
+    "dependencyEdgeCount": 1817,
+    "contractCount": 408,
+    "domainCount": 21,
+    "entryPoints": [
+      "agents/engineering/engineeringRuntimeFactory.js",
+      "agents/engineering/providerRouter.js",
+      "agents/engineering/engineeringController.js",
+      "technology-intelligence/engine.js"
+    ],
+    "gapCount": 0,
+    "updatedAt": "2026-12-31T14:50:00.000Z",
+    "storagePath": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/architecture-model.json",
+    "storageSha256": "7a212f49375cd9ff3a12398de590aa1182598f525cc2d5481f04ea3bfe52946e",
+    "reopened": true
+  },
+  "limitations": [
+    "Lexical source facts only; not semantic AST/model checking",
+    "Expected module gaps are caller-supplied",
+    "DEV-009/DEV-010 are not implemented"
+  ],
+  "evidence": {
+    "implementation": "galaxy-vnext/agents/engineering/architectureModel.js",
+    "runtimeIntegration": "galaxy-vnext/agents/engineering/engineeringRuntimeFactory.js",
+    "persistenceTest": "galaxy-vnext/tests/dev009-sandbox-architecture-parallel.js"
+  }
+}

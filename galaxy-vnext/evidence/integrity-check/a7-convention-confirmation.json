@@ -1,0 +1,23 @@
+{
+  "schema": "ai-galaxy.integrity.a7-convention.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "VERIFIED",
+  "conventionMatches": true,
+  "artifacts": [
+    {
+      "path": "evidence/domain5-closure/domain5-discovery-evidence.json",
+      "recordedSha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1",
+      "computedSha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1",
+      "match": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-registry-evidence.json",
+      "recordedSha256": "a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a",
+      "computedSha256": "a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a",
+      "match": true
+    }
+  ],
+  "evidence": [
+    "A7 canonical JSON convention"
+  ]
+}

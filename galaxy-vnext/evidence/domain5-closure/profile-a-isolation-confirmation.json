@@ -1,0 +1,319 @@
+{
+  "schema": "ai-galaxy.domain5-profile-a-isolation-confirmation.v1",
+  "purpose": "Stage 1 first-run factual confirmation that OpenCode v2.6.7 stores provider authentication, sessions and database state in profile-scoped storage when a Galaxy profile environment is applied. No OAuth was run; no profile A or B was created, no A->B switch was performed and no v9 manifest was created.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "Installed OpenCode CLI v2.6.7 wrapper /data/data/com.termux/files/usr/bin/opencode -> /data/data/com.termux/files/usr/lib/opencode/index.js (bundle inspected read-only)",
+    "OpenCode bundle source inspection: chunk-njk78kvv.js, chunk-20a6db3s.js, chunk-7trnh1k6.js, chunk-t6pkkvjz.js, chunk-xnv38x4t.js, chunk-7rx55ev8.js, chunk-ja5t6pv8.js, chunk-9vztddt5.js, chunk-h216hvv0.js, chunk-f3jweyqf.js",
+    "Non-interactive probe under /data/data/com.termux/files/usr/tmp/opencode/isolation-probe-profileenv-20270101 (profile-manager-like env; opencode debug paths; opencode auth list --format json --standalone; no OAuth, no credential values read or printed)",
+    "Non-interactive probe under /data/data/com.termux/files/usr/tmp/opencode/isolation-probe-authlist-20270101 (isolated auth list, isolated SQLite metadata, immediate before/after metadata check of host global DB; no credential values read or printed)",
+    "Source inspection of agents/engineering/openCodeAccountManager.js profilePaths, profileEnv, serviceFor and authenticatedProviders"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/g3-post-auth-verification.json",
+    "evidence/persistent-storage-manifest.v8.json",
+    "agents/engineering/openCodeAccountManager.js"
+  ],
+  "evidentiaryStatus": "VERIFIED",
+  "status": "VERIFIED",
+  "timestamp": "2027-01-01T02:28:48.018Z",
+  "isolationConfirmed": true,
+  "supportedEnvVars": {
+    "HOME": {
+      "profileValue": "<PROFILE_ROOT>/home",
+      "supported": true,
+      "role": "Home fallback for XDG defaults and os.homedir()-based paths; OpenCode home accessor also honors OPENCODE_TEST_HOME when explicitly set.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js reads os.homedir() and builds XDG defaults from it when XDG_* is unset",
+        "opencode debug paths probe with profile env reported home=<PROBE>/home and cache/bin under home/.cache/opencode"
+      ]
+    },
+    "XDG_CONFIG_HOME": {
+      "profileValue": "<PROFILE_ROOT>/config",
+      "supported": true,
+      "role": "Config root; OpenCode uses <XDG_CONFIG_HOME>/opencode as config path.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js uses process.env.XDG_CONFIG_HOME for config path",
+        "opencode debug paths probe reported config=<PROBE>/config/opencode"
+      ]
+    },
+    "XDG_DATA_HOME": {
+      "profileValue": "<PROFILE_ROOT>/data",
+      "supported": true,
+      "role": "Data root; OpenCode uses <XDG_DATA_HOME>/opencode for data, logs/repos and the legacy auth.json location.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js uses process.env.XDG_DATA_HOME for data path",
+        "chunk-t6pkkvjz.js legacy credential migration reads path.join(Global.data, 'auth.json')",
+        "chunk-f3jweyqf.js GitLab auth helper uses path.join(XDG_DATA_HOME, 'opencode', 'auth.json') when XDG_DATA_HOME is set",
+        "opencode debug paths probe reported data=<PROBE>/data/opencode, log=<PROBE>/data/opencode/log, repos=<PROBE>/data/opencode/repos"
+      ]
+    },
+    "XDG_STATE_HOME": {
+      "profileValue": "<PROFILE_ROOT>/state",
+      "supported": true,
+      "role": "State root; OpenCode uses <XDG_STATE_HOME>/opencode as state path.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js uses process.env.XDG_STATE_HOME for state path",
+        "opencode debug paths probe reported state=<PROBE>/state/opencode"
+      ]
+    },
+    "XDG_CACHE_HOME": {
+      "profileValue": "not set by ProfileEnv; defaults to <PROFILE_ROOT>/home/.cache when HOME is profile-scoped",
+      "supported": true,
+      "role": "Optional cache root; when unset OpenCode derives cache from profile HOME, keeping cache inside the profile.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js uses process.env.XDG_CACHE_HOME else <home>/.cache",
+        "profile-env probe without XDG_CACHE_HOME reported cache=<PROBE>/home/.cache/opencode and bin=<PROBE>/home/.cache/opencode/bin"
+      ]
+    },
+    "TMPDIR": {
+      "profileValue": "<PROFILE_ROOT>/tmp",
+      "supported": true,
+      "role": "Temporary directory root; OpenCode uses <TMPDIR>/opencode as tmp path.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js uses os.tmpdir() for tmp path",
+        "opencode debug paths probe reported tmp=<PROBE>/tmp/opencode"
+      ]
+    },
+    "OPENCODE_DB": {
+      "profileValue": "<PROFILE_ROOT>/opencode.db",
+      "supported": true,
+      "role": "Explicit SQLite database path override used by server and CLI; stores credential, session_v2, session_message, project and other tables. Absolute path is used as-is; relative values resolve against the data directory; ':memory:' is a special in-memory value.",
+      "confirmedBy": [
+        "chunk-20a6db3s.js FG(base) returns process.env.OPENCODE_DB when set, else channel/default opencode db filename; returns path.resolve(base, value) unless ':memory:'",
+        "chunk-7trnh1k6.js server startup passes database:{path:FG(i.data)}",
+        "opencode debug paths probe reported db=<PROBE>/opencode.db with OPENCODE_DB absolute; relative-probe.db resolved to <PROBE>/data/opencode/relative-probe.db; default resolved to <PROBE>/data/opencode/opencode.db"
+      ]
+    },
+    "OPENCODE_CONFIG_DIR": {
+      "profileValue": "not set by ProfileEnv; config isolation uses XDG_CONFIG_HOME",
+      "supported": true,
+      "role": "Explicit config directory override; optional for profile isolation.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js starts fr service with config=process.env.OPENCODE_CONFIG_DIR ?? ff.config",
+        "chunk-7trnh1k6.js passes config.directory:process.env.OPENCODE_CONFIG_DIR to server"
+      ]
+    },
+    "OPENCODE_TEST_HOME": {
+      "profileValue": "not set by ProfileEnv; not required because HOME/XDG dirs are profile-scoped",
+      "supported": true,
+      "role": "Overrides the OpenCode home accessor only; does not replace XDG data/config/state/database isolation.",
+      "confirmedBy": [
+        "chunk-njk78kvv.js Global.Path.home returns process.env.OPENCODE_TEST_HOME ?? os.homedir()"
+      ]
+    },
+    "OPENCODE_DISABLE_CHANNEL_DB": {
+      "profileValue": "not set; not required when OPENCODE_DB is set",
+      "supported": true,
+      "role": "Forces default filename opencode.db when OPENCODE_DB is unset; only relevant if relying on default DB path.",
+      "confirmedBy": [
+        "chunk-20a6db3s.js default filename expression checks OPENCODE_DISABLE_CHANNEL_DB in ('1','true')"
+      ]
+    }
+  },
+  "profileEnvNonStorageVars": {
+    "OPENCODE_SERVER_PASSWORD": "Per-profile managed local service password read from PROFILE_ROOT/service-password; protects the loopback service, not provider credential storage; profile manager sets it and evidence must never print it.",
+    "PATH": "Inherited so the opencode executable can be launched.",
+    "LANG": "Optional inherited locale.",
+    "TERM": "Optional inherited terminal type."
+  },
+  "openCodeUsage": {
+    "auth": {
+      "storage": "SQLite credential table inside the OpenCode database selected by OPENCODE_DB (or data/opencode.db when OPENCODE_DB is unset).",
+      "schema": "credential(id text primary key, integration_id text, label text not null, value text not null, connector_id text, method_id text, active integer, time_created integer not null, time_updated integer not null)",
+      "runtimeInterfaces": {
+        "auth_list": "opencode auth list calls integration.list / credential-backed integration connections; CLI chunk-ja5t6pv8.js prints integrations with connections.",
+        "auth_login": "Integration OAuth/key login creates credentials through the OpenCode server credential store backed by the configured SQLite DB.",
+        "auth_export": "opencode auth export calls credential.list and prints stored credential values as JSON; prohibited in evidence generation.",
+        "auth_import": "opencode auth import calls credential.create into the configured SQLite DB.",
+        "credentialRoutes": "Server routes /api/credential list/create/update/activate/remove are implemented in chunk-xnv38x4t.js over the credential repository and documented in chunk-7rx55ev8.js."
+      },
+      "legacyAuthJson": {
+        "pathFormula": "<XDG_DATA_HOME>/opencode/auth.json, else <HOME>/.local/share/opencode/auth.json on non-Windows, else <HOME>/.opencode/auth.json",
+        "forProfile": "<PROFILE_ROOT>/data/opencode/auth.json (because XDG_DATA_HOME=<PROFILE_ROOT>/data)",
+        "behavior": "Legacy auth.json is read by migration 20260805200742_import_legacy_credentials (chunk-t6pkkvjz.js) into the credential table of the same DB; GitLab-specific helper (chunk-f3jweyqf.js) also reads/writes auth.json under XDG_DATA_HOME/HOME. Both paths are profile-isolated under the confirmed env vars."
+      },
+      "osKeychainUsage": "No keyring, keytar, libsecret or safeStorage usage was found in OpenCode bundle search; provider auth is stored in the profile-scoped SQLite DB (and historically profile-scoped auth.json).",
+      "confirmedBy": [
+        "chunk-t6pkkvjz.js creates credential table and imports legacy auth.json into credential",
+        "chunk-7rx55ev8.js server.credential API and chunk-xnv38x4t.js credential handlers",
+        "chunk-9vztddt5.js auth export uses credential.list; chunk-h216hvv0.js auth import uses credential.create",
+        "chunk-ja5t6pv8.js auth list uses integration.list with credential connections"
+      ]
+    },
+    "session": {
+      "storage": "SQLite tables in the same database path selected by OPENCODE_DB (including session_v2, session_message, session_part, session_asset; migration recognizes legacy session/session_v2).",
+      "pathForProfile": "<PROFILE_ROOT>/opencode.db",
+      "confirmedBy": [
+        "chunk-t6pkkvjz.js database bootstrap/migration schema includes session_v2 and related session tables",
+        "isolated probe DB created at PROBE/opencode.db had session_v2 table with 0 rows; host global DB table metadata inspected read-only (no session/credential values read)",
+        "chunk-7trnh1k6.js passes database:{path:FG(i.data)} to server"
+      ]
+    },
+    "database": {
+      "resolution": "FG(base) in chunk-20a6db3s.js: process.env.OPENCODE_DB ?? (channel/default filename); ':memory:' special; path.resolve(base, value) otherwise. Server passes database:{path:FG(i.data)} in chunk-7trnh1k6.js.",
+      "baseForProfile": "<PROFILE_ROOT>/data/opencode when XDG_DATA_HOME=<PROFILE_ROOT>/data",
+      "profileOverride": "<PROFILE_ROOT>/opencode.db when OPENCODE_DB=<PROFILE_ROOT>/opencode.db",
+      "probeObserved": {
+        "absoluteOpenCodeDb": "<PROBE>/opencode.db",
+        "relativeOpenCodeDbResolvedTo": "<PROBE>/data/opencode/relative-probe.db",
+        "unsetOpenCodeDbResolvedTo": "<PROBE>/data/opencode/opencode.db",
+        "isolatedDbCreated": {
+          "path": "/data/data/com.termux/files/usr/tmp/opencode/isolation-probe-profileenv-20270101/opencode.db",
+          "sizeBytes": 1363968,
+          "credentialTableExists": true,
+          "credentialRowCount": 0,
+          "sessionV2RowCount": 0,
+          "contentsRead": "schema/table names and row counts only; no credential values"
+        }
+      },
+      "confirmedBy": [
+        "chunk-20a6db3s.js",
+        "chunk-7trnh1k6.js",
+        "opencode debug paths probe",
+        "opencode auth list --standalone isolated probe"
+      ]
+    }
+  },
+  "actualAuthPath": "$PROFILE_ROOT/opencode.db (SQLite table: credential); legacy fallback file: $PROFILE_ROOT/data/opencode/auth.json",
+  "actualAuthPathDetails": {
+    "profileRootPattern": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts/<serviceProfileId>",
+    "databasePath": "<PROFILE_ROOT>/opencode.db",
+    "authTable": "credential",
+    "legacyAuthJsonPath": "<PROFILE_ROOT>/data/opencode/auth.json",
+    "probeResolvedAuthDatabase": "/data/data/com.termux/files/usr/tmp/opencode/isolation-probe-profileenv-20270101/opencode.db",
+    "globalAuthDatabaseNotUsed": "/data/data/com.termux/files/home/.local/share/opencode/opencode.db",
+    "formula": "When ProfileEnv sets OPENCODE_DB=<PROFILE_ROOT>/opencode.db, auth list returns only credentials in that profile DB; when OPENCODE_DB is unset, default is <XDG_DATA_HOME>/opencode/opencode.db which is also inside PROFILE_ROOT/data."
+  },
+  "confirmationBasis": [
+    "OpenCode v2.6.7 path resolution reads HOME, XDG_* and TMPDIR from process env and uses OPENCODE_DB as an explicit SQLite database path override.",
+    "OpenCode provider credentials are stored in the credential table of that same SQLite DB; auth list/export/import and credential routes operate against the configured DB. Legacy auth.json is under XDG_DATA_HOME/opencode (or HOME fallback), also profile-scoped.",
+    "Non-interactive probe with profile-style env and OPENCODE_DB=<PROBE>/opencode.db ran opencode auth list --format json --standalone, exited 0, returned [] and created an independent SQLite DB at <PROBE>/opencode.db with credential table (0 rows), while the host global DB metadata separately contained credential rows; the isolated CLI did not claim or read the host credentials.",
+    "Probe with profile-style env confirmed debug paths for home, data, cache, config, state, tmp and db all resolve under <PROBE>, not under host HOME/XDG paths.",
+    "Manager profileEnv sets HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, OPENCODE_DB, TMPDIR and a per-profile OPENCODE_SERVER_PASSWORD; its managed service is launched with that env, so server-backed auth and CLI auth use the profile storage.",
+    "--standalone alone is not treated as proof; confirmation rests on source path resolution plus isolated auth-list/DB probe and profile env wiring."
+  ],
+  "isolationRulesApplied": {
+    "differentHomeOrXdgAloneTreatedAsProof": false,
+    "independentAuthStorageFactuallyConfirmed": true,
+    "globalCredentialContentsReadOrExported": false,
+    "oauthExecuted": false,
+    "profileACreated": false,
+    "profileBCreated": false,
+    "accountSwitchingExecuted": false,
+    "v9ManifestCreated": false
+  },
+  "alternativeIfNotSupported": {
+    "required": false,
+    "reason": "Isolation is factually confirmed; no alternative mechanism is required for profile A.",
+    "ifLaterInvalidated": "Set isolationConfirmed=false, record blocker, do not create profile A creation process or user instructions, and stop without substituting env-only assumptions."
+  },
+  "evidence": [
+    {
+      "id": "source-env-path-resolution",
+      "type": "bundle_source_inspection",
+      "files": [
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-njk78kvv.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-20a6db3s.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-7trnh1k6.js"
+      ],
+      "facts": [
+        "chunk-njk78kvv.js derives data/cache/config/state from XDG_DATA_HOME/XDG_CACHE_HOME/XDG_CONFIG_HOME/XDG_STATE_HOME with HOME-based defaults and tmp from os.tmpdir().",
+        "chunk-20a6db3s.js FG(base): OPENCODE_DB override else channel/default db filename; :memory: special; path.resolve(base,value).",
+        "chunk-7trnh1k6.js server config uses database:{path:FG(i.data)} and config directory from OPENCODE_CONFIG_DIR."
+      ]
+    },
+    {
+      "id": "source-auth-database",
+      "type": "bundle_source_inspection",
+      "files": [
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-t6pkkvjz.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-xnv38x4t.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-7rx55ev8.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-ja5t6pv8.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-9vztddt5.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-h216hvv0.js"
+      ],
+      "facts": [
+        "SQLite migration creates credential table in the configured OpenCode DB; legacy migration reads path.join(Global.data,'auth.json') and inserts into credential.",
+        "Server /api/credential routes and credential repository back credential list/create/update/activate/remove.",
+        "CLI auth list uses integration.list; auth export uses credential.list; auth import uses credential.create.",
+        "Bundle search found no keyring/keytar/libsecret/safeStorage usage for OpenCode provider auth."
+      ]
+    },
+    {
+      "id": "source-legacy-auth-json-and-manager",
+      "type": "bundle_and_manager_source_inspection",
+      "files": [
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-f3jweyqf.js",
+        "/data/data/com.termux/files/usr/lib/opencode/chunk-t6pkkvjz.js",
+        "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/openCodeAccountManager.js"
+      ],
+      "facts": [
+        "GitLab auth helper resolves auth.json under XDG_DATA_HOME/opencode or HOME/.local/share/opencode; legacy migration resolves Global.data/auth.json.",
+        "openCodeAccountManager profilePaths sets profileRoot/opencode.db, profileRoot/{home,config,data,state,tmp}; profileEnv sets HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, OPENCODE_DB, OPENCODE_SERVER_PASSWORD, TMPDIR.",
+        "serviceFor launches managed local service with profileEnv; authenticatedProviders calls opencode auth list --format json --standalone with profile env."
+      ]
+    },
+    {
+      "id": "probe-debug-paths",
+      "type": "non_oauth_probe",
+      "command": "env -i PATH=\"$PATH\" HOME=<PROBE>/home XDG_CONFIG_HOME=<PROBE>/config XDG_DATA_HOME=<PROBE>/data XDG_STATE_HOME=<PROBE>/state TMPDIR=<PROBE>/tmp OPENCODE_DB=<PROBE>/opencode.db opencode debug paths; plus db-only relative, unset and default probes",
+      "probeRoot": "/data/data/com.termux/files/usr/tmp/opencode/isolation-probe-profileenv-20270101",
+      "observed": {
+        "exitCode": 0,
+        "home": "<PROBE>/home",
+        "data": "<PROBE>/data/opencode",
+        "cacheWithoutXdgCacheHome": "<PROBE>/home/.cache/opencode",
+        "config": "<PROBE>/config/opencode",
+        "state": "<PROBE>/state/opencode",
+        "tmp": "<PROBE>/tmp/opencode",
+        "log": "<PROBE>/data/opencode/log",
+        "repos": "<PROBE>/data/opencode/repos",
+        "openCodeDbAbsolute": "<PROBE>/opencode.db",
+        "openCodeDbRelative": "<PROBE>/data/opencode/relative-probe.db",
+        "openCodeDbUnsetDefault": "<PROBE>/data/opencode/opencode.db"
+      },
+      "facts": "All resolved paths stayed under the profile-like probe root; none resolved under host HOME or host XDG directories."
+    },
+    {
+      "id": "probe-isolated-auth-list-and-db",
+      "type": "non_oauth_probe",
+      "command": "env -i PATH=\"$PATH\" HOME=<PROBE>/home XDG_CONFIG_HOME=<PROBE>/config XDG_DATA_HOME=<PROBE>/data XDG_STATE_HOME=<PROBE>/state TMPDIR=<PROBE>/tmp OPENCODE_DB=<PROBE>/opencode.db opencode auth list --format json --standalone",
+      "probeRoot": "/data/data/com.termux/files/usr/tmp/opencode/isolation-probe-profileenv-20270101",
+      "observed": {
+        "exitCode": 0,
+        "stdout": "[]",
+        "createdFilesOnlyUnderProbeRoot": [
+          "<PROBE>/opencode.db (1363968 bytes)",
+          "<PROBE>/data/opencode/log/opencode.log (10342 bytes)"
+        ],
+        "isolatedDbMetadata": {
+          "path": "<PROBE>/opencode.db",
+          "tablesInclude": [
+            "credential",
+            "session_v2",
+            "session_message",
+            "project",
+            "kv"
+          ],
+          "credentialRowCount": 0,
+          "sessionV2RowCount": 0,
+          "readMode": "schema and row counts only; no credential values read"
+        },
+        "globalDbMetadataReference": {
+          "path": "/data/data/com.termux/files/home/.local/share/opencode/opencode.db",
+          "credentialTableRowCountObservedReadOnly": 23,
+          "valuesRead": false,
+          "note": "Host global DB belongs to live host OpenCode session and may change due to host activity; isolated probe returned [] and used its own DB, demonstrating independence. Immediate before/after metadata during the separate authlist isolation probe was size=146542592 mtime=1798770315 inode=2243463 (unchanged in that probe window)."
+        }
+      },
+      "facts": "The isolated auth-list invocation did not expose host credentials, created and used its own OPENCODE_DB SQLite file with an empty credential table, and returned exit code 0."
+    }
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v9.json when that manifest is created in a later run (not created in this Stage 1 run).",
+  "sha256": "8cdf95ac3d347c8669119a00960b94100fde41f78552182a66bf822dce83fe8e"
+}

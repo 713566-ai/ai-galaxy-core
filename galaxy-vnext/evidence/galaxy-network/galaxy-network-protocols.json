@@ -1,0 +1,237 @@
+{
+  "schema": "ai-galaxy.gal-network-protocols.v1",
+  "purpose": "Protocol and security specification for GAL-NET transport, relay, separate Galaxy VPN mode, separate Tor-like onion mode, and mandatory node-owner consent. Candidate baseline only; not implemented.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#GAL-NET",
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-01..#NET-03",
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#DNC-01",
+    "docs/ARCHITECTURE_OVERVIEW.md#network-independence-and-modes",
+    "docs/GLOBAL_MASTER_PLAN.md (independent network principle)",
+    "Docs/repository inspection 2027-01-01: no GAL-NET runtime implementation in galaxy-vnext"
+  ],
+  "relatedSources": [
+    "evidence/galaxy-network/galaxy-network-architecture.md",
+    "evidence/galaxy-network/galaxy-network-components.json",
+    "evidence/galaxy-network/galaxy-network-limitations.json",
+    "evidence/galaxy-network/galaxy-network-node-consent.json",
+    "evidence/galaxy-network/galaxy-network-roadmap.json"
+  ],
+  "evidentiaryStatus": "SPEC_READY",
+  "implementationStatus": "NOT_IMPLEMENTED",
+  "verificationStatus": "NOT_RUN_INFRASTRUCTURE_AND_REVIEW_REQUIRED",
+  "sha256": "6a42e99abf13ae2798f90685d92836d7d808ee17a1dbdef45d60562a5338623c",
+  "transport": {
+    "status": "SPECIFIED_CANDIDATE_NOT_IMPLEMENTED",
+    "encryption": {
+      "candidateBaseline": "X25519 ephemeral key agreement + HKDF-SHA-256 + ChaCha20-Poly1305 AEAD with transcript binding; exact algorithm/suite finalization is gated on independent cryptographic security review.",
+      "forwardSecrecy": "Required: ephemeral session keys; no long-term static key use for payload encryption.",
+      "rekeying": "Bounded by time and bytes; rekey failure closes the session fail-closed.",
+      "replayProtection": "Monotonic counters/sliding replay window per session; duplicates and out-of-window frames rejected.",
+      "domainSeparation": "Explicit mode/context labels in handshake and key derivation: galnet-mesh-v1, galnet-vpn-v1, galnet-onion-v1; cross-mode frames/cells rejected.",
+      "framing": "Length-prefixed versioned frames with max size/frame bounds, stream flow control, keepalive and idle timeout; onion cells use fixed-size format distinct from VPN/mesh frames."
+    },
+    "authentication": {
+      "candidateBaseline": "Ed25519 node signing keys bound to derived nodeId; X25519 key-agreement keys bound in the same identity record; mutual authentication in handshake; certificate/identity status verified against GAL-NET current records.",
+      "identityBinding": "Remote node identity key and current non-revoked/expired status verified before session establishment and on refresh; session transcript includes both identities and negotiated suite.",
+      "authorization": "Authentication is not authorization: session use still requires mode policy and, for relay/gateway/exit roles, valid node-owner consent grant.",
+      "replayAndDowngrade": "Nonces/challenges, monotonic counters, explicit suite negotiation and rejection of unknown/downgrade attempts.",
+      "keyLifecycle": "Enrollment/rotation/revocation per GN-C01; overlap window only for rotation; revoked keys invalidate sessions."
+    },
+    "platforms": {
+      "androidTermux": "User-space encrypted transport over outbound UDP/TCP/WebSocket-style sockets feasible; secure randomness and encrypted app-private key storage required; background/doze and CGNAT affect persistent sessions, requiring reconnect/relay fallback.",
+      "linuxVps": "Full user-space transport; suitable for always-on peers/relays/gateways with systemd supervision, firewalling and monitoring.",
+      "androidVpnServiceApp": "Transport can run in app process; only the VPN mode requires VpnService user permission for system-wide tunnel/route control.",
+      "otherNodes": "Platform-neutral protocol; requires authenticated sockets, secure randomness, monotonic time and secure key storage."
+    },
+    "metadataLimits": "Encryption does not hide peer IP addresses, packet timing, volume or topology to observers/relays except where a specific mode (onion per-hop) limits relay knowledge; each mode documents its own metadata exposure."
+  },
+  "relay": {
+    "status": "SPECIFIED_NOT_IMPLEMENTED",
+    "howItWorks": "Owner-consented relay nodes accept authenticated connections and forward mode-scoped frames/streams under per-role policy and quotas. Relays may assist NAT traversal/rendezvous for mesh, act as VPN gateways with explicit route/egress grants, or serve as onion entry/middle/exit relays with role-specific descriptors and exit policy. Relays are replaceable; no relay is a global authority or required single path.",
+    "whoCanBeRelay": "Only an enrolled node with a currently valid, owner-signed consent grant covering the exact role (mesh-relay, vpn-gateway, onion-entry, onion-middle, onion-exit) and mode. Default deny for unconsented/unowned/anonymous nodes. Resource quotas, bandwidth, time window, data classes and egress policy are explicit in the grant. Relays may revoke participation at any time.",
+    "ownerConsent": "Mandatory and verified before advertising or forwarding. Descriptor references the signed grant ID/digest; admission and periodic refresh re-check signature, scope, expiry and revocation. Revocation closes affected sessions/circuits/tunnels locally first and propagates to peers.",
+    "isolation": "Separate relay role descriptors and frame/cell parsers per mode; no open proxy/amplification; bounded buffers and quotas; no payload logging by default.",
+    "abuse": "Exit/VPN gateway roles publish abuse policy/contact and are subject to provider terms and legal review; abuse reports are routed to the responsible operator; illegal-traffic policy and jurisdiction require real governance/legal determination before operation.",
+    "failureHandling": "Relay outage triggers mode-specific replanning/reconnect; onion circuits rebuild/replace, VPN reconnects under kill-switch policy, mesh routes fall back or degrade; stale relay descriptors expire and are not selected.",
+    "platforms": {
+      "androidTermux": "Limited/experimental relay only: owner consent plus explicit battery/data/doze policy; poor public reachability behind CGNAT/mobile NAT; not suitable for reliable exit/gateway roles.",
+      "linuxVps": "Preferred relay/gateway/exit host with stable public reachability, bandwidth quotas, firewalling, monitoring, abuse process and jurisdiction review.",
+      "androidVpnServiceApp": "Not recommended as relay/gateway server role.",
+      "otherNodes": "Any owner-controlled reachable node meeting role resource and reachability requirements."
+    }
+  },
+  "vpnMode": {
+    "status": "SPECIFIED_SEPARATE_MODE_NOT_IMPLEMENTED",
+    "modeIdentifier": "galnet-vpn-v1 (NET-02)",
+    "protocol": {
+      "candidateBaseline": "WireGuard-compatible Noise_IKpsk2-style handshake with X25519/ChaCha20-Poly1305, per-peer static identity bound to GAL-NET node identity, encrypted IP tunnel over a virtual interface; final selection requires independent security review.",
+      "keyExchange": "Mutual static/identity binding plus ephemeral X25519 handshake; forward-secret session keys; rekey by time/bytes.",
+      "encapsulation": "IP packets carried in encrypted tunnel payload; gateway enforces peer/segment ACL, NAT/forwarding and DNS policy; route and DNS intents derived from signed profile/policy.",
+      "replayProtection": "Per-peer monotonic counters/sliding window; rekey and handshake replay rejection.",
+      "notOnion": "VPN mode never constructs onion circuits or uses layered relay cells; no shared conditional protocol switch."
+    },
+    "interface": {
+      "service": "VpnModeService (GN-C07); operations vpn.enrollGateway, vpn.establish, vpn.status, vpn.rotateKeys, vpn.revoke",
+      "localBoundary": "TUN/virtual interface and route/DNS/kill-switch intent exposed to platform adapter; on Android the adapter is a dedicated VpnService app with explicit user permission; on Linux the adapter uses TUN + routing/firewall privileges.",
+      "policy": "Per-profile allowed segments, gateway identity pin, DNS policy, leak policy (IPv4/IPv6/DNS), kill-switch, MTU and reconnect policy."
+    },
+    "security": {
+      "threatModel": [
+        "Compromised client or gateway endpoint",
+        "Gateway operator visibility of destination/metadata within allowed policy",
+        "Route/DNS/IPv4/IPv6 leaks and tunnel failure",
+        "Key theft and unauthorized peer/gateway enrollment",
+        "Traffic metadata/timing observation on access network",
+        "Unauthorized route/segment exposure and misconfiguration"
+      ],
+      "controls": [
+        "Mutual identity authentication and gateway descriptor pinning",
+        "Owner-signed gateway enrollment/egress/segment grants via GN-C06",
+        "Kill-switch and IPv4/IPv6/DNS leak protection; deny outside allowed routes when tunnel is down",
+        "Least-privilege routes/ACLs; forward secrecy; bounded rekey; replay protection",
+        "Audit of tunnel lifecycle, denials and revocation teardown without payload logging"
+      ],
+      "anonymityClaim": "None. VPN provides protected transport to authorized endpoints; it is not an anonymity promise, and gateway operator/routing metadata remain trust considerations."
+    },
+    "limitations": [
+      "Android/Termux without root cannot create system TUN, modify routes/DNS or enforce a device-wide kill-switch; requires dedicated Android VpnService app with explicit user permission.",
+      "Linux VPS gateway requires root or CAP_NET_ADMIN for TUN, IP forwarding, nftables/iptables/NAT and DNS policy; requires public reachability, ports, bandwidth, DDoS/abuse controls and provider compliance.",
+      "Gateway operator can observe destination/metadata and allowed traffic; no anonymity against gateway or access-network observer.",
+      "Mobile network changes/doze/CGNAT cause reconnects and may interrupt tunnels; persistent reconnect behavior platform-dependent.",
+      "Container deployments need NET_ADMIN/equivalent and explicit published ports; kernel WireGuard availability varies by host/provider.",
+      "Requires real multi-node VPN leak/route qualification and independent security review before any VERIFIED claim."
+    ],
+    "platforms": {
+      "androidTermux": "Limited: user-space peer/helper only; no system-wide VPN/routing/kill-switch without root or external VpnService app. Not a gateway host baseline.",
+      "androidVpnServiceApp": "Required for Android system/per-app VPN tunnel with explicit user consent; separate app implementation not present in this task.",
+      "linuxVps": "Supported by design with privileges (root/CAP_NET_ADMIN) for client/gateway TUN, routing, forwarding, NAT and DNS control; preferred gateway platform.",
+      "otherNodes": "Supported by design where TUN/route/DNS control with explicit privileges exists."
+    }
+  },
+  "onionMode": {
+    "status": "SPECIFIED_SEPARATE_MODE_NOT_IMPLEMENTED",
+    "modeIdentifier": "galnet-onion-v1 (NET-03)",
+    "multiHopRouting": {
+      "candidateBaseline": "Tor-like multi-hop circuits across at least entry (guard), middle and exit relays selected from signed, owner-consented relay descriptors; fixed-size cells with per-hop onion layers (X25519/ChaCha20-Poly1305/HKDF-SHA-256, Ed25519 relay signatures) subject to independent security review.",
+      "hopVisibility": "Each relay receives/removes only its layer and sees only adjacent-hop routing information; exit enforces published exit policy.",
+      "pathSelection": "GN-C05 onion planner enforces eligible role grants, exit policy, hop count, and AS/subnet/region diversity where observable; guards configurable for route-fingerprinting resistance.",
+      "localInterface": "Separate OnionModeService + local opt-in SOCKS5 proxy for proxy-aware applications; optional Android VpnService capture is separate and not implemented.",
+      "notVpn": "Onion mode never reuses vpn.* interface/tunnel profile; no conditional mode flag."
+    },
+    "circuits": {
+      "build": "Telescoping circuit construction with per-hop ephemeral keys; circuit IDs local per hop; explicit circuit expiry by max age/bytes and purpose/data-class binding.",
+      "streams": "Streams multiplexed over established circuits; exit policy checked before stream open; destination/DNS leaks fail closed with no silent direct fallback.",
+      "failureHandling": "Failed relay/circuit tears down affected streams and triggers bounded replacement selection; stale/revoked relays rejected.",
+      "rotation": "Circuit rotation via onion.rotate with replacement build; make-before-break only where policy allows; old circuits drain bounded then teardown."
+    },
+    "routeRotation": {
+      "maxAge": "Configurable bounded max circuit age; default policy defined during security review.",
+      "maxBytes": "Configurable bounded byte count per circuit; rotation triggered on threshold.",
+      "failureReplacement": "Relay failure, revocation, exit policy mismatch or integrity error triggers replacement and teardown; retries bounded.",
+      "guardPolicy": "Entry guard persistence policy configurable to reduce route fingerprinting; rotation respects diversity constraints and does not silently downgrade hop count.",
+      "revocation": "Revoked relay identity/consent causes immediate local circuit teardown/replacement and peer propagation; no new circuit includes revoked relay."
+    },
+    "security": {
+      "threatModel": [
+        "Entry/exit observation and colluding or Sybil relays",
+        "Traffic correlation, timing and volume analysis",
+        "Global passive/active observer (not defeated by this architecture)",
+        "Endpoint compromise, malicious exit relays and exit abuse",
+        "DNS/application/WebRTC leaks and route fingerprinting",
+        "Denial of service and resource exhaustion against relays"
+      ],
+      "controls": [
+        "Layered per-hop encryption and adjacent-hop-only routing metadata",
+        "Owner-consented role-specific relay grants and signed descriptors",
+        "Exit policy publication/enforcement and abuse reporting channel",
+        "Fail-closed local leak controls, no direct clearnet fallback when onion mode is requested",
+        "Circuit rotation/expiry, bounded retries, diversity constraints, audit without destination content",
+        "Padding/flow-control policy to be specified and reviewed; no absolute anonymity claim"
+      ],
+      "anonymityClaim": "Reduces some linkage only. Does not guarantee anonymity, does not defeat a global observer, and is vulnerable to collusion/traffic correlation/timing analysis and compromised endpoints."
+    },
+    "limitations": [
+      "Higher latency and lower throughput than direct or VPN paths; unsuited to latency-critical or high-bandwidth workloads.",
+      "Exit relay operation carries legal/abuse/jurisdiction exposure; exit policies and abuse response require real governance/legal review.",
+      "Termux relay/exit role is severely constrained by background doze, battery, data caps, CGNAT and lack of stable public reachability; Linux VPS is preferred.",
+      "Android per-app/device capture requires dedicated VpnService app with explicit user permission; plain Termux client is limited to proxy-aware apps via local SOCKS5.",
+      "UDP/arbitrary protocols depend on exit support; DNS/application leaks and route fingerprinting require explicit controls and testing.",
+      "Sybil/collusion/traffic correlation/timing/volume risks remain; multi-node adversarial and correlation studies plus independent security review are mandatory before any VERIFIED claim."
+    ],
+    "platforms": {
+      "androidTermux": "Client proxy feasible for proxy-aware apps; relay/exit role constrained/experimental only with owner consent and explicit battery/bandwidth limits; no per-app system capture without VpnService app.",
+      "androidVpnServiceApp": "Required if per-app/device onion tunneling is later implemented; explicit user permission and separate design not present here.",
+      "linuxVps": "Preferred entry/middle/exit relay platform with stable public reachability, systemd, bandwidth quotas, monitoring and abuse process; exit role requires legal/abuse review.",
+      "otherNodes": "Supported by design for client or consented relay roles with adequate availability and bandwidth."
+    }
+  },
+  "nodeConsent": {
+    "status": "SPECIFIED_MANDATORY_NOT_IMPLEMENTED",
+    "appliesTo": [
+      "mesh-relay",
+      "vpn-gateway",
+      "onion-entry",
+      "onion-middle",
+      "onion-exit",
+      "any shared network resource/capability"
+    ],
+    "verification": {
+      "ownerBinding": "Owner key fingerprint bound to node identity at enrollment (GN-C01); grant must be signed by that owner key or a cryptographically verifiable scoped delegation from it.",
+      "signedPayload": "Canonical grant payload includes schema/version, grantId, nodeId, ownerKeyFingerprint, roles with modes, allowed destinations/segments/egress policy, data classes, quotas (bandwidth/rate/concurrency/bytes), validFrom, expiresAt, policyVersion and nonce; signature domain-separated (e.g., galnet-consent-grant-v1).",
+      "admissionCheck": "Every relay/gateway/exit admission verifies signature, owner binding, role/mode match, scope/egress match, data class, quota, clock within skew, expiry and current revocation state; any failure denies (fail closed).",
+      "noDefaultConsent": "No implicit consent, no 'all nodes are relays' default, no commandeering of idle capacity. Local owner approval required on user devices; VPS owner signs out-of-band enrollment grant."
+    },
+    "recording": {
+      "store": "Node-local durable append-only consent store with monotonic sequence and hash chain; optional authorized audit export. GAL-NET owns network records; owner owns local consent state and private key choices.",
+      "recordFields": "grantId, sequence, nodeId, ownerKeyFingerprint, roles/modes, scope/egress/segments, dataClasses, quotas, validFrom, expiresAt, createdAt, policyVersion, signature, previousEntryHash, entryHash.",
+      "advertisementBinding": "Signed capability/relay advertisement includes grantId, grant digest and expiry; peers verify advertisement against signed grant reference and current identity/revocation status.",
+      "audit": "Append-only audit records admission/denial/revocation with actor, grantId, sequence, reason and outcome; no payload or private-key logging."
+    },
+    "revocation": {
+      "authority": "Node owner can revoke at any time using owner key signature. This document does not create or assume any delegated GAL-NET incident/security authority; any such authority must come from a real separate governance instrument with documented scope.",
+      "mechanism": "Signed revocation record with monotonic sequence and reason; node enforces locally first (stop new sessions, close affected tunnels/circuits/relay sessions, fence in-flight work per documented drain policy), then publishes to peers/discovery.",
+      "propagation": "Peers reject revoked grant immediately on receipt and no later than grant TTL expiry; revoked relays are excluded from route selection and removed/replaced from active onion circuits; VPN gateways closed; removal proof audited.",
+      "inFlightData": "Revocation fences new work; safe handling/drain/retention of in-flight work and data follows documented policy and owner instructions; no hidden continuation.",
+      "reEnrollment": "Requires owner-verified recovery proof and new grant; revoked key versions remain revoked."
+    }
+  },
+  "evidence": [
+    {
+      "id": "EV-PROTO-01",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-02",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "VPN separate mode, enrolled clients/authorized gateways, tunnel/interface/route/leak controls, no anonymity claim."
+    },
+    {
+      "id": "EV-PROTO-02",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#NET-03",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "Onion multi-hop circuits, entry/middle/exit roles, layered encryption, rotation, threat model, no absolute anonymity claim."
+    },
+    {
+      "id": "EV-PROTO-03",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#DNC-01",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "Owner opt-in/revocable grants, fail-closed local enforcement, auditable identity/key lifecycle."
+    },
+    {
+      "id": "EV-PROTO-04",
+      "source": "docs/ARCHITECTURE_OVERVIEW.md#4",
+      "kind": "architecture_requirement",
+      "status": "READ_CONFIRMED",
+      "note": "Separate VPN and onion threat models/interfaces; no old swarm-real-tor source adopted."
+    },
+    {
+      "id": "EV-PROTO-05",
+      "source": "repository-inspection-2027-01-01",
+      "kind": "implementation_absence",
+      "status": "OBSERVED_NOT_RUN",
+      "note": "No GAL-NET implementation/protocol conformance test executed; all statuses are specification-only and require independent security review and real multi-node testing."
+    }
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in galaxy-network-manifest.json"
+}

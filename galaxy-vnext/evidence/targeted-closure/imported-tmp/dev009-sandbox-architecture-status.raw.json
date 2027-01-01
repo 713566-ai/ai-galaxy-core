@@ -1,0 +1,29 @@
+{
+  "timestamp": "2026-12-31T14:51:04.091Z",
+  "sandbox": {
+    "status": "IMPLEMENTED, NOT OS-LEVEL",
+    "classification": "NODE_PERMISSION_SANDBOX_PLUS_SCOPECHECK",
+    "osLevelSandbox": false,
+    "boundariesVerified": false,
+    "provenLimitation": "unshare user namespace EINVAL; network namespace EPERM; zero caps; no bwrap/firejail; proot not security boundary"
+  },
+  "architectureModel": {
+    "status": "IMPLEMENTED, INTEGRATED",
+    "sourceFile": "galaxy-vnext/agents/engineering/architectureModel.js",
+    "runtimeIntegration": "engineeringRuntimeFactory.js rebuilds on startup and before planner; snapshot passed to Planner",
+    "storagePath": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/architecture-model.json",
+    "storageSha256": "7a212f49375cd9ff3a12398de590aa1182598f525cc2d5481f04ea3bfe52946e",
+    "modules": 473,
+    "edges": 1817,
+    "contracts": 408,
+    "domains": 21,
+    "reopenVerified": true,
+    "limitations": [
+      "lexical not semantic",
+      "DEV-009/010 not integrated"
+    ]
+  },
+  "dev009": "NOT IMPLEMENTED",
+  "dev010": "NOT IMPLEMENTED",
+  "section9": "NOT CLOSED"
+}

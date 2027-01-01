@@ -1,0 +1,39 @@
+{
+  "schema": "ai-galaxy.residual.a7-mismatch-decision.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "CORRECTION_AUTHORITY_NOT_ESTABLISHED",
+  "artifact": "evidence/three-domains-final-report.json",
+  "recordedSha256": "e9c5e0e8ed600ef91d1ac3ff5d71ae9caf022b1d1e99ada979d8b85e9734b5c0",
+  "computedSha256": "260e3778b6b20096969612f019db5058efcd2ed2b447fdd8f563aae529f7fc1d",
+  "decision": "A. PRESERVE_EXISTING_MISMATCH",
+  "authorityFindings": [
+    {
+      "sourcePath": "evidence/../docs/MASTER_PLAN_CHANGE_POLICY.md",
+      "lineRange": "7-15,25-33,63-77",
+      "finding": "Canonical changes require an authorized governance decision; policy does not identify the approver and prohibits self/model-only approval."
+    },
+    {
+      "sourcePath": "evidence/../docs/GALAXY_DEV_008_R2_2_8_AUTONOMOUS_ENGINEERING_CONTINUITY_AND_GOVERNANCE_BOUNDARY_RECONCILIATION.md",
+      "lineRange": "146-147,171-176",
+      "finding": "Governance amendment and Council bootstrap are blocked; caller-supplied approvedBy/operatorId are not authenticated governance authority."
+    },
+    {
+      "sourcePath": "agents/engineering/criticalChangeControl.js",
+      "lineRange": "28-47,101-178",
+      "finding": "Classifies governance/canonical changes and fails closed without injected governance authority; it is not an approver."
+    }
+  ],
+  "correctionAuthority": "CORRECTION_AUTHORITY_NOT_ESTABLISHED",
+  "requiredApproval": "An authorized project owner/governance body or independently authenticated delegated authority must approve a correction after reviewing the original-content evidence and proposed diff.",
+  "evidenceRequiredForCorrection": [
+    "Independent proof of the intended pre-mismatch content",
+    "Exact diff and recomputed canonical hash",
+    "Authorized change record with actor identity",
+    "Review/approval and audit trail",
+    "Verification that no protected status/claim is changed beyond hash repair"
+  ],
+  "whyRecomputeAloneInsufficient": "Recomputing a hash validates the current bytes but does not establish which historical content was intended, does not prove provenance, and would let the executor self-approve a protected evidence change.",
+  "developmentImpact": "Does not block ordinary source/test work. It blocks only claims that three-domains-final-report.json canonical self-hash is valid and any unauthorized modification of that protected report.",
+  "requiresGovernanceApproval": true,
+  "nextAction": "Preserve mismatch; route correction to governance/owner authorization if historical content is later independently recovered."
+}

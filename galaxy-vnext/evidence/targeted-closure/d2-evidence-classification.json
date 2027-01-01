@@ -1,0 +1,58 @@
+{
+  "schema": "ai-galaxy.d2-evidence-classification.v1",
+  "timestamp": "2026-12-31T23:59:00Z",
+  "status": "D2_CRITERIA_NOT_FORMALIZED; HISTORICAL_STATUS_PRESERVED",
+  "levels": {
+    "byteExactVerification": {
+      "status": "PARTIAL",
+      "items": [
+        {
+          "file": "providerAdapterLifecycle.js",
+          "result": "Reconstructed c942e67 baseline has matching SHA-256; current since-final patch is byte-exact as a generated unified diff.",
+          "evidence": ["providerAdapterLifecycle.d2-baseline.js", "providerAdapterLifecycle.since-final.patch"]
+        },
+        {
+          "file": "providerAdapterGenerator.js",
+          "result": "Current and final/continuation/parallel hashes are identical; no D2-period source diff exists in retained manifests, but no separate pre-D2 generator image is needed for the continuation transition because it was newly added in final.",
+          "evidence": ["imported-tmp/ai-galaxy-final.sha256.txt", "imported-tmp/ai-galaxy-continuation-final.sha256.txt"]
+        },
+        {
+          "file": "inferenceResultStore.js",
+          "result": "Pre-image 96e19549... bytes are absent; byte-exact D2 source diff unavailable.",
+          "evidence": ["d2-status-resolution.json"]
+        }
+      ]
+    },
+    "reconstructableDiff": {
+      "status": "VERIFIED_FOR_LIFECYCLE_POST_FINAL_CHANGE",
+      "note": "The lifecycle patch covers the later A1 order/return-contract work, not the original D2 assertion/test diff."
+    },
+    "partialDiffEvidence": {
+      "status": "VERIFIED_FOR_TESTS",
+      "note": "D2 test artifacts contain added/changed assertion lists, reasons, hashes and no-removal statements, but not unified before/after test source diffs."
+    },
+    "historicalBehaviorPreservation": {
+      "status": "PARTIALLY_VERIFIED",
+      "note": "Current focused tests pass and current source guards are audited. This proves current behavior, not that every historical assertion was preserved during the unavailable inference-store source transition."
+    },
+    "unavailableEvidence": {
+      "status": "EVIDENCE_UNAVAILABLE",
+      "missing": [
+        "inferenceResultStore.js bytes at SHA 96e19549318bfcb9012933ac294595e4ba32f2ca41d330b6874e5dbf5af3fabc",
+        "A formal D2 status definition and approval record",
+        "Byte-exact pre-images for the three D2 test files if unified test diffs are required"
+      ]
+    }
+  },
+  "canHistoricalStatusRemain": {
+    "answer": "Yes, as a historical evidence label, provided it is not interpreted as byte-exact source verification for all three production files.",
+    "recommendedWording": "D2 = VERIFIED WITH DIFF DISCLOSURE for retained test/assertion evidence and hash transitions; production-source unified diff is PARTIAL, with inferenceResultStore pre-image unavailable.",
+    "doNot": [
+      "Do not retroactively upgrade D2 to byte-exact VERIFIED.",
+      "Do not downgrade the historical accepted status without a formal governance/acceptance decision.",
+      "Do not reconstruct source from SHA-256."
+    ]
+  },
+  "formalCriteriaGap": "No canonical D2 definition was found in galaxy-vnext docs or source. The proposed criteria in d2-status-resolution.json are analytical only.",
+  "blockerClassification": "EVIDENCE_UNAVAILABLE"
+}

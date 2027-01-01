@@ -1,0 +1,122 @@
+{
+  "schema": "ai-galaxy.sandbox-execution-path.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "previousStatus": "IMPLEMENTED, NOT OS-LEVEL",
+  "status": "EXTERNAL_RUNNER_REQUIRED; OS_LEVEL_SANDBOX_FALSE; LOCAL_NODE_PERMISSION_LAYER_RETAINED",
+  "probeEvidence": "evidence/targeted-closure/sandbox-probe.txt",
+  "currentEnvironment": {
+    "android": "16 / SDK 36",
+    "kernel": "Linux 6.6.118-android15-8-gc901ea41aa32-ab15981388-4k aarch64",
+    "uid": 10397,
+    "selinuxContext": "u:r:untrusted_app_27:s0:c141,c257,c512,c768",
+    "capabilities": { "CapEff": "0000000000000000", "CapPrm": "0000000000000000", "CapBnd": "0000000000000000" },
+    "userNamespaceProbe": "unshare -U -r true -> EINVAL, exit 1",
+    "networkNamespaceProbe": "unshare -n true -> EPERM, exit 1",
+    "availableCommands": ["chroot", "proot", "proot-distro"],
+    "absentCommands": ["bwrap", "firejail", "docker", "podman", "lxc-start", "qemu-system-aarch64"],
+    "prootDistro": "/data/data/com.termux/files/usr/var/lib/proot-distro/containers/ubuntu exists"
+  },
+  "options": [
+    {
+      "option": "Current Termux UID process + Node permissions",
+      "privileges": "Unprivileged Android app UID",
+      "rootRequired": false,
+      "availableNow": true,
+      "securityBoundary": "Not an OS boundary. Provides workspace scope, nofollow/digest checks, Node --permission filesystem restrictions, timeout and resource limits.",
+      "limitations": ["Node permission model is not a kernel sandbox", "Network is not reliably denied by current runner", "Same UID can access user files and process metadata allowed by Android"],
+      "verdict": "Defense-in-depth only."
+    },
+    {
+      "option": "proot / proot-distro Ubuntu",
+      "privileges": "Same unprivileged UID; ptrace/path translation",
+      "rootRequired": false,
+      "availableNow": true,
+      "securityBoundary": "Not a security sandbox against a malicious process; proot emulates paths and privileges but does not provide kernel namespaces/seccomp/cgroup isolation.",
+      "bestUse": "Reproducible build/test toolchain and compatibility environment.",
+      "verdict": "Do not advertise as OS-level sandbox."
+    },
+    {
+      "option": "Android isolatedProcess service",
+      "privileges": "Android app isolated UID assigned by system",
+      "rootRequired": false,
+      "availableNow": false,
+      "requirements": [
+        "An Android APK/app component with android:isolatedProcess=\"true\" and SDK/NDK build pipeline.",
+        "A controlled Binder/socket protocol for workspace input/output.",
+        "SELinux policy and app permissions review.",
+        "Network and filesystem policy enforced by Android/managed app configuration."
+      ],
+      "limitations": ["Not accessible from the Termux CLI/Node project alone", "Does not automatically provide Linux namespace/cgroup controls", "Requires Android engineering and signing/install authority"],
+      "verdict": "Potential device-local path, but not available to current Galaxy runtime."
+    },
+    {
+      "option": "Linux namespaces + bubblewrap/firejail",
+      "privileges": "Unprivileged user namespaces or setuid helper / CAP_SYS_ADMIN depending distro",
+      "rootRequired": "Usually root or privileged package setup on Android/Termux",
+      "availableNow": false,
+      "requirements": ["Kernel user/mount/PID/net namespace support", "bwrap or firejail binary", "Delegated cgroups", "seccomp filter", "Read-only root and writable task tmpfs"],
+      "limitations": ["Current kernel/Android context returns EINVAL/EPERM", "Package installation alone cannot grant missing kernel/SELinux policy"],
+      "verdict": "Not usable in current Termux environment."
+    },
+    {
+      "option": "Docker/Podman/LXC on external Linux runner",
+      "privileges": "Root/container daemon or delegated container service on runner",
+      "rootRequired": "Yes on the runner host, not on the Termux device",
+      "availableNow": false,
+      "requirements": [
+        "Linux host with kernel namespaces, seccomp and cgroups v2.",
+        "Container runtime or rootless Podman configured with user namespaces.",
+        "Dedicated unprivileged runner account.",
+        "Read-only source mount, task-only writable workspace, no host Docker socket, no cloud credentials.",
+        "Network policy/egress deny or explicit allowlist.",
+        "CPU/memory/PID/time limits and audit logs.",
+        "Destroy container/network/tmpfs after each task."
+      ],
+      "verdict": "Recommended practical OS-level execution path for DEV-009."
+    },
+    {
+      "option": "Cloud VM/VPS",
+      "privileges": "Cloud tenant and VM root/administrator",
+      "rootRequired": "Within VM",
+      "availableNow": false,
+      "requirements": ["2 vCPU / 2-4 GiB RAM / 20 GiB disk minimum for Node tests", "Linux kernel with namespace/seccomp/cgroup support", "No Galaxy secrets in VM image", "Firewall and ephemeral credentials", "Artifact upload over authenticated channel"],
+      "limitations": ["Requires user/organization provisioning and legal/cost approval", "Public networking should remain disabled for task execution except explicitly approved package/provider endpoints"],
+      "verdict": "External infrastructure path."
+    },
+    {
+      "option": "Rooted Android / custom kernel",
+      "privileges": "root/CAP_SYS_ADMIN",
+      "rootRequired": true,
+      "availableNow": false,
+      "limitations": ["User explicitly prohibited attempting root or changing Android system settings", "Weakens device security and may violate platform/device policy"],
+      "verdict": "Not recommended and not attempted."
+    }
+  ],
+  "recommendedPath": {
+    "classification": "EXTERNAL_RUNNER_REQUIRED",
+    "architecture": "Galaxy runtime keeps workspace/digest/scope logic and calls an OsSandboxRunner adapter. The external runner owns container/namespace creation, boundary enforcement, resource limits, and teardown. ProductionCodeSandbox remains the current Node-permission implementation until an OS runner passes adversarial boundary tests.",
+    "runnerInterface": {
+      "start": "start({ taskId, workspacePath, allowedScopes, envAllowlist, networkPolicy, limits }) -> sandboxId",
+      "exec": "exec(sandboxId, argv, options) -> { exitCode, stdout, stderr, durationMs }",
+      "collectEvidence": "collectEvidence(sandboxId) -> { boundaryProbes, resourceUsage, fileDigest, logs }",
+      "destroy": "destroy(sandboxId) -> { destroyed: true }"
+    },
+    "boundaryVerification": [
+      "Credential directories and environment variables are absent inside sandbox.",
+      "Network connection to loopback metadata, provider endpoints, and arbitrary hosts is denied unless explicitly allowed.",
+      "Writes outside task workspace/tmpfs fail.",
+      "Host filesystem, Docker socket, and Galaxy state root are not mounted.",
+      "PID/mount/user namespace isolation is visible from inside.",
+      "CPU/memory/PID/time limits trigger correctly.",
+      "Container, network namespace, tmpfs, and workspace copy are destroyed after success/failure."
+    ],
+    "localPreparationPossible": [
+      "Define runner adapter interface and evidence schema.",
+      "Prepare a container build/test definition in galaxy-vnext without enabling it as production sandbox.",
+      "Add a preflight that reports osLevelSandbox=false unless runner identity and boundary evidence are present.",
+      "Keep current Node permission runner as defense-in-depth."
+    ]
+  },
+  "blockerClassification": "EXTERNAL_INFRASTRUCTURE_REQUIRED",
+  "recommendedNextAction": "User/organization provides a hardened Linux container runner or VM; Galaxy can then implement the adapter and boundary tests. Do not mark osLevelSandbox=true before those tests pass."
+}

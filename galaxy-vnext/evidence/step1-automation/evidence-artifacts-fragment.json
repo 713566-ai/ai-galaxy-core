@@ -1,0 +1,70 @@
+{
+  "schema": "ai-galaxy.step1.evidence-artifacts-fragment.v1",
+  "timestamp": "2027-01-01T00:55:00+02:00",
+  "files": [
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-implementation.json",
+      "fields": ["schema", "timestamp", "status", "excludedPaths", "notExcluded", "whereImplemented", "productionModulesBefore", "productionModulesAfter", "evidenceModulesExcluded", "concurrentTreeChanges", "evidence"],
+      "keyValues": {
+        "status": "IMPLEMENTED, VERIFIED",
+        "whereImplemented.file": "galaxy-vnext/agents/engineering/repositoryAnalyzer.js",
+        "before.modules": 489,
+        "after.modules": 493,
+        "evidenceModulesExcludedCount": 4,
+        "normalizedBeforeModules": 485,
+        "normalizedAfterModules": 485
+      },
+      "accessibleForVerification": true
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-post-exclusion.json",
+      "fields": ["schema", "timestamp", "status", "before", "after", "normalizedSameTreeComparison", "evidenceExcluded", "growthFromEvidenceRemoved", "growthExplanation", "snapshotPath"],
+      "keyValues": {
+        "before": "489/1891/419/22",
+        "after": "493/1935/428/21",
+        "normalized": "485/1880/417/21 both",
+        "evidenceExcluded": true,
+        "growthFromEvidenceRemoved": true,
+        "snapshotPath": "evidence/step1-automation/architecture-model-post-exclusion.snapshot.json"
+      },
+      "accessibleForVerification": true
+    },
+    {
+      "path": "evidence/step1-automation/before-summary.json",
+      "fields": ["timestamp", "modules", "dependencyEdges", "contracts", "domains", "evidenceModulePaths", "evidenceModuleCount"],
+      "keyValues": {
+        "modules": 489,
+        "dependencyEdges": 1891,
+        "contracts": 419,
+        "domains": 22,
+        "evidenceModuleCount": 4
+      },
+      "accessibleForVerification": true
+    },
+    {
+      "path": "evidence/step1-automation/after-summary.json",
+      "fields": ["timestamp", "modules", "dependencyEdges", "contracts", "domains", "evidenceModuleCount", "evidenceModules"],
+      "keyValues": {
+        "modules": 493,
+        "dependencyEdges": 1935,
+        "contracts": 428,
+        "domains": 21,
+        "evidenceModuleCount": 0
+      },
+      "accessibleForVerification": true
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-regression-test.json",
+      "fields": ["testFile", "assertions", "assertionCalls", "passed", "failed", "exitCode", "log", "countFile"],
+      "keyValues": { "assertionCalls": 7, "passed": 1, "failed": 0, "exitCode": 0 },
+      "accessibleForVerification": true
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-consumer-check.json",
+      "fields": ["consumers", "plannerIntegration", "testRuns", "brokenConsumers"],
+      "keyValues": { "plannerIntegration.verified": true, "brokenConsumers": [] },
+      "accessibleForVerification": true
+    }
+  ],
+  "verificationNote": "All listed files are inside galaxy-vnext/evidence/step1-automation and are included in the persistent manifest SHA-256 set after the next manifest update."
+}

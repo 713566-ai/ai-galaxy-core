@@ -1,0 +1,64 @@
+{
+  "schema": "ai-galaxy.step1.evidence-exclusion-consumer-check.v1",
+  "timestamp": "2027-01-01T00:40:00+02:00",
+  "status": "IMPLEMENTED, VERIFIED",
+  "consumers": [
+    {
+      "component": "agents/engineering/architectureModel.js",
+      "usage": "Calls repositoryAnalyzer.listSourceFiles() and analyzeFile(file) during rebuild.",
+      "result": "Receives production/test source list without evidence source files; post-exclusion model has evidenceModuleCount=0."
+    },
+    {
+      "component": "agents/engineering/engineeringRuntimeFactory.js",
+      "usage": "Creates Architecture Model with repositoryAnalyzer at lines 399-409; analyzeTaskWorkspace uses analyzer at lines 58-83; planner receives architectureSnapshot at lines 754-766.",
+      "result": "Runtime factory focused test passed; planner wiring unchanged and receives production-only snapshot."
+    },
+    {
+      "component": "agents/engineering/repositoryAnalystAgent.js",
+      "usage": "Uses analyzer.listSourceFiles()/analyzeFile() for requested or all files.",
+      "result": "Inherits exclusion; explicit evidence source analysis is rejected, while artifact reads remain available."
+    },
+    {
+      "component": "agents/engineering/step1AutomationCycle.js",
+      "usage": "Creates analyzer at line 180 and maps listSourceFiles/analyzeFile in architectHandler at lines 229-233.",
+      "result": "Focused Step1 automation cycle test passed after analyzer change."
+    },
+    {
+      "component": "agents/engineering/roadmapEngine.js",
+      "usage": "Uses nextAnalyzer.listSourceFiles() and analyzeFile() around lines 374-377.",
+      "result": "Engineering master plan integration test passed."
+    },
+    {
+      "component": "agents/engineering/internalEngineeringTeam.js",
+      "usage": "Creates default repositoryAnalyzer when not injected and passes it to analyst/architecture components.",
+      "result": "Inherits same analyzer behavior; no direct evidence dependency found."
+    }
+  ],
+  "plannerIntegration": {
+    "verified": true,
+    "evidence": [
+      "evidence/step1-automation/consumer-runtime-factory.log",
+      "evidence/step1-automation/consumer-dev009.log",
+      "evidence/step1-automation/consumer-step1-cycle.log",
+      "evidence/step1-automation/consumer-master-plan.log",
+      "evidence/step1-automation/consumer-repository-analyzer.log"
+    ]
+  },
+  "testRuns": [
+    { "command": "node tests/engineering-repository-analyzer.js", "exitCode": 0, "log": "consumer-repository-analyzer.log" },
+    { "command": "node tests/engineering-repository-analyzer-evidence-exclusion.js", "exitCode": 0, "log": "evidence-exclusion-regression.log" },
+    { "command": "node tests/dev009-sandbox-architecture-parallel.js", "exitCode": 0, "log": "consumer-dev009.log" },
+    { "command": "node tests/engineering-runtime-factory.js", "exitCode": 0, "log": "consumer-runtime-factory.log" },
+    { "command": "node tests/step1-automation-cycle.js", "exitCode": 0, "log": "consumer-step1-cycle.log" },
+    { "command": "node tests/engineering-master-plan-integration.js", "exitCode": 0, "log": "consumer-master-plan.log" }
+  ],
+  "brokenConsumers": [],
+  "compatibilityNote": "Any consumer that intentionally needs evidence source facts should use readArtifact() or a separate explicit evidence tool; production architecture/analysis consumers now correctly exclude evidence.",
+  "evidence": [
+    "agents/engineering/repositoryAnalyzer.js",
+    "agents/engineering/architectureModel.js",
+    "agents/engineering/engineeringRuntimeFactory.js",
+    "agents/engineering/step1AutomationCycle.js",
+    "agents/engineering/roadmapEngine.js"
+  ]
+}

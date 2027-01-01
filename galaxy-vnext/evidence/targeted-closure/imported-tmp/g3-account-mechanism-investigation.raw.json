@@ -1,0 +1,222 @@
+{
+  "sourcesSupported": [
+    "OpenCode CLI auth list",
+    "OpenCode AccountManager isolated registry",
+    "OpenCode model discovery"
+  ],
+  "sourcesChecked": [
+    {
+      "source": "OpenCode CLI auth list",
+      "providerIds": [
+        "abliteratedllm",
+        "github-copilot",
+        "openai",
+        "opencode"
+      ],
+      "status": "checked",
+      "credentialValuesExposed": false
+    },
+    {
+      "source": "AccountManager isolated registry",
+      "result": {
+        "exists": true,
+        "accountsType": "array",
+        "accountCount": 0,
+        "credentialFieldsPresent": false
+      },
+      "status": "checked"
+    },
+    {
+      "source": "OpenCode model discovery",
+      "status": "checked through previous provider status",
+      "models": []
+    },
+    {
+      "source": "environment credential presence",
+      "status": "checked_names_only",
+      "details": [
+        {
+          "namePresence": "OPENAI_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "ANTHROPIC_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "GEMINI_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "GOOGLE_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "GROQ_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "MISTRAL_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "TOGETHER_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "FIREWORKS_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "OPENROUTER_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "OPENCODE_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "OPENCODE_PASSWORD",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "OLLAMA_HOST",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        },
+        {
+          "namePresence": "OLLAMA_API_KEY",
+          "environmentVariablePresent": false,
+          "valueExposed": false
+        }
+      ]
+    },
+    {
+      "source": "config credential presence",
+      "status": "checked_metadata_only",
+      "details": [
+        {
+          "path": "/data/data/com.termux/files/home/.config/opencode/opencode.json",
+          "exists": false,
+          "type": "absent",
+          "credentialFieldsNotInspected": false,
+          "valueExposed": false
+        },
+        {
+          "path": "/data/data/com.termux/files/home/.opencode/auth.json",
+          "exists": false,
+          "type": "absent",
+          "credentialFieldsNotInspected": false,
+          "valueExposed": false
+        }
+      ]
+    }
+  ],
+  "sourcesNotChecked": [
+    {
+      "source": "interactive OAuth",
+      "reason": "requires user interaction and was not performed"
+    }
+  ],
+  "environmentPresence": {
+    "credentialEnvVariables": 0,
+    "details": [
+      {
+        "name": "OPENAI_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "ANTHROPIC_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "GEMINI_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "GOOGLE_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "GROQ_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "MISTRAL_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "TOGETHER_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "FIREWORKS_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "OPENROUTER_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "OPENCODE_API_KEY",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "OPENCODE_PASSWORD",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "OLLAMA_HOST",
+        "present": false,
+        "valueExposed": false
+      },
+      {
+        "name": "OLLAMA_API_KEY",
+        "present": false,
+        "valueExposed": false
+      }
+    ]
+  },
+  "mechanismSupported": true,
+  "failurePoint": "account isolation/persistence: provider auth metadata exists but isolated AccountManager registry has zero accounts",
+  "hypothesis": "accounts may exist in provider CLI auth metadata; mechanism exists but is not registering them as isolated profiles",
+  "evidence": {
+    "authListProviderIds": [
+      "abliteratedllm",
+      "github-copilot",
+      "openai",
+      "opencode"
+    ],
+    "registryPath": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts/accounts.json",
+    "registry": {
+      "exists": true,
+      "accountsType": "array",
+      "accountCount": 0,
+      "credentialFieldsPresent": false
+    }
+  },
+  "fix": "Expand AccountManager discovery to import provider CLI auth metadata into isolated profile records without copying credentials; persist accountRef/serviceProfileId and verify live inference binding",
+  "timestamp": "2026-12-31T14:08:41.268Z"
+}

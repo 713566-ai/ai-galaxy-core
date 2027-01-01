@@ -1,0 +1,26 @@
+{
+  "schema": "ai-galaxy.step1.evidence-exclusion-production-policy.v1",
+  "timestamp": "2027-01-01T00:55:00+02:00",
+  "status": "DECISION_MADE; ACCEPTABLE_LIMITATION",
+  "conditionsForProductionInEvidence": [
+    "A production runtime module should not normally live under evidence/ because evidence stores records, snapshots, logs, reports and reproducibility artifacts.",
+    "A production module can appear there only as a historical baseline copy, incident snapshot, or forensic artifact; such a copy is not the active module imported by runtime code.",
+    "If an active production module is placed under evidence/ and imported by agents/, tests/, or runtime composition, the repository layout violates the current source/evidence boundary."
+  ],
+  "requiredPolicy": {
+    "defaultRule": "Any directory segment named evidence is treated as non-production evidence storage and excluded from architecture source analysis.",
+    "namingConvention": "Historical source copies should use non-executable evidence extensions where practical, for example .js.txt or .snapshot.json, while retaining SHA-256 provenance. Existing .js/.cjs baseline copies remain excluded by directory policy.",
+    "prefixPolicy": "Evidence artifacts live under evidence/ only; production code lives under agents/, api/, kernel/, runtime/, technology-intelligence/, tests/ and other source directories.",
+    "allowlistPolicy": "Do not use a broad evidence prefix allowlist. If an active production file must temporarily remain under evidence/, add an exact relative-path allowlist entry with owner, reason, expiry and consuming runtime module."
+  },
+  "minimalMechanism": "Current directory-name exclusion is sufficient for the documented repository layout. A future exact-path override can be added to repositoryAnalyzer options as includedEvidencePaths: string[] only if a real active production module under evidence/ is introduced. No such module exists now; adding the override speculatively would weaken the boundary.",
+  "transitionRequirements": [
+    "Identify the active importer and prove the file is production code rather than a snapshot.",
+    "Prefer moving the active module to its canonical source directory.",
+    "If move is impossible, record exact path, owner, reason, expiry and digest in an allowlist proposal.",
+    "Extend repositoryAnalyzer with an exact allowlist and regression test proving only that file is re-included.",
+    "Do not allowlist all of evidence/."
+  ],
+  "blockerClassification": "DECISION_MADE",
+  "recommendedNextAction": "Keep the current exclusion and document the source/evidence boundary in contributor guidance when convenient. Do not change analyzer code until a concrete active production module under evidence/ appears."
+}

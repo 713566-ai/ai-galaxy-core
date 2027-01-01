@@ -1,0 +1,158 @@
+{
+  "schema": "ai-galaxy.a1-focused-regression-assertions.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "status": "REAL_FILESYSTEM_REGRESSION_VERIFIED; NOT_MOCK_ONLY; TEMP_STATE_ROOT_RATHER_THAN_PRODUCTION_CANONICAL_ROOT",
+  "testFile": "galaxy-vnext/tests/a1-generator-persistence-order.js",
+  "lastRun": {
+    "command": "node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/a1-generator-persistence-order.js",
+    "exitCode": 0,
+    "durationMs": 706,
+    "assertionCalls": 12,
+    "log": "evidence/targeted-closure/test-output/instrumented/a1-persistence-order.log",
+    "counts": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-persistence-order.json"
+  },
+  "environment": {
+    "filesystem": "Real node:fs operations under fs.mkdtempSync(os.tmpdir(), 'galaxy-a1-persist-order-')",
+    "registry": "Real createProviderAdapterRegistry JSON file; wrapped only to record stage/recordValidation events",
+    "generator": "Real createProviderAdapterGenerator with a fake in-memory ProviderRouter provider",
+    "contractRunner": "Real createProviderAdapterContractRunner spawning a child Node process with --permission flags",
+    "mockedPart": "Only provider inference is a synthetic local fixture returning generatedSource; no live provider or network call",
+    "persistenceMode": "Real file persistence in a test-created persistent-state directory; the entire temp root is removed in finally after assertions"
+  },
+  "assertions": [
+    {
+      "line": "76-77",
+      "assertion": "assert.equal(fs.existsSync(input.sourcePath), true, ...)",
+      "input": "Contract runner wrapper receives generated sourcePath after generator atomic write.",
+      "behavior": "Source file must exist before isolated contract validation.",
+      "expected": "File exists.",
+      "defectPrevented": "Validation against a missing or already-deleted artifact.",
+      "realOrMock": "Real filesystem."
+    },
+    {
+      "line": "78-81",
+      "assertion": "SHA-256 of fs.readFileSync(sourcePath) equals input.sourceSha256",
+      "input": "Generated source and record hash.",
+      "behavior": "Bytes on disk must match the digest advertised to validation/registry.",
+      "expected": "Exact SHA-256 equality.",
+      "defectPrevented": "Silent source mutation, partial write, or stale path validation.",
+      "realOrMock": "Real filesystem and crypto."
+    },
+    {
+      "line": "95",
+      "assertion": "assert.deepEqual(events, ['generation','validation','stage','recordValidation'])",
+      "input": "Event recorder around router execute, contract runner, registry.stage, and recordValidation.",
+      "behavior": "Actual operation order.",
+      "expected": "Generation, validation, staging, validation persistence.",
+      "defectPrevented": "Historical order defect where staging/cleanup could occur before validation.",
+      "realOrMock": "Real component interactions; event recorder is a test double around real registry methods."
+    },
+    {
+      "line": "96",
+      "assertion": "result.registryState === 'VALIDATED'",
+      "input": "Lifecycle result after recordValidation.",
+      "behavior": "Registry state transition.",
+      "expected": "VALIDATED because fixture passes static and isolated contract checks.",
+      "defectPrevented": "Reporting success without persisted validation state.",
+      "realOrMock": "Real registry state."
+    },
+    {
+      "line": "97",
+      "assertion": "result.activationEligible === true",
+      "input": "Lifecycle computed eligibility.",
+      "behavior": "Validated generation may proceed to separate activation gate.",
+      "expected": "true.",
+      "defectPrevented": "Activation of unvalidated source.",
+      "realOrMock": "Real lifecycle logic."
+    },
+    {
+      "line": "98",
+      "assertion": "fs.existsSync(result.sourcePath) === true",
+      "input": "Returned source path after generateAndValidate resolves.",
+      "behavior": "Source remains after generation/validation/staging.",
+      "expected": "File exists.",
+      "defectPrevented": "Artifact loss before activation.",
+      "realOrMock": "Real filesystem."
+    },
+    {
+      "line": "99",
+      "assertion": "path.relative(stateRoot, result.sourcePath) does not start with '..'",
+      "input": "Injected persistent state root and returned path.",
+      "behavior": "Generated source is inside the designated state root, not an arbitrary temp/caller path.",
+      "expected": "Contained path.",
+      "defectPrevented": "Writing evidence outside durable state or path escape.",
+      "realOrMock": "Real path computation."
+    },
+    {
+      "line": "100-103",
+      "assertion": "SHA-256 of source after lifecycle equals result.sourceSha256",
+      "input": "Source re-read after validation/staging.",
+      "behavior": "Validation/staging must not mutate source bytes.",
+      "expected": "Digest unchanged.",
+      "defectPrevented": "Validator or registry accidentally rewriting source.",
+      "realOrMock": "Real filesystem."
+    },
+    {
+      "line": "110",
+      "assertion": "activated.state === 'ACTIVE'",
+      "input": "lifecycle.activate with exact source SHA and validation evidenceRef.",
+      "behavior": "Activation gate accepts valid digest-bound evidence.",
+      "expected": "Registry record becomes ACTIVE.",
+      "defectPrevented": "Activation without evidence or with mismatched source.",
+      "realOrMock": "Real registry activation."
+    },
+    {
+      "line": "111",
+      "assertion": "Final event order includes activation last",
+      "input": "Event array after explicit activation.",
+      "behavior": "Activation occurs only after generation/validation/staging/recordValidation.",
+      "expected": "['generation','validation','stage','recordValidation','activation'].",
+      "defectPrevented": "Activation before validation/staging.",
+      "realOrMock": "Real lifecycle/registry calls."
+    },
+    {
+      "line": "116",
+      "assertion": "Reopened registry get(generationId).state === 'ACTIVE'",
+      "input": "New createProviderAdapterRegistry instance reading the same JSON file.",
+      "behavior": "Activation and validation state are durable across registry restart.",
+      "expected": "ACTIVE after reopen.",
+      "defectPrevented": "In-memory-only registry state.",
+      "realOrMock": "Real JSON persistence and new registry instance."
+    },
+    {
+      "line": "117-118",
+      "assertion": "Source still exists after activation and registry reopen",
+      "input": "Source path after all lifecycle operations.",
+      "behavior": "Artifact survives through activation and persistence verification.",
+      "expected": "File exists.",
+      "defectPrevented": "Repeating A1 artifact loss after the lifecycle sequence.",
+      "realOrMock": "Real filesystem."
+    }
+  ],
+  "propertyCoverage": {
+    "generation": true,
+    "sourceExtraction": "Covered indirectly by real generator extractSource from router content; the test router returns a fenced/plain source string accepted by extractSource.",
+    "sha256Verification": true,
+    "readBeforeStaging": true,
+    "staticValidation": true,
+    "isolatedContractValidation": true,
+    "registryStaging": true,
+    "recordValidation": true,
+    "activation": true,
+    "sourcePersistenceAfterGeneration": true,
+    "survivalAfterChildProcess": "The contract runner child exits before staging; source existence and hash are checked after the wrapper returns and again after activation/reopen."
+  },
+  "persistenceClassification": {
+    "mockOnly": false,
+    "realFilesystem": true,
+    "durableProductionRootVerified": false,
+    "reason": "The test injects stateRoot under an OS temp directory. It proves real atomic file/registry persistence and restart within that root, but the test finally removes the root. It does not prove the production canonicalStateRoot path in a live runtime and does not recreate the lost live artifact.",
+    "notRequiredTo": "The historical lost source cannot be restored or regenerated."
+  },
+  "minimumAdditionalRealFilesystemEvidence": [
+    "A factory composition test asserting providerAdapterGenerator.outputRoot equals path.join(canonicalStateRoot, 'generated-provider-adapters') and registry path is under canonicalStateRoot; engineering-runtime-factory currently passes and covers composition but this exact path assertion is not explicit.",
+    "Optional crash/child-exit test: run lifecycle in a child Node process, exit it, reopen registry/source from the parent, and verify bytes. Current test already reopens registry in-process after asynchronous operations; a separate process would add crash-recovery evidence."
+  ],
+  "blockerClassification": "AUTONOMOUS_NEXT_STEP",
+  "recommendedNextAction": "If authorized, add the explicit canonicalStateRoot path assertion to the factory test; do not register the A1 suite as approved without governance approval."
+}

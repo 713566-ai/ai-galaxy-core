@@ -1,0 +1,124 @@
+{
+  "schema": "ai-galaxy.test-assertion-reporting.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "status": "ASSERTION_COUNT_AVAILABLE_VIA_EVIDENCE_HOOK; CUSTOM_RUNNERS_HAVE_NO_NATIVE_SCENARIO_REPORTER",
+  "method": {
+    "hook": "evidence/targeted-closure/assertion-counter-hook.cjs",
+    "runner": "evidence/targeted-closure/run-assertion-reporting.cjs",
+    "rawResult": "evidence/targeted-closure/test-assertion-reporting.generated.json",
+    "principle": "The preload wraps node:assert methods only to count calls. It does not alter arguments, return values, exceptions, ordering, or pass/fail behavior. Counts are from actual executed assertions in the parent test process.",
+    "limitation": "Assertions inside spawned child processes are not counted unless the child also loads the hook. The provider contract child performs JSON contract checks rather than node:assert calls. Static assert-text counts were not used as execution counts."
+  },
+  "suites": [
+    {
+      "name": "tests/a1-generator-persistence-order.js",
+      "group": "required-seven",
+      "lastRunAt": "2026-12-31T23:27:57Z",
+      "exitCode": 0,
+      "durationMs": 706,
+      "assertionCalls": 12,
+      "methods": { "equal": 10, "deepEqual": 2 },
+      "scenarioCount": "One ordered persistence/activation scenario; no named scenario registry.",
+      "realVsMock": "Real filesystem, registry, contract child process; synthetic provider inference only.",
+      "log": "test-output/instrumented/a1-persistence-order.log"
+    },
+    {
+      "name": "tests/provider-adapter-generator.js",
+      "group": "required-seven",
+      "lastRunAt": "2026-12-31T23:27:58Z",
+      "exitCode": 0,
+      "durationMs": 484,
+      "assertionCalls": 38,
+      "methods": { "match": 1, "equal": 27, "notEqual": 9, "throws": 1 },
+      "scenarioCount": "Explicit 8-scenario classifyError matrix plus generation, lifecycle, forbidden-source, and reopen checks; total named scenarios are not emitted by runner.",
+      "realVsMock": "Real generator/registry/lifecycle/contract runner; fake router provider returns fixture source.",
+      "log": "test-output/instrumented/provider-adapter-generator.log"
+    },
+    {
+      "name": "tests/provider-adapter-lifecycle.js",
+      "group": "required-seven",
+      "lastRunAt": "2026-12-31T23:27:58Z",
+      "exitCode": 0,
+      "durationMs": 744,
+      "assertionCalls": 12,
+      "methods": { "equal": 12 },
+      "scenarioCount": "One activate/update/rollback/reactivate/restart sequence.",
+      "realVsMock": "Real filesystem, registry, contract runner, and child process.",
+      "log": "test-output/instrumented/provider-adapter-lifecycle.log"
+    },
+    {
+      "name": "tests/provider-inference-result-store.js",
+      "group": "required-seven",
+      "lastRunAt": "2026-12-31T23:27:59Z",
+      "exitCode": 0,
+      "durationMs": 263,
+      "assertionCalls": 8,
+      "methods": { "equal": 6, "match": 1, "deepEqual": 1 },
+      "scenarioCount": "Persistence/hash/redaction/restart scenario count not separately emitted.",
+      "realVsMock": "Real filesystem and store; no external inference.",
+      "log": "test-output/instrumented/provider-inference-result-store.log"
+    },
+    {
+      "name": "tests/dev009-sandbox-architecture-parallel.js",
+      "group": "required-seven",
+      "lastRunAt": "2026-12-31T23:27:59Z",
+      "exitCode": 0,
+      "durationMs": 291,
+      "assertionCalls": 12,
+      "methods": { "equal": 4, "ok": 5, "deepEqual": 3 },
+      "scenarioCount": "Sandbox fail-closed/mock rejection and architecture persistence/gap/reopen checks.",
+      "realVsMock": "Real temp workspace, sandbox, architecture model; mock sandbox execution is intentionally rejected.",
+      "log": "test-output/instrumented/dev009-sandbox-architecture-parallel.log"
+    },
+    {
+      "name": "tests/engineering-code-verification-runner.js",
+      "group": "required-seven",
+      "lastRunAt": "2026-12-31T23:27:59Z",
+      "exitCode": 0,
+      "durationMs": 5648,
+      "assertionCalls": 47,
+      "methods": { "equal": 43, "match": 1, "deepEqual": 3 },
+      "scenarioCount": "Multiple runner security scenarios; custom runner does not emit a scenario count.",
+      "realVsMock": "Real workspace/runner and child Node permission checks with injected failures.",
+      "log": "test-output/instrumented/engineering-code-verification-runner.log"
+    },
+    {
+      "name": "tests/engineering-runtime-factory.js",
+      "group": "required-seven",
+      "lastRunAt": "2026-12-31T23:28:05Z",
+      "exitCode": 0,
+      "durationMs": 562,
+      "assertionCalls": 40,
+      "methods": { "equal": 35, "deepEqual": 5 },
+      "scenarioCount": "Routing/factory composition scenarios; no native scenario count.",
+      "realVsMock": "Mostly in-memory/fake providers and injected components; output explicitly says provider discovery only and no inference.",
+      "log": "test-output/instrumented/engineering-runtime-factory.log"
+    }
+  ],
+  "supplementalSuites": [
+    {
+      "name": "tests/a1-generate-return-contract.js",
+      "reason": "Added in this completion task because generate() return contract lacked a focused regression.",
+      "lastRunAt": "2026-12-31T23:28:06Z",
+      "exitCode": 0,
+      "durationMs": 492,
+      "assertionCalls": 15,
+      "methods": { "deepEqual": 1, "equal": 11, "match": 2, "rejects": 1 },
+      "log": "test-output/instrumented/a1-generate-return-contract.log"
+    }
+  ],
+  "totals": {
+    "requiredSevenAssertionCalls": 169,
+    "requiredSevenPassed": 7,
+    "requiredSevenFailed": 0,
+    "supplementalAssertionCalls": 15,
+    "supplementalPassed": 1
+  },
+  "scenarioCountPolicy": {
+    "reliable": false,
+    "reason": "These are standalone scripts with main()/try blocks and console success lines, not a TAP/Jest/Mocha reporter. Loops and helper calls can execute multiple assertions per logical scenario. Counting assert source occurrences would overstate or understate executed checks.",
+    "futureReporting": "If a standard runner is adopted, emit test/scenario names and assertion counts in TAP/JUnit. Until then report measured assertion calls separately from manually enumerated logical scenarios."
+  },
+  "blockerClassification": "AUTONOMOUS_NEXT_STEP",
+  "recommendedNextAction": "Keep the evidence-only hook for future focused runs; do not modify test semantics merely to produce counts. If approved verification suites are created, require machine-readable test output or retain this instrumentation as evidence."
+}

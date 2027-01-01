@@ -1,0 +1,413 @@
+{
+  "schema": "ai-galaxy.persistent-storage-manifest.v8",
+  "purpose": "Persistent storage manifest v8 for Domain #5 AI Provider & Model Management and Domain #4 Agent Development & Evolution Factory evidence, final report and all source/test files created or updated for this assignment. Manifest v7 remains untouched.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "New source/test files listed under sourceChanges and files",
+    "New Domain #5 and Domain #4 evidence artifacts listed under files",
+    "Common verification records from session 2027-01-01"
+  ],
+  "relatedSources": [
+    "evidence/three-domains-final-report.json",
+    "evidence/targeted-closure/persistent-storage-manifest.json",
+    "evidence/targeted-closure/persistent-storage-manifest.sha256",
+    "evidence/step1-automation/",
+    "evidence/galaxy-network/"
+  ],
+  "evidentiaryStatus": "MANIFEST_VERIFIED; DOMAIN_4_VERIFIED; DOMAIN_5_BLOCKED_USER_ACTION_REQUIRED; DOMAIN_11_UNTOUCHED",
+  "timestamp": "2027-01-01T02:12:59.034Z",
+  "persistentStorage": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence",
+  "evidenceRoot": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence",
+  "repositoryRoot": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+  "previousManifest": {
+    "path": "evidence/targeted-closure/persistent-storage-manifest.json",
+    "sha256File": "evidence/targeted-closure/persistent-storage-manifest.sha256",
+    "schema": "ai-galaxy.persistent-storage-manifest.v7",
+    "checksum": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1",
+    "preservedUnchanged": true
+  },
+  "summary": {
+    "sourceOrTestFilesHashed": 17,
+    "evidenceFilesHashed": 14,
+    "totalFilesHashed": 31,
+    "codeChangedInThisRound": true,
+    "liveLocalInferenceVerified": true,
+    "externalProvidersUsed": false,
+    "publicNetworkingUsed": false,
+    "fullTestSuiteRun": false,
+    "commitOrPush": false,
+    "runtimeRestart": false,
+    "approvedSuitesModified": false,
+    "globalMasterPlanModified": false,
+    "legacyModified": false,
+    "v7ManifestUnchanged": true,
+    "protectedExistingFilesPreserved": true,
+    "protectedV7ListedFilesChecked": 172,
+    "domain11Untouched": true,
+    "historicalStatusesPreserved": true,
+    "selfDigestValidationPassed": true
+  },
+  "verificationCommands": [
+    "sha256sum -c evidence/persistent-storage-manifest.v8.sha256",
+    "sha256sum -c evidence/targeted-closure/persistent-storage-manifest.sha256 (v7 preserved; run from evidence/targeted-closure)"
+  ],
+  "sourceChanges": [
+    {
+      "path": "agents/engineering/gatewayIntegration.js",
+      "kind": "source",
+      "sha256": "c23290c602ac4149896c47fc34d83aa866fb8887be1c358a785196e2fa0522ab"
+    },
+    {
+      "path": "agents/engineering/architectAgent.js",
+      "kind": "source",
+      "sha256": "e912ff7703acc5be7975879a628257083dcff06de884976804a039e541916068"
+    },
+    {
+      "path": "agents/engineering/openCodeTeamAdapters.js",
+      "kind": "source",
+      "sha256": "4fdae1a375e75928a16c84e5c1fc339766dc666560253b7b7b2026312a981be6"
+    },
+    {
+      "path": "agents/engineering/internetSourceResearcher.js",
+      "kind": "source",
+      "sha256": "6c1b394c734a24e4c6dec899a9466ffd4c9acb020523abb54172e975bb3b5879"
+    },
+    {
+      "path": "agents/engineering/repositoryAnalystAgent.js",
+      "kind": "source",
+      "sha256": "a3553ca968579f57a9d8815a7c764aa2d09f699a5e120ee6fa8e64370dcc0f06"
+    },
+    {
+      "path": "agents/engineering/selfDevelopmentEngine.js",
+      "kind": "source",
+      "sha256": "0ad9a4f5b9b476fab79f42a00f515ea40f81e4dbf75a69ba96e9022d99cfb43e"
+    },
+    {
+      "path": "agents/engineering/ollamaProvider.js",
+      "kind": "source",
+      "sha256": "b27c72b1bcdc553e58ea69aba83b995103f29512a09b152aa09ce803c2d3a964"
+    },
+    {
+      "path": "agents/providers/autonomousProviderScheduler.js",
+      "kind": "source",
+      "sha256": "909f924f3da920466879a71f19615b3ea1ebeb2e3499645053c21b47d4e88c7e"
+    },
+    {
+      "path": "technology-intelligence/engine.js",
+      "kind": "source",
+      "sha256": "2a2f8e8c37b920c2dff264eb89efc79456113ef96e05dfd7bce991ef9d9d536d"
+    },
+    {
+      "path": "agents/engineering/swarmIntelligence.js",
+      "kind": "source",
+      "sha256": "4ac6c22faa7752d7b02f081af9439b25076dd46882d431faed7f24a6cd545ff7"
+    },
+    {
+      "path": "agents/engineering/agentRegistry.js",
+      "kind": "source",
+      "sha256": "316d13ce970dfc281fedebdd2ec3dfb4ef46524e68496c216de61cb06b2c93d4"
+    },
+    {
+      "path": "agents/engineering/agentFactory.js",
+      "kind": "source",
+      "sha256": "b35289c6c099155312db7294f40e67aad4b570bba20036de6491ca82fdaa615e"
+    },
+    {
+      "path": "tests/domain5-galaxy-wide-integration.js",
+      "kind": "test",
+      "sha256": "3c34ea3746a7c66d1e63bb3152086cd49e6f89ff10d7f924d28bebdd62e8f589"
+    },
+    {
+      "path": "tests/agent-factory.js",
+      "kind": "test",
+      "sha256": "6384aa4b273610f20f5bb377a2ed3974e863c53db74ea65daa9557aa7939e232"
+    },
+    {
+      "path": "tests/domain5-discovery.js",
+      "kind": "test",
+      "sha256": "91b43f87d1c5e2d1bc17e25f449e57fdcba984d60984ca2813a7af1e45fce0ff"
+    },
+    {
+      "path": "tests/domain5-scheduler-live.js",
+      "kind": "test",
+      "sha256": "690836dcca36d820bf2da407268354cc2c9d8e4a141c150d322ccda9ab13c72a"
+    },
+    {
+      "path": "tests/agent-factory-live.js",
+      "kind": "test",
+      "sha256": "bfddb6add10c5f21998067bbd6faca69b21ce55bc297d0dd6d96a9db63d42f15"
+    }
+  ],
+  "files": [
+    {
+      "path": "agents/engineering/gatewayIntegration.js",
+      "kind": "source",
+      "bytes": 2332,
+      "sha256": "c23290c602ac4149896c47fc34d83aa866fb8887be1c358a785196e2fa0522ab"
+    },
+    {
+      "path": "agents/engineering/architectAgent.js",
+      "kind": "source",
+      "bytes": 5410,
+      "sha256": "e912ff7703acc5be7975879a628257083dcff06de884976804a039e541916068"
+    },
+    {
+      "path": "agents/engineering/openCodeTeamAdapters.js",
+      "kind": "source",
+      "bytes": 12615,
+      "sha256": "4fdae1a375e75928a16c84e5c1fc339766dc666560253b7b7b2026312a981be6"
+    },
+    {
+      "path": "agents/engineering/internetSourceResearcher.js",
+      "kind": "source",
+      "bytes": 24272,
+      "sha256": "6c1b394c734a24e4c6dec899a9466ffd4c9acb020523abb54172e975bb3b5879"
+    },
+    {
+      "path": "agents/engineering/repositoryAnalystAgent.js",
+      "kind": "source",
+      "bytes": 5633,
+      "sha256": "a3553ca968579f57a9d8815a7c764aa2d09f699a5e120ee6fa8e64370dcc0f06"
+    },
+    {
+      "path": "agents/engineering/selfDevelopmentEngine.js",
+      "kind": "source",
+      "bytes": 7030,
+      "sha256": "0ad9a4f5b9b476fab79f42a00f515ea40f81e4dbf75a69ba96e9022d99cfb43e"
+    },
+    {
+      "path": "agents/engineering/ollamaProvider.js",
+      "kind": "source",
+      "bytes": 7847,
+      "sha256": "b27c72b1bcdc553e58ea69aba83b995103f29512a09b152aa09ce803c2d3a964"
+    },
+    {
+      "path": "agents/providers/autonomousProviderScheduler.js",
+      "kind": "source",
+      "bytes": 15621,
+      "sha256": "909f924f3da920466879a71f19615b3ea1ebeb2e3499645053c21b47d4e88c7e"
+    },
+    {
+      "path": "technology-intelligence/engine.js",
+      "kind": "source",
+      "bytes": 12475,
+      "sha256": "2a2f8e8c37b920c2dff264eb89efc79456113ef96e05dfd7bce991ef9d9d536d"
+    },
+    {
+      "path": "agents/engineering/swarmIntelligence.js",
+      "kind": "source",
+      "bytes": 4030,
+      "sha256": "4ac6c22faa7752d7b02f081af9439b25076dd46882d431faed7f24a6cd545ff7"
+    },
+    {
+      "path": "agents/engineering/agentRegistry.js",
+      "kind": "source",
+      "bytes": 5138,
+      "sha256": "316d13ce970dfc281fedebdd2ec3dfb4ef46524e68496c216de61cb06b2c93d4"
+    },
+    {
+      "path": "agents/engineering/agentFactory.js",
+      "kind": "source",
+      "bytes": 26192,
+      "sha256": "b35289c6c099155312db7294f40e67aad4b570bba20036de6491ca82fdaa615e"
+    },
+    {
+      "path": "tests/domain5-galaxy-wide-integration.js",
+      "kind": "test",
+      "bytes": 23134,
+      "sha256": "3c34ea3746a7c66d1e63bb3152086cd49e6f89ff10d7f924d28bebdd62e8f589"
+    },
+    {
+      "path": "tests/agent-factory.js",
+      "kind": "test",
+      "bytes": 14565,
+      "sha256": "6384aa4b273610f20f5bb377a2ed3974e863c53db74ea65daa9557aa7939e232"
+    },
+    {
+      "path": "tests/domain5-discovery.js",
+      "kind": "test",
+      "bytes": 7918,
+      "sha256": "91b43f87d1c5e2d1bc17e25f449e57fdcba984d60984ca2813a7af1e45fce0ff"
+    },
+    {
+      "path": "tests/domain5-scheduler-live.js",
+      "kind": "test",
+      "bytes": 10620,
+      "sha256": "690836dcca36d820bf2da407268354cc2c9d8e4a141c150d322ccda9ab13c72a"
+    },
+    {
+      "path": "tests/agent-factory-live.js",
+      "kind": "test",
+      "bytes": 5732,
+      "sha256": "bfddb6add10c5f21998067bbd6faca69b21ce55bc297d0dd6d96a9db63d42f15"
+    },
+    {
+      "path": "evidence/domain5-closure/domain5-discovery-evidence.json",
+      "kind": "evidence",
+      "bytes": 7080,
+      "sha256": "f3f4f9392a82370e633cb89346f97f09ee33a73a9b1ef04351dda21c459da4ad",
+      "selfSha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/domain5-closure/g3-first-provider-selection.json",
+      "kind": "evidence",
+      "bytes": 8984,
+      "sha256": "496784c5f8aeeb1ef389ebc0962c210c1dff75c12595d06a80561aafc8d90655",
+      "selfSha256": "ddab895097512b71a14484d803a78f47e367d3eb1bfe26eb0b8249a40dc0517a",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/domain5-closure/g3-user-auth-instructions.md",
+      "kind": "evidence",
+      "bytes": 5886,
+      "sha256": "b9db74e91f263e249bd5faca7f2329528004ae6155f155cb755818f6d22761c6",
+      "selfSha256": "234dea6a43e7ed8612f83f588eff9fc341caf79f8c39ce0f47f2e84f42f489ba",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/domain5-closure/g3-post-auth-verification.json",
+      "kind": "evidence",
+      "bytes": 4968,
+      "sha256": "2a4ca841728cf8630bb090c98c145a71098412e1932299975d22f2410a713ebe",
+      "selfSha256": "561d64b76947ba429a96f7e2653aa4a6bf8f35c7bd62c989181bcddfbf6a6ff4",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/domain5-closure/account-switching-trace.json",
+      "kind": "evidence",
+      "bytes": 4038,
+      "sha256": "822a60e1b3001c8390a80e072745791261d62458ff77e582fc25b71747f6e519",
+      "selfSha256": "f7817d0ffc4fdf10abdb3c332944c2c4711e525e3b1a592fef8cc26417a6fc12",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/domain5-closure/galaxy-wide-integration-evidence.json",
+      "kind": "evidence",
+      "bytes": 20021,
+      "sha256": "d7df8b76274412d164946de2618591719ae3b2d67149f90694cdba9866478d06",
+      "selfSha256": "058536e9d4b7c873e6626344b809c052eaab67a458b9b5ae8d5b188fc629c5f1",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/domain5-closure/scheduler-live-evidence.json",
+      "kind": "evidence",
+      "bytes": 30366,
+      "sha256": "fc9228bdbeeebdb66de9414dc9d3712f099a43ef3824e3afd556a26c6d332ced",
+      "selfSha256": "30d83fe3e906162be9f6e3a5855fa2c3bc678ee7662d1dd8fff9f5b89f5635ee",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-factory-discovery-evidence.json",
+      "kind": "evidence",
+      "bytes": 10645,
+      "sha256": "cac2717ff36b5996109cefd0f5796dd1d6b13589f817c1e3c1776cb862d4b679",
+      "selfSha256": "87797ea3cf8af4715345e75c00df16a60e611ff4e0ea9a87781792fb3b91269a",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-specification-format.json",
+      "kind": "evidence",
+      "bytes": 7325,
+      "sha256": "0dac6f0d31583e25bf46d51493fa30e22ca69a3acf180804d3d3f73d71e9c961",
+      "selfSha256": "9eff53097a3cd228cf6a625e6d2d54eea825e5856a9fd5d299981f9a94574a94",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-creation-evidence.json",
+      "kind": "evidence",
+      "bytes": 8252,
+      "sha256": "20d38088877e2f1e57cbce7ebbd280fb80c7426519f91d47e5af5c6d871780bf",
+      "selfSha256": "25e179f988d5e178f44b92bfb056ff21c5c6b567027d3a37780a2dee72851eab",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-testing-evidence.json",
+      "kind": "evidence",
+      "bytes": 7253,
+      "sha256": "2c0e9963233f0e538348da6406f7ac5a54dbd01ed213e546ef38805044f671c2",
+      "selfSha256": "00fa2ecb736435ebd418f7a0358c382888315db59d21ec3d5a73f5834e6a7b1b",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-registry-evidence.json",
+      "kind": "evidence",
+      "bytes": 3148,
+      "sha256": "1a6c77f261936dcc23992ef7933e393b0535886e106c640d17c8cd94af236c20",
+      "selfSha256": "a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/agent-factory/agent-specialization-evidence.json",
+      "kind": "evidence",
+      "bytes": 2633,
+      "sha256": "cc700d9ea4219511fb54926c122fca3b984d8003d8b275da1788699a80ca6138",
+      "selfSha256": "3851a29fb3f0e6d053a2674890d321bc387665902d46b32dcc5ecdaf02c5161b",
+      "selfDigestValid": true
+    },
+    {
+      "path": "evidence/three-domains-final-report.json",
+      "kind": "evidence",
+      "bytes": 16096,
+      "sha256": "6363c671345412a7205f1dfc00c5a35a08a64d03ebda41ec5802da4e47176f3f",
+      "selfSha256": "e9c5e0e8ed600ef91d1ac3ff5d71ae9caf022b1d1e99ada979d8b85e9734b5c0",
+      "selfDigestValid": true
+    }
+  ],
+  "boundaries": {
+    "notModified": [
+      "evidence/step1-automation/ existing files",
+      "evidence/targeted-closure/",
+      "evidence/galaxy-network/",
+      "evidence/targeted-closure/persistent-storage-manifest.json",
+      "legacy outside galaxy-vnext/",
+      "docs/GLOBAL_MASTER_PLAN.md",
+      "APPROVED_SUITES",
+      "DEV-009/DEV-010"
+    ],
+    "externalConcurrentFilesObservedNotCreatedBySession": [
+      {
+        "path": "evidence/step1-automation/module-kind-regression.log",
+        "mtimeUtc": "2027-01-01T02:03:03.272410+00:00"
+      },
+      {
+        "path": "evidence/step1-automation/module-kind-regression.count.json",
+        "mtimeUtc": "2027-01-01T02:03:03.276410+00:00"
+      },
+      {
+        "path": "evidence/step1-automation/architecture-model-current-inspection.json",
+        "mtimeUtc": "2027-01-01T02:04:28.736410+00:00"
+      },
+      {
+        "path": "evidence/step1-automation/module-kind-classification-rules.json",
+        "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+      },
+      {
+        "path": "evidence/step1-automation/module-kind-implementation-evidence.json",
+        "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+      },
+      {
+        "path": "evidence/step1-automation/module-kind-consumers-impact.json",
+        "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+      },
+      {
+        "path": "evidence/step1-automation/module-kind-backward-compatibility.json",
+        "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+      },
+      {
+        "path": "evidence/step1-automation/module-kind-regression-tests.json",
+        "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+      },
+      {
+        "path": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+        "mtimeUtc": "2027-01-01T02:06:12.024410+00:00"
+      },
+      {
+        "path": "evidence/targeted-closure/persistent-storage-manifest.v8.sha256",
+        "mtimeUtc": "2027-01-01T02:06:12.024410+00:00"
+      }
+    ]
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.sha256 and in each files[] entry.",
+  "sha256": "0a05ff9ce00fd3149019e2701909b5677c12a4e0849514ba961e90ae1b261d89"
+}

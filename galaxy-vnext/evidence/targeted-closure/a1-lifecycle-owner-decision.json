@@ -1,0 +1,35 @@
+{
+  "schema": "ai-galaxy.a1-lifecycle-owner-decision.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "correctOwner": "A future ProviderAdapterOrchestrationService / engineering control-plane administration workflow; currently the engineeringRuntimeFactory-owned lifecycle object exposed on the runtime is the only owner surface.",
+  "currentOwner": "Created in engineeringRuntimeFactory.js:428-431, exposed at :931, and passed into routedOpenCodeAgentAdapter at :653-654. The adapter ignores providerAdapterGenerator and providerAdapterLifecycle; no production caller invokes generate/generateAndValidate/validate.",
+  "gap": "Ownership is technically factory composition but operationally undefined. The routed adapter injection suggests a possible hook, yet using it during inference would mix request routing with artifact generation, validation, review and activation.",
+  "whatToDoWithAdapterPass": {
+    "decision": "DOCUMENT_AND_LEAVE_FOR_NOW; remove unused injection only in a separately scoped cleanup.",
+    "reason": "Removing options from createRoutedOpenCodeAgentAdapter is a production wiring/contract cleanup unrelated to the current evidence closure and could conflict with parallel work. The unused fields do not change runtime behavior because the adapter destructures only the options it uses."
+  },
+  "implementationProposal": {
+    "file": "agents/engineering/providerAdapterOrchestrationService.js (future, not implemented)",
+    "logic": [
+      "Own generator, lifecycle, registry and review/approval state.",
+      "generateValidated(input) calls lifecycle.generateAndValidate and returns the wrapper.",
+      "requestActivation(generationId) creates an activation proposal bound to sourceSha256 and validation evidence.",
+      "activate(generationId, approval) calls lifecycle.activate only after required review/approval.",
+      "rollback(generationId, evidence) delegates to lifecycle.rollback."
+    ],
+    "contract": "Explicit administrative/control-plane interface, not called from routedOpenCodeAgentAdapter.run. API exposure requires authenticated operator routes and authorization review.",
+    "factoryChange": "Construct the orchestration service in engineeringRuntimeFactory and expose it instead of encouraging direct adapter use."
+  },
+  "consequences": {
+    "ifRoutedAdapterCallsLifecycle": "Inference requests could trigger generation, filesystem writes, contract child processes and activation side effects; this violates least privilege and request latency/error contracts.",
+    "ifFactoryOnlyExposesLifecycle": "Safe for composition/tests but no operational workflow exists; API/control plane must not assume it is user-ready.",
+    "ifOrchestrationServiceAdded": "Clear ownership and audit boundary; requires tests and later approval before production activation."
+  },
+  "evidence": [
+    "a1-adapter-lifecycle-ownership.json",
+    "a1-adapter-integration-decision.json",
+    "agents/engineering/routedOpenCodeAgentAdapter.js:11-27,29-245",
+    "agents/engineering/engineeringRuntimeFactory.js:421-431,650-658,922-932"
+  ],
+  "blockerClassification": "DECISION_MADE; IMPLEMENTATION_REQUIRED only when adapter-generation workflow is authorized."
+}

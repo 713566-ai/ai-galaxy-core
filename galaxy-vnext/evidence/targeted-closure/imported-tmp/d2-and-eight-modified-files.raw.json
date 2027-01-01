@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-12-31T13:56:51.745Z",
+  "eightModified": [
+    {
+      "path": "galaxy-vnext/agents/engineering/engineeringRuntimeFactory.js",
+      "beforeSha256": "f39b86263086f4d2fee4894add6f310a7be29439975adbe8ee7698bd1b4b331b",
+      "afterSha256": "eb70f736c882a016343f841d00f1b85887cbcd428b08e88a54ddc8baa66f8c84",
+      "category": "production",
+      "character": "source or test content change",
+      "reason": "provider registration and gateway wiring"
+    },
+    {
+      "path": "galaxy-vnext/agents/engineering/inferenceResultStore.js",
+      "beforeSha256": "96e19549318bfcb9012933ac294595e4ba32f2ca41d330b6874e5dbf5af3fabc",
+      "afterSha256": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1",
+      "category": "production",
+      "character": "source or test content change",
+      "reason": "A4 corruption/canonical contract"
+    },
+    {
+      "path": "galaxy-vnext/agents/engineering/openCodeCliProvider.js",
+      "beforeSha256": "24741003770bcdda258b7d14f5c5b006f6ec475ddaab6c81090d1931a16f9241",
+      "afterSha256": "145f8e051b57a58e87975c26c31e559aab40d7d27d45298004785224e69516e0",
+      "category": "production",
+      "character": "source or test content change",
+      "reason": "A1 route fix"
+    },
+    {
+      "path": "galaxy-vnext/agents/engineering/providerAdapterRegistry.js",
+      "beforeSha256": "a0d971bf63a40a08df5cfad4a3f1eb856f3bcb232e317a7d959e372dfd07c5c7",
+      "afterSha256": "bf6dca2df2e9f5cf5087ab8467a2ac205c03c6a193e917962e5e126d9673ae12",
+      "category": "production",
+      "character": "source or test content change",
+      "reason": "revalidation/rollback semantics"
+    },
+    {
+      "path": "galaxy-vnext/package.json",
+      "beforeSha256": "ebc1c4645d386d0c76a3aacf907d51a0278d7d689e9335c61b6a974617923878",
+      "afterSha256": "f99ac01d3e2c079ece23ca1fab2ae50544c7c91386f861af707b542daf01b3f2",
+      "category": "production",
+      "character": "source or test content change",
+      "reason": "test scripts; no dependencies"
+    },
+    {
+      "path": "galaxy-vnext/tests/provider-adapter-generator.js",
+      "beforeSha256": "0fb4c787e435746662840d49733eb17b80139970d75c1d186a5e13a7fc65eeee",
+      "afterSha256": "a755ee359eb8545e5ec7311dc807a1f30b47c1c4794624800f909f85fa582f55",
+      "category": "test",
+      "character": "source or test content change",
+      "reason": "A2 negative matrix and lifecycle evidence"
+    },
+    {
+      "path": "galaxy-vnext/tests/provider-adapter-lifecycle.js",
+      "beforeSha256": "a0a40250b0ab438e1ba600033c183af4e9d4462a0802179ed4276219343c3ca0",
+      "afterSha256": "468db1d0473f41ff30d1ea2868891cd9771ec4904be8da8263858ece879b00dc",
+      "category": "test",
+      "character": "source or test content change",
+      "reason": "rollback/revalidation trace"
+    },
+    {
+      "path": "galaxy-vnext/tests/provider-inference-result-store.js",
+      "beforeSha256": "37ce7ef700ff0e962e3178582d35de327b1ac2801be6c74378881967c075b826",
+      "afterSha256": "4938a21c0375d500656d1dbef66396f45c08569b93b00039991be8f420b2f27f",
+      "category": "test",
+      "character": "source or test content change",
+      "reason": "response hash contract"
+    }
+  ],
+  "threeCreatedTests": {
+    "provider-adapter-generator.js": {
+      "changedAssertions": "negative 8-scenario matrix, 401/403/auth, 404, malformed, empty, timeout, 429, 5xx, missing parameter; isolated lifecycle validation; fail-closed activation",
+      "removedAssertions": "none",
+      "why": "A2 and A1 evidence closure",
+      "assertionsWeakened": false
+    },
+    "provider-adapter-lifecycle.js": {
+      "changedAssertions": "real Node permission contract runner, activate/update/rollback/revalidate/reactivate trace, restart reopen",
+      "removedAssertions": "none",
+      "why": "A3 rollback and revalidation semantics",
+      "assertionsWeakened": false
+    },
+    "provider-inference-result-store.js": {
+      "changedAssertions": "response hash contract, UTF-8 exact responseText, corrupted verification after reopen",
+      "removedAssertions": "none",
+      "why": "A4 canonical response hash contract",
+      "assertionsWeakened": false
+    }
+  },
+  "existingTestsModified": [],
+  "d2Status": "VERIFIED"
+}

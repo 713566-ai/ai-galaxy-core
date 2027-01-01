@@ -1,0 +1,9 @@
+# command: node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/a1-generate-return-contract.js
+# startedAt: 2026-12-31T23:28:06.125Z
+# completedAt: 2026-12-31T23:28:06.617Z
+# durationMs: 492
+# status: 0
+# signal: 
+
+A1 generate() return contract: wrapper fields, validated record, and pre-stage digest failure ok
+

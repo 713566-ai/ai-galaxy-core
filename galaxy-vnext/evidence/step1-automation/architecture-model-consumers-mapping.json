@@ -1,0 +1,66 @@
+{
+  "schema": "ai-galaxy.step1.architecture-model-consumers-mapping.v1",
+  "timestamp": "2027-01-01T00:55:00+02:00",
+  "consumers": [
+    {
+      "path": "agents/engineering/architectureModel.js",
+      "usage": "Owns model rebuild/snapshot/queryGaps/findModule; calls repositoryAnalyzer.listSourceFiles() and analyzeFile().",
+      "changeImpact": "Rebuilt snapshots now omit evidence source files. No API change.",
+      "dependencyOnEvidenceModules": false,
+      "requiresUpdate": false
+    },
+    {
+      "path": "agents/engineering/engineeringRuntimeFactory.js",
+      "usage": "Creates Architecture Model at composition, rebuilds before planning, and passes architectureSnapshot into planner input; also uses analyzer for bounded workspace analysis.",
+      "changeImpact": "Planner context is cleaner and production/test-focused; evidence baseline files no longer appear as modules.",
+      "dependencyOnEvidenceModules": false,
+      "requiresUpdate": false,
+      "verification": "consumer-runtime-factory.log exit 0"
+    },
+    {
+      "path": "agents/engineering/repositoryAnalystAgent.js",
+      "usage": "Uses analyzer.listSourceFiles() for all files or requested paths and analyzeFile() for facts.",
+      "changeImpact": "Default analysis excludes evidence source files; explicit analyzeFile on evidence source now throws by design. Evidence artifacts should use readArtifact or direct file reads outside source analysis.",
+      "dependencyOnEvidenceModules": false,
+      "requiresUpdate": false
+    },
+    {
+      "path": "agents/engineering/step1AutomationCycle.js",
+      "usage": "Creates a bounded analyzer and maps source files/facts in architectHandler.",
+      "changeImpact": "Architect analysis no longer spends slots on evidence snapshots; focused Step1 cycle test passed.",
+      "dependencyOnEvidenceModules": false,
+      "requiresUpdate": false,
+      "verification": "consumer-step1-cycle.log exit 0"
+    },
+    {
+      "path": "agents/engineering/roadmapEngine.js",
+      "usage": "Uses nextAnalyzer.listSourceFiles()/analyzeFile() for roadmap/repository evidence.",
+      "changeImpact": "Roadmap source inventory excludes evidence code; master-plan integration test passed.",
+      "dependencyOnEvidenceModules": false,
+      "requiresUpdate": false,
+      "verification": "consumer-master-plan.log exit 0"
+    },
+    {
+      "path": "agents/engineering/internalEngineeringTeam.js",
+      "usage": "Creates a default repositoryAnalyzer when none is injected and supplies analyst/architecture components.",
+      "changeImpact": "Inherits exclusion automatically; no direct evidence dependency found.",
+      "dependencyOnEvidenceModules": false,
+      "requiresUpdate": false
+    }
+  ],
+  "brokenConsumers": [],
+  "consumersRequiringFutureWork": [
+    {
+      "component": "architectureModel schema",
+      "reason": "Tests are currently mixed with production modules; a future moduleKind split would let planner consume production architecture and verification assets separately."
+    }
+  ],
+  "evidence": [
+    "evidence-exclusion-consumer-check.json",
+    "consumer-runtime-factory.log",
+    "consumer-step1-cycle.log",
+    "consumer-master-plan.log",
+    "consumer-dev009.log",
+    "consumer-repository-analyzer.log"
+  ]
+}

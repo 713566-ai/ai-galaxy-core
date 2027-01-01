@@ -1,0 +1,57 @@
+{
+  "schema": "ai-galaxy.step1.module-kind-implementation-evidence.v1",
+  "timestamp": "2027-01-01T03:50:00+02:00",
+  "status": "IMPLEMENTED, VERIFIED",
+  "implementation": {
+    "file": "agents/engineering/architectureModel.js",
+    "sourceSha256": "430981e7653e0dd09e08d3b3068634003f836fafa266e12494c7492f9edaa2f2",
+    "logic": [
+      "Added MODULE_KINDS, PRODUCTION_DIRECTORIES, classifyModulePath() and normalizeLoadedModel().",
+      "Every rebuilt module record receives moduleKind from classifyModulePath().",
+      "Unknown/ambiguous modules retain moduleKind=null and are added to unclassifiedModules.",
+      "Added moduleKindVersion, moduleKinds, moduleKindCounts and six path aggregates plus unclassifiedModules/allModulesClassified.",
+      "Historical snapshots are normalized in memory only; their files are not rewritten."
+    ]
+  },
+  "classification": {
+    "modules": 494,
+    "counts": {
+      "production": 372,
+      "test": 115,
+      "fixture": 1,
+      "evidence": 0,
+      "config": 1,
+      "root-script": 4
+    },
+    "unclassifiedCount": 1,
+    "allModulesClassified": false
+  },
+  "unclassifiedModules": [
+    "scripts/recover-ingress-lock.js"
+  ],
+  "unclassifiedModuleKindValue": null,
+  "seventhKindIntroduced": false,
+  "aggregates": [
+    "productionModules",
+    "testModules",
+    "fixtureModules",
+    "evidenceModules",
+    "configModules",
+    "rootScriptModules",
+    "unclassifiedModules"
+  ],
+  "rebuildTotals": {
+    "contracts": 429,
+    "dependencyEdges": 1941,
+    "domains": 21
+  },
+  "backwardCompatibility": true,
+  "oldSnapshotHandling": "Missing moduleKind is derived in memory by classifyModulePath(path); original contracts/domains and historical snapshot bytes remain unchanged. Existing snapshots still pass checksum validation before normalization.",
+  "snapshot": "evidence/step1-automation/architecture-model-module-kind-rebuild.json",
+  "summary": "evidence/step1-automation/module-kind-rebuild-summary.json",
+  "evidence": [
+    "tests/architecture-model-module-kind.js",
+    "module-kind-regression.log",
+    "module-kind-regression.count.json"
+  ]
+}

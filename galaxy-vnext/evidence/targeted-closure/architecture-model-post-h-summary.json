@@ -1,0 +1,8 @@
+{
+  "out": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/targeted-closure/architecture-model-current-post-h.json",
+  "modules": 478,
+  "dependencyEdges": 1839,
+  "contracts": 411,
+  "domains": 22,
+  "updatedAt": "2026-12-31T23:56:42.308Z"
+}

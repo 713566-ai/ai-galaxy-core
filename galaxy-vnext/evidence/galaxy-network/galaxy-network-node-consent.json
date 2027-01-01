@@ -1,0 +1,218 @@
+{
+  "schema": "ai-galaxy.gal-network-node-consent.v1",
+  "purpose": "Specification of the mandatory node-owner consent mechanism for GAL-NET relay, VPN gateway, onion relay and shared-resource roles: verification, recording, revocation, no-consent behavior and security/governance linkage. Specification only; not implemented.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#GAL-NET (owner authorizes enrollment/key lifecycle; owners may revoke; relay governance)",
+    "docs/SUBSYSTEM_SPECIFICATIONS.md#DNC-01 (F-NODE-001 opt-in per owner/resource; F-NODE-002 role assignment owner-approved and lease-based; F-NODE-005 local owner controls)",
+    "docs/ARCHITECTURE_OVERVIEW.md#1A and #4",
+    "docs/GLOBAL_MASTER_PLAN.md (progressive autonomy; security/ownership-changing operations require separate authorization)",
+    "Repository inspection 2027-01-01: no GAL-NET consent implementation found in galaxy-vnext"
+  ],
+  "relatedSources": [
+    "evidence/galaxy-network/galaxy-network-architecture.md",
+    "evidence/galaxy-network/galaxy-network-components.json",
+    "evidence/galaxy-network/galaxy-network-protocols.json",
+    "evidence/galaxy-network/galaxy-network-limitations.json",
+    "evidence/galaxy-network/galaxy-network-roadmap.json"
+  ],
+  "evidentiaryStatus": "SPEC_READY",
+  "implementationStatus": "NOT_IMPLEMENTED",
+  "sha256": "546a7114de8c89ae1bcb99dc62fa14c7c08c3ead4cedc6fc32be9ac6c1f56fbe",
+  "scope": {
+    "rolesRequiringConsent": [
+      "mesh-relay",
+      "vpn-gateway",
+      "onion-entry",
+      "onion-middle",
+      "onion-exit",
+      "compute/storage/inference/agent/development resource sharing where GAL-NET or another domain uses this network node"
+    ],
+    "modes": [
+      "p2p/mesh",
+      "vpn",
+      "onion"
+    ],
+    "default": "DENY",
+    "principle": "Consent is a mandatory enforced precondition, not an option. The node enforces the local grant; Galaxy/remote peers cannot enlarge it. OS privilege or network presence never implies consent."
+  },
+  "grantSchema": {
+    "schemaVersion": "galnet-consent-grant-v1",
+    "requiredFields": [
+      "grantId (globally unique random/derived identifier)",
+      "sequence (monotonic per node, rollback-resistant)",
+      "nodeId (GAL-NET authoritative node identity)",
+      "ownerKeyFingerprint (bound to node at enrollment)",
+      "roles (array of explicit role objects: role, mode, allowedDestinations/segments/egress, dataClasses, quotas, dutyWindow)",
+      "validFrom and expiresAt (bounded TTL; no infinite default)",
+      "policyVersion and jurisdiction/dataHandling constraints where applicable",
+      "nonce and creation timestamp",
+      "signature (domain-separated canonical payload signed by owner key or valid delegated proof)"
+    ],
+    "exampleShape": {
+      "schemaVersion": "galnet-consent-grant-v1",
+      "grantId": "cg-<unique>",
+      "sequence": 1,
+      "nodeId": "gn-<derived>",
+      "ownerKeyFingerprint": "sha256:<owner-pubkey-digest>",
+      "roles": [
+        {
+          "role": "vpn-gateway",
+          "mode": "vpn",
+          "allowedSegments": [
+            "10.42.0.0/24"
+          ],
+          "egressPolicy": "deny-all-except-declared-segments",
+          "dataClasses": [
+            "galaxy-internal"
+          ],
+          "quotas": {
+            "maxSessions": 16,
+            "maxBandwidthBps": 10000000,
+            "maxBytesPerDay": 5000000000
+          },
+          "dutyWindow": {
+            "timezone": "UTC",
+            "hours": "00:00-24:00"
+          }
+        }
+      ],
+      "validFrom": "2027-01-01T00:00:00Z",
+      "expiresAt": "2027-02-01T00:00:00Z",
+      "nonce": "<random>",
+      "policyVersion": "v1",
+      "signature": {
+        "alg": "Ed25519",
+        "context": "galnet-consent-grant-v1",
+        "value": "<owner signature>"
+      }
+    },
+    "note": "The example is illustrative schema shape, not a real grant and not an approval. No real owner key, account, credential or governance record is created by this artifact."
+  },
+  "verificationMechanism": {
+    "status": "SPECIFIED_NOT_IMPLEMENTED",
+    "ownerIdentity": "At enrollment GN-C01 binds an owner key fingerprint to the node identity. The owner is the holder of that owner key (or a verifier of a scoped delegation signed by it). There is no shared default owner and no automatically trusted operator.",
+    "proofOfControl": [
+      "Local user device: interactive owner approval signs the canonical grant payload with the owner key (hardware-backed key via a helper/Android Keystore where available; otherwise protected local key).",
+      "Linux VPS/headless node: owner signs the grant offline/out-of-band (e.g., against a node-generated enrollment nonce); node verifies signature and nonce binding before accepting.",
+      "Scoped delegation, if used: a signed delegation certificate from the owner to a delegate key states exact roles/modes/limits/TTL; verifier checks both delegation and grant signatures; no unbounded delegation."
+    ],
+    "payloadCanonicalization": "Deterministic canonical encoding (e.g., canonical JSON or CBOR with fixed field ordering) before domain-separated signing; signature covers schema version, context label, grantId, nodeId, owner fingerprint, roles/scopes/quotas, validity window, policyVersion and nonce to prevent replay/cross-protocol reuse.",
+    "admissionVerification": [
+      "Verify schema/version and canonical encoding",
+      "Verify owner signature against bound ownerKeyFingerprint and context label",
+      "Verify nodeId matches local identity and signature chain",
+      "Verify role/mode is explicitly granted and admission request matches allowed destinations/segments/egress and data class",
+      "Verify quotas/rate/concurrency and duty window",
+      "Verify current time within validFrom/expiresAt with bounded clock skew",
+      "Verify sequence is >= last seen sequence and grantId is not revoked/expired",
+      "Verify node identity is enrolled and not revoked",
+      "On any failure: deny, record denial reason, do not forward/route data (fail closed)"
+    ],
+    "reVerification": "Re-check on session/circuit/tunnel admission and periodically during lifetime (refresh interval bounded by TTL and policy). Peers receiving relay/gateway/exit advertisements verify advertised grant references against signed grant/id and current status; cached validity never outlives grant TTL.",
+    "revocationAwareness": "Verification checks revocation store/state and identity status; revocation overrides cached valid grants."
+  },
+  "recordingMechanism": {
+    "status": "SPECIFIED_NOT_IMPLEMENTED",
+    "storage": "Node-local durable append-only consent store owned by the node owner/GAL-NET node state, with crash-safe writes, monotonic sequence and hash chain (entryHash = SHA-256(previousEntryHash || canonicalEntry)). Optional tamper-evident export to authorized audit storage; no private key export.",
+    "recordedObjects": [
+      "Grant record: grantId, sequence, nodeId, owner fingerprint, roles/modes/scope/quotas/data classes/egress, validFrom, expiresAt, policyVersion, signature, previousEntryHash, entryHash, createdAt",
+      "Revocation record: revocationId, grantId/role, nodeId, actor (owner/delegated), proof, reason, sequence, effectiveAt, previousEntryHash, entryHash",
+      "Admission/denial audit record: decision, role/mode, grantId, grant digest, requested scope/destination/dataClass (minimized), reason, timestamp, sequence",
+      "Advertisement reference: relay/gateway/exit descriptor includes grantId, grant digest and expiry, signed by node identity"
+    ],
+    "visibility": "Only required scope/limits and grant reference are published in advertisements. Local audit/consent detail is private by default and accessible only to the owner/authorized operator. No payload content or secrets are recorded.",
+    "integrity": "Hash chain plus signed records; export includes chain range and head digest. On detected sequence regression/tamper, fail closed and quarantine node role advertising until owner review.",
+    "retention": "Retention policy configured by owner/operator subject to legal obligations; revocation/status records retained at least as long as needed to reject stale grants; old grants retained for audit but marked revoked/expired."
+  },
+  "revocationMechanism": {
+    "status": "SPECIFIED_NOT_IMPLEMENTED",
+    "whoCanRevoke": "The node owner (holder of the bound owner key) can revoke any grant at any time. This document does not create, assume or name a delegated GAL-NET incident/security authority; if such an authority is later established by a real separate governance instrument, it requires documented scope, authentication and audit, and is not available by default.",
+    "revocationRecord": "Owner-signed canonical revocation payload with context label (galnet-consent-revoke-v1), grantId or node-wide scope, nodeId, sequence, reason, effectiveAt and nonce. Node verifies owner/delegation signature and sequence before applying.",
+    "immediateLocalEnforcement": [
+      "Stop accepting new relay/gateway/exit sessions for the revoked role/grant",
+      "Close affected active VPN tunnels, onion circuits and mesh relay sessions",
+      "Exclude the node/role from local route planners and advertisements",
+      "Fence in-flight delegated work and apply documented drain/safe-handling policy for stored data",
+      "Append revocation + enforcement entries to audit chain",
+      "Mark advertisement withdrawn and propagate signed revocation to peers/discovery"
+    ],
+    "propagation": "Revocation is published via discovery/peer status channels and re-served to peers requesting status. Peers and route planners reject the revoked grant immediately on receipt and in any case no later than grant TTL expiry. Onion circuits containing a revoked relay are torn down and replaced; VPN tunnels to/through a revoked gateway are closed; mesh routes are re-planned.",
+    "peerHandling": [
+      "Reject new advertisements referencing the revoked grant",
+      "Invalidate cached grant/session capability for revoked role",
+      "Tear down or re-plan active paths per mode",
+      "Record denial/teardown reason in audit without payload logging"
+    ],
+    "edgeCases": [
+      "Owner offline: local owner control remains authoritative; default TTL bounds exposure; no remote override without real delegation",
+      "Compromised owner key: node owner/recovery procedure via GAL-NET identity lifecycle is required; this spec does not fabricate an emergency authority; peers fail closed on revocation/identity status",
+      "Revocation during in-flight data transfer: stop new work immediately; bounded drain/close per policy; do not silently continue beyond policy",
+      "Partition/delayed propagation: TTL expiry and periodic re-verification limit stale acceptance; node-local enforcement is immediate",
+      "Clock skew: bounded skew; if validity cannot be established, deny"
+    ],
+    "reEnrollment": "After revocation, restoring a role requires owner-verified recovery/enrollment per GN-C01 and a new signed grant with higher sequence; revoked keys/grants remain revoked."
+  },
+  "noConsentBehavior": {
+    "status": "SPECIFIED_FAIL_CLOSED",
+    "rules": [
+      "If no valid grant exists for the required role/mode/scope: do not advertise the role, do not accept/forward sessions, do not act as VPN gateway or onion entry/middle/exit, and do not provide shared resources.",
+      "If a grant expires or is revoked: treat as absent for new admission immediately; close affected active paths per revocation policy.",
+      "If verification cannot complete (missing/tampered record, unknown schema, clock/sequence anomaly): deny and quarantine the role; do not fail open.",
+      "Never commandeer idle capacity, device bandwidth/storage or remote node resources; local owner controls always apply.",
+      "Peers must not assume consent from network presence, open ports or prior cached grant beyond TTL."
+    ],
+    "limitedUseQuestion": "No limited/automatic use without a valid explicit grant. Any constrained or limited use must itself be explicitly stated within a signed owner grant (role, quota, window, scope); outside such a grant the node is not used."
+  },
+  "securityGovernanceConnection": {
+    "status": "SPECIFIED_GOVERNANCE_REQUIRED_NO_FABRICATED_AUTHORITY",
+    "ownerSovereignty": "The node owner retains ultimate local control over resources, egress, data and participation. Grants/revocations are signed authorization evidence for technical enforcement; they do not transfer ownership.",
+    "identityAuthorityBoundary": "GAL-NET owns authoritative node identity records and lifecycle decisions; owner authorizes enrollment/rotation/recovery and revokes; SHARED-INFRA only performs scoped key custody/operations under authenticated owner/GAL-NET authorization and cannot independently create/alter identities.",
+    "technicalEnforcement": "Consent checks gate every admission; fail-closed enforcement, hash-chained audit, revocation propagation, quotas and mode isolation are security controls, not optional UI features.",
+    "governanceRequiredBeforeProduction": [
+      "Real independent security review of protocol/consent implementation and revocation propagation",
+      "Exit relay / VPN gateway abuse handling and legal/jurisdiction policy",
+      "Retention, audit access and privacy policy approval",
+      "Any delegation of emergency revocation or incident authority must be established by a real, documented governance instrument with scope, expiry and audit; none is assumed or created here",
+      "Release/approval of any production network capability requires real authorized governance sign-off, not this architecture document"
+    ],
+    "notClaimed": [
+      "No governance council/authority is created or approved by this document",
+      "No real accounts, keys, credentials, consent grants or approvals are created",
+      "No legal permission for illegal traffic or unrestricted exit operation is implied",
+      "Consent signature is not a substitute for lawful basis/provider terms"
+    ],
+    "dataAndAudit": "Only minimized metadata/audit is recorded; payload content is not logged. Cross-domain resource sharing (F-NODE-001..005) must carry its own grant scope and cannot be enlarged by GAL-NET."
+  },
+  "evidence": [
+    {
+      "id": "EV-CONSENT-01",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#DNC-01 F-NODE-001, F-NODE-002, F-NODE-005",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "Opt-in per owner/resource with purpose/data class/quotas/TTL/persistence/egress/revocation; role assignment owner-approved; local owner controls; no commandeered idle capacity."
+    },
+    {
+      "id": "EV-CONSENT-02",
+      "source": "docs/SUBSYSTEM_SPECIFICATIONS.md#GAL-NET ownership and interfaces",
+      "kind": "normative_specification",
+      "status": "READ_CONFIRMED",
+      "note": "GAL-NET owns node identity records; owner authorizes creation/rotation/recovery; owners may revoke; delegated incident authority only if documented; SHARED-INFRA is not identity authority."
+    },
+    {
+      "id": "EV-CONSENT-03",
+      "source": "docs/GLOBAL_MASTER_PLAN.md principles",
+      "kind": "governance_constraint",
+      "status": "READ_CONFIRMED",
+      "note": "Progressive autonomy; security-sensitive/ownership-changing actions require separately scoped authorization; failure explicit/fail closed."
+    },
+    {
+      "id": "EV-CONSENT-04",
+      "source": "evidence/galaxy-network/galaxy-network-architecture.md",
+      "kind": "derived_specification",
+      "status": "SPEC_READY_NOT_IMPLEMENTED",
+      "note": "Consent mechanism is specification-only; no implementation, cryptography test, owner grant or governance approval exists in this task."
+    }
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in galaxy-network-manifest.json"
+}

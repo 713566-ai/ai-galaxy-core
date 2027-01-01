@@ -1,0 +1,68 @@
+{
+  "schema": "ai-galaxy.sandbox-runner-requirements.v1",
+  "timestamp": "2026-12-31T23:59:00Z",
+  "status": "MINIMAL_SPECIFICATION_NOT_IMPLEMENTED",
+  "resourceRecommendations": {
+    "cpuArchitecture": "linux/arm64 to match Android/Termux aarch64; linux/amd64 acceptable only for a separate VPS/CI runner.",
+    "minimumCpuCores": 2,
+    "recommendedCpuCores": 4,
+    "minimumRamMiB": 2048,
+    "recommendedRamMiB": 4096,
+    "minimumFreeDiskGiB": 20,
+    "recommendedFreeDiskGiB": 40,
+    "note": "These are engineering recommendations for Node tests, container images, logs and evidence; they are not measured capabilities of the current Android device."
+  },
+  "hostRequirements": {
+    "kernel": "Linux 5.10+ recommended; user, mount, PID, network and UTS namespaces; seccomp; cgroups v2 preferred; overlayfs or equivalent; veth/network policy if network namespace is used.",
+    "containerRuntime": "Docker/Podman/containerd with a dedicated unprivileged runner account; rootless Podman acceptable if user namespaces and cgroups are delegated.",
+    "orVm": "A Linux VM with the same kernel/security features if container host hardening is insufficient.",
+    "notSufficient": ["proot", "chroot without capabilities", "Node --permission alone", "workspace path checks alone"]
+  },
+  "isolationRequirements": {
+    "readOnlyBase": true,
+    "ephemeralWorkspace": "One task-specific writable workspace/tmpfs/overlay, destroyed after completion.",
+    "network": "Default deny; explicit allowlist only for approved local services or package endpoints; no host loopback by default.",
+    "credentials": "No host HOME, SSH keys, cloud credentials, OpenCode auth DB, Docker socket, Galaxy state root or service passwords mounted.",
+    "filesystem": "Writes confined to task workspace and tmpfs; host source mounted read-only when needed.",
+    "process": "PID namespace, non-root UID inside runner, no host process visibility beyond required services.",
+    "resources": "CPU quota, memory limit, PID limit, task timeout, disk quota and output buffer limit.",
+    "seccomp": "Deny dangerous syscalls; no privileged container; drop Linux capabilities; no CAP_SYS_ADMIN unless a separately justified rootful builder requires it.",
+    "audit": "Record task ID, image digest, command, exit code, resource usage, network denials, file changes, boundary probe results and timestamps.",
+    "evidence": "Persist logs and a signed/checksummed runner report to Galaxy evidence storage before workspace destruction."
+  },
+  "runnerOptionsComparison": [
+    {
+      "option": "Linux VPS",
+      "pros": "Full kernel/container control, reproducible, easy audit.",
+      "cons": "External cost, network hardening and VM lifecycle required.",
+      "fit": "Best practical external runner."
+    },
+    {
+      "option": "Linux VM on local network",
+      "pros": "No cloud cost, data stays local, full kernel.",
+      "cons": "Requires spare hardware and maintenance; availability depends on host.",
+      "fit": "Good if a trusted local Linux host exists."
+    },
+    {
+      "option": "Local Linux host/dual-boot",
+      "pros": "Low latency and full control.",
+      "cons": "Not the current Termux environment; reboot/device constraints.",
+      "fit": "Possible for a dedicated workstation."
+    },
+    {
+      "option": "Hardened container with host capabilities",
+      "pros": "Fast and reproducible.",
+      "cons": "A privileged or misconfigured container is not a security boundary; requires correct seccomp/cgroups/network/read-only mounts.",
+      "fit": "Acceptable only with the acceptance checklist."
+    }
+  ],
+  "osSandboxRunnerInterface": {
+    "start": "start({ taskId, workspacePath, allowedScopes, envAllowlist, networkPolicy, limits, imageDigest }) -> { sandboxId, createdAt }",
+    "exec": "exec(sandboxId, argv, options) -> { exitCode, stdoutRef, stderrRef, durationMs, resourceUsage }",
+    "probeBoundaries": "probeBoundaries(sandboxId) -> { filesystem, network, credentials, process, capabilities }",
+    "collectEvidence": "collectEvidence(sandboxId) -> { logs, fileDigest, audit, boundaryReport }",
+    "destroy": "destroy(sandboxId) -> { destroyed: true, workspaceRemoved: true }"
+  },
+  "integrationPoint": "Future DEV-009 code verification calls OsSandboxRunner through productionCodeSandbox or a replacement adapter; current productionCodeSandbox remains NODE_PERMISSION_SANDBOX_PLUS_SCOPECHECK and osLevelSandbox=false until boundary probes pass.",
+  "blockerClassification": "EXTERNAL_INFRASTRUCTURE_REQUIRED"
+}

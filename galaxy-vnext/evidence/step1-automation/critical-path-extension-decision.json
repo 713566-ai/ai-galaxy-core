@@ -1,0 +1,25 @@
+{
+  "schema": "ai-galaxy.step1.critical-path-extension-decision.v1",
+  "timestamp": "2027-01-01T01:10:00+02:00",
+  "status": "DECISION_MADE",
+  "needExtension": false,
+  "whoDecides": "The existing Step 1 criticalChangeControl mechanism classifies changes deterministically. Changing its rules is itself a control/governance-adjacent change and should be reviewed by the human/authorized governance owner; no new authority is created here.",
+  "criterion": "Extend critical-canonical-architecture only if repositoryAnalyzer changes alter canonical architecture semantics, module classification, production dependency truth, or planner/roadmap decisions in a way equivalent to editing architectureModel.js or canonical architecture documents. A narrow evidence-directory filter does not meet that threshold.",
+  "futureImplications": [
+    "Current repositoryAnalyzer.js evidence exclusion remains ordinary under existing rules.",
+    "A future moduleKind/production-test split in repositoryAnalyzer or architectureModel should be treated as architecture-model semantics and likely critical because it changes planner/roadmap architecture inputs.",
+    "Any change to approvedVerificationRunner, runtime factory production contracts, governance docs, or DEV-009/010 paths remains critical under existing rules."
+  ],
+  "step1CriticalControlConnection": {
+    "module": "agents/engineering/criticalChangeControl.js",
+    "currentRules": "critical-canonical-architecture explicitly includes architectureModel.js but not repositoryAnalyzer.js; production-contract rules include approvedVerificationRunner.js, engineeringRuntimeFactory.js, providerRouter.js and API server.",
+    "actualEvaluation": "evidence-exclusion-governance-evaluation.json returned ordinary/AUTO_CONTINUE with no matched rules."
+  },
+  "controlledChangeIfNeeded": {
+    "file": "agents/engineering/criticalChangeControl.js",
+    "logic": "Add repositoryAnalyzer.js to critical-canonical-architecture pathPatterns only after a reviewed decision that analyzer inventory policy is architecture-critical.",
+    "test": "Extend tests/step1-critical-change-control.js with a repositoryAnalyzer path case expecting critical classification and governance stop without authority."
+  },
+  "rationale": "The current change excludes non-production evidence snapshots from source inventory; it does not edit canonical architecture documents, governance, production runtime contracts, APPROVED_SUITES, or DEV-009/010 gates. Existing mechanism covers the actual changed paths and returns ordinary. Adding repositoryAnalyzer.js now would retroactively expand scope after the fact without a concrete semantic risk.",
+  "evidence": ["evidence-exclusion-governance-classification.json", "evidence-exclusion-governance-evaluation.json", "criticalChangeControl.js:8-80,109-178"]
+}

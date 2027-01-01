@@ -1,0 +1,14 @@
+{
+  "status": "IMPLEMENTED_FIX_NOT_LIVE_VERIFIED",
+  "productionRoot": "engineeringRuntimeFactory.js uses canonicalStateRoot/generated-provider-adapters",
+  "orderFunction": "providerAdapterLifecycle.generateAndValidate(input)",
+  "order": [
+    "generator.generate writes source atomically to configured outputRoot",
+    "registry.stage verifies source SHA and persists record",
+    "lifecycle.validate runs static and isolated contract checks",
+    "activation requires matching source digest and runtime evidence"
+  ],
+  "regressionTest": "galaxy-vnext/tests/a1-generator-persistence-order.js",
+  "testMode": "fixture generator only; no live claim",
+  "lostLiveSourceRecovered": false
+}

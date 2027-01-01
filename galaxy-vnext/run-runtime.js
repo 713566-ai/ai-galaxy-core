@@ -1,0 +1,114 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { Supervisor } = require('./runtime');
+
+function writeJsonAtomic(filePath, obj) {
+  const tmp = filePath + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj));
+  fs.renameSync(tmp, filePath);
+}
+
+async function main() {
+  const dataDir = process.env.GALAXY_DATA_DIR || undefined;
+  const runtimeSignalPath = process.env.GALAXY_RUNTIME_SIGNAL_PATH || (dataDir ? path.join(dataDir, 'runtime.signals.jsonl') : undefined);
+  const runtimeStatusPath = process.env.GALAXY_RUNTIME_STATUS_PATH || (dataDir ? path.join(dataDir, 'runtime.status.json') : undefined);
+
+  const engineeringEnabled = process.env.GALAXY_ENGINEERING_ENABLED === '1';
+  if (process.env.GALAXY_ENGINEERING_ENABLED &&
+      !['0', '1'].includes(process.env.GALAXY_ENGINEERING_ENABLED)) {
+    throw new Error('GALAXY_ENGINEERING_ENABLED must be 0 or 1');
+  }
+  let engineeringControllerFactory = null;
+  let engineeringApiToken = '';
+  if (engineeringEnabled) {
+    engineeringApiToken = process.env.GALAXY_ENGINEERING_API_TOKEN || '';
+    const stateRoot = process.env.GALAXY_ENGINEERING_STATE_DIR;
+    const workspaceRoot = process.env.GALAXY_ENGINEERING_WORKSPACE_DIR;
+    if (engineeringApiToken.length < 32) {
+      throw new Error('GALAXY_ENGINEERING_API_TOKEN must contain at least 32 characters');
+    }
+    if (!stateRoot || !path.isAbsolute(stateRoot) ||
+        !workspaceRoot || !path.isAbsolute(workspaceRoot)) {
+      throw new Error('engineering state/workspace directories must be explicitly configured as absolute paths outside galaxy-vnext');
+    }
+    let openCodeModelCapabilities = {};
+    if (process.env.GALAXY_ENGINEERING_MODEL_CAPABILITIES) {
+      try { openCodeModelCapabilities = JSON.parse(process.env.GALAXY_ENGINEERING_MODEL_CAPABILITIES); }
+      catch (_) { throw new Error('GALAXY_ENGINEERING_MODEL_CAPABILITIES must be valid JSON'); }
+      if (!openCodeModelCapabilities || typeof openCodeModelCapabilities !== 'object' ||
+          Array.isArray(openCodeModelCapabilities)) {
+        throw new Error('GALAXY_ENGINEERING_MODEL_CAPABILITIES must be a JSON object');
+      }
+    }
+    const {
+      createEngineeringRuntime,
+      DEFAULT_PRIMARY_MODEL,
+      DEFAULT_GPT_FALLBACK_MODELS,
+    } = require('./agents/engineering/engineeringRuntimeFactory');
+    const primaryModel = process.env.GALAXY_ENGINEERING_PRIMARY_MODEL || DEFAULT_PRIMARY_MODEL;
+    const gptFallbackModels = process.env.GALAXY_ENGINEERING_GPT_FALLBACK_MODELS
+      ? process.env.GALAXY_ENGINEERING_GPT_FALLBACK_MODELS.split(',').map((value) => value.trim()).filter(Boolean)
+      : DEFAULT_GPT_FALLBACK_MODELS;
+    const allowSecondaryProviders = process.env.GALAXY_ENGINEERING_ALLOW_SECONDARY_PROVIDERS || '0';
+    if (!['0', '1'].includes(allowSecondaryProviders)) {
+      throw new Error('GALAXY_ENGINEERING_ALLOW_SECONDARY_PROVIDERS must be 0 or 1');
+    }
+    engineeringControllerFactory = async () => createEngineeringRuntime({
+      sourceRoot: __dirname,
+      stateRoot: path.resolve(stateRoot),
+      workspaceRoot: path.resolve(workspaceRoot),
+      openCodeModelCapabilities,
+      primaryModel,
+      gptFallbackModels,
+      allowSecondaryProviders: allowSecondaryProviders === '1',
+      openCodeExecutable: process.env.GALAXY_OPENCODE_EXECUTABLE || 'opencode',
+      openCodeApiUrl: process.env.GALAXY_OPENCODE_API_URL || undefined,
+      ollamaBaseUrl: process.env.GALAXY_OLLAMA_URL || 'http://127.0.0.1:11434',
+      maxStepsPerBatch: Number(process.env.GALAXY_ENGINEERING_MAX_STEPS || 8),
+    });
+  }
+  const sup = new Supervisor({
+    handleSignals: true,
+    serveHttp: process.env.GALAXY_SERVE_HTTP !== '0',
+    backupOnStart: process.env.GALAXY_BACKUP_ON_START !== '0',
+    backupOnStop: process.env.GALAXY_BACKUP_ON_STOP !== '0',
+    autoTick: process.env.GALAXY_AUTO_TICK === '1',
+    autoTickMs: Number(process.env.GALAXY_AUTO_TICK_MS || 1000),
+    agentAutoRun: process.env.GALAXY_AGENTS_AUTO_RUN === '1',
+    watchdogIntervalMs: Number(process.env.GALAXY_WATCHDOG_INTERVAL_MS || 2000),
+    watchdogStallMs: Number(process.env.GALAXY_WATCHDOG_STALL_MS || 10000),
+    runtimeSignalPath,
+    ...(engineeringEnabled ? { engineeringControllerFactory, engineeringApiToken } : {}),
+  });
+
+  let healthTimer = null;
+  const originalStop = sup.stop.bind(sup);
+  sup.stop = async (...args) => {
+    const result = await originalStop(...args);
+    if (healthTimer) { clearInterval(healthTimer); healthTimer = null; }
+    return result;
+  };
+
+  const status = await sup.start();
+  if (runtimeStatusPath) writeJsonAtomic(runtimeStatusPath, sup.status());
+  console.log(JSON.stringify({ ok: true, event: 'runtime.started', url: status.url, pid: status.pid, dataDir: status.dataDir, runtimeSignalPath, runtimeStatusPath }));
+
+  // Android/Termux friendly: keep process alive; graceful stop on SIGINT/SIGTERM handled by Supervisor.
+  // In headless mode (serveHttp=0) all supervisor/watchdog timers are unref'd, so the
+  // health timer must stay ref'd to keep the autonomous runtime alive.
+  healthTimer = setInterval(() => {
+    if (!sup.running) return;
+    sup.checkHealth();
+    if (runtimeStatusPath) {
+      try { writeJsonAtomic(runtimeStatusPath, sup.status()); } catch (_) {}
+    }
+  }, Math.max(5000, Number(process.env.GALAXY_HEALTH_INTERVAL_MS || 10000)));
+  if (sup.server) healthTimer.unref();
+}
+
+main().catch((e) => {
+  console.error(JSON.stringify({ ok: false, error: { code: e.code || 'runtime.start_failed', message: e.message } }));
+  process.exit(1);
+});

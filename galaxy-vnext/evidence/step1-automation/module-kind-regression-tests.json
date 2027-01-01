@@ -1,0 +1,45 @@
+{
+  "schema": "ai-galaxy.step1.module-kind-regression-tests.v1",
+  "timestamp": "2027-01-01T03:50:00+02:00",
+  "status": "TEST_ADDED_PASSED",
+  "tests": [
+    {
+      "name": "tests/architecture-model-module-kind.js",
+      "assertions": [
+        "production/test/fixture/config/root-script/null classification",
+        "fixture priority before ordinary test",
+        "aggregate path arrays",
+        "moduleKindCounts",
+        "unclassifiedModules and allModulesClassified=false",
+        "all-known repository yields allModulesClassified=true",
+        "old snapshot missing moduleKind is normalized in memory",
+        "historical contracts/domains preserved",
+        "historical snapshot file is not rewritten"
+      ],
+      "passed": 1,
+      "failed": 0,
+      "assertionCalls": 33,
+      "exitCode": 0,
+      "log": "evidence/step1-automation/module-kind-regression.log",
+      "countFile": "evidence/step1-automation/module-kind-regression.count.json"
+    }
+  ],
+  "consumerRegression": [
+    { "name": "dev009-sandbox-architecture-parallel", "exitCode": 0, "log": "module-kind-consumer-dev009-final.log" },
+    { "name": "engineering-runtime-factory", "exitCode": 0, "log": "module-kind-consumer-factory-final.log" },
+    { "name": "engineering-master-plan-integration", "exitCode": 0, "log": "module-kind-consumer-master-final.log" },
+    { "name": "step1-automation-cycle", "exitCode": 0, "log": "module-kind-consumer-step1-final.log" },
+    { "name": "engineering-repository-analyzer", "exitCode": 0, "log": "module-kind-consumer-analyzer.log" }
+  ],
+  "testOutput": {
+    "passed": 1,
+    "failed": 0,
+    "assertions": 33,
+    "exitCode": 0
+  },
+  "evidence": [
+    "tests/architecture-model-module-kind.js",
+    "module-kind-regression.log",
+    "module-kind-regression.count.json"
+  ]
+}

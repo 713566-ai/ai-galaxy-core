@@ -1,0 +1,68 @@
+{
+  "schema": "ai-galaxy.governance-authority-establishment-path.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "status": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+  "whoCanEstablish": {
+    "repositoryAnswer": "NONE_IDENTIFIED_IN_REPOSITORY",
+    "externalAnswer": "A legitimately empowered project owner, legal representative, founding human/entity, or an already valid external governance authority must establish the approval authority. The current shell user is the operating user for this session, but the repository contains no identity, ownership record, signature, or delegation proving that this user may create governance authority.",
+    "cannotBe": [
+      "The AI/model or agent team",
+      "A future Governance Council approving its own creation",
+      "The engineering runtime token or API bearer token alone",
+      "Fields approved=true, approvedBy, operatorId, reviewerId",
+      "A passing test or technical administrator with file-write access"
+    ]
+  },
+  "whatNeeded": {
+    "foundingInstrument": "Signed or otherwise independently authenticated charter/decision naming the founding authority, scope, expiry/review, revocation and succession.",
+    "decisionRecord": "Explicit decision establishing either (a) verification-suite approval authority directly, or (b) a Council/committee/operator role with delegated authority.",
+    "identityProof": "Verifiable operator identity or external auth adapter; Markdown text alone is not cryptographic proof.",
+    "procedure": "Proposal → exact artifact/evidence digest → security/regression review → authorized decision → approval record → optional technical verifier → periodic review/revocation.",
+    "technicalEnforcement": "If approval must gate engineering integration, configure an authority verifier or signed approval record checked by engineering code; do not rely only on APPROVED_SUITES edit access."
+  },
+  "existingDelegableAuthority": [
+    {
+      "component": "technology-intelligence/adoption/approvalManager.js:26-76",
+      "authority": "Can verify an operator/admin through an injected operatorAuthAdapter and bind approval to proposalId/version/contentHash.",
+      "currentState": "No configured operatorAuthAdapter for verification suites; adoption-scoped, not governance-wide.",
+      "delegationPotential": "Could be adapted as a technical approval-verification pattern after an external authority designates operator/admin roles."
+    },
+    {
+      "component": "Kernel/API auth token boundary",
+      "authority": "Authenticates API requests and server-assigned auth context.",
+      "currentState": "Engineering API token protects request access; it does not prove governance role or suite-approval authority.",
+      "delegationPotential": "Could carry role/scope claims only after an identity/role authority is established."
+    },
+    {
+      "component": "Proposed Hybrid Governance Council",
+      "authority": "Designed in R2.2.2/R2.2.4 for ordinary/strategic governance after legitimate founding.",
+      "currentState": "PROPOSAL ONLY; not founded, no members, no credentials, no verifier."
+    }
+  ],
+  "ifNoneCreate": {
+    "body": "Verification Security & Release Authority (VSRA), or a bounded Verification Approval Committee under a future Council.",
+    "minimumPowers": [
+      "Approve/reject/ revoke verification suite IDs and versions.",
+      "Approve security/regression evidence requirements.",
+      "Bind decisions to suite content hash, test evidence hash, scope digest and expiry.",
+      "Delegate routine suite review to an operator/security reviewer without delegating governance policy changes.",
+      "Maintain an auditable approval registry or signed approval records."
+    ],
+    "mustNotHaveByDefault": [
+      "Power to amend Global Master Plan or governance roots.",
+      "Power to self-appoint founders.",
+      "Power to authorize external spending, legal actions or provider credentials."
+    ]
+  },
+  "criteriaBeforeEstablishment": [
+    "Identify the external founding principal and prove control of the project/legal authority.",
+    "Define whether authority is direct human, delegated operator, committee, or future Council.",
+    "Define scope, expiry, revocation, review and separation of duties.",
+    "Define accepted identity/signature/verifier mechanism.",
+    "Define approval record schema and where it is stored.",
+    "Define how compromised approvals or suites are revoked.",
+    "Do not activate APPROVED_SUITES changes until the first concrete suite approval follows this process."
+  ],
+  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+  "recommendedNextAction": "The human project owner/legal authority should issue a narrow founding decision for verification-suite approval, or explicitly designate an existing authenticated operator/security role. Until then, agents may prepare proposals and tests but must not register suites as approved."
+}

@@ -1,0 +1,25 @@
+{
+  "timestamp": "2026-12-31T14:48:12.282Z",
+  "supportedMechanism": {
+    "code": "galaxy-vnext/agents/engineering/openCodeAccountManager.js",
+    "functions": [
+      "discoverProviders",
+      "authenticatedProviders",
+      "createProfile",
+      "refreshOne",
+      "serviceForBinding"
+    ]
+  },
+  "profileCount": 0,
+  "registryPath": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts/accounts.json",
+  "rootCause": {
+    "discovery": "discoverProviders lists model/provider catalog in isolated catalog HOME; not account discovery",
+    "authentication": "authenticatedProviders checks auth within each isolated profile; no global auth import",
+    "persistence": "createProfile persists pending profile only after explicit call",
+    "isolation": "separate HOME/XDG directories and service profile are created; provider credentials are not copied"
+  },
+  "classification": "IMPLEMENTED, NOT VERIFIED",
+  "realProfilePossibleWithoutCredentials": "No; account metadata alone cannot authenticate isolated profile. Provider-supported OAuth/API credential binding is required.",
+  "requiredUserAction": "If provider only supports interactive OAuth, user must complete auth inside the isolated profile through OpenCode CLI; not performed.",
+  "noFakeProfileCreated": true
+}

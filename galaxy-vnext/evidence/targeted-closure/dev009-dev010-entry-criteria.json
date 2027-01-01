@@ -1,0 +1,43 @@
+{
+  "schema": "ai-galaxy.dev009-dev010-entry-criteria.v1",
+  "timestamp": "2026-12-31T23:59:00Z",
+  "dev009": {
+    "milestone": "GALAXY-DEV-009 Native internal source-writing executor",
+    "entryCriteria": [
+      "Authorized milestone start and task scope.",
+      "OS-level or independently accepted external sandbox runner with passing boundary tests.",
+      "Native writer interface limited to workspace files and exact allowedFileScope.",
+      "Path traversal, symlink, race, special-file and size protections.",
+      "Before/after SHA-256 manifest and atomic patch application.",
+      "Approved verification suite or explicitly authorized bounded verification path.",
+      "Independent review of exact artifact digest.",
+      "Integration preflight, backup, rollback and checkpoint recovery.",
+      "Audit record linking architecture gap, task, patch, tests, review and integration.",
+      "No self-approval by executor/model."
+    ],
+    "currentState": "NOT_IMPLEMENTED; supporting workspace/verification/integration components exist."
+  },
+  "dev010": {
+    "milestone": "GALAXY-DEV-010 Controlled autonomous development",
+    "entryCriteria": [
+      "DEV-009 accepted and operationally verified in its bounded scope.",
+      "ArchitectureGapResolver implemented and tested against known model gaps.",
+      "Deterministic prioritization policy with risk/dependency/scope limits.",
+      "Gap-to-task admission preserves existing approval and scope digest gates.",
+      "Autonomous cycle has stop/pause/quota/revocation controls.",
+      "Verification, review, integration and rollback are automatic only within delegated policy.",
+      "Post-integration architecture rebuild verifies gap status and detects unrelated drift.",
+      "Multi-task restart/recovery and audit replay tests pass.",
+      "Governance delegation or standing policy is formally established.",
+      "Observability exposes every decision, evidence ref and failure reason."
+    ],
+    "currentState": "NOT_IMPLEMENTED; provider scheduler and architecture model are separate components."
+  },
+  "notEntryCriteria": [
+    "A design document or interface schema is not implementation.",
+    "A focused test pass is not approved integration verification.",
+    "A future Council proposal is not an active authority.",
+    "A Node permission sandbox is not an OS-level sandbox."
+  ],
+  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED; EXTERNAL_INFRASTRUCTURE_REQUIRED for DEV-009 sandbox."
+}

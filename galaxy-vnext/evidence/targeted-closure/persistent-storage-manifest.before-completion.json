@@ -1,0 +1,516 @@
+{
+  "schema": "ai-galaxy.persistent-storage-manifest.v1",
+  "timestamp": "2026-12-31T23:00:27.324Z",
+  "persistentStorage": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/targeted-closure",
+  "repositoryRoot": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+  "summary": {
+    "sourceOrTestFilesChanged": 2,
+    "evidenceFiles": 45,
+    "testSuitesPassed": 7,
+    "testSuitesFailed": 0,
+    "liveGenerationRerun": false,
+    "publicNetworkingUsed": false,
+    "fullTestSuiteRun": false,
+    "commitOrPush": false,
+    "filesHashed": 58,
+    "nodeTestSuitesPassed": 7,
+    "nodeTestSuitesFailed": 0,
+    "syntaxChecksPassed": 1,
+    "totalPassedCheckEntries": 8
+  },
+  "sourceChanges": [
+    {
+      "path": "agents/engineering/providerAdapterLifecycle.js",
+      "change": "Added pre-validation digest evaluation and ordered generateAndValidate flow; generate delegates to it.",
+      "finalBaselineSha256": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7",
+      "currentSha256": "3be2981fe3b88307413032a2e286570ed926c86a691907a7645949e36b57fd82",
+      "exactBaselineEvidence": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "patch": "evidence/targeted-closure/providerAdapterLifecycle.since-final.patch"
+    },
+    {
+      "path": "tests/a1-generator-persistence-order.js",
+      "change": "Replaced the pre-existing untracked scaffold with a real synthetic provider-router/generator/lifecycle order and persistence regression.",
+      "currentSha256": "b8b0f07f997ae87098a99ec8e8afdf7947266c602dbfb77056ea3ff7c757464c",
+      "priorSha256": null,
+      "priorNote": "The file existed as an untracked scaffold before this continuation; its pre-overwrite hash was not captured."
+    }
+  ],
+  "testOutput": [
+    {
+      "name": "syntax",
+      "command": "node --check agents/engineering/providerAdapterLifecycle.js && node --check tests/a1-generator-persistence-order.js",
+      "log": "evidence/targeted-closure/test-output/01-syntax.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    },
+    {
+      "name": "a1-persistence-order",
+      "command": "node tests/a1-generator-persistence-order.js",
+      "log": "evidence/targeted-closure/test-output/02-a1-persistence-order.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    },
+    {
+      "name": "provider-adapter-generator",
+      "command": "node tests/provider-adapter-generator.js",
+      "log": "evidence/targeted-closure/test-output/03-provider-adapter-generator.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    },
+    {
+      "name": "provider-adapter-lifecycle",
+      "command": "node tests/provider-adapter-lifecycle.js",
+      "log": "evidence/targeted-closure/test-output/04-provider-adapter-lifecycle.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    },
+    {
+      "name": "provider-inference-result-store",
+      "command": "node tests/provider-inference-result-store.js",
+      "log": "evidence/targeted-closure/test-output/05-inference-result-store.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    },
+    {
+      "name": "dev009-sandbox-architecture",
+      "command": "node tests/dev009-sandbox-architecture-parallel.js",
+      "log": "evidence/targeted-closure/test-output/06-dev009-sandbox-architecture.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    },
+    {
+      "name": "engineering-code-verification-runner",
+      "command": "node tests/engineering-code-verification-runner.js",
+      "log": "evidence/targeted-closure/test-output/07-code-verification-runner.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    },
+    {
+      "name": "opencode-auth-login-help",
+      "command": "opencode auth login --help",
+      "log": "evidence/targeted-closure/test-output/08-opencode-auth-login-help.log",
+      "status": "evidence-command-exit-0",
+      "test": false
+    },
+    {
+      "name": "engineering-runtime-factory",
+      "command": "node tests/engineering-runtime-factory.js",
+      "log": "evidence/targeted-closure/test-output/09-engineering-runtime-factory.log",
+      "suitesPassed": 1,
+      "suitesFailed": 0,
+      "status": "passed"
+    }
+  ],
+  "files": [
+    {
+      "path": "agents/engineering/providerAdapterLifecycle.js",
+      "kind": "source-or-test",
+      "bytes": 4298,
+      "sha256": "3be2981fe3b88307413032a2e286570ed926c86a691907a7645949e36b57fd82"
+    },
+    {
+      "path": "tests/a1-generator-persistence-order.js",
+      "kind": "source-or-test",
+      "bytes": 5287,
+      "sha256": "b8b0f07f997ae87098a99ec8e8afdf7947266c602dbfb77056ea3ff7c757464c"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-artifact-loss-declaration.json",
+      "kind": "evidence",
+      "bytes": 2614,
+      "sha256": "ff82e63eefbcf037668f1e9c22f68f4e6fadd0426002243a065819b84be41d11"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-generator-persistence-fix.json",
+      "kind": "evidence",
+      "bytes": 2948,
+      "sha256": "5493e93acde8b06fff9bbd641b1c2842c2a4375efbe5b12e28e6272946edcdfe"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-harness-bug-investigation.json",
+      "kind": "evidence",
+      "bytes": 2885,
+      "sha256": "c3ade22bba9b4c08003700cf8aaf9b259d4651fbc06edc89a21eed6c27b98938"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-order-fix.json",
+      "kind": "evidence",
+      "bytes": 2704,
+      "sha256": "8bd49d48d023af40e775e99d8b1b58487d782ddd7fa1f2ece387dba817207b39"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-persistence-order-fix.json",
+      "kind": "evidence",
+      "bytes": 3386,
+      "sha256": "c56a765cdbd736e583199b42daab227fb4a14d7a2d70920c4c88119fc66ac1fb"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-contract.json",
+      "kind": "evidence",
+      "bytes": 6834,
+      "sha256": "7a12a57a954455113127cd20c8022ee36e66ee7a6c7a964edb9e1f92c7a27902"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-current.json",
+      "kind": "evidence",
+      "bytes": 783843,
+      "sha256": "38c304a3c888eec963179f5fde0da4ac3df54dc5bf525df5b63903116b08ee3b"
+    },
+    {
+      "path": "evidence/targeted-closure/d2-diff-fragment-exact.json",
+      "kind": "evidence",
+      "bytes": 10780,
+      "sha256": "d4d0d68a77eeab37d0bb387677f0abfa45b533fc564278407868f1cbf79c4550"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-concretization.json",
+      "kind": "evidence",
+      "bytes": 5559,
+      "sha256": "6507605156f25ab7e9061a7b5065a04aa929175f3b31226309bff205772e3de8"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-count-0-investigation.json",
+      "kind": "evidence",
+      "bytes": 3652,
+      "sha256": "25c86b2656ea1e455af8b3d0d9931cfb1dbf15d3c8b6e7876e15adf9eeae36eb"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-artifact-loss-declaration.raw.json",
+      "kind": "evidence",
+      "bytes": 574,
+      "sha256": "7044230854382322715c658381f0658f38580b9dbf88ce6a8ab3bd6a878d2dfb"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-generator-persistence-fix.raw.json",
+      "kind": "evidence",
+      "bytes": 689,
+      "sha256": "aa771ebebc6483d735fd435f53e1b15ab96fd3a09f9aacd6dd6fa33abc5504d9"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-harness-bug-investigation.raw.json",
+      "kind": "evidence",
+      "bytes": 584,
+      "sha256": "23eb0e9a3dd5f883e1156e81074e303696df1f565ff9d5580436bf6445ee3292"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-order-fix.raw.json",
+      "kind": "evidence",
+      "bytes": 316,
+      "sha256": "56e38a55553e92cf0b8468fb45b80268ff5dd8103e417941fa76347ac9a63b2e"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-post-fix-live-generation.raw.json",
+      "kind": "evidence",
+      "bytes": 6412,
+      "sha256": "f45d001fe46152e6c25bca054469c060c7982e2117d6b1cccea5da9ebf71db39"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-continuation-final.sha256.txt",
+      "kind": "evidence",
+      "bytes": 67665,
+      "sha256": "61c30dfd783861a3a1f4d16a4a1cb4f38ba6ebd0c65157d6701a5d5357a3f8f9"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-final.sha256.txt",
+      "kind": "evidence",
+      "bytes": 67197,
+      "sha256": "9a91f5475315223c1c92af3a276fdc64969ca1fcdbbcf7461002b0d3b377c565"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-parallel-final.sha256.txt",
+      "kind": "evidence",
+      "bytes": 68284,
+      "sha256": "0adf66bff0c9b0c85cc2d746384016869ac8c1d0d7308665b9fc373e3ac97785"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/architecture-model-contract.raw.json",
+      "kind": "evidence",
+      "bytes": 2655,
+      "sha256": "db1d72096dc1d222194c1824834f01449c85aa36ce359665ec85c6ddc2caefaa"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-and-eight-modified-files.raw.json",
+      "kind": "evidence",
+      "bytes": 4217,
+      "sha256": "bf9515604514233a4b8d1e30e4c6563b75ee61e0e29f4e2304d415874142d33a"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-diff-fragment-exact.raw.json",
+      "kind": "evidence",
+      "bytes": 3802,
+      "sha256": "2bc4e21ec0ed6f04bace9838fe40261d452fe475c07324a6a11608638b3aa4a1"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-diff-fragment.raw.json",
+      "kind": "evidence",
+      "bytes": 5584,
+      "sha256": "b5ffe8fc8f2f24f6ce24952d7fec7bc97fc8542dcb069f8bd8ee354dca7d744a"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-three-test-diff.raw.json",
+      "kind": "evidence",
+      "bytes": 2025,
+      "sha256": "85e1b61583ac30903aeeacbd4b32c9b8c6aab56c9a3b7fccc4c54dd0e3c904ca"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/dev009-sandbox-architecture-status.raw.json",
+      "kind": "evidence",
+      "bytes": 1144,
+      "sha256": "842e27df8ab3628c7e8b46731b50c616e2a9147e0c50e88a319be91d1c66c58b"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-account-mechanism-investigation.raw.json",
+      "kind": "evidence",
+      "bytes": 5999,
+      "sha256": "4daec36e21cad176258e26255ac3b1568d0c3b184b957a10e9568d08f2eb7af9"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-concretization.raw.json",
+      "kind": "evidence",
+      "bytes": 1317,
+      "sha256": "082e66072195caa864b654d17d75e056eb21a4e540002f8e3f439dff880d84b1"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-count-0-investigation.raw.json",
+      "kind": "evidence",
+      "bytes": 2783,
+      "sha256": "f69f8d83653be1f454465eb61f8fcb8a011c465ad20ed8373b514d8fb1861bf6"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-mechanism-classification.raw.json",
+      "kind": "evidence",
+      "bytes": 2052,
+      "sha256": "eedf999392b0d1001c615cad01466c54afd10769b68e2aef01f0a711b2d8d038"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/sandbox-os-level.raw.json",
+      "kind": "evidence",
+      "bytes": 3040,
+      "sha256": "57c2bbf836dcfbefae9fd5875f01b23719b88bf890b7a385d7afce10bfa153b3"
+    },
+    {
+      "path": "evidence/targeted-closure/independent-continuation.json",
+      "kind": "evidence",
+      "bytes": 4688,
+      "sha256": "e8067662ef3d7471c6aa9dc0ab0901348fa05557fad33552452d0b8701c8484d"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.a1.patch",
+      "kind": "evidence",
+      "bytes": 4979,
+      "sha256": "d0f9d5f4e18ed0dcb1043d9f125b6889241a546d348c1519184710a4e2a31e1b"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+      "kind": "evidence",
+      "bytes": 2955,
+      "sha256": "7c40a2c3a67c1dd702e7ee6decddf1bb50839c77132a9d7b8c301d896079ead8"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "kind": "evidence",
+      "bytes": 2524,
+      "sha256": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.since-final.patch",
+      "kind": "evidence",
+      "bytes": 4877,
+      "sha256": "b65f236424ba5c9e7e3782738b37a715c741b7d56e15de0b4221efdbed6ddc31"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-os-level.json",
+      "kind": "evidence",
+      "bytes": 6339,
+      "sha256": "ab22f9d2d702fc1b79ba580e6a0f638cd5607ec4b45ccb7a72b25f5a409a678d"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/01-syntax.log",
+      "kind": "evidence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/02-a1-persistence-order.log",
+      "kind": "evidence",
+      "bytes": 138,
+      "sha256": "bd40917716c29d1790a928cbc013ddf49fa2e59d832baeb75ff849fddef13dcd"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/03-provider-adapter-generator.log",
+      "kind": "evidence",
+      "bytes": 120,
+      "sha256": "0aea3071bcf50c95731af2dd5523dfa0b23ed404a8d2ca0d8f90c0e98841adf3"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/04-provider-adapter-lifecycle.log",
+      "kind": "evidence",
+      "bytes": 167,
+      "sha256": "8095cdd7c9266a2829d125d0822567e2a2658a47b4142adf3381c2521bdcff24"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/05-inference-result-store.log",
+      "kind": "evidence",
+      "bytes": 87,
+      "sha256": "a998a780038a14358828b4c3ac58ad9eefe700990fb1dcafa7030fffd43acba9"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/06-dev009-sandbox-architecture.log",
+      "kind": "evidence",
+      "bytes": 244,
+      "sha256": "2d8da71f360f221525de8ed8cf70f3c1f3ffb753d4a5ee86e12756a85cdd19e1"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/07-code-verification-runner.log",
+      "kind": "evidence",
+      "bytes": 41,
+      "sha256": "301b560971549ffcfaa4f8b86e4905ff5d96914624fb915f8d73aef1432e3116"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/08-opencode-auth-login-help.log",
+      "kind": "evidence",
+      "bytes": 1313,
+      "sha256": "fb77115994ec03ea50be536f40219e4944dce209b7e9a34d12ea3792b5935819"
+    },
+    {
+      "path": "evidence/targeted-closure/verification-path-rule.json",
+      "kind": "evidence",
+      "bytes": 2414,
+      "sha256": "8c02a145d0be1895db423afdc17d0966ba51f30f7b803aebbe2ef71a62a83473"
+    },
+    {
+      "path": "agents/engineering/architectureModel.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 5239,
+      "sha256": "93ae3e04daa49166c66a95f8973f68b29c4c3e80ffa5067800aa204ae9cafaf8"
+    },
+    {
+      "path": "package.json",
+      "kind": "related-current-source-or-test",
+      "bytes": 3167,
+      "sha256": "1c5f8543ab7133f891d29a10b814a71874e76fc258e9754095676fcad9da0fc6"
+    },
+    {
+      "path": "tests/dev009-sandbox-architecture-parallel.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 4437,
+      "sha256": "2817b0884cae7cd57154f9b2b0924147ba63fb9273bccb0072e75ce79b2c4ff6"
+    },
+    {
+      "path": "agents/engineering/engineeringRuntimeFactory.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 46353,
+      "sha256": "7d430e1825d29ac86c677ed93ba3c48de77f8653606d79d8ee4f3be1d59139fa"
+    },
+    {
+      "path": "agents/engineering/productionCodeSandbox.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 1223,
+      "sha256": "a4710271a35cec353523dbe6cd3d064b2dcc9e0e963b374647f169385f532b66"
+    },
+    {
+      "path": "agents/engineering/codeVerificationRunner.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 18593,
+      "sha256": "822d5c9f6b1ab89486cc4305ec3615b229ba0995ea08d529c56adac1425084fb"
+    },
+    {
+      "path": "agents/engineering/inferenceResultStore.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 6866,
+      "sha256": "8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1"
+    },
+    {
+      "path": "agents/engineering/providerAdapterGenerator.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 7475,
+      "sha256": "8c81cb2a51370f985629e6a44550059657b5bdff4245ef1d75bae1aed95b61dc"
+    },
+    {
+      "path": "tests/provider-adapter-generator.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 8630,
+      "sha256": "a755ee359eb8545e5ec7311dc807a1f30b47c1c4794624800f909f85fa582f55"
+    },
+    {
+      "path": "tests/provider-adapter-lifecycle.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 7617,
+      "sha256": "468db1d0473f41ff30d1ea2868891cd9771ec4904be8da8263858ece879b00dc"
+    },
+    {
+      "path": "tests/provider-inference-result-store.js",
+      "kind": "related-current-source-or-test",
+      "bytes": 2410,
+      "sha256": "4938a21c0375d500656d1dbef66396f45c08569b93b00039991be8f420b2f27f"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/09-engineering-runtime-factory.log",
+      "kind": "evidence",
+      "bytes": 100,
+      "sha256": "ae09db5576165d9b0c58ee0028c492112dc0f2c20b8ff80131fe1b022c2e637d"
+    }
+  ],
+  "evidence": {
+    "importedTmp": "evidence/targeted-closure/imported-tmp/",
+    "rawTmpSource": "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/",
+    "note": "Temporary evidence was copied into the repository evidence directory. The source tree remains untracked; no git commit was made."
+  },
+  "concurrentRuntimeChangesObserved": {
+    "observed": true,
+    "note": "During this continuation, files outside the two authored files also had recent mtimes and current hashes already matched the externally generated ai-galaxy-parallel-final manifest. They are recorded as related runtime/parallel-work files, not claimed as edits by this agent.",
+    "recentFiles": [
+      {
+        "path": "agents/engineering/architectureModel.js",
+        "mtimeLocal": "2026-12-31 16:46:53 +0200",
+        "authoredByThisContinuation": false
+      },
+      {
+        "path": "package.json",
+        "mtimeLocal": "2026-12-31 16:47:51 +0200",
+        "authoredByThisContinuation": false
+      },
+      {
+        "path": "tests/dev009-sandbox-architecture-parallel.js",
+        "mtimeLocal": "2026-12-31 16:47:57 +0200",
+        "authoredByThisContinuation": false
+      },
+      {
+        "path": "agents/engineering/engineeringRuntimeFactory.js",
+        "mtimeLocal": "2026-12-31 16:50:41 +0200",
+        "authoredByThisContinuation": false
+      },
+      {
+        "path": "agents/engineering/providerAdapterLifecycle.js",
+        "mtimeLocal": "2026-12-31 16:51:03 +0200",
+        "authoredByThisContinuation": true
+      },
+      {
+        "path": "tests/a1-generator-persistence-order.js",
+        "mtimeLocal": "2026-12-31 16:51:35 +0200",
+        "authoredByThisContinuation": true
+      }
+    ]
+  },
+  "fullTreeManifests": {
+    "final": {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-final.sha256.txt",
+      "sha256": "9a91f5475315223c1c92af3a276fdc64969ca1fcdbbcf7461002b0d3b377c565"
+    },
+    "continuation": {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-continuation-final.sha256.txt",
+      "sha256": "61c30dfd783861a3a1f4d16a4a1cb4f38ba6ebd0c65157d6701a5d5357a3f8f9"
+    },
+    "parallel": {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-parallel-final.sha256.txt",
+      "sha256": "0adf66bff0c9b0c85cc2d746384016869ac8c1d0d7308665b9fc373e3ac97785"
+    }
+  }
+}

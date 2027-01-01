@@ -1,0 +1,13 @@
+{
+  "status": "IMPLEMENTED",
+  "function": "providerAdapterLifecycle.generateAndValidate",
+  "steps": [
+    "GENERATE",
+    "PERSIST_SOURCE",
+    "STAGE_REGISTRY",
+    "VALIDATE",
+    "ACTIVATE_ONLY_WITH_RUNTIME_EVIDENCE"
+  ],
+  "activationFailClosed": true,
+  "regressionTest": "a1-generator-persistence-order.js"
+}

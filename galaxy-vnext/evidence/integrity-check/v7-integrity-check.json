@@ -1,0 +1,19 @@
+{
+  "schema": "ai-galaxy.integrity.v7-integrity.v1",
+  "timestamp": "2027-01-01T02:35:25.273Z",
+  "v7Exists": true,
+  "v7Sha256": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1",
+  "v7ExpectedSha256": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1",
+  "v7Matches": true,
+  "v7ChecksumFileExists": true,
+  "v7ChecksumFileSha256": "05cdcd09821b9f848107b5756b649ec7be8cb664e84afb16a304164ad0ac4612",
+  "declaredFileCount": 172,
+  "verifiedCount": 172,
+  "v7FilesPreserved": true,
+  "missingOrChangedFiles": [],
+  "v7NotOverwritten": true,
+  "evidence": [
+    "evidence/targeted-closure/persistent-storage-manifest.json",
+    "evidence/targeted-closure/persistent-storage-manifest.sha256"
+  ]
+}

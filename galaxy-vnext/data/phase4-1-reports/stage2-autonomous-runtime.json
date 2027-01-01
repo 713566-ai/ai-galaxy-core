@@ -1,0 +1,111 @@
+{
+  "stage": 2,
+  "checks": {
+    "envDefaultOff": true,
+    "envFlagOn": true,
+    "supervisorAutonomyEnabled": true,
+    "cyclePhases": "observe→understand→plan→decide→propose→execute→learn",
+    "cyclesApplied": true,
+    "actionsApplied": true,
+    "learnedApplied": true,
+    "errorsEmpty": true,
+    "commandsThroughKernel": true,
+    "decisionActionLearnEvents": true,
+    "decisionPhaseStatus": [
+      "observe:done",
+      "understand:done",
+      "plan:done",
+      "decide:done",
+      "propose:done",
+      "execute:done",
+      "learn:done"
+    ],
+    "pendingProposalCleared": true,
+    "eventHashChainValid": true,
+    "agentConstraintsEnforced": true,
+    "errorIsolation": true,
+    "noAdmissibleActionTerminates": true,
+    "stopClearsScheduler": true,
+    "restartPreservesHash": true,
+    "schedulerResumesAfterRestart": true,
+    "realProcessAutonomous": true,
+    "realProcessGracefulStop": true
+  },
+  "evidence": {
+    "firstCycle": {
+      "tick": 0,
+      "scheduled": 2,
+      "cycles": 2,
+      "proposals": 2,
+      "actions": 2,
+      "learned": 2,
+      "rejected": 0,
+      "errors": [],
+      "schedulerStatus": "applied"
+    },
+    "capRejections": 5,
+    "errorIsolationReport": {
+      "tick": 1,
+      "scheduled": 2,
+      "cycles": 1,
+      "proposals": 1,
+      "actions": 1,
+      "learned": 1,
+      "rejected": 1,
+      "errors": [
+        {
+          "agentId": "s2_ag_1",
+          "code": "internal.error",
+          "message": "injected llm failure"
+        }
+      ],
+      "schedulerStatus": "applied"
+    },
+    "noAdmissibleAction": {
+      "report": {
+        "tick": 0,
+        "scheduled": 1,
+        "cycles": 1,
+        "proposals": 0,
+        "actions": 0,
+        "learned": 0,
+        "rejected": 0,
+        "errors": [],
+        "schedulerStatus": "applied"
+      },
+      "cpuMs": 43
+    },
+    "afterRestart": {
+      "tick": 1,
+      "scheduled": 2,
+      "cycles": 2,
+      "proposals": 1,
+      "actions": 1,
+      "learned": 1,
+      "rejected": 0,
+      "errors": [],
+      "schedulerStatus": "applied"
+    },
+    "realProcess": {
+      "autonomyEnabled": true,
+      "lastReport": {
+        "tick": 18,
+        "scheduled": 2,
+        "cycles": 2,
+        "proposals": 2,
+        "actions": 2,
+        "learned": 2,
+        "rejected": 0,
+        "errors": [],
+        "schedulerStatus": "applied"
+      },
+      "tick": 18,
+      "stderrTail": ""
+    },
+    "realProcessExit": {
+      "code": 0,
+      "signal": null
+    }
+  },
+  "pass": true
+}

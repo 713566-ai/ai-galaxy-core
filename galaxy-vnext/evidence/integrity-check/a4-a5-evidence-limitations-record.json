@@ -1,0 +1,50 @@
+{
+  "schema": "ai-galaxy.residual.a4-a5-limitations.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "DOCUMENTATION_SUFFICIENT",
+  "limitations": [
+    {
+      "limitationId": "A4-HISTORICAL-EXISTENCE",
+      "claimRestricted": "Cannot claim that targeted v8 did or did not exist before the observed current file without a continuous audit trail.",
+      "evidenceBasis": "v7 files[] absence, current mtime/ctime, untracked Git tree, no immutable snapshot or write audit.",
+      "documentPath": "evidence/integrity-check/a4-historical-existence-requirements.json",
+      "exactField": "sourcesChecked,sourcesMissing,whatNeededForSupported,whatNeededForNotFound",
+      "fragment": "HISTORICAL_EXISTENCE_UNDETERMINED; absence from v7 is not proof of historical absence.",
+      "allowedConclusions": [
+        "No predecessor SHA/backup was found in checked sources",
+        "Current targeted v8 is present with SHA 48b93d5c..."
+      ],
+      "prohibitedConclusions": [
+        "It never existed",
+        "It was definitely created at 02:06:12Z as a historical first creation without audit proof"
+      ],
+      "developmentImpact": "None for ordinary source/test development; affects only historical manifest provenance claims.",
+      "status": "DOCUMENTATION_SUFFICIENT"
+    },
+    {
+      "limitationId": "A5-OVERWRITE-HISTORY",
+      "claimRestricted": "Cannot claim no overwrite occurred over the full history.",
+      "evidenceBasis": "Current SHA/mtime only; no predecessor SHA, filesystem audit, immutable version history, or write log.",
+      "documentPath": "evidence/integrity-check/a5-overwrite-history-requirements.json",
+      "exactField": "sourcesChecked,sourcesMissing,whatNeededForConfirmed,whatNeededForNoOverwrite",
+      "fragment": "OVERWRITE_HISTORY_UNDETERMINED; current state does not prove historical write operations.",
+      "allowedConclusions": [
+        "The current integrity check did not overwrite v7/v8",
+        "Current hashes match recorded values"
+      ],
+      "prohibitedConclusions": [
+        "Never overwritten",
+        "NO_OVERWRITE_OBSERVED_IN_COMPLETE_AUDIT without complete audit coverage"
+      ],
+      "developmentImpact": "None for ordinary development; blocks only historical overwrite assertions.",
+      "status": "DOCUMENTATION_SUFFICIENT"
+    }
+  ],
+  "existingCompletionReport": "evidence/integrity-check/integrity-evidence-completion-report.json sections A4/A5",
+  "additionalDocuments": [
+    "a4-historical-existence-requirements.json",
+    "a5-overwrite-history-requirements.json",
+    "v8-existence-check.json",
+    "v8-overwrite-check.json"
+  ]
+}

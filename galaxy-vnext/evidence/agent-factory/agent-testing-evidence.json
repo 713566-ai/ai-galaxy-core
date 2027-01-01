@@ -1,0 +1,238 @@
+{
+  "schema": "ai-galaxy.agent-testing-evidence.v1",
+  "purpose": "Evidence of agent capability, model-requirement, tool, constraint, runtime-compatibility and execution-persistence testing, including real local Ollama inference.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "tests/agent-factory.js deterministic test-provider execution checks",
+    "tests/agent-factory-live.js real local Ollama execution checks"
+  ],
+  "relatedSources": [
+    "evidence/agent-factory/agent-factory-discovery-evidence.json",
+    "evidence/agent-factory/agent-creation-evidence.json",
+    "evidence/agent-factory/agent-registry-evidence.json",
+    "evidence/agent-factory/agent-specialization-evidence.json",
+    "evidence/domain5-closure/scheduler-live-evidence.json"
+  ],
+  "evidentiaryStatus": "VERIFIED_DETERMINISTIC_AND_LIVE_LOCAL_OLLAMA",
+  "timestamp": "2027-01-01T02:08:55.648Z",
+  "status": "VERIFIED",
+  "deterministicProviderTest": {
+    "disclosure": {
+      "providerId": "agent-test-provider",
+      "modelId": "agent-test-model",
+      "note": "Deterministic provider used to verify factory/runtime/registry logic; not claimed as live inference."
+    },
+    "liveInferenceClaimed": false,
+    "passed": true,
+    "assertions": 18,
+    "tests": [
+      {
+        "name": "capabilities",
+        "passed": true,
+        "assertions": 2,
+        "detail": {
+          "capabilities": [
+            "completion",
+            "coding",
+            "tools"
+          ]
+        }
+      },
+      {
+        "name": "model_requirements",
+        "passed": true,
+        "assertions": 2,
+        "detail": {
+          "candidates": [
+            {
+              "providerId": "agent-test-provider",
+              "modelId": "agent-test-model"
+            }
+          ]
+        }
+      },
+      {
+        "name": "tools",
+        "passed": true,
+        "assertions": 3,
+        "detail": {
+          "tools": [
+            "inference-gateway",
+            "workspace-read"
+          ]
+        }
+      },
+      {
+        "name": "constraints",
+        "passed": true,
+        "assertions": 2,
+        "detail": {
+          "maxAttempts": 2,
+          "readOnly": true
+        }
+      },
+      {
+        "name": "runtime_compatibility",
+        "passed": true,
+        "assertions": 3,
+        "detail": {
+          "role": "worker",
+          "runtimeContract": "implement",
+          "dispatcherAgent": "Worker"
+        }
+      },
+      {
+        "name": "execution_persistence",
+        "passed": true,
+        "assertions": 4,
+        "detail": {
+          "taskId": "agent-factory-test-task",
+          "responseRef": "agent-factory-test-task:caae17f6-7ce8-4849-bc2c-a2a502a26d34",
+          "responseHash": "22118a377543a1d7353a53c99fa3fd5f82a9ecf7831e47acb216450a1f74f39c",
+          "providerId": "agent-test-provider",
+          "modelId": "agent-test-model",
+          "approvalAssertion": 0
+        }
+      }
+    ],
+    "runtimeCompatibility": {
+      "value": true,
+      "role": "worker",
+      "existingRoleContracts": [
+        "analyst",
+        "architect",
+        "planner",
+        "reviewer",
+        "tester",
+        "worker"
+      ],
+      "dispatcherMappingChecked": true,
+      "implementationFilesVerified": true,
+      "engineeringRuntimeContour": "engineering-runtime-external"
+    },
+    "persistedResult": {
+      "responseRef": "agent-factory-test-task:caae17f6-7ce8-4849-bc2c-a2a502a26d34",
+      "responseHash": "22118a377543a1d7353a53c99fa3fd5f82a9ecf7831e47acb216450a1f74f39c",
+      "sessionId": "ses_eng-409744972007d0bd81ffd889-1",
+      "providerId": "agent-test-provider",
+      "modelId": "agent-test-model"
+    }
+  },
+  "liveOllamaTest": {
+    "liveInference": true,
+    "externalProviderUsed": false,
+    "timestamp": "2027-01-01T02:10:19.324Z",
+    "provider": {
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "baseUrl": "http://127.0.0.1:11434"
+    },
+    "passed": true,
+    "runtimeCompatibility": true,
+    "tests": [
+      {
+        "name": "capabilities",
+        "passed": true,
+        "assertions": 2,
+        "detail": {
+          "capabilities": [
+            "completion",
+            "coding",
+            "tools"
+          ]
+        }
+      },
+      {
+        "name": "model_requirements",
+        "passed": true,
+        "assertions": 2,
+        "detail": {
+          "candidates": [
+            {
+              "providerId": "ollama-local",
+              "modelId": "qwen3:4b"
+            }
+          ]
+        }
+      },
+      {
+        "name": "tools",
+        "passed": true,
+        "assertions": 3,
+        "detail": {
+          "tools": [
+            "inference-gateway",
+            "workspace-read"
+          ]
+        }
+      },
+      {
+        "name": "constraints",
+        "passed": true,
+        "assertions": 2,
+        "detail": {
+          "maxAttempts": 1,
+          "readOnly": true
+        }
+      },
+      {
+        "name": "runtime_compatibility",
+        "passed": true,
+        "assertions": 3,
+        "detail": {
+          "role": "worker",
+          "runtimeContract": "implement",
+          "dispatcherAgent": "Worker"
+        }
+      },
+      {
+        "name": "execution_persistence",
+        "passed": true,
+        "assertions": 4,
+        "detail": {
+          "taskId": "agent-live-test-task",
+          "responseRef": "agent-live-test-task:7c8988d9-8b31-4352-9194-b35b8eb8070c",
+          "responseHash": "4b1fcb4b456307f3644952c0514f1450bee0f5080bbb3025e90d5cbe70137679",
+          "providerId": "ollama-local",
+          "modelId": "qwen3:4b",
+          "approvalAssertion": 0
+        }
+      }
+    ],
+    "execution": {
+      "taskId": "agent-live-test-task",
+      "responseRef": "agent-live-test-task:7c8988d9-8b31-4352-9194-b35b8eb8070c",
+      "responseHash": "4b1fcb4b456307f3644952c0514f1450bee0f5080bbb3025e90d5cbe70137679",
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "approvalAssertion": 0
+    },
+    "persistedResult": {
+      "responseRef": "agent-live-test-task:7c8988d9-8b31-4352-9194-b35b8eb8070c",
+      "responseHash": "4b1fcb4b456307f3644952c0514f1450bee0f5080bbb3025e90d5cbe70137679",
+      "sessionId": "ses_eng-27811c3ccec2250da4bd4dce-1",
+      "providerId": "ollama-local",
+      "modelId": "qwen3:4b",
+      "responsePresent": true,
+      "contentBytes": 30,
+      "contentPreview": "Hmm, the user just asked me to"
+    },
+    "checks": {
+      "createdAndPersisted": true,
+      "factoryTestPassed": true,
+      "liveOllamaProviderUsed": true,
+      "responsePersistedAndPresent": true
+    }
+  },
+  "allChecksPassed": true,
+  "evidence": {
+    "deterministicTestScript": "tests/agent-factory.js",
+    "deterministicTestExitCode": 0,
+    "deterministicOutputSha256": "4d637dca369df8806d41178f55aff35f6a811c5d305c3b54d165f64dcc9bafa7",
+    "liveTestScript": "tests/agent-factory-live.js",
+    "liveTestExitCode": 0,
+    "liveOutputSha256": "4c6a9b7edffa7aefb1166e51f9ec3582b51191b9e2efef3ab2c1d66d873296f6"
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "00fa2ecb736435ebd418f7a0358c382888315db59d21ec3d5a73f5834e6a7b1b"
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "ai-galaxy.next-tests-spec.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "status": "ALL_THREE_TESTS_ADDED_AND_PASSED",
+  "extractSourceTests": {
+    "file": "tests/a1-source-extraction-unit.js",
+    "assertions": [
+      "plain source unchanged",
+      "js/javascript/cjs/generic fences extract inner source",
+      "missing trailing newline is normalized",
+      "non-string throws TypeError",
+      "empty and oversized input throw RangeError"
+    ],
+    "inputs": ["plain", "```js", "```javascript", "```cjs", "generic fence", "no newline", "null", "number", "whitespace", ">256KiB"],
+    "expected": "Exact extracted strings and error types.",
+    "execution": { "exitCode": 0, "assertionCalls": 10, "log": "test-output/instrumented/a1-source-extraction-unit.log" }
+  },
+  "lifecycleRejectedPathTests": {
+    "file": "tests/a1-lifecycle-rejected-path.js",
+    "scenario": "Generator writes syntactically invalid adapter source; lifecycle evaluates static validation before contract runner.",
+    "assertions": [
+      "contract runner is not called after static failure",
+      "registryState REJECTED",
+      "activationEligible false",
+      "syntaxPassed false",
+      "contractTestsPassed false",
+      "registry record REJECTED",
+      "activation throws provider.adapter_activation_evidence_required"
+    ],
+    "realObjects": ["real filesystem", "real registry JSON", "real lifecycle", "fake generator", "contract runner spy"],
+    "execution": { "exitCode": 0, "assertionCalls": 7, "log": "test-output/instrumented/a1-lifecycle-rejected-path.log" }
+  },
+  "childProcessPersistenceTests": {
+    "file": "tests/a1-child-process-persistence.js",
+    "process": "Parent writes a temporary child script; spawnSync runs it in a separate Node process with repoRoot and stateRoot arguments. Child creates source, registry and lifecycle, runs generateAndValidate, writes child-result.json, then exits.",
+    "assertions": [
+      "child exits 0",
+      "child result registryState VALIDATED",
+      "source file exists after child exit",
+      "source SHA matches child result",
+      "parent reopens registry and finds VALIDATED record",
+      "registry generationCount is 1"
+    ],
+    "realObjects": ["child Node process", "real filesystem", "real registry", "real lifecycle", "real contract runner grandchild"],
+    "execution": { "exitCode": 0, "assertionCalls": 8, "log": "test-output/instrumented/a1-child-process-persistence.log" }
+  },
+  "order": [
+    "1. extractSource unit tests: no dependencies, fastest.",
+    "2. lifecycle REJECTED path: validates negative ordering without child persistence complexity.",
+    "3. child-process persistence: depends on lifecycle and contract runner but uses isolated temp state."
+  ],
+  "canBeAddedAutonomously": true,
+  "blocker": null,
+  "evidence": [
+    "tests/a1-source-extraction-unit.js",
+    "tests/a1-lifecycle-rejected-path.js",
+    "tests/a1-child-process-persistence.js",
+    "test-output/instrumented/assertion-counts/a1-source-extraction-unit.json",
+    "test-output/instrumented/assertion-counts/a1-lifecycle-rejected-path.json",
+    "test-output/instrumented/assertion-counts/a1-child-process-persistence.json"
+  ]
+}

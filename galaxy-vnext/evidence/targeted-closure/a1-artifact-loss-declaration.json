@@ -1,0 +1,40 @@
+{
+  "reportConfirmation": "Работаю в рамках Verification Path Clarification & Independent Continuation. Не провожу новый аудит раздела 9. Не пересматриваю A1, G3, D2. Не начинаю DEV-009/DEV-010. Не объявляю Sandbox или Architecture Model готовыми. Продолжаю Targeted Evidence Closure и параллельное направление.",
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "BLOCKED_ARTIFACT_NOT_PERSISTED",
+  "generationId": "pag_199716f6-ff56-400e-a561-617c630dfeac",
+  "generationTaskId": "provider-adapter-generation-ca84ce12-38b9-4e62-ae9b-59e2519db557",
+  "providerId": "previously-unseen-live-provider",
+  "sourceSha256": "220c7e1e19d4d9efaca642f0d10beb816232fdd3e59b15e35d9485d53b8528d6",
+  "sourceExtracted": true,
+  "artifactPersisted": false,
+  "registryStaged": false,
+  "contractValidation": "not_completed",
+  "activation": "NOT_ACTIVATED",
+  "sourceContentLost": true,
+  "recoveryPossible": false,
+  "sourceRestored": false,
+  "willNotRegenerate": true,
+  "liveGenerationRerun": false,
+  "sourcePathAtFailure": "/data/data/com.termux/files/usr/tmp/galaxy-a1-postfix-5ekHHq/generated/previously-unseen-live-provider/pag_199716f6-ff56-400e-a561-617c630dfeac.cjs",
+  "reason": "The post-fix live route extracted source and recorded its SHA-256, but the inline harness removed its temporary root before registry staging, contract validation, and activation. The response/trace retained metadata and sourceSha256, not recoverable source content.",
+  "localRecheck": {
+    "checkedAt": "2026-12-31T22:47:40Z",
+    "sourcePathPresent": false,
+    "productionProviderAdapterRegistryPresent": false,
+    "productionGeneratedAdapterDirectoryPresent": false,
+    "productionAccountCount": 0
+  },
+  "preservedEvidence": {
+    "liveOk": "LIVE_OK_9472_OPENCODE preserved; not overwritten or rerun",
+    "attemptId": "live-opencode-crux-alpha-free:9320a055-ec08-4ea1-be1e-9700d2b0fa1a",
+    "liveResponseSha256": "98db4bdecd6e01373ce94b36280a53ff94da093d393f19bfe3b3f0263ce0bc5d"
+  },
+  "evidence": [
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/a1-artifact-loss-declaration.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/a1-post-fix-live-generation.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/a1-harness-bug-investigation.raw.json",
+    "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/a1-artifact-loss-declaration.json",
+    "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/a1-post-fix-live-generation.json"
+  ]
+}

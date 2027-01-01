@@ -1,0 +1,9 @@
+# command: node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/provider-inference-result-store.js
+# startedAt: 2026-12-31T23:27:59.359Z
+# completedAt: 2026-12-31T23:27:59.622Z
+# durationMs: 263
+# status: 0
+# signal: 
+
+inference result store: persistence, response hash, redaction, and restart recovery ok
+

@@ -1,0 +1,48 @@
+{
+  "mechanismExists": true,
+  "mechanismCodeReference": "galaxy-vnext/agents/engineering/openCodeAccountManager.js:createProfile,refreshOne,authenticatedProviders,serviceForBinding",
+  "mechanismLinksMetadataToProfile": false,
+  "mechanismLinkCodeReference": "No function imports provider CLI auth-list providers into account profile records; createProfile starts pending profile separately",
+  "credentialsTransferredToIsolatedProfile": false,
+  "classification": "IMPLEMENTED, NOT VERIFIED",
+  "architecturalLimit": "Isolated profiles have separate OpenCode data/config/state directories and do not receive credentials by copying; credentials remain in provider CLI/OpenCode auth store. A safe transfer requires explicit provider-supported auth binding or isolated OAuth flow.",
+  "whatNeededToClose": [
+    "implement provider CLI auth metadata discovery",
+    "bind auth metadata to accountRef/serviceProfileId",
+    "perform isolated-profile OAuth/API credential handoff through provider-supported mechanism",
+    "verify live inference in the isolated profile",
+    "persist account state and recovery"
+  ],
+  "envChecked": {
+    "names": [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY",
+      "GROQ_API_KEY",
+      "MISTRAL_API_KEY",
+      "TOGETHER_API_KEY",
+      "FIREWORKS_API_KEY",
+      "OPENROUTER_API_KEY",
+      "OPENCODE_API_KEY",
+      "OPENCODE_PASSWORD",
+      "OLLAMA_HOST",
+      "OLLAMA_API_KEY"
+    ],
+    "method": "process.env property presence only",
+    "found": 0,
+    "valueExposed": false
+  },
+  "evidence": {
+    "authListProviders": [
+      "abliteratedllm",
+      "github-copilot",
+      "openai",
+      "opencode"
+    ],
+    "registryPath": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts/accounts.json",
+    "registryAccountCount": 0,
+    "investigationArtifact": "/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/g3-account-mechanism-investigation.json"
+  },
+  "timestamp": "2026-12-31T14:20:37.101Z"
+}

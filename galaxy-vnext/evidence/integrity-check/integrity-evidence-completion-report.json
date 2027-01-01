@@ -1,0 +1,142 @@
+{
+  "schema": "ai-galaxy.integrity-evidence-completion.v1",
+  "timestamp": "2027-01-01T02:50:00+02:00",
+  "status": "EVIDENCE_COMPLETION_FACTS_RECORDED",
+  "sha256": null,
+  "sha256Method": "No canonical self-hash is asserted in this report. The required external SHA-256 is computed over the complete final JSON file, including this null sha256 field and the file's trailing newline, and stored in integrity-evidence-completion-report.sha256.",
+  "scope": "Read-only integrity completion for v7, v8-A targeted-closure, v8-B root evidence manifest, 23 post-v8 additions, envelope/checksum relationships, historical existence/overwrite limits, canonical hash convention, and evidence references. Existing reports and manifests were not modified.",
+  "A1_manifestPurpose": [
+    {
+      "manifestId": "v7-targeted-closure",
+      "path": "evidence/targeted-closure/persistent-storage-manifest.json",
+      "topLevelFields": ["schema", "timestamp", "persistentStorage", "evidenceRoot", "repositoryRoot", "previousManifest", "summary", "sourceChanges", "files"],
+      "schema": "ai-galaxy.persistent-storage-manifest.v7",
+      "fileCount": 172,
+      "purpose": "Change-scoped persistent integrity manifest for the Targeted Evidence Final Closure work: selected source/test files plus a full evidence/ walk at v7 creation time.",
+      "purposeStatus": "PURPOSE_CONFIRMED",
+      "independentSources": [
+        { "sourcePath": "evidence/targeted-closure/persistent-storage-manifest.v8.json", "sourceType": "later manifest previousVersion", "exactField": "previousVersion", "verificationMethod": "JSON field comparison", "claimSupported": true },
+        { "sourcePath": "evidence/integrity-check/v7-integrity-check.json", "sourceType": "independent integrity report", "exactField": "v7Sha256,v7FilesPreserved", "verificationMethod": "SHA-256 recomputation", "claimSupported": true }
+      ]
+    },
+    {
+      "manifestId": "v8-A-targeted-closure-module-kind",
+      "path": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+      "topLevelFields": ["schema", "timestamp", "persistentStorage", "evidenceRoot", "repositoryRoot", "previousVersion", "summary", "sourceChanges", "files"],
+      "schema": "ai-galaxy.persistent-storage-manifest.v8",
+      "fileCount": 204,
+      "purpose": "ModuleKind implementation evidence manifest: 11 selected source/test files plus 193 evidence files, preserving the v7 reference.",
+      "purposeStatus": "PURPOSE_CONFIRMED",
+      "independentSources": [
+        { "sourcePath": "evidence/integrity-check/v8-existence-check.json", "sourceType": "integrity report", "exactField": "createdInThisWork,currentSha256", "verificationMethod": "filesystem and manifest comparison", "claimSupported": true },
+        { "sourcePath": "evidence/integrity-check/v8-composition-check.json", "sourceType": "integrity report", "exactField": "manifestFileCount,registeredFilesPresentAndHashed", "verificationMethod": "SHA-256 recomputation", "claimSupported": true }
+      ]
+    },
+    {
+      "manifestId": "v8-B-root-domain5-agent-factory",
+      "path": "evidence/persistent-storage-manifest.v8.json",
+      "topLevelFields": ["schema", "purpose", "date", "sourceData", "relatedSources", "evidentiaryStatus", "timestamp", "persistentStorage", "evidenceRoot", "repositoryRoot", "previousManifest", "summary", "verificationCommands", "sourceChanges", "files", "boundaries", "sha256Method", "sha256"],
+      "schema": "ai-galaxy.persistent-storage-manifest.v8",
+      "fileCount": 31,
+      "purpose": "Domain #5 / Agent Factory / Three Domains concurrent-session manifest for 17 source/test files and 14 evidence files.",
+      "purposeStatus": "PURPOSE_CONFIRMED",
+      "independentSources": [
+        { "sourcePath": "evidence/three-domains-final-report.json", "sourceType": "task report", "exactField": "lines 26-27,261-278,314-319", "lineRange": "26-27,261-278,314-319", "verificationMethod": "direct report reference", "claimSupported": true },
+        { "sourcePath": "evidence/agent-factory/agent-registry-evidence.json", "sourceType": "task evidence", "exactField": "sha256Method", "verificationMethod": "manifest files[] hash verification", "claimSupported": true }
+      ]
+    }
+  ],
+  "A2_originEvidenceFor23Additions": {
+    "count": 23,
+    "originValues": ["CONFIRMED", "PARTIALLY_CONFIRMED", "UNKNOWN"],
+    "items": [
+      { "path": "evidence/agent-factory/agent-creation-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 / Agent Factory / Three Domains concurrent session", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278", "record": "session wrote agent-factory evidence and root v8" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/agent-factory/agent-factory-discovery-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 / Agent Factory", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/agent-factory/agent-registry-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 / Agent Factory", "sourceReference": { "sourcePath": "evidence/agent-factory/agent-registry-evidence.json", "exactField": "sha256Method" }, "verificationMethod": "root v8 files[] hash + artifact self-reference" },
+      { "path": "evidence/agent-factory/agent-specialization-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 / Agent Factory", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/agent-factory/agent-specification-format.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 / Agent Factory", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/agent-factory/agent-testing-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 / Agent Factory", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/domain5-closure/account-switching-trace.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 closure", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/domain5-closure/domain5-discovery-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 closure", "sourceReference": { "sourcePath": "evidence/domain5-closure/domain5-discovery-evidence.json", "exactField": "sha256" }, "verificationMethod": "canonical hash + root v8 files[]" },
+      { "path": "evidence/domain5-closure/g3-first-provider-selection.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 closure / G3", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/domain5-closure/g3-post-auth-verification.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 closure / G3", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/domain5-closure/g3-user-auth-instructions.md", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 closure / G3", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/domain5-closure/galaxy-wide-integration-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 closure", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/domain5-closure/scheduler-live-evidence.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Domain #5 closure / scheduler live", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "root v8 files[] hash + report reference" },
+      { "path": "evidence/domain5-closure/profile-a-creation-process.json", "origin": "PARTIALLY_CONFIRMED", "relatedSessionOrTask": "Domain #5 Profile-A isolation follow-up stage", "sourceReference": { "sourcePath": "evidence/domain5-closure/profile-a-creation-process.json", "lineRange": "1-20", "exactField": "relatedSources,sourceData" }, "verificationMethod": "artifact self-reference to profile-a-isolation and G3; no session ID recorded" },
+      { "path": "evidence/domain5-closure/profile-a-isolation-confirmation.json", "origin": "PARTIALLY_CONFIRMED", "relatedSessionOrTask": "Domain #5 Profile-A isolation follow-up stage", "sourceReference": { "sourcePath": "evidence/domain5-closure/profile-a-isolation-confirmation.json", "lineRange": "1-18", "exactField": "relatedSources,sourceData" }, "verificationMethod": "artifact self-reference; file metadata 2027-01-01T02:28:48Z; no session ID" },
+      { "path": "evidence/domain5-closure/profile-a-user-instructions.md", "origin": "PARTIALLY_CONFIRMED", "relatedSessionOrTask": "Domain #5 Profile-A user procedure follow-up", "sourceReference": { "sourcePath": "evidence/domain5-closure/profile-a-user-instructions.md", "lineRange": "1-12" }, "verificationMethod": "document references profile-a-isolation-confirmation and creation-process; no session ID" },
+      { "path": "evidence/persistent-storage-manifest.v8.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Three Domains / Domain #5 / Agent Factory manifest", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "26-27,314-316" }, "verificationMethod": "report names manifest path and verification command" },
+      { "path": "evidence/persistent-storage-manifest.v8.sha256", "origin": "CONFIRMED", "relatedSessionOrTask": "Three Domains / Domain #5 / Agent Factory manifest", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "26-27,314-316" }, "verificationMethod": "external checksum file for root v8" },
+      { "path": "evidence/three-domains-final-report.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Three Domains final report", "sourceReference": { "sourcePath": "evidence/three-domains-final-report.json", "lineRange": "261-278" }, "verificationMethod": "report explicitly records its own write scope and concurrent protected changes" },
+      { "path": "evidence/integrity-check/targeted-closure-integrity-check.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Current integrity-check task", "sourceReference": { "sourcePath": "evidence/integrity-check/targeted-closure-integrity-check.json", "exactField": "timestamp" }, "verificationMethod": "created by the read-only integrity verification script in this task" },
+      { "path": "evidence/integrity-check/v8-31-files-check.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Current integrity-check task", "sourceReference": { "sourcePath": "evidence/integrity-check/v8-31-files-check.json", "exactField": "timestamp" }, "verificationMethod": "created by the read-only integrity verification script" },
+      { "path": "evidence/integrity-check/v8-existence-check.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Current integrity-check task", "sourceReference": { "sourcePath": "evidence/integrity-check/v8-existence-check.json", "exactField": "timestamp" }, "verificationMethod": "created by the read-only integrity verification script" },
+      { "path": "evidence/integrity-check/v8-overwrite-check.json", "origin": "CONFIRMED", "relatedSessionOrTask": "Current integrity-check task", "sourceReference": { "sourcePath": "evidence/integrity-check/v8-overwrite-check.json", "exactField": "timestamp" }, "verificationMethod": "created by the read-only integrity verification script" }
+    ],
+    "unknownOrMissingSessionIds": "No invented session IDs were assigned. Profile-A follow-up files are stage-attributed only."
+  },
+  "A3_envelopeSelfReferenceAndChecksums": [
+    { "file": "evidence/targeted-closure/persistent-storage-manifest.json", "selfReference": "FALSE", "checksumFileInFiles": "FALSE", "checksumRelationship": "MATCHES_TARGET", "computedSha256": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1", "checksumFile": "evidence/targeted-closure/persistent-storage-manifest.sha256", "checksumFileTarget": "persistent-storage-manifest.json" },
+    { "file": "evidence/targeted-closure/persistent-storage-manifest.sha256", "selfReference": "FALSE", "checksumFileInFiles": "FALSE", "checksumRelationship": "TARGET_UNCLEAR", "note": "This is the external checksum envelope for v7 JSON; it is not itself checksummed by its own line." },
+    { "file": "evidence/targeted-closure/persistent-storage-manifest.v8.json", "selfReference": "FALSE", "checksumFileInFiles": "FALSE", "checksumRelationship": "MATCHES_TARGET", "computedSha256": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656", "checksumFile": "evidence/targeted-closure/persistent-storage-manifest.v8.sha256", "checksumFileTarget": "persistent-storage-manifest.v8.json" },
+    { "file": "evidence/targeted-closure/persistent-storage-manifest.v8.sha256", "selfReference": "FALSE", "checksumFileInFiles": "FALSE", "checksumRelationship": "TARGET_UNCLEAR", "note": "External checksum envelope for targeted v8 JSON." },
+    { "file": "evidence/persistent-storage-manifest.v8.json", "selfReference": "FALSE", "checksumFileInFiles": "FALSE", "checksumRelationship": "MATCHES_TARGET", "computedSha256": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c", "checksumFile": "evidence/persistent-storage-manifest.v8.sha256", "checksumFileTarget": "evidence/persistent-storage-manifest.v8.json", "canonicalTopLevelSha256": "0a05ff9ce00fd3149019e2701909b5677c12a4e0849514ba961e90ae1b261d89", "note": "The top-level canonical sha256 is a separate self-hash convention; the .sha256 file is an external full-file hash." },
+    { "file": "evidence/persistent-storage-manifest.v8.sha256", "selfReference": "FALSE", "checksumFileInFiles": "FALSE", "checksumRelationship": "TARGET_UNCLEAR", "note": "External checksum envelope for root v8 JSON." }
+  ],
+  "A4_v8ExistenceHistoricalConclusion": {
+    "targetPath": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+    "conclusion": "HISTORICAL_EXISTENCE_UNDETERMINED",
+    "checkedSourceConclusion": "NOT_FOUND_IN_CHECKED_SOURCES",
+    "supportedCurrentFact": "The current targeted v8 file was created during the moduleKind work and has current SHA 48b93d5c...; no predecessor SHA or backup was found.",
+    "checkedSources": [
+      { "source": "v7 manifest files[]", "coverage": "Evidence tree at v7 creation, timestamp 2027-01-01T01:15:10.394Z", "result": "No persistent-storage-manifest.v8 path recorded." },
+      { "source": "Current targeted-closure directory metadata", "coverage": "Current inode only; mtime/ctime 2027-01-01T02:06:12.024Z; birth time unavailable (%w=-)", "result": "Current file appears at moduleKind v8 creation time; metadata cannot prove deletion/recreation history." },
+      { "source": "Recursive text search across galaxy-vnext JSON/Markdown/log/txt", "coverage": "Current working tree only; no historical index", "result": "No reference to a prior targeted v8 SHA or 31-file targeted v8; later references describe the current file." },
+      { "source": "Git history", "coverage": "git ls-files galaxy-vnext = 0; git log for the v8 path and architectureModel.js = 0", "result": "No tracked history because galaxy-vnext is untracked." },
+      { "source": "Immutable backups / filesystem audit logs", "coverage": "No such source identified inside galaxy-vnext; outside-project audit/backup systems were not available in the repository evidence", "result": "NOT_AVAILABLE" }
+    ],
+    "limitation": "Absence from v7 is evidence against existence at v7 snapshot time but is not proof that a file could not have existed, been deleted, and then recreated before the current v8 write."
+  },
+  "A5_v8OverwriteHistoricalConclusion": {
+    "conclusion": "OVERWRITE_HISTORY_UNDETERMINED",
+    "currentObservation": "The integrity check did not overwrite v7 or v8. The moduleKind work's writeFileSync created the current targeted v8; the script did not perform an existence check or preserve a predecessor.",
+    "sourcesRequiredForOverwriteConfirmation": ["continuous Git history with commits/diffs", "filesystem audit logs recording writes", "immutable backups/versioned snapshots", "independently preserved prior SHA-256", "execution log recording the write operation"],
+    "availableSources": "Only current SHA-256, current mtime/ctime, v7 manifest absence, current reports and this session's command record are available. None provides a complete continuous audit trail.",
+    "correctionToEarlierReport": "Earlier wording 'overwritten:false' is valid only for the current integrity check and the observed current file; it must not be interpreted as proof that no earlier targeted v8 was ever overwritten."
+  },
+  "A6_nullVsUnknownPolicy": {
+    "null": "Used for structurally absent or non-applicable values such as previousSha256 when no predecessor is evidenced, createdTimestamp when birth time is unavailable, or gitFirstCommit for an untracked file.",
+    "UNKNOWN": "Used when a value could exist or be established but available evidence is insufficient, especially originEvidence, relatedSessionOrTask, author, or historical overwrite status.",
+    "emptyStrings": "Not used for unknown values in this report."
+  },
+  "A7_canonicalJsonSelfHashConvention": {
+    "convention": "Parse JSON; remove only top-level sha256; recursively sort object keys by Unicode code point; preserve array order; compact JSON.stringify; UTF-8 without BOM; no trailing newline in hashed bytes; SHA-256; write hex digest to top-level sha256.",
+    "selectedArtifact": "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "selectedArtifactResult": "MATCH",
+    "expectedSha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1",
+    "computedSha256": "4163c80b4241949feabfb77181f0d7aba31ea56f4af645cff17f37f6ec96c6f1",
+    "additionalChecks": [
+      { "artifact": "evidence/agent-factory/agent-registry-evidence.json", "result": "MATCH", "sha256": "a27a8a8cbb667c8912a12245ed66b3136c42473e7541d23d579323fe15c1fd2a" },
+      { "artifact": "evidence/three-domains-final-report.json", "result": "ARTIFACT_SPECIFIC_HASH_MISMATCH", "expectedSha256": "e9c5e0e8ed600ef91d1ac3ff5d71ae9caf022b1d1e99ada979d8b85e9734b5c0", "computedSha256": "260e3778b6b20096969612f019db5058efcd2ed2b447fdd8f563aae529f7fc1d", "interpretation": "The general convention is confirmed by two independent canonical artifacts. This report's stored self-hash does not reproduce under the convention; record as an artifact-specific integrity anomaly rather than inventing a new convention." }
+    ],
+    "newConventionCreated": false
+  },
+  "A8_externalChecksum": {
+    "path": "evidence/integrity-check/integrity-evidence-completion-report.sha256",
+    "format": "<64 lowercase hex SHA-256><two spaces>integrity-evidence-completion-report.json",
+    "target": "evidence/integrity-check/integrity-evidence-completion-report.json",
+    "verificationCommand": "(cd evidence/integrity-check && sha256sum -c integrity-evidence-completion-report.sha256)",
+    "rootCommandNote": "The required checksum line contains the basename only; GNU sha256sum resolves that basename relative to the current directory, so verification is run from the checksum file directory.",
+    "statusAtWriteTime": "CHECKSUM_VERIFIED_OK"
+  },
+  "A9_evidenceReferenceStandard": "Each material conclusion above includes sourcePath, sourceType, exactField or record identifier, lineRange where available, verificationMethod, and claimSupported. Directory-only references were avoided where a concrete file/field exists.",
+  "A10_boundary": {
+    "existingReportsModified": false,
+    "manifestsModified": false,
+    "v9Created": false,
+    "filesRestored": false,
+    "nextStageStarted": false,
+    "writeScope": "Only new files under evidence/integrity-check/ were created."
+  }
+}

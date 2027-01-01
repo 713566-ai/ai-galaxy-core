@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "script": "Inline Node.js shell harness using fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-a1-postfix-')); it was not saved as a tracked repository script.",
+  "scriptPath": null,
+  "line": null,
+  "lineLimitation": "The inline command text and line number were not persisted. The exact cleanup expression was preserved in the prior investigation artifact.",
+  "tempRootCreation": "fs.mkdtempSync(path.join(os.tmpdir(),'galaxy-a1-postfix-'))",
+  "generatorOutputRoot": "path.join(root,'generated')",
+  "cleanupExpression": "fs.rmSync(root,{recursive:true,force:true})",
+  "cleanupExecuted": true,
+  "reason": "The harness treated the generated source as a temporary test artifact and removed the whole temp root after emitting metadata/trace, before registry.stage, lifecycle.validate, or activation. The generator's atomic write succeeded, but the caller-owned output root was not a durable state root.",
+  "isTestHarnessBug": true,
+  "isGeneratorBug": false,
+  "generatorResponsibilityBoundary": "providerAdapterGenerator.js atomically writes to the caller-supplied absolute outputRoot (lines 85-96, 137-142). It cannot prevent a caller from deleting that directory after generate() returns. The defect is caller/composition lifecycle ownership: temp root was used for an artifact that had to survive staging and validation.",
+  "architecturalDefect": true,
+  "architecturalDefectReason": "A generated adapter awaiting registry staging/validation was stored under a harness-owned temporary root with cleanup authority, while the registry stored only sourcePath/sourceSha256 and did not own a content copy.",
+  "trackedAnalogNotProvenAsLiveScript": {
+    "file": "galaxy-vnext/tests/provider-adapter-generator.js",
+    "tempRootLine": 15,
+    "cleanupLine": 161,
+    "note": "This tracked test has the same temp-root cleanup shape, but the live incident used a separate inline galaxy-a1-postfix harness; this file is not claimed to be the exact incident script."
+  },
+  "fix": [
+    "Production composition already supplies canonicalStateRoot/generated-provider-adapters as outputRoot in engineeringRuntimeFactory.js:421-424.",
+    "Lifecycle order was corrected to evaluate source before registry.stage and record validation after staging; activation remains digest/evidence gated.",
+    "Regression test exercises generation, persisted source, validation, staging, activation, and registry reopen."
+  ],
+  "evidence": [
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/a1-harness-bug-investigation.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/a1-post-fix-live-generation.raw.json",
+    "galaxy-vnext/agents/engineering/providerAdapterGenerator.js:85-96,137-142",
+    "galaxy-vnext/agents/engineering/engineeringRuntimeFactory.js:421-431",
+    "galaxy-vnext/tests/provider-adapter-generator.js:15,161"
+  ]
+}

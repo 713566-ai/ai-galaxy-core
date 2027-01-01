@@ -1,0 +1,404 @@
+{
+  "schema": "ai-galaxy.domain5-galaxy-wide-integration-evidence.v1",
+  "purpose": "Evidence that GalaxyInferenceGateway is connected through the existing Provider Router into all seven required Galaxy components with call code, integration test, persistence check and error-handling check.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "tests/domain5-galaxy-wide-integration.js executed 2027-01-01",
+    "Existing Provider Router, GalaxyInferenceGateway, CheckpointManager and InferenceResultStore",
+    "Source changes listed in evidence/persistent-storage-manifest.v8.json"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/scheduler-live-evidence.json",
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/agent-factory/agent-testing-evidence.json",
+    "evidence/persistent-storage-manifest.v8.json"
+  ],
+  "evidentiaryStatus": "VERIFIED_WITH_DETERMINISTIC_TEST_PROVIDER; LIVE_LOCAL_OLLAMA_EVIDENCE_SEPARATE",
+  "timestamp": "2027-01-01T02:08:55.298Z",
+  "testProviderDisclosure": {
+    "providerId": "integration-provider",
+    "modelId": "integration-model",
+    "note": "Deterministic test provider used to verify real call, Router, persistence and error paths; not presented as live inference.",
+    "liveInferenceClaimedHere": false,
+    "liveLocalInferenceEvidence": "evidence/domain5-closure/scheduler-live-evidence.json and evidence/agent-factory/agent-testing-evidence.json"
+  },
+  "routerIntegration": {
+    "gateway": "agents/engineering/galaxyInferenceGateway.js",
+    "router": "agents/engineering/providerRouter.js",
+    "resultStore": "agents/engineering/inferenceResultStore.js",
+    "checkpointManager": "agents/engineering/checkpointManager.js",
+    "helper": "agents/engineering/gatewayIntegration.js",
+    "callPath": "component -> GalaxyInferenceGateway.submitInference() -> existing Provider Router.run() -> InferenceResultStore.record()/get() + CheckpointManager.write()",
+    "providerCallsObserved": 8
+  },
+  "liveInferenceClaimed": false,
+  "components": [
+    {
+      "name": "Architect",
+      "path": "agents/engineering/architectAgent.js",
+      "callCode": "createArchitectAgent({ planner, inferenceGateway, inferenceResultStore }).plan() -> inferenceGateway.submitInference(...) before planner invocation",
+      "passed": true,
+      "providerCallsAdded": 1,
+      "integrationTest": {
+        "passed": true,
+        "assertions": 4,
+        "detail": {
+          "planTaskCount": 1,
+          "inference": {
+            "attemptId": "arch-integration-1:92e80ccc-a440-48aa-abeb-c4896f70c9ec",
+            "taskId": "arch-integration-1",
+            "sessionId": "ses_eng-9bead5fe6b20b0c24b13c45a-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "arch-integration-1:92e80ccc-a440-48aa-abeb-c4896f70c9ec",
+            "responseHash": "895d6e00ad82dbb22452a4590a1e439ae8839ff039ef4594d27a8e5e8de5d51a",
+            "checkpointRef": "b0ea0f796f3ae3515684ef200f30d5e67fe4cd9b8765fa95e3c0a603aa19b88f",
+            "submittedAt": "2027-01-01T02:08:55.164Z",
+            "persisted": true,
+            "persistedResponseHash": "895d6e00ad82dbb22452a4590a1e439ae8839ff039ef4594d27a8e5e8de5d51a",
+            "persistedSessionId": "ses_eng-9bead5fe6b20b0c24b13c45a-1",
+            "contentPresent": true
+          }
+        }
+      },
+      "persistenceCheck": {
+        "passed": true,
+        "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+        "responseRef": "arch-integration-1:92e80ccc-a440-48aa-abeb-c4896f70c9ec",
+        "responseHash": "895d6e00ad82dbb22452a4590a1e439ae8839ff039ef4594d27a8e5e8de5d51a",
+        "persistedHash": "895d6e00ad82dbb22452a4590a1e439ae8839ff039ef4594d27a8e5e8de5d51a",
+        "reopenedFromDisk": true
+      },
+      "errorHandlingCheck": {
+        "passed": true,
+        "expectedCode": "architecture.inference_failed",
+        "actualCode": "architecture.inference_failed",
+        "message": "architecture.inference_failed: inference status FAILED:provider_error"
+      }
+    },
+    {
+      "name": "Planner",
+      "path": "agents/engineering/openCodeTeamAdapters.js",
+      "callCode": "createOpenCodeArchitecturePlanner({ adapter, model, inferenceGateway, inferenceResultStore }) -> plan() calls inferenceGateway.submitInference(...) and embeds plannerInference in resumeContext",
+      "passed": true,
+      "providerCallsAdded": 1,
+      "integrationTest": {
+        "passed": true,
+        "assertions": 4,
+        "detail": {
+          "provenance": "opencode-session:ses_test_planner",
+          "plannnerInference": {
+            "attemptId": "planner-integration-1:02854869-9fe5-446c-9efa-5e7198a0d541",
+            "taskId": "planner-integration-1",
+            "sessionId": "ses_eng-3be00d529e09e32ecb6b491d-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "planner-integration-1:02854869-9fe5-446c-9efa-5e7198a0d541",
+            "responseHash": "2c1d50496172d66857b833d0ace2bdf651bc9d544cdd2545c410640458ca9303",
+            "checkpointRef": "4bedd2a73803d33ff7a4d76c0e5b4408c44a8de9ec42497487699bc0079ef3ca",
+            "submittedAt": "2027-01-01T02:08:55.199Z",
+            "persisted": true,
+            "persistedResponseHash": "2c1d50496172d66857b833d0ace2bdf651bc9d544cdd2545c410640458ca9303",
+            "persistedSessionId": "ses_eng-3be00d529e09e32ecb6b491d-1",
+            "contentPresent": true
+          }
+        }
+      },
+      "persistenceCheck": {
+        "passed": true,
+        "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+        "responseRef": "planner-integration-1:02854869-9fe5-446c-9efa-5e7198a0d541",
+        "responseHash": "2c1d50496172d66857b833d0ace2bdf651bc9d544cdd2545c410640458ca9303",
+        "persistedHash": "2c1d50496172d66857b833d0ace2bdf651bc9d544cdd2545c410640458ca9303",
+        "reopenedFromDisk": true
+      },
+      "errorHandlingCheck": {
+        "passed": true,
+        "expectedCode": "planner.inference_failed",
+        "actualCode": "planner.inference_failed",
+        "message": "planner.inference_failed: inference status RETRY_WAIT:unavailable"
+      }
+    },
+    {
+      "name": "Research Agents",
+      "path": "agents/engineering/internetSourceResearcher.js; agents/engineering/repositoryAnalystAgent.js",
+      "callCode": "createInternetSourceResearcher({ inferenceGateway, inferenceResultStore }).synthesize() and createRepositoryAnalystAgent({ inferenceGateway, inferenceResultStore }).analyzeWithInference() call inferenceGateway.submitInference(...)",
+      "passed": true,
+      "providerCallsAdded": 2,
+      "integrationTest": {
+        "passed": true,
+        "assertions": 6,
+        "detail": {
+          "synthesis": {
+            "attemptId": "research-integration-1:a958f79f-740e-45a2-a5c2-56fab95f5ab8",
+            "taskId": "research-integration-1",
+            "sessionId": "ses_eng-6ee934515d03a8586a479ced-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "research-integration-1:a958f79f-740e-45a2-a5c2-56fab95f5ab8",
+            "responseHash": "515ed018d8771133c65b97ff21c69d43dca434a731d80e4fbf69f9bbea5e2b71",
+            "checkpointRef": "3d158ad89eb0c25228f201700e261e2ae071ebe4327e5c4c9e632c03a44afc00",
+            "submittedAt": "2027-01-01T02:08:55.211Z",
+            "persisted": true,
+            "persistedResponseHash": "515ed018d8771133c65b97ff21c69d43dca434a731d80e4fbf69f9bbea5e2b71",
+            "persistedSessionId": "ses_eng-6ee934515d03a8586a479ced-1",
+            "contentPresent": true
+          },
+          "analysis": {
+            "attemptId": "research-integration-2:b7f1ddeb-db5c-4795-aa55-630ca1917d71",
+            "taskId": "research-integration-2",
+            "sessionId": "ses_eng-47ac9d9f0940474f2a63b393-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "research-integration-2:b7f1ddeb-db5c-4795-aa55-630ca1917d71",
+            "responseHash": "19d0189d2ba0cc3fe9090785d4ccc700e6f1eaac8f365395124bdfcbc38aae4f",
+            "checkpointRef": "212721ccec8841d1840b3541b3dc29d55dab04616dd3c02f48e6b2a6cd57264d",
+            "submittedAt": "2027-01-01T02:08:55.222Z",
+            "persisted": true,
+            "persistedResponseHash": "19d0189d2ba0cc3fe9090785d4ccc700e6f1eaac8f365395124bdfcbc38aae4f",
+            "persistedSessionId": "ses_eng-47ac9d9f0940474f2a63b393-1",
+            "contentPresent": true
+          }
+        }
+      },
+      "persistenceCheck": {
+        "passed": true,
+        "primary": {
+          "passed": true,
+          "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+          "responseRef": "research-integration-1:a958f79f-740e-45a2-a5c2-56fab95f5ab8",
+          "responseHash": "515ed018d8771133c65b97ff21c69d43dca434a731d80e4fbf69f9bbea5e2b71",
+          "persistedHash": "515ed018d8771133c65b97ff21c69d43dca434a731d80e4fbf69f9bbea5e2b71",
+          "reopenedFromDisk": true
+        },
+        "secondary": {
+          "passed": true,
+          "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+          "responseRef": "research-integration-2:b7f1ddeb-db5c-4795-aa55-630ca1917d71",
+          "responseHash": "19d0189d2ba0cc3fe9090785d4ccc700e6f1eaac8f365395124bdfcbc38aae4f",
+          "persistedHash": "19d0189d2ba0cc3fe9090785d4ccc700e6f1eaac8f365395124bdfcbc38aae4f",
+          "reopenedFromDisk": true
+        }
+      },
+      "errorHandlingCheck": {
+        "passed": true,
+        "expectedCode": "research.inference_failed",
+        "actualCode": "research.inference_failed",
+        "message": "research.inference_failed: inference status RETRY_WAIT:unavailable"
+      }
+    },
+    {
+      "name": "Agent Development & Evolution Factory",
+      "path": "agents/engineering/agentFactory.js",
+      "callCode": "createAgentFactory({ registry, inferenceGateway, inferenceResultStore }).createAgent(spec).invoke() -> inferenceGateway.submitInference(...)",
+      "passed": true,
+      "providerCallsAdded": 1,
+      "integrationTest": {
+        "passed": true,
+        "assertions": 4,
+        "detail": {
+          "registered": true,
+          "role": "worker",
+          "inference": {
+            "attemptId": "factory-integration-1:9a9084ee-5a73-4e3e-a329-dda594809536",
+            "taskId": "factory-integration-1",
+            "sessionId": "ses_eng-eab4e73b46595d6daff2840c-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "factory-integration-1:9a9084ee-5a73-4e3e-a329-dda594809536",
+            "responseHash": "36f46cddd5a428a0da116c62e0634ece2efe0c09ccad0ff44d4ffa8bd81f098f",
+            "checkpointRef": "cd99933759f32a962c0370b4d2de0deeee9b9f6efb8024572ed8cec7284d0e0f",
+            "submittedAt": "2027-01-01T02:08:55.240Z",
+            "persisted": true,
+            "persistedResponseHash": "36f46cddd5a428a0da116c62e0634ece2efe0c09ccad0ff44d4ffa8bd81f098f",
+            "persistedSessionId": "ses_eng-eab4e73b46595d6daff2840c-1",
+            "contentPresent": true
+          }
+        }
+      },
+      "persistenceCheck": {
+        "passed": true,
+        "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+        "responseRef": "factory-integration-1:9a9084ee-5a73-4e3e-a329-dda594809536",
+        "responseHash": "36f46cddd5a428a0da116c62e0634ece2efe0c09ccad0ff44d4ffa8bd81f098f",
+        "persistedHash": "36f46cddd5a428a0da116c62e0634ece2efe0c09ccad0ff44d4ffa8bd81f098f",
+        "reopenedFromDisk": true
+      },
+      "errorHandlingCheck": {
+        "passed": true,
+        "expectedCode": "agent.inference_failed",
+        "actualCode": "agent.inference_failed",
+        "message": "agent.inference_failed: inference status RETRY_WAIT:unavailable"
+      }
+    },
+    {
+      "name": "Technology Intelligence",
+      "path": "technology-intelligence/engine.js",
+      "callCode": "createTechnologyIntelligence(config, { inferenceGateway, inferenceResultStore }).analyzeTechnologyWithInference() -> inferenceGateway.submitInference(...)",
+      "passed": true,
+      "providerCallsAdded": 1,
+      "integrationTest": {
+        "passed": true,
+        "assertions": 3,
+        "detail": {
+          "knowledgeIds": [
+            "manual:example"
+          ],
+          "inference": {
+            "attemptId": "tech-integration-1:fa50989b-3157-45f4-8982-c6a75f8a874a",
+            "taskId": "tech-integration-1",
+            "sessionId": "ses_eng-b0372a5b80c56658ac848ef4-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "tech-integration-1:fa50989b-3157-45f4-8982-c6a75f8a874a",
+            "responseHash": "3dd5663384d6b2168395d53bdba92eba23279b434c8817c784c51f3f910e2291",
+            "checkpointRef": "7b2b40e6cc284c19acb53f289f6e76954738563d90ec9cf7a01c061ebfa1fb22",
+            "submittedAt": "2027-01-01T02:08:55.264Z",
+            "persisted": true,
+            "persistedResponseHash": "3dd5663384d6b2168395d53bdba92eba23279b434c8817c784c51f3f910e2291",
+            "persistedSessionId": "ses_eng-b0372a5b80c56658ac848ef4-1",
+            "contentPresent": true
+          }
+        }
+      },
+      "persistenceCheck": {
+        "passed": true,
+        "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+        "responseRef": "tech-integration-1:fa50989b-3157-45f4-8982-c6a75f8a874a",
+        "responseHash": "3dd5663384d6b2168395d53bdba92eba23279b434c8817c784c51f3f910e2291",
+        "persistedHash": "3dd5663384d6b2168395d53bdba92eba23279b434c8817c784c51f3f910e2291",
+        "reopenedFromDisk": true
+      },
+      "errorHandlingCheck": {
+        "passed": true,
+        "expectedCode": "technologyIntelligence.inference_failed",
+        "actualCode": "technologyIntelligence.inference_failed",
+        "message": "technologyIntelligence.inference_failed: inference status RETRY_WAIT:unavailable"
+      }
+    },
+    {
+      "name": "Swarm Intelligence",
+      "path": "agents/engineering/swarmIntelligence.js",
+      "callCode": "createSwarmIntelligence({ inferenceGateway, inferenceResultStore }).coordinate() -> inferenceGateway.submitInference(...)",
+      "passed": true,
+      "providerCallsAdded": 1,
+      "integrationTest": {
+        "passed": true,
+        "assertions": 4,
+        "detail": {
+          "memberIds": [
+            "member-1"
+          ],
+          "distributedConsensus": false,
+          "inference": {
+            "attemptId": "swarm-integration-1:51d636b3-ec53-4f7e-afc5-d25521297525",
+            "taskId": "swarm-integration-1",
+            "sessionId": "ses_eng-5b1a93a5aef5c59926cf35bf-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "swarm-integration-1:51d636b3-ec53-4f7e-afc5-d25521297525",
+            "responseHash": "43d91ccfd7ac944600080bb1d1063aecafb870eeacbcec554b9c85a4753849c5",
+            "checkpointRef": "a1e700271bb5ef9e3207860364570e7ecd68b792982d3fcb29a8271a591363a0",
+            "submittedAt": "2027-01-01T02:08:55.277Z",
+            "persisted": true,
+            "persistedResponseHash": "43d91ccfd7ac944600080bb1d1063aecafb870eeacbcec554b9c85a4753849c5",
+            "persistedSessionId": "ses_eng-5b1a93a5aef5c59926cf35bf-1",
+            "contentPresent": true
+          }
+        }
+      },
+      "persistenceCheck": {
+        "passed": true,
+        "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+        "responseRef": "swarm-integration-1:51d636b3-ec53-4f7e-afc5-d25521297525",
+        "responseHash": "43d91ccfd7ac944600080bb1d1063aecafb870eeacbcec554b9c85a4753849c5",
+        "persistedHash": "43d91ccfd7ac944600080bb1d1063aecafb870eeacbcec554b9c85a4753849c5",
+        "reopenedFromDisk": true
+      },
+      "errorHandlingCheck": {
+        "passed": true,
+        "expectedCode": "swarm.inference_failed",
+        "actualCode": "swarm.inference_failed",
+        "message": "swarm.inference_failed: inference status RETRY_WAIT:unavailable"
+      }
+    },
+    {
+      "name": "Autonomous Self-Development",
+      "path": "agents/engineering/selfDevelopmentEngine.js",
+      "callCode": "createSelfDevelopmentEngine({ analyst, orchestrator, safeScopes, inferenceGateway, inferenceResultStore }).reviewProposalWithInference() -> inferenceGateway.submitInference(...)",
+      "passed": true,
+      "providerCallsAdded": 1,
+      "integrationTest": {
+        "passed": true,
+        "assertions": 4,
+        "detail": {
+          "opportunityCount": 0,
+          "inference": {
+            "attemptId": "selfdev-integration-1:94c98760-0f84-4fde-91fa-3247454728dd",
+            "taskId": "selfdev-integration-1",
+            "sessionId": "ses_eng-f1ebc3f433e83f4b97890685-1",
+            "status": "SUCCEEDED",
+            "providerId": "integration-provider",
+            "modelId": "integration-model",
+            "accountRef": null,
+            "responseRef": "selfdev-integration-1:94c98760-0f84-4fde-91fa-3247454728dd",
+            "responseHash": "673b76ba25a8bd54b55f0156da761ae76dfc36253fc13aceaf3b8c9858dbede3",
+            "checkpointRef": "417cc07443ab085613af52877e4803474f2957dd8e7b5997a4fcca883fb1d2c6",
+            "submittedAt": "2027-01-01T02:08:55.292Z",
+            "persisted": true,
+            "persistedResponseHash": "673b76ba25a8bd54b55f0156da761ae76dfc36253fc13aceaf3b8c9858dbede3",
+            "persistedSessionId": "ses_eng-f1ebc3f433e83f4b97890685-1",
+            "contentPresent": true
+          }
+        }
+      },
+      "persistenceCheck": {
+        "passed": true,
+        "storePath": "/data/data/com.termux/files/usr/tmp/galaxy-domain5-integration-Pfn75S/state/inference-results.json",
+        "responseRef": "selfdev-integration-1:94c98760-0f84-4fde-91fa-3247454728dd",
+        "responseHash": "673b76ba25a8bd54b55f0156da761ae76dfc36253fc13aceaf3b8c9858dbede3",
+        "persistedHash": "673b76ba25a8bd54b55f0156da761ae76dfc36253fc13aceaf3b8c9858dbede3",
+        "reopenedFromDisk": true
+      },
+      "errorHandlingCheck": {
+        "passed": true,
+        "expectedCode": "selfdev.inference_failed",
+        "actualCode": "selfdev.inference_failed",
+        "message": "selfdev.inference_failed: inference status RETRY_WAIT:unavailable"
+      }
+    }
+  ],
+  "connected": [
+    "Architect",
+    "Planner",
+    "Research Agents",
+    "Agent Development & Evolution Factory",
+    "Technology Intelligence",
+    "Swarm Intelligence",
+    "Autonomous Self-Development"
+  ],
+  "notConnected": [],
+  "allPassed": true,
+  "evidence": {
+    "testScript": "tests/domain5-galaxy-wide-integration.js",
+    "testExitCode": 0,
+    "rawOutputSha256": "c5a9db6ec5f822c7394f0956a503f1133e0fe5773ba8239aa6ff992ae1f96ba1",
+    "rawOutputTimestamp": "2027-01-01T02:08:55.298Z"
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "058536e9d4b7c873e6626344b809c052eaab67a458b9b5ae8d5b188fc629c5f1"
+}

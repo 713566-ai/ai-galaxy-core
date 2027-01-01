@@ -1,0 +1,23 @@
+{
+  "schema": "ai-galaxy.step1.architecture-model-tests-policy.v1",
+  "timestamp": "2027-01-01T00:55:00+02:00",
+  "status": "DECISION_MADE; MODEL_SCHEMA_SEPARATION_PENDING",
+  "shouldTestsBeInModel": false,
+  "rationale": [
+    "Architecture Model's stated purpose is production module, dependency, contract, domain and entry-point architecture.",
+    "Tests are real repository assets and should remain discoverable by repositoryAnalyzer, but test-only imports/exports should not be counted as production runtime contracts or production domains.",
+    "The current architectureModel.js maps every analyzer source file into modules/contracts/dependencyEdges, so tests are included today. That is a repository inventory, not a clean production architecture view."
+  ],
+  "inclusionCriterion": {
+    "productionModules": "Files under agents/, api/, kernel/, runtime/, civilization/, economy/, events/, persistence/, technology-intelligence/ and other runtime/source directories required by the running system.",
+    "testModules": "Files under tests/ and test fixtures; include in a separate testModules/verificationInventory view.",
+    "focusedTests": "For a task/planner, include only tests mapped to changed modules, requiredTests, or explicit verification scope; do not infer all tests as production dependencies.",
+    "newTests": "All newly added tests should be inventoried for verification traceability, but not promoted into production contract counts."
+  },
+  "dev009dev010Implication": "The planner should see production architecture for implementation decisions and a separate mapped test/verification view for validation. It should not treat test-only exports or test fixture dependencies as runtime architecture. DEV-009 verification selection should use task scope and requiredTests; DEV-010 gap detection should distinguish missing production modules from missing tests.",
+  "contractsFromTests": {
+    "rawObservation": "In the Step1 diff, two new test files contributed 11 contract records: tests/step1-cycle-fixture.js=6 and tests/engineering-repository-analyzer-evidence-exclusion.js=5. Eight new test files contributed 55 dependency edges.",
+    "distortionOrRealArchitecture": "Not fake files: they are real tests/fixtures. They are test-architecture evidence, not production runtime architecture. Counting them in the same contracts/domains totals is a modeling distortion if those totals are interpreted as production architecture."
+  },
+  "recommendedNextAction": "Do not change model totals in this evidence-only step. In a future scoped implementation, extend architectureModel with moduleKind=production|test|fixture|evidence and expose productionModules plus testModules while preserving the existing raw modules array for compatibility. Add a regression test for the split."
+}

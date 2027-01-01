@@ -1,0 +1,110 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "IMPLEMENTED AND PLANNER-WIRED; DEV-009/DEV-010 TASK INTEGRATION INCOMPLETE",
+  "fields": {
+    "version": "Persisted model schema version, currently 1.",
+    "repositoryAnalysis": "Source file list and analyzer facts used to build the snapshot.",
+    "modules": "For each source file: path, imports, exports, declarations, status=present, and top-level domain.",
+    "dependencyEdges": "from module path, literal import target, and source line.",
+    "contracts": "Exported symbol, module path, source line, and status=declared.",
+    "domains": "Sorted top-level source directories represented by modules.",
+    "entryPoints": "Caller-supplied runtime/planner entry-point paths.",
+    "expectedModules": "Caller-supplied expected relative paths.",
+    "gaps": "Expected modules classified as missing by path presence.",
+    "updatedAt": "Rebuild timestamp.",
+    "checksum": "SHA-256 of the persisted body for corruption detection."
+  },
+  "updateMechanism": {
+    "manual": "createArchitectureModel(...).rebuild({ workspacePath, entryPoints, expectedModules })",
+    "runtimeStartup": "engineeringRuntimeFactory.js creates the model with stateRoot/architecture-model.json and rebuilds it at composition (lines 399-409).",
+    "beforePlanning": "The runtime planTask callback rebuilds the model from sourceRoot and passes architectureSnapshot into the planner input (lines 754-766).",
+    "persistence": "Atomic checksummed JSON write in architectureModel.js:37-55; constructor verifies checksum and schema on reopen (lines 22-35).",
+    "limitation": "Facts are lexical/regex-derived, not AST/semantic proof; expected-module gaps are caller supplied."
+  },
+  "interfaces": [
+    "rebuild({ workspacePath, entryPoints, expectedModules })",
+    "snapshot()",
+    "queryGaps(expectedModules)",
+    "findModule(relativePath)"
+  ],
+  "httpInterfaces": {
+    "readEndpoint": null,
+    "updateEndpoint": null,
+    "note": "No /architecture-model route was found in api/engineeringServer.js; current interface is library/runtime internal only."
+  },
+  "dev009Usage": {
+    "plannedRole": "Provide module/dependency/contract context for a future native internal source-writing executor: where to insert code, existing interfaces, entry points, dependency direction, and gap checks.",
+    "currentConcreteCalls": [
+      "Runtime composition rebuilds the model.",
+      "planTask rebuilds and passes architectureModel in planner input.",
+      "The OpenCode architecture planner receives the snapshot as read-only context."
+    ],
+    "missingForDev009": [
+      "No native source-writing executor exists.",
+      "No executor consumes findModule/queryGaps to choose an insertion point or generate a patch.",
+      "No architecture-derived change plan is bound to exact file scope, digest, verification, review, integration, or rollback.",
+      "OS-level sandbox and independently approved code-verification suite remain missing."
+    ],
+    "dev009Status": "NOT IMPLEMENTED / NOT AUTHORIZED BY THIS ARTIFACT"
+  },
+  "dev010Usage": {
+    "plannedRole": "Identify missing modules and dependency gaps for controlled autonomous task selection and prioritization.",
+    "currentConcreteCalls": [
+      "queryGaps exists and is tested.",
+      "The runtime planner receives the full snapshot."
+    ],
+    "missingForDev010": [
+      "No continuous controller/scheduler calls queryGaps or findModule to create and prioritize tasks.",
+      "No standing-policy loop converts architecture gaps into admitted tasks with scope, tests, review, and rollback.",
+      "DEV-009 executor and acceptance gates are prerequisites and remain absent."
+    ],
+    "dev010Status": "NOT IMPLEMENTED / NOT AUTHORIZED"
+  },
+  "workingProcessIntegration": {
+    "runtimePlanner": true,
+    "engineeringController": "planTask is supplied to controller wiring, but architecture model is not exposed as a standalone controller/API query.",
+    "orchestrator": "No direct architectureModel import/call in engineeringOrchestrator.js was found.",
+    "roadmapEngine": "No direct architectureModel import/call was found.",
+    "scheduler": "autonomousProviderScheduler does not consume architecture gaps.",
+    "httpApi": false,
+    "taskLifecycleGating": false
+  },
+  "taskIntegration": true,
+  "taskIntegrationQualification": "True only for planner-context integration in the runtime factory. False for architecture-driven task creation, executor insertion, API access, or DEV-009/DEV-010 workflow gating.",
+  "actuality": true,
+  "actualityQualification": "The next runtime planner invocation rebuilds from current source. The previously persisted production state-root JSON is a snapshot from before this continuation's lifecycle edit and is therefore stale until the next runtime rebuild; a current evidence-only rebuild was written inside the repository.",
+  "currentEvidenceRebuild": {
+    "path": "galaxy-vnext/evidence/targeted-closure/architecture-model-current.json",
+    "moduleCount": 473,
+    "dependencyEdgeCount": 1820,
+    "contractCount": 408,
+    "domainCount": 21,
+    "entryPoints": [
+      "agents/engineering/engineeringRuntimeFactory.js",
+      "agents/engineering/providerRouter.js",
+      "agents/engineering/engineeringController.js",
+      "technology-intelligence/engine.js"
+    ],
+    "gapProbe": [
+      { "path": "agents/engineering/productionCodeSandbox.js", "status": "present" },
+      { "path": "agents/engineering/codeVerificationRunner.js", "status": "present" },
+      { "path": "agents/engineering/workspaceManager.js", "status": "present" },
+      { "path": "agents/engineering/integrationManager.js", "status": "present" },
+      { "path": "agents/engineering/engineeringOrchestrator.js", "status": "present" },
+      { "path": "agents/engineering/architectureModel.js", "status": "present" },
+      { "path": "agents/providers/autonomousProviderScheduler.js", "status": "present" },
+      { "path": "agents/engineering/nativeSourceWritingExecutor.js", "status": "missing" },
+      { "path": "agents/engineering/continuousDevelopmentController.js", "status": "missing" }
+    ],
+    "note": "The last two paths are probe names for absent capabilities, not canonical mandated file paths."
+  },
+  "evidence": [
+    "galaxy-vnext/agents/engineering/architectureModel.js:1-134",
+    "galaxy-vnext/agents/engineering/engineeringRuntimeFactory.js:399-409,731-773,935",
+    "galaxy-vnext/agents/engineering/internalEngineeringTeam.js:46-51",
+    "galaxy-vnext/tests/dev009-sandbox-architecture-parallel.js:38-65",
+    "galaxy-vnext/evidence/targeted-closure/architecture-model-current.json",
+    "galaxy-vnext/evidence/targeted-closure/test-output/06-dev009-sandbox-architecture.log",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/architecture-model-contract.raw.json"
+  ]
+}

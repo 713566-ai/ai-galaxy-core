@@ -1,0 +1,70 @@
+{
+  "schema": "ai-galaxy.g3-post-auth-verification.v1",
+  "timestamp": "2026-12-31T23:58:00Z",
+  "status": "CHECKLIST_READY_NOT_EXECUTED",
+  "requiredInputs": ["accountRef", "serviceProfileId"],
+  "checks": [
+    {
+      "id": "profile-paths",
+      "command": "test -f \"$PROFILE_ROOT/opencode.db\" && test -f \"$PROFILE_ROOT/service-password\" && realpath \"$OPENCODE_DB\"",
+      "expected": "OPENCODE_DB находится внутри $PROFILE_ROOT; файлы существуют; путь не является symlink на глобальную DB."
+    },
+    {
+      "id": "no-symlink-escape",
+      "command": "find \"$PROFILE_ROOT\" -type l -ls",
+      "expected": "Нет symlink, указывающих на глобальный HOME, ~/.local/share/opencode или ~/.config/opencode."
+    },
+    {
+      "id": "isolated-auth-list",
+      "command": "opencode auth list --format json --standalone",
+      "expected": "JSON содержит github-copilot с credential/connection в изолированном DB; вывод не сохранять без redaction."
+    },
+    {
+      "id": "isolated-model-discovery",
+      "command": "opencode models --standalone",
+      "expected": "Строки github-copilot/<model> присутствуют; это подтверждает model discovery, но не inference."
+    },
+    {
+      "id": "galaxy-refresh",
+      "command": "GET /accounts with engineering token or accountManager.refresh()",
+      "expected": "Профиль имеет authStatus=connected, serviceStatus=available, providerId=github-copilot, непустой availableModels."
+    },
+    {
+      "id": "binding",
+      "command": "accountManager.binding(accountRef, modelId) and serviceForBinding(binding)",
+      "expected": "binding не null; serviceForBinding возвращает profile env, apiBaseUrl и owned service."
+    },
+    {
+      "id": "credential-leakage",
+      "command": "Проверить env, realpath DB, symlinks и то, что глобальный credential store не копировался в текст evidence.",
+      "expected": "Все пути credentials находятся в PROFILE_ROOT; в evidence попадают только provider IDs, model IDs, статусы и SHA/пути, без токенов."
+    },
+    {
+      "id": "live-inference-boundary",
+      "command": "Не выполнять до отдельного разрешения внешнего inference.",
+      "expected": "После auth/model discovery G3 может быть IMPLEMENTED + AUTH/MODEL VERIFIED, но не LIVE INFERENCE VERIFIED, пока не выполнен отдельный bounded inference check."
+    }
+  ],
+  "successCriteria": [
+    "Изолированный `auth list` показывает github-copilot.",
+    "Изолированный `models` показывает хотя бы одну github-copilot модель.",
+    "Galaxy GET /accounts/refresh показывает connected/available.",
+    "binding/serviceForBinding успешны.",
+    "Нет путей credentials вне PROFILE_ROOT и нет секретов в evidence."
+  ],
+  "failureClassification": {
+    "interactiveLoginNotCompleted": "USER_ACTION_REQUIRED",
+    "providerDeniedOrNoCopilotEntitlement": "USER_ACTION_REQUIRED / PROVIDER_ACCOUNT_ACTION",
+    "isolatedCliFallsBackToGlobalStore": "IMPLEMENTATION_REQUIRED: исправить profileEnv/OpenCode path resolution",
+    "serviceUnavailable": "IMPLEMENTATION_REQUIRED: managed service/health diagnostics",
+    "modelListEmpty": "AUTH_FLOW_NOT_CONFIRMED or provider entitlement/model discovery issue"
+  },
+  "evidenceToSaveAfterUserAction": [
+    "Redacted auth provider/method JSON.",
+    "Model count and first model IDs only.",
+    "Galaxy account public JSON (tokens already redacted by manager).",
+    "Profile path containment and symlink check output.",
+    "Timestamp and command exit codes."
+  ],
+  "blockerClassification": "USER_ACTION_REQUIRED"
+}

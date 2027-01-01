@@ -1,0 +1,9 @@
+{
+  "out": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/targeted-closure/architecture-model-current-final-closure.json",
+  "modules": 481,
+  "dependencyEdges": 1858,
+  "contracts": 412,
+  "domains": 22,
+  "updatedAt": "2027-01-01T00:14:57.336Z",
+  "caveat": "Includes evidence-directory .js/.cjs files because repositoryAnalyzer has no evidence exclusion."
+}

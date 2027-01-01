@@ -1,0 +1,29 @@
+{
+  "schema": "ai-galaxy.sandbox-runner-local-preparation.v1",
+  "timestamp": "2026-12-31T23:59:00Z",
+  "status": "LOCAL_PREPARATION_LIMITED_TO_DESIGN_AND_EXISTING_NODE_LAYER",
+  "canPrepareInTermuxNow": [
+    "Хранить runner interface schema и acceptance checklist в evidence.",
+    "Поддерживать существующий ProductionCodeSandbox как Node-permission/scope layer.",
+    "Сохранять команды boundary probes и их результаты без попытки root.",
+    "Подготовить формат runner report и evidence digest.",
+    "Добавлять unit-тесты для path/scope/resource logic, не заявляя OS isolation.",
+    "Подготовить Dockerfile/container contract как текстовый артефакт, если это не требует установки зависимостей."
+  ],
+  "cannotPrepareLocallyWithoutExternalRunner": [
+    "Проверка user/mount/PID/net namespace isolation.",
+    "Seccomp/cgroup enforcement.",
+    "Network namespace default-deny.",
+    "Container capability drop и read-only root.",
+    "Уничтожение container/network namespace после задачи."
+  ],
+  "existingLocalMechanisms": [
+    "agents/engineering/productionCodeSandbox.js: Node permission sandbox classification.",
+    "agents/engineering/codeVerificationRunner.js: workspace walk, digest, temp copy, Node permission child.",
+    "agents/engineering/workspaceManager.js: scoped workspace and path containment.",
+    "evidence/targeted-closure/sandbox-probe.txt: current kernel/UID/namespace/capability probe."
+  ],
+  "whoMustProvideRunner": "Пользователь/организация, владеющая или арендующая Linux VPS/VM/local Linux host, либо уполномоченная platform/security команда. Galaxy agent не может создать внешнюю инфраструктуру из текущего unprivileged Termux UID без отдельного разрешения и доступа.",
+  "recommendedFirstLocalArtifact": "Runner report schema + adapter interface TypeScript-free JSDoc/JSON contract; реализация adapter после предоставления runner.",
+  "blockerClassification": "EXTERNAL_INFRASTRUCTURE_REQUIRED"
+}

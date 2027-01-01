@@ -1,0 +1,381 @@
+{
+  "schema": "ai-galaxy.step1-automation-manifest.v1",
+  "timestamp": "2027-01-01T00:37:06.899Z",
+  "manifestCreatedAt": "2027-01-01T00:37:17.794Z",
+  "evidenceDirectory": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation",
+  "repositoryRoot": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+  "preexistingDirectoryFilesNotModified": [
+    "architecture-model-before-exclusion.json",
+    "before-summary.json",
+    "evidence-exclusion-regression.count.json",
+    "evidence-exclusion-regression.log"
+  ],
+  "summary": {
+    "step1Stages": [
+      "4.1 automatic focused-test verification in execution service",
+      "4.2 bounded automatic fix-loop with real retests",
+      "4.3 persistent cycle memory and multi-process recovery",
+      "4.4 critical-change control and fail-closed governance stop",
+      "4.5 minimal agent dispatcher routing and trace"
+    ],
+    "fullCycleTaskIds": [
+      "step1-critical-architecture",
+      "step1-code-pass",
+      "step1-code-fix",
+      "step1-code-fix-stop",
+      "step1-research-task",
+      "step1-direct-test",
+      "step1-persistent-recovery"
+    ],
+    "focusedVerification": {
+      "passedTaskId": "step1-code-pass",
+      "status": "PASSED",
+      "exitCode": 0,
+      "assertions": 2,
+      "failedTaskId": "step1-code-fix",
+      "failedStatus": "FAILED",
+      "failedExitCode": 1
+    },
+    "fixLoop": {
+      "fixedTaskId": "step1-code-fix",
+      "fixTaskId": "step1-code-fix-fix-1",
+      "fixAttempts": 2,
+      "finalStatus": "passed",
+      "repeatedFailureTaskId": "step1-code-fix-stop",
+      "repeatedFailureFinalStatus": "stopped",
+      "repeatedFailureStopReason": "repeated_failure_after_max_fix_attempts",
+      "repeatedFailureFixAttempts": 2
+    },
+    "persistentRecovery": {
+      "taskId": "step1-persistent-recovery",
+      "separateProcesses": 3,
+      "processIds": [
+        8514,
+        8533,
+        8540
+      ],
+      "completedNotRepeated": true,
+      "sessionBindingPreserved": true,
+      "workerInvocationsTotal": 1
+    },
+    "criticalChangeControl": {
+      "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+      "criticalTaskId": "step1-critical-architecture",
+      "criticalStatus": "STOPPED_CRITICAL",
+      "criticalDispatched": false,
+      "ordinaryTaskId": "step1-code-pass",
+      "ordinaryStatus": "COMPLETED"
+    },
+    "dispatcher": {
+      "taskTypes": [
+        "code",
+        "test",
+        "research",
+        "fix"
+      ],
+      "traceEntries": 16,
+      "routedAgents": [
+        "Architect",
+        "Worker",
+        "tester"
+      ]
+    },
+    "focusedRepositoryTests": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "totalAssertions": 179,
+      "tests": [
+        {
+          "path": "tests/step1-focused-verification.js",
+          "passed": true,
+          "exitCode": 0,
+          "assertions": 31,
+          "durationMs": 938,
+          "stdoutTail": "step1 focused verification: ok (real child tests, assertions, selection, pass/fail)",
+          "stderrTail": ""
+        },
+        {
+          "path": "tests/step1-critical-change-control.js",
+          "passed": true,
+          "exitCode": 0,
+          "assertions": 40,
+          "durationMs": 233,
+          "stdoutTail": "step1 critical-change control: ok (fail-closed critical stop, ordinary auto-continue)",
+          "stderrTail": ""
+        },
+        {
+          "path": "tests/step1-agent-dispatcher.js",
+          "passed": true,
+          "exitCode": 0,
+          "assertions": 36,
+          "durationMs": 293,
+          "stdoutTail": "step1 agent dispatcher: ok (classification, mapping, dispatch trace, persistence)",
+          "stderrTail": ""
+        },
+        {
+          "path": "tests/step1-automation-cycle.js",
+          "passed": true,
+          "exitCode": 0,
+          "assertions": 72,
+          "durationMs": 3932,
+          "stdoutTail": "step1 automation cycle: ok (verification, fix loop, bounded stop, recovery, skip, critical, dispatcher)",
+          "stderrTail": ""
+        }
+      ]
+    },
+    "mockUsed": {
+      "used": true,
+      "specifics": [
+        "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+        "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+      ],
+      "verificationMocked": false,
+      "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+    },
+    "liveGenerationUsed": false,
+    "externalInferenceProvidersUsed": false,
+    "productionRuntimeRestarted": false,
+    "testHarnessChildProcessesUsed": true,
+    "runtimeRestartPerformed": false,
+    "approvedSuitesModified": false,
+    "approvedIntegrationGateSatisfied": false,
+    "fullTestSuiteRun": false,
+    "commitOrPush": false,
+    "evidenceWrittenOnlyUnder": "evidence/step1-automation/"
+  },
+  "sourceChanges": [
+    {
+      "path": "agents/engineering/engineeringExecutionService.js",
+      "bytes": 18947,
+      "sha256": "81629c16af167a14acfbe3a9517e1dbae9b95d92389ad4c11602bd74952b2f2b"
+    },
+    {
+      "path": "agents/engineering/assertionCounterHook.js",
+      "bytes": 2626,
+      "sha256": "69b7fe9a11e259cb292d8044afc70df47cb180216e875e83c2ce3956922f560e"
+    },
+    {
+      "path": "agents/engineering/step1Evidence.js",
+      "bytes": 2721,
+      "sha256": "e5b61a0025c2f0171d3d878f76eb5231d775209de7ae8f225d86592ce930bb18"
+    },
+    {
+      "path": "agents/engineering/focusedVerification.js",
+      "bytes": 13441,
+      "sha256": "dc30bea7cf025ac1792b451e0cb8fe490ecade7d80af9d73805104fc8475ed25"
+    },
+    {
+      "path": "agents/engineering/fixLoop.js",
+      "bytes": 10251,
+      "sha256": "c81a44e97ae99d0a3d46dc8074a2de3148b91433ca97dd739b8a948ec5d40a62"
+    },
+    {
+      "path": "agents/engineering/persistentCycleMemory.js",
+      "bytes": 5438,
+      "sha256": "d19ad4ce4ac7933e209f1f025118a91115ab1f0169b1372b2ac6ab4522da7c8a"
+    },
+    {
+      "path": "agents/engineering/criticalChangeControl.js",
+      "bytes": 7666,
+      "sha256": "ce77156cc0ca815d312c6b57414be7259cc3d187d12aaf1501c26fb3b21087f9"
+    },
+    {
+      "path": "agents/engineering/agentDispatcher.js",
+      "bytes": 7413,
+      "sha256": "ee43ae571559f20fbc28a9a70e35bf3560174c68fc8db9cac93b03fec4a93bdb"
+    },
+    {
+      "path": "agents/engineering/step1AutomationCycle.js",
+      "bytes": 31703,
+      "sha256": "1489c7131329e8b3b267661c4c1342df3f09eaaf841a0e8b6e9d1e780f17b05c"
+    },
+    {
+      "path": "tests/step1-cycle-fixture.js",
+      "bytes": 8633,
+      "sha256": "c129eb97ab80252081c5714134e0b7b281bcb90960291e27f17bd76dee51e142"
+    },
+    {
+      "path": "tests/step1-focused-verification.js",
+      "bytes": 3643,
+      "sha256": "fd701bf4c834783fa48ca751d96d44483c759dcddcec6acda1f27cb248713488"
+    },
+    {
+      "path": "tests/step1-critical-change-control.js",
+      "bytes": 2681,
+      "sha256": "4774f50b0c16b4ce24d7cd2ea7bb41e42a9afa06a3f3f6435a0ca37f4ab9bb70"
+    },
+    {
+      "path": "tests/step1-agent-dispatcher.js",
+      "bytes": 4229,
+      "sha256": "88c4fb397efad28c1bdd14c7178a9a90701a1920ac51c0741aa55d9f59052255"
+    },
+    {
+      "path": "tests/step1-persistent-child.js",
+      "bytes": 3849,
+      "sha256": "39851cd50af65ffeef7b717af7673cbf78ecdcb43aed69b6e1d40b61701a52e0"
+    },
+    {
+      "path": "tests/step1-automation-cycle.js",
+      "bytes": 10331,
+      "sha256": "a3d51d8073b38b94cc8f055deb77d085de434ee946352dc4c3ff37b36b61bb0a"
+    },
+    {
+      "path": "tests/step1-generate-evidence.js",
+      "bytes": 40392,
+      "sha256": "56b080bd3bade4b92160f97d93f35ce3c0246732cf124f5fdd68d38ef0ac0f08"
+    }
+  ],
+  "files": [
+    {
+      "path": "evidence/step1-automation/verification-in-cycle-evidence.json",
+      "kind": "evidence",
+      "bytes": 9903,
+      "sha256": "e01e0d0e216eeb4758d7275a6f4125fe46a6a65be981134f9c8da5fc75f0570f",
+      "purpose": "Stage 4.1 automatic real focused-test verification executed inside the existing Execution Service after worker execution.",
+      "date": "2027-01-01T00:37:10.891Z",
+      "sourceData": {
+        "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+        "taskIds": [
+          "step1-code-pass",
+          "step1-code-fix"
+        ],
+        "changedFile": "src/calc.js",
+        "focusedTest": "tests/calc.test.js",
+        "verificationReportTaskId": "step1-code-pass"
+      },
+      "relatedSourceFiles": [
+        "agents/engineering/assertionCounterHook.js",
+        "agents/engineering/engineeringExecutionService.js",
+        "agents/engineering/focusedVerification.js",
+        "agents/engineering/step1AutomationCycle.js",
+        "tests/step1-automation-cycle.js",
+        "tests/step1-cycle-fixture.js",
+        "tests/step1-focused-verification.js"
+      ],
+      "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+      "contentSha256": "4ccc26b307838395025e83ee81809d17fc3362cbb7641e84196ff47e152f9c39"
+    },
+    {
+      "path": "evidence/step1-automation/fix-loop-evidence.json",
+      "kind": "evidence",
+      "bytes": 12867,
+      "sha256": "3021faf7c6b520c0c1b49dff7c9e8941da9318160a362d0951d264db91d33efe",
+      "purpose": "Stage 4.2 bounded automatic fix task creation, Worker dispatch, focused retest, and repeated-failure stop.",
+      "date": "2027-01-01T00:37:10.897Z",
+      "sourceData": {
+        "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+        "taskIds": [
+          "step1-code-fix",
+          "step1-code-fix-stop"
+        ],
+        "fixedTaskFixTaskId": "step1-code-fix-fix-1",
+        "stoppedTaskFixTaskId": "step1-code-fix-stop-fix-1",
+        "maxFixAttempts": 2
+      },
+      "relatedSourceFiles": [
+        "agents/engineering/engineeringController.js",
+        "agents/engineering/fixLoop.js",
+        "agents/engineering/step1AutomationCycle.js",
+        "agents/engineering/workspaceManager.js",
+        "tests/step1-automation-cycle.js",
+        "tests/step1-cycle-fixture.js"
+      ],
+      "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+      "contentSha256": "f26d792b85d93a53bd0a66f4e8c24a4607c8948e350075e3c7c7249d41c54593"
+    },
+    {
+      "path": "evidence/step1-automation/persistent-cycle-evidence.json",
+      "kind": "evidence",
+      "bytes": 19541,
+      "sha256": "3e9ac3759e1a1982cf550aa59fdcfe347cb004e9460c70b7e656cb57272a6bd6",
+      "purpose": "Stage 4.3 persistent cycle memory, checkpoint/ledger progress, idempotent recovery, and preserved session binding across process restarts.",
+      "date": "2027-01-01T00:37:12.380Z",
+      "sourceData": {
+        "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+        "taskIds": [
+          "step1-persistent-recovery"
+        ],
+        "phases": [
+          "pause-after-verification",
+          "restart-and-continue",
+          "restart-again-idempotent-skip"
+        ],
+        "processIds": [
+          8514,
+          8533,
+          8540
+        ]
+      },
+      "relatedSourceFiles": [
+        "agents/engineering/checkpointManager.js",
+        "agents/engineering/persistentCycleMemory.js",
+        "agents/engineering/persistentTaskLedger.js",
+        "agents/engineering/step1AutomationCycle.js",
+        "tests/step1-automation-cycle.js",
+        "tests/step1-persistent-child.js"
+      ],
+      "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+      "contentSha256": "898317735b34738219cf35f837f0495a98f801db863a54135483988f1901bc75"
+    },
+    {
+      "path": "evidence/step1-automation/critical-change-control-evidence.json",
+      "kind": "evidence",
+      "bytes": 17335,
+      "sha256": "8f84acfcbbf26d8c633df9fd862cf517130fe389597abcb8c0c3b07abceab583",
+      "purpose": "Stage 4.4 critical-change classification and control: fail-closed critical stop, ordinary auto-continue, explicit GOVERNANCE_AUTHORITY_NOT_ESTABLISHED.",
+      "date": "2027-01-01T00:37:12.384Z",
+      "sourceData": {
+        "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+        "taskIds": [
+          "step1-critical-architecture",
+          "step1-code-pass"
+        ],
+        "criticalExampleCount": 4,
+        "ordinaryExampleCount": 2,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED"
+      },
+      "relatedSourceFiles": [
+        "agents/engineering/criticalChangeControl.js",
+        "agents/engineering/step1AutomationCycle.js",
+        "tests/step1-automation-cycle.js",
+        "tests/step1-critical-change-control.js"
+      ],
+      "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+      "contentSha256": "66bcbfae45e9f54b4e3638d7c48580af51b4c859dcbf13983b3337cdaa6beadb"
+    },
+    {
+      "path": "evidence/step1-automation/agent-dispatcher-evidence.json",
+      "kind": "evidence",
+      "bytes": 15813,
+      "sha256": "8c5065ee162832a8df7af1124920d8b59826a9dd887e46baef97cd7de99cf450",
+      "purpose": "Stage 4.5 minimal agent dispatcher task classification, agent mapping, routing, and dispatch trace.",
+      "date": "2027-01-01T00:37:12.391Z",
+      "sourceData": {
+        "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+        "taskIds": [
+          "step1-code-pass",
+          "step1-code-fix",
+          "step1-code-fix-fix-1",
+          "step1-research-task",
+          "step1-direct-test"
+        ],
+        "dispatchTraceEntries": 16
+      },
+      "relatedSourceFiles": [
+        "agents/engineering/agentDispatcher.js",
+        "agents/engineering/repositoryAnalyzer.js",
+        "agents/engineering/step1AutomationCycle.js",
+        "tests/step1-agent-dispatcher.js",
+        "tests/step1-automation-cycle.js"
+      ],
+      "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+      "contentSha256": "dbbc20b76e985e9718211903f6dfb733fd6e72e873af438c336b6a0d30e30e89"
+    }
+  ],
+  "checksumFiles": {
+    "manifestChecksum": "step1-automation-manifest.sha256",
+    "evidenceChecksum": "step1-automation-evidence.sha256",
+    "note": "Checksum files are intentionally excluded from their own hash lists to avoid circular hashes."
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "stage": 3,
+  "table": [
+    {
+      "agents": 1,
+      "targetTicks": 12,
+      "completedTicks": 12,
+      "completedCycles": 12,
+      "successfulActions": 12,
+      "rejectedCommands": 0,
+      "errors": 0,
+      "messages": 0,
+      "stoppedByBudget": false,
+      "limitReason": null,
+      "messageRegistryEntries": 0,
+      "memory": {
+        "items": 34,
+        "bytes": 5789
+      },
+      "acMetrics": {
+        "consolidations": 0,
+        "cycles": 12,
+        "decisions": 12,
+        "executed": 12,
+        "learnEvents": 12,
+        "messagesDelivered": 0,
+        "messagesSent": 0,
+        "proposals": 12,
+        "rejected": 0
+      },
+      "devMetrics": {
+        "analyses": 0,
+        "approvals": 0,
+        "moduleResearch": 0,
+        "proposalsCreated": 0,
+        "rejections": 0,
+        "specsCreated": 0,
+        "testsRun": 0,
+        "toolsRegistered": 0
+      },
+      "groups": 0,
+      "skills": 3,
+      "snapshotSizes": {
+        "snapshotBytes": 39927,
+        "eventsBytes": 55502,
+        "journalBytes": 0
+      },
+      "eventCount": 90,
+      "baseSeq": 1,
+      "lastSeq": 90,
+      "compactionCounter": 0,
+      "domainStateHash": "900cd88709e9416f873526d96d846e309361e1070ad6ab0b031b08d6a1599813",
+      "storageMetaHash": "ffe85e22c18187a569d87e07385811c1a15e8bcd25958ba8c1d0ad146a7a1708",
+      "commitHash": "f1af5246882e0ecd1ca62356bedd740c001fcf89d802d625acf774cd8c811db2",
+      "eventChain": {
+        "count": 90,
+        "baseSeq": 1,
+        "lastSeq": 90
+      },
+      "avgSchedulerTickMs": 223.42,
+      "avgFullCycleMs": 280.92,
+      "avgCanonicalHashMs": 0.85,
+      "wallMs": 3727,
+      "cpuMs": 2698,
+      "peakRssBytes": 65859584,
+      "schedulerTicksPerSec": 3.2
+    },
+    {
+      "agents": 8,
+      "targetTicks": 10,
+      "completedTicks": 10,
+      "completedCycles": 80,
+      "successfulActions": 80,
+      "rejectedCommands": 0,
+      "errors": 0,
+      "messages": 46,
+      "stoppedByBudget": false,
+      "limitReason": null,
+      "messageRegistryEntries": 46,
+      "memory": {
+        "items": 235,
+        "bytes": 41568
+      },
+      "acMetrics": {
+        "consolidations": 0,
+        "cycles": 80,
+        "decisions": 80,
+        "executed": 80,
+        "learnEvents": 80,
+        "messagesDelivered": 40,
+        "messagesSent": 46,
+        "proposals": 80,
+        "rejected": 12
+      },
+      "devMetrics": {
+        "analyses": 0,
+        "approvals": 0,
+        "moduleResearch": 0,
+        "proposalsCreated": 0,
+        "rejections": 0,
+        "specsCreated": 0,
+        "testsRun": 0,
+        "toolsRegistered": 0
+      },
+      "groups": 1,
+      "skills": 24,
+      "snapshotSizes": {
+        "snapshotBytes": 220744,
+        "eventsBytes": 209616,
+        "journalBytes": 0
+      },
+      "eventCount": 320,
+      "baseSeq": 1,
+      "lastSeq": 320,
+      "compactionCounter": 0,
+      "domainStateHash": "12f00e64ce29303ba25b74ab6e764788dd01ef5faa1caad70960436d9544d70d",
+      "storageMetaHash": "ace137adbbb8566bd19cdf1cfdaa2fd0a3a7f76b274d53ffd8ac0b5b43825cc3",
+      "commitHash": "277f19f61d10cb1cc1505f37381f4f80019b9f5514381257c0b33df7bb983733",
+      "eventChain": {
+        "count": 320,
+        "baseSeq": 1,
+        "lastSeq": 320
+      },
+      "avgSchedulerTickMs": 4130,
+      "avgFullCycleMs": 4301.5,
+      "avgCanonicalHashMs": 3.09,
+      "wallMs": 43853,
+      "cpuMs": 36930,
+      "peakRssBytes": 175517696,
+      "schedulerTicksPerSec": 0.2
+    },
+    {
+      "agents": 16,
+      "targetTicks": 8,
+      "completedTicks": 7,
+      "completedCycles": 112,
+      "successfulActions": 112,
+      "rejectedCommands": 0,
+      "errors": 0,
+      "messages": 85,
+      "stoppedByBudget": true,
+      "limitReason": "time_budget",
+      "messageRegistryEntries": 85,
+      "memory": {
+        "items": 328,
+        "bytes": 59792
+      },
+      "acMetrics": {
+        "consolidations": 0,
+        "cycles": 112,
+        "decisions": 112,
+        "executed": 112,
+        "learnEvents": 112,
+        "messagesDelivered": 80,
+        "messagesSent": 85,
+        "proposals": 112,
+        "rejected": 10
+      },
+      "devMetrics": {
+        "analyses": 0,
+        "approvals": 0,
+        "moduleResearch": 0,
+        "proposalsCreated": 0,
+        "rejections": 0,
+        "specsCreated": 0,
+        "testsRun": 0,
+        "toolsRegistered": 0
+      },
+      "groups": 0,
+      "skills": 44,
+      "snapshotSizes": {
+        "snapshotBytes": 328595,
+        "eventsBytes": 275304,
+        "journalBytes": 0
+      },
+      "eventCount": 416,
+      "baseSeq": 1,
+      "lastSeq": 416,
+      "compactionCounter": 0,
+      "domainStateHash": "b67ff39494df2bc527401ebee881e31627abcaed4a482a5813a0dcaf2d568f2a",
+      "storageMetaHash": "3c689ac7293f9b517d5ff0e5a38d9be313bed0dd3642605912ef339a0f32ede1",
+      "commitHash": "cc2c0ba7c007363179329ad23cbff758436cc69b5625a027631a602f60cb8adf",
+      "eventChain": {
+        "count": 416,
+        "baseSeq": 1,
+        "lastSeq": 416
+      },
+      "avgSchedulerTickMs": 11402.71,
+      "avgFullCycleMs": 11665.29,
+      "avgCanonicalHashMs": 5.99,
+      "wallMs": 84193,
+      "cpuMs": 74718,
+      "peakRssBytes": 204767232,
+      "schedulerTicksPerSec": 0.1
+    },
+    {
+      "agents": 32,
+      "targetTicks": 6,
+      "completedTicks": 4,
+      "completedCycles": 128,
+      "successfulActions": 128,
+      "rejectedCommands": 0,
+      "errors": 0,
+      "messages": 89,
+      "stoppedByBudget": true,
+      "limitReason": "time_budget",
+      "messageRegistryEntries": 89,
+      "memory": {
+        "items": 372,
+        "bytes": 70961
+      },
+      "acMetrics": {
+        "consolidations": 0,
+        "cycles": 128,
+        "decisions": 128,
+        "executed": 128,
+        "learnEvents": 128,
+        "messagesDelivered": 77,
+        "messagesSent": 89,
+        "proposals": 128,
+        "rejected": 24
+      },
+      "devMetrics": {
+        "analyses": 0,
+        "approvals": 0,
+        "moduleResearch": 0,
+        "proposalsCreated": 0,
+        "rejections": 0,
+        "specsCreated": 0,
+        "testsRun": 0,
+        "toolsRegistered": 0
+      },
+      "groups": 1,
+      "skills": 88,
+      "snapshotSizes": {
+        "snapshotBytes": 422131,
+        "eventsBytes": 321881,
+        "journalBytes": 0
+      },
+      "eventCount": 488,
+      "baseSeq": 1,
+      "lastSeq": 488,
+      "compactionCounter": 0,
+      "domainStateHash": "5f03c76fb7ce62a503ebde02047b481da57192a55943fd1011a86393647d1764",
+      "storageMetaHash": "807d061bd6fd7497a2c480cd61e7ba3eda1bf8cc956806946ca56defe4bd0c7d",
+      "commitHash": "fcd263c23bd5284c4df62c2851e01dd76ea5a4b586d052945b7f81da385d1d93",
+      "eventChain": {
+        "count": 488,
+        "baseSeq": 1,
+        "lastSeq": 488
+      },
+      "avgSchedulerTickMs": 31547.5,
+      "avgFullCycleMs": 31965,
+      "avgCanonicalHashMs": 10.89,
+      "wallMs": 132822,
+      "cpuMs": 120433,
+      "peakRssBytes": 204058624,
+      "schedulerTicksPerSec": 0
+    },
+    {
+      "agents": 64,
+      "targetTicks": 100,
+      "completedTicks": 2,
+      "completedCycles": 128,
+      "successfulActions": 128,
+      "rejectedCommands": 0,
+      "errors": 0,
+      "messages": 77,
+      "stoppedByBudget": true,
+      "limitReason": "time_budget",
+      "messageRegistryEntries": 77,
+      "memory": {
+        "items": 349,
+        "bytes": 72559
+      },
+      "acMetrics": {
+        "consolidations": 0,
+        "cycles": 128,
+        "decisions": 128,
+        "executed": 128,
+        "learnEvents": 128,
+        "messagesDelivered": 74,
+        "messagesSent": 77,
+        "proposals": 128,
+        "rejected": 6
+      },
+      "devMetrics": {
+        "analyses": 0,
+        "approvals": 0,
+        "moduleResearch": 0,
+        "proposalsCreated": 0,
+        "rejections": 0,
+        "specsCreated": 0,
+        "testsRun": 0,
+        "toolsRegistered": 0
+      },
+      "groups": 1,
+      "skills": 151,
+      "snapshotSizes": {
+        "snapshotBytes": 516694,
+        "eventsBytes": 360109,
+        "journalBytes": 0
+      },
+      "eventCount": 554,
+      "baseSeq": 1,
+      "lastSeq": 554,
+      "compactionCounter": 0,
+      "domainStateHash": "fa0d4d640427d3ff15eda6f1e5b2b57d91d0d3024e0737cf87fe5ad5835e09fa",
+      "storageMetaHash": "d013c730ffbbab84f0757c73751f9412950204f62b52ef8439f60f84212e4e7c",
+      "commitHash": "8f6f5aba6e7eae90709c9e89773393542b1e6ca82b37cc25bdcf25c7b222af47",
+      "eventChain": {
+        "count": 554,
+        "baseSeq": 1,
+        "lastSeq": 554
+      },
+      "avgSchedulerTickMs": 84887,
+      "avgFullCycleMs": 85511.5,
+      "avgCanonicalHashMs": 12,
+      "wallMs": 186188,
+      "cpuMs": 169732,
+      "peakRssBytes": 212541440,
+      "schedulerTicksPerSec": 0
+    }
+  ],
+  "target64Ticks": 100,
+  "achieved64Ticks": 2,
+  "full64RequirementMet": false
+}

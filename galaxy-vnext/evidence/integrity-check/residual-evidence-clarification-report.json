@@ -1,0 +1,118 @@
+{
+  "schema": "ai-galaxy.residual-evidence-clarification-report.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "EIGHT_ITEMS_DOCUMENTED",
+  "answers": [
+    {
+      "questionId": "A7-decision",
+      "finding": "Preserve existing mismatch; correction authority not established.",
+      "evidencePath": "a7-mismatch-decision-record.json",
+      "exactSourceLocation": "decision,correctionAuthority,authorityFindings",
+      "verificationMethod": "Governance document review and hash recomputation",
+      "status": "CORRECTION_AUTHORITY_NOT_ESTABLISHED",
+      "remainingLimitation": "Original intended content unknown.",
+      "developmentImpact": "Does not block source/test work; blocks protected report hash repair.",
+      "requiresGovernanceApproval": true,
+      "nextAction": "Preserve; route any correction to owner/governance."
+    },
+    {
+      "questionId": "A4-A5-limitations",
+      "finding": "Limitations are sufficiently documented with allowed/prohibited conclusions.",
+      "evidencePath": "a4-a5-evidence-limitations-record.json",
+      "exactSourceLocation": "limitations[].claimRestricted,allowedConclusions,prohibitedConclusions",
+      "verificationMethod": "Existing report/artifact cross-reference",
+      "status": "DOCUMENTATION_SUFFICIENT",
+      "remainingLimitation": "Historical audit sources absent.",
+      "developmentImpact": "No block on ordinary development.",
+      "requiresGovernanceApproval": false,
+      "nextAction": "Cite limitations in future historical claims."
+    },
+    {
+      "questionId": "A2-16",
+      "finding": "All 16 have concrete source references; sufficiency is task-report/manifest based, not OS audit.",
+      "evidencePath": "a2-16-source-reference-extract.json",
+      "exactSourceLocation": "additions[].sourceReference",
+      "verificationMethod": "Reference path existence and report/manifest cross-check",
+      "status": "LIST_READY",
+      "remainingLimitation": "No independent write syscall audit.",
+      "developmentImpact": "None.",
+      "requiresGovernanceApproval": false,
+      "nextAction": "Use extract for provenance queries."
+    },
+    {
+      "questionId": "A1-manifests",
+      "finding": "v7/v8-A/v8-B current SHA-256 match recorded values and external checksum files.",
+      "evidencePath": "a1-manifest-integrity-confirmation.json",
+      "exactSourceLocation": "manifests[].computedSha256,checksumStdout",
+      "verificationMethod": "sha256sum raw and -c verification",
+      "status": "VERIFIED",
+      "remainingLimitation": "Current hash does not prove pre-recording history.",
+      "developmentImpact": "None.",
+      "requiresGovernanceApproval": false,
+      "nextAction": "None."
+    },
+    {
+      "questionId": "A4-timestamp",
+      "finding": "Timestamp is manifest timestamp plus matching mtime; creation-event attribution beyond current agent record is not independently audited.",
+      "evidencePath": "a4-timestamp-provenance.json",
+      "exactSourceLocation": "firstAvailableField,boundaryActorStatus",
+      "verificationMethod": "Manifest field and stat metadata",
+      "status": "TIMESTAMP_ORIGIN_PARTIALLY_PROVEN",
+      "remainingLimitation": "No birth time or audit log.",
+      "developmentImpact": "None.",
+      "requiresGovernanceApproval": false,
+      "nextAction": "Do not present as independently proven creation time."
+    },
+    {
+      "questionId": "A5-log",
+      "finding": "No execution/audit log recording the targeted manifest write was found in checked sources.",
+      "evidencePath": "a5-execution-log-location.json",
+      "exactSourceLocation": "checkedLocations,missingSources",
+      "verificationMethod": "Bounded filename/content search",
+      "status": "EXECUTION_LOG_NOT_FOUND_IN_CHECKED_SOURCES",
+      "remainingLimitation": "External session/OS logs not exhaustively searched.",
+      "developmentImpact": "None.",
+      "requiresGovernanceApproval": false,
+      "nextAction": "Search OpenCode session storage only if a future provenance task is authorized."
+    },
+    {
+      "questionId": "A2-Profile-A",
+      "finding": "All three remain PARTIALLY_CONFIRMED; contemporaneous self-records exist but independent session/manifest hash evidence is absent.",
+      "evidencePath": "a2-profile-a-confirmation-criteria.json",
+      "exactSourceLocation": "files[].criterionForConfirmed",
+      "verificationMethod": "Artifact content and relatedSources review",
+      "status": "PARTIALLY_CONFIRMED",
+      "remainingLimitation": "No independent session ID or manifest entry.",
+      "developmentImpact": "Does not block code work; blocks provenance upgrade.",
+      "requiresGovernanceApproval": false,
+      "nextAction": "Obtain session/tool-call export or authorized manifest inclusion."
+    },
+    {
+      "questionId": "A7-convention",
+      "finding": "Canonical convention reproduces both control artifacts exactly.",
+      "evidencePath": "a7-canonical-convention-verification-detail.json",
+      "exactSourceLocation": "artifacts[].match,actualStdout",
+      "verificationMethod": "Node canonical JSON recomputation",
+      "status": "VERIFIED",
+      "remainingLimitation": "Original hash-generation execution procedure was not preserved.",
+      "developmentImpact": "None.",
+      "requiresGovernanceApproval": false,
+      "nextAction": "Use same convention for future canonical artifacts."
+    }
+  ],
+  "finalAnswers": {
+    "correctionNeededNow": false,
+    "a4a5BlockDevelopment": false,
+    "limitationsDocumentedIn": "a4-a5-evidence-limitations-record.json plus existing A4/A5 requirement artifacts",
+    "all16SourceReferencesProvided": true,
+    "manifestIntegrity": true,
+    "timestampOrigin": "Partially proven from manifest timestamp/mtime; independent actor undetermined",
+    "executionLogFound": false,
+    "profileAUpgraded": false,
+    "canonicalArtifacts": [
+      "evidence/domain5-closure/domain5-discovery-evidence.json",
+      "evidence/agent-factory/agent-registry-evidence.json"
+    ]
+  },
+  "boundary": "Only new files under evidence/integrity-check were created. Protected evidence and manifests were not modified."
+}

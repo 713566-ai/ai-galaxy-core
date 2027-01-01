@@ -1,0 +1,122 @@
+# GALAXY-DEV-008 R2.1 Canonical Reconciliation Evidence
+
+Generated deterministically from the current canonical import. This is an audit inventory, not acceptance.
+
+Feature rows: **73**; mappings: CONTEXTUAL_MENTION=7, EXACT_FEATURE_CONTRACT=5, GROUPED_REFERENCE=2, MISSING_SPECIFICATION=59. Missing expected registry IDs: **F-EXT-METRIC-001**.
+
+## Dependency graph and catalog reconciliation
+
+The normalized parser direction is prerequisite → dependent. Only typed `DEPENDS_ON` and `DEPENDENT_OF` lines create edges. The current canonical graph has no typed dependency declarations, so normalized edge count is zero; this is not a claim that the architecture has no dependencies. Its visual/prose declarations remain blockers.
+
+Graph edges: **0**; graph entry declarations: **0**; parser ambiguity/malformed/cycle findings: **33**; confirmed graph/catalog contradictions: **0**; catalog-only parsed declarations: **16**; unresolved catalog fragments: **24**.
+
+| Subsystem | Graph prerequisites | Catalog parsed declarations | Negative declarations | Unresolved catalog text | Catalog line |
+| --- | --- | --- | --- | --- | --- |
+| `GAL-CORE` | — | `SHARED-INFRA` (“Shared infrastructure”) | — | “platform runtime.” — not an exact documented dependency phrase | 10 |
+| `AI-INTEL` | — | `AGENT-CIV` (“agent civilization.”); `AI-PROVIDER` (“providers”); `GAL-CORE` (“Core”) | — | — | 11 |
+| `AI-PROVIDER` | — | `SELF-DEV` (“self-development.”); `SHARED-INFRA` (“Shared security”) | — | “network” — not an exact documented dependency phrase | 12 |
+| `AGENT-CIV` | — | `AI-INTEL` (“intelligence”); `GAL-CORE` (“Core”); `HUMAN-AI` (“human ecosystem.”); `UNIVERSE` (“universe”) | — | — | 13 |
+| `AGENT-FACTORY` | — | `AGENT-CIV` (“agent civilization”); `AI-INTEL` (“Intelligence”); `SELF-DEV` (“self-development.”) | — | “provider” — not an exact documented dependency phrase | 14 |
+| `UNIVERSE` | — | `ECON` (“economy”); `GAL-CORE` (“Core”) | — | “agents” — not an exact documented dependency phrase; “network for distributed scenarios.” — not an exact documented dependency phrase | 15 |
+| `GAME-FACTORY` | — | `AGENT-FACTORY` (“agent factory”); `PLATFORM` (“platform”); `PRODUCT-FACTORY` (“Product factory”); `UNIVERSE` (“universe.”) | — | — | 16 |
+| `PRODUCT-FACTORY` | — | `AI-INTEL` (“Intelligence”); `GALAXY-ECON-EXT` (“external economy.”); `SELF-DEV` (“self-development”); `TECH-INTEL` (“TI”) | — | “provider” — not an exact documented dependency phrase | 17 |
+| `ECON` | — | `GAL-CORE` (“Core”); `UNIVERSE` (“universe”) | — | “agents” — not an exact documented dependency phrase; “product.” — not an exact documented dependency phrase | 18 |
+| `FIN-PLATFORM` | — | `GALAXY-ECON-EXT` (“external economy”); `SHARED-INFRA` (“Shared security”) | — | “compliance/legal authority.” — not an exact documented dependency phrase | 19 |
+| `GAL-NET` | — | — | `GAL-CORE` (“no Kernel dependency”) | “.” — not an exact documented dependency phrase; “platform/network resources” — not an exact documented dependency phrase; “Shared security/key-management service” — not an exact documented dependency phrase | 20 |
+| `HUMAN-AI` | — | `PLATFORM` (“Platform”); `SHARED-INFRA` (“shared identity/security”) | — | “agents” — not an exact documented dependency phrase; “network.” — not an exact documented dependency phrase; “product” — not an exact documented dependency phrase | 21 |
+| `TECH-INTEL` | — | `PLATFORM` (“platform.”); `SELF-DEV` (“self-development”); `SHARED-INFRA` (“shared security”) | — | “Provider” — not an exact documented dependency phrase | 22 |
+| `SWARM` | — | `AGENT-CIV` (“agent civilization”); `AGENT-FACTORY` (“Agent factory”); `GAL-NET` (“GAL-NET”); `SHARED-INFRA` (“shared security.”) | — | — | 23 |
+| `META-EVOL` | — | `SELF-DEV` (“Self-development”); `TECH-INTEL` (“TI”) | — | “build/test infrastructure.” — not an exact documented dependency phrase; “provider” — not an exact documented dependency phrase; “security” — not an exact documented dependency phrase | 24 |
+| `SELF-DEV` | — | — | — | “engineering runtime/provider/security.” — not an exact documented dependency phrase; “Every subsystem” — not an exact documented dependency phrase | 25 |
+| `PLATFORM` | — | `GAL-CORE` (“Core”); `HUMAN-AI` (“human ecosystem”); `SHARED-INFRA` (“shared infra”) | — | “network.” — not an exact documented dependency phrase | 26 |
+| `SHARED-INFRA` | — | — | — | “including GAL-NET key-management integration.” — not an exact documented dependency phrase; “Platform and all subsystems” — not an exact documented dependency phrase | 27 |
+| `GALAXY-ECON-EXT` | — | `ECON` (“ECON”); `FIN-PLATFORM` (“FIN-PLATFORM”); `HUMAN-AI` (“human ecosystem”); `PRODUCT-FACTORY` (“product factory”); `SELF-DEV` (“self-development.”); `TECH-INTEL` (“TI”) | — | — | 28 |
+
+## Feature-by-feature exact traceability
+
+| Feature ID | Registry subsystem | Lifecycle | Mapping status | Specification provenance | Unresolved reason |
+| --- | --- | --- | --- | --- | --- |
+| `F-CORE-001` | `GAL-CORE` | VERIFIED_BOUNDED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-CORE-002` | `GAL-CORE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-CORE-003` | `GAL-CORE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-CORE-004` | `GAL-CORE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-CORE-005` | `GAL-CORE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AI-001` | `AI-INTEL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AI-002` | `AI-INTEL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AI-003` | `AI-INTEL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PROV-001` | `AI-PROVIDER` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PROV-002` | `AI-PROVIDER` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PROV-003` | `AI-PROVIDER` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AGENT-001` | `AGENT-CIV` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AGENT-002` | `AGENT-CIV` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AGENT-003` | `AGENT-CIV` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AFACT-001` | `AGENT-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AFACT-002` | `AGENT-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AFACT-003` | `AGENT-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-AFACT-004` | `AGENT-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-UNIV-001` | `UNIVERSE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-UNIV-002` | `UNIVERSE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-UNIV-003` | `UNIVERSE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-UNIV-004` | `UNIVERSE` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-GAME-001` | `GAME-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-GAME-002` | `GAME-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-GAME-003` | `GAME-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-GAME-004` | `GAME-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PROD-001` | `PRODUCT-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PROD-002` | `PRODUCT-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PROD-003` | `PRODUCT-FACTORY` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-ECON-001` | `ECON` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-ECON-002` | `ECON` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-ECON-003` | `ECON` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-ECON-004` | `ECON` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-FIN-001` | `FIN-PLATFORM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-FIN-002` | `FIN-PLATFORM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-FIN-003` | `FIN-PLATFORM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-NET-001` | `GAL-NET` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-NET-002` | `GAL-NET` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-NET-003` | `GAL-NET` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-NET-004` | `GAL-NET` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-NODE-001` | `GAL-NET`, `SHARED-INFRA` | SPECIFIED | EXACT_FEATURE_CONTRACT | docs/SUBSYSTEM_SPECIFICATIONS.md:439,440 (`GAL-NET` — Galaxy Network: independent P2P, VPN and onion infrastructure; section 366; SHA-256 1fb56e5539b646d7993f36e17c6edcdf73e5d8f60c1da3ebc806e3824404ae91) | — |
+| `F-NODE-002` | `GAL-NET`, `SWARM` | SPECIFIED | EXACT_FEATURE_CONTRACT | docs/SUBSYSTEM_SPECIFICATIONS.md:441 (`GAL-NET` — Galaxy Network: independent P2P, VPN and onion infrastructure; section 366; SHA-256 1fb56e5539b646d7993f36e17c6edcdf73e5d8f60c1da3ebc806e3824404ae91) | — |
+| `F-NODE-003` | `GAL-NET`, `SHARED-INFRA` | SPECIFIED | EXACT_FEATURE_CONTRACT | docs/SUBSYSTEM_SPECIFICATIONS.md:442,443 (`GAL-NET` — Galaxy Network: independent P2P, VPN and onion infrastructure; section 366; SHA-256 1fb56e5539b646d7993f36e17c6edcdf73e5d8f60c1da3ebc806e3824404ae91) | — |
+| `F-NODE-004` | `SWARM`, `SHARED-INFRA` | SPECIFIED | EXACT_FEATURE_CONTRACT | docs/SUBSYSTEM_SPECIFICATIONS.md:444,445,446 (`GAL-NET` — Galaxy Network: independent P2P, VPN and onion infrastructure; section 366; SHA-256 1fb56e5539b646d7993f36e17c6edcdf73e5d8f60c1da3ebc806e3824404ae91) | — |
+| `F-NODE-005` | `GAL-NET`, `SWARM`, `SHARED-INFRA` | SPECIFIED | EXACT_FEATURE_CONTRACT | docs/SUBSYSTEM_SPECIFICATIONS.md:447,448 (`GAL-NET` — Galaxy Network: independent P2P, VPN and onion infrastructure; section 366; SHA-256 1fb56e5539b646d7993f36e17c6edcdf73e5d8f60c1da3ebc806e3824404ae91) | — |
+| `F-HUMAN-001` | `HUMAN-AI` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-HUMAN-002` | `HUMAN-AI` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-HUMAN-003` | `HUMAN-AI` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-TI-001` | `TECH-INTEL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-TI-002` | `TECH-INTEL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-TI-003` | `TECH-INTEL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-SWARM-001` | `SWARM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-SWARM-002` | `SWARM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-META-001` | `META-EVOL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-META-002` | `META-EVOL` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-SELF-001` | `SELF-DEV` | SPECIFIED | GROUPED_REFERENCE | — | Only a range/group mention exists; not an individual contract. |
+| `F-SELF-002` | `SELF-DEV` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-SELF-003` | `SELF-DEV` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-SELF-004` | `SELF-DEV` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-SELF-005` | `SELF-DEV` | SPECIFIED | GROUPED_REFERENCE | — | Only a range/group mention exists; not an individual contract. |
+| `F-PLAT-001` | `PLATFORM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PLAT-002` | `PLATFORM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-PLAT-003` | `PLATFORM` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-INFRA-001` | `SHARED-INFRA` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-INFRA-002` | `SHARED-INFRA` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-INFRA-003` | `SHARED-INFRA` | SPECIFIED | MISSING_SPECIFICATION | — | No exact individual feature contract row found in authoritative subsystem specifications. |
+| `F-EXT-001` | `GALAXY-ECON-EXT` | SPECIFIED | CONTEXTUAL_MENTION | — | ID occurs in contextual prose, not a normative feature-specific contract row. |
+| `F-EXT-002` | `GALAXY-ECON-EXT` | SPECIFIED | CONTEXTUAL_MENTION | — | ID occurs in contextual prose, not a normative feature-specific contract row. |
+| `F-EXT-003` | `GALAXY-ECON-EXT` | SPECIFIED | CONTEXTUAL_MENTION | — | ID occurs in contextual prose, not a normative feature-specific contract row. |
+| `F-EXT-004` | `GALAXY-ECON-EXT` | SPECIFIED | CONTEXTUAL_MENTION | — | ID occurs in contextual prose, not a normative feature-specific contract row. |
+| `F-EXT-005` | `GALAXY-ECON-EXT` | SPECIFIED | CONTEXTUAL_MENTION | — | ID occurs in contextual prose, not a normative feature-specific contract row. |
+| `F-EXT-006` | `GALAXY-ECON-EXT` | SPECIFIED | CONTEXTUAL_MENTION | — | ID occurs in contextual prose, not a normative feature-specific contract row. |
+| `F-EXT-007` | `GALAXY-ECON-EXT` | SPECIFIED | CONTEXTUAL_MENTION | — | ID occurs in contextual prose, not a normative feature-specific contract row. |
+
+## Missing registry ID and lifecycle evidence
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| `F-EXT-METRIC-001` | Missing registry row; intentionally not created. | Mentioned in `FEATURE_REGISTRY.md` prose, absent from registry table; owner/lifecycle/row not fabricated. |
+| `F-CORE-001` | Registry says `VERIFIED_BOUNDED`; evidence inconsistency unresolved. | Exact contract mapping absent, and no feature-scoped verification record is bound by the registry row; import finding `feature.lifecycle_evidence_unbound.f-core-001`. Lifecycle was not changed. |
+
+## Source documents
+
+Feature contract extraction was searched over every extant path in `CANONICAL_FILES`; only the five F-NODE contracts in `SUBSYSTEM_SPECIFICATIONS.md` produce exact individual contract rows. The `FEATURE_REGISTRY.md` rows are intentionally excluded as their own evidence.

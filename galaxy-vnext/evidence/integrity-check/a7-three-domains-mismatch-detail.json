@@ -1,0 +1,18 @@
+{
+  "schema": "ai-galaxy.integrity.a7-mismatch-detail.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "EVIDENCE_UNAVAILABLE_FOR_EXACT_CAUSE",
+  "recordedSha256": "e9c5e0e8ed600ef91d1ac3ff5d71ae9caf022b1d1e99ada979d8b85e9734b5c0",
+  "computedSha256": "260e3778b6b20096969612f019db5058efcd2ed2b447fdd8f563aae529f7fc1d",
+  "mismatchReason": "Recorded digest does not reproduce under documented recursive-key-sorted compact canonical JSON. It also does not match insertion-order canonical JSON, canonical JSON including sha256, raw file bytes, trimmed raw bytes, or canonical bytes plus newline. Likely generated over a different pre-final object or content changed after hashing; no write/audit log proves the exact operation.",
+  "artifactSpecific": true,
+  "conventionSpecific": false,
+  "whatToDo": "Do not modify the protected artifact. Preserve mismatch as artifact-specific integrity anomaly. Any future correction requires an authorized change record and recomputation.",
+  "isSubstitution": false,
+  "substitutionEstablished": false,
+  "evidence": [
+    "evidence/three-domains-final-report.json",
+    "sha256Method field",
+    "read-only serialization comparison"
+  ]
+}

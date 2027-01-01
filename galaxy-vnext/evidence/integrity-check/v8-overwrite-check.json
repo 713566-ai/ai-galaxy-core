@@ -1,0 +1,26 @@
+{
+  "schema": "ai-galaxy.integrity.v8-overwrite.v1",
+  "timestamp": "2027-01-01T02:35:25.273Z",
+  "targetedPath": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+  "previousSha256": null,
+  "currentSha256": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656",
+  "expectedCurrentSha256": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656",
+  "overwritten": false,
+  "overwrittenByThisIntegrityCheck": false,
+  "newFileCreatedByModuleKindWork": true,
+  "separateRootV8Path": "evidence/persistent-storage-manifest.v8.json",
+  "separateRootV8Sha256": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c",
+  "separateRootV8OverwrittenByThisWork": false,
+  "overwriteSigns": {
+    "priorTargetedV8InV7Manifest": false,
+    "backupOrPreimageFound": false,
+    "currentMtime": "2027-01-01T02:06:12.024Z",
+    "currentCtime": "2027-01-01T02:06:12.024Z",
+    "currentSize": 48770,
+    "note": "writeFileSync is not existence-audited by the application; absence in the 03:15 v7 evidence walk and absence of any prior hash/backup are the available evidence. No prior targeted v8 SHA can be reconstructed."
+  },
+  "evidence": [
+    "v8-existence-check.json",
+    "evidence/targeted-closure/persistent-storage-manifest.v8.json"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "ai-galaxy.a1-source-extraction-test-spec.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "currentCoverage": {
+    "indirectAssertion": "tests/a1-generator-persistence-order.js:43-46 returns a plain source string from the fake router; generator.generate calls extractSource at agents/engineering/providerAdapterGenerator.js:137. Successful generation, source SHA and later contract validation prove extraction returned non-empty JavaScript, but no test calls extractSource directly.",
+    "existingGeneratorCoverage": "tests/provider-adapter-generator.js exercises generation with a fenced/plain fixture but does not table-test extractSource edge cases."
+  },
+  "gap": "No direct assertions for js/javascript/cjs/generic fences, missing trailing newline normalization, non-string input, empty input, or oversized input.",
+  "proposedTest": {
+    "file": "tests/a1-source-extraction-unit.js",
+    "status": "ADDED",
+    "inputs": [
+      "plain CommonJS source with trailing newline",
+      "```js fenced source",
+      "```javascript fenced source",
+      "```cjs fenced source",
+      "generic ``` fenced source",
+      "source without trailing newline",
+      "null and numeric content",
+      "whitespace-only content",
+      "source larger than 256 KiB"
+    ],
+    "assertions": [
+      "Exact extracted string for plain and all supported fence forms.",
+      "One trailing newline is appended when absent.",
+      "TypeError for non-string content.",
+      "RangeError for empty and oversized content."
+    ],
+    "expectedResult": "All assertions pass; no filesystem, registry, provider or network required."
+  },
+  "realObjects": ["Real extractSource function", "Node assert/strict"],
+  "positivePath": true,
+  "negativePath": true,
+  "canBeAddedAutonomously": true,
+  "blocker": null,
+  "execution": {
+    "command": "node --require <evidence>/assertion-counter-hook.cjs tests/a1-source-extraction-unit.js",
+    "exitCode": 0,
+    "assertionCalls": 10,
+    "methods": { "equal": 6, "throws": 4 },
+    "log": "evidence/targeted-closure/test-output/instrumented/a1-source-extraction-unit.log",
+    "countFile": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-source-extraction-unit.json"
+  },
+  "evidence": [
+    "tests/a1-source-extraction-unit.js",
+    "agents/engineering/providerAdapterGenerator.js:54-63",
+    "evidence/targeted-closure/test-output/instrumented/a1-source-extraction-unit.log"
+  ]
+}

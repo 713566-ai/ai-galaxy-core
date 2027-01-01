@@ -1,0 +1,86 @@
+{
+  "schema": "ai-galaxy.d2-analytical-classification.v1",
+  "timestamp": "2027-01-01T00:10:00+02:00",
+  "byteExactVerified": [
+    {
+      "file": "galaxy-vnext/agents/engineering/providerAdapterLifecycle.js",
+      "baselineHash": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7",
+      "baselineArtifact": "providerAdapterLifecycle.d2-baseline.js",
+      "diffArtifact": "providerAdapterLifecycle.since-final.patch",
+      "currentHash": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125",
+      "scope": "Byte-exact reconstruction of the final/continuation baseline and a generated post-final/A1 patch. This is not the original D2 test-assertion diff."
+    }
+  ],
+  "hashTransitions": [
+    {
+      "file": "agents/engineering/inferenceResultStore.js",
+      "transition": "96e19549318bfcb9012933ac294595e4ba32f2ca41d330b6874e5dbf5af3fabc -> 8c968304bb34d32613aab7de3c558f41942e9d3050f9d2053267aa9739c6c1d1",
+      "classification": "HASH_TRANSITION_VERIFIED; SOURCE_DIFF_UNAVAILABLE"
+    },
+    {
+      "file": "tests/provider-adapter-generator.js",
+      "transition": "0fb4c787e435746662840d49733eb17b80139970d75c1d186a5e13a7fc65eeee -> a755ee359eb8545e5ec7311dc807a1f30b47c1c4794624800f909f85fa582f55",
+      "classification": "HASH_TRANSITION_PLUS_ASSERTION_DISCLOSURE; NO_BYTE_EXACT_UNIFIED_TEST_DIFF"
+    },
+    {
+      "file": "tests/provider-adapter-lifecycle.js",
+      "transition": "a0a40250b0ab438e1ba600033c183af4e9d4462a0802179ed4276219343c3ca0 -> 468db1d0473f41ff30d1ea2868891cd9771ec4904be8da8263858ece879b00dc",
+      "classification": "HASH_TRANSITION_PLUS_ASSERTION_DISCLOSURE; NO_BYTE_EXACT_UNIFIED_TEST_DIFF"
+    },
+    {
+      "file": "tests/provider-inference-result-store.js",
+      "transition": "37ce7ef700ff0e962e3178582d35de327b1ac2801be6c74378881967c075b826 -> 4938a21c0375d500656d1dbef66396f45c08569b93b00039991be8f420b2f27f",
+      "classification": "HASH_TRANSITION_PLUS_ASSERTION_DISCLOSURE; NO_BYTE_EXACT_UNIFIED_TEST_DIFF"
+    }
+  ],
+  "partialReconstructable": [
+    {
+      "file": "tests/provider-adapter-generator.js",
+      "known": "Added assertion list, reason, before/after hashes and current source/test.",
+      "missing": "Exact removed/added line unified diff from pre-D2 bytes."
+    },
+    {
+      "file": "tests/provider-adapter-lifecycle.js",
+      "known": "Added rollback/revalidation/activation/restart assertions and hashes.",
+      "missing": "Exact unified diff from pre-D2 bytes."
+    },
+    {
+      "file": "tests/provider-inference-result-store.js",
+      "known": "Hash contract, redaction and restart assertions plus hashes.",
+      "missing": "Exact unified diff from pre-D2 bytes."
+    },
+    {
+      "file": "agents/engineering/providerAdapterGenerator.js",
+      "known": "File was newly added in final manifest and hash remained unchanged through continuation/parallel/current before later unrelated work.",
+      "missing": "No D2-period source modification to reconstruct."
+    }
+  ],
+  "noPreImage": [
+    {
+      "file": "agents/engineering/inferenceResultStore.js",
+      "missingHash": "96e19549318bfcb9012933ac294595e4ba32f2ca41d330b6874e5dbf5af3fabc",
+      "impossible": "Exact source lines, added/changed/removed production assertions, and byte-level proof that no guard was weakened during that transition."
+    }
+  ],
+  "analyticalStatus": {
+    "byteExactVerification": "PARTIAL",
+    "hashTransitionEvidence": "VERIFIED",
+    "testAssertionDisclosure": "PARTIALLY_VERIFIED",
+    "historicalBehaviorPreservation": "PARTIALLY_VERIFIED",
+    "inferenceStoreSourceDiff": "EVIDENCE_UNAVAILABLE",
+    "overallD2": "VERIFIED_WITH_DIFF_DISCLOSURE as historical evidence label, not byte-exact verification for every file"
+  },
+  "canKeepOverallStatus": {
+    "answer": true,
+    "basis": "The historical D2 status was explicitly 'VERIFIED WITH DIFF DISCLOSURE', which permits hash/assertion disclosure without byte-exact preimages. It must not be interpreted as VERIFIED byte-exact source diff for inferenceResultStore.js. The status should remain unchanged unless an authorized acceptance process reclassifies it.",
+    "recommendedWording": "D2 = VERIFIED WITH DIFF DISCLOSURE for retained test/assertion/hash evidence; production-source unified diff is PARTIAL and inference-store pre-image is UNAVAILABLE."
+  },
+  "completionRequirements": [
+    "Exact pre-change and final source/test bytes or Git blobs.",
+    "Reproducible unified diff.",
+    "Before/after SHA-256 manifest.",
+    "Assertion-to-requirement/test mapping.",
+    "Executed test logs and assertion counts.",
+    "Independent review or authorized acceptance record if D2 is a gate."
+  ]
+}

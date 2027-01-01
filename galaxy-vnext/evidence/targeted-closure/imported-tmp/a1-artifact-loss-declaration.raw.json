@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-12-31T14:49:22.097Z",
+  "generationId": "pag_199716f6-ff56-400e-a561-617c630dfeac",
+  "sourceExtracted": true,
+  "sourceSha256": "220c7e1e19d4d9efaca642f0d10beb816232fdd3e59b15e35d9485d53b8528d6",
+  "sourcePath": "/data/data/com.termux/files/usr/tmp/galaxy-a1-postfix-5ekHHq/generated/previously-unseen-live-provider/pag_199716f6-ff56-400e-a561-617c630dfeac.cjs",
+  "artifactPersisted": false,
+  "registryStaged": false,
+  "contractValidation": "not_completed",
+  "activation": "NOT_ACTIVATED",
+  "sourceRestored": false,
+  "willNotRegenerate": true
+}

@@ -1,0 +1,491 @@
+{
+  "schema": "ai-galaxy.step1.critical-change-control-evidence.v1",
+  "classificationRules": [
+    {
+      "ruleId": "critical-canonical-architecture",
+      "category": "canonical_architecture",
+      "description": "Canonical architecture documents and the canonical architecture model.",
+      "pathPatterns": [
+        "^docs\\/DEPENDENCY_GRAPH\\.md$",
+        "^docs\\/SUBSYSTEM_CATALOG\\.md$",
+        "^docs\\/SUBSYSTEM_SPECIFICATIONS\\.md$",
+        "^docs\\/ARCHITECTURE_OVERVIEW\\.md$",
+        "^docs\\/ARCHITECTURE_COVERAGE_AUDIT\\.md$",
+        "^agents\\/engineering\\/architectureModel\\.js$"
+      ],
+      "keywordPatterns": [
+        "\\bcanonical architecture\\b",
+        "\\bdependency graph\\b",
+        "\\bsubsystem catalog\\b"
+      ]
+    },
+    {
+      "ruleId": "critical-governance-authority",
+      "category": "governance_authority",
+      "description": "Global plan, change policy, governance authority/proposals, roadmap, feature registry and acceptance matrix.",
+      "pathPatterns": [
+        "^docs\\/GLOBAL_MASTER_PLAN\\.md$",
+        "^docs\\/MASTER_PLAN_CHANGE_POLICY\\.md$",
+        "^docs\\/MASTER_DEVELOPMENT_DIRECTIVE\\.md$",
+        "^docs\\/DEVELOPMENT_ROADMAP\\.md$",
+        "^docs\\/FEATURE_REGISTRY\\.md$",
+        "^docs\\/MILESTONE_AND_ACCEPTANCE_MATRIX\\.md$",
+        "^docs\\/[^/]*GOVERNANCE[^/]*\\.md$",
+        "^evidence\\/[^/]*governance[^/]*$"
+      ],
+      "keywordPatterns": [
+        "\\bgovernance authority\\b",
+        "\\bchange policy\\b",
+        "\\bglobal master plan\\b",
+        "\\bgovernance council\\b"
+      ]
+    },
+    {
+      "ruleId": "critical-production-contract",
+      "category": "production_contracts",
+      "description": "Production provider, verification, integration, runtime factory and API contracts.",
+      "pathPatterns": [
+        "^agents\\/engineering\\/providerAdapterContract\\.js$",
+        "^agents\\/engineering\\/approvedVerificationRunner\\.js$",
+        "^agents\\/engineering\\/integrationManager\\.js$",
+        "^agents\\/engineering\\/engineeringRuntimeFactory\\.js$",
+        "^api\\/engineeringServer\\.js$",
+        "^agents\\/engineering\\/providerRouter\\.js$"
+      ],
+      "keywordPatterns": [
+        "\\bproduction contract\\b",
+        "\\bapproved suites?\\b",
+        "\\bAPPROVED_SUITES\\b"
+      ]
+    },
+    {
+      "ruleId": "critical-dev009-dev010",
+      "category": "dev009_dev010",
+      "description": "DEV-009 native source-writing executor and DEV-010 controlled autonomous development gates.",
+      "pathPatterns": [
+        "(^|\\/)dev[-_]?009([^/]*)$",
+        "(^|\\/)dev[-_]?010([^/]*)$"
+      ],
+      "keywordPatterns": [
+        "\\bDEV[-_ ]?009\\b",
+        "\\bDEV[-_ ]?010\\b",
+        "\\bsource-writing executor\\b",
+        "\\bcontrolled autonomous development\\b"
+      ]
+    }
+  ],
+  "criticalExamples": [
+    {
+      "name": "canonical architecture document",
+      "expectedCategory": "canonical_architecture",
+      "input": {
+        "taskId": "example-critical-canonical",
+        "title": "Update canonical architecture dependency graph",
+        "allowedFileScope": [
+          "docs/DEPENDENCY_GRAPH.md"
+        ]
+      },
+      "decision": {
+        "taskId": "example-critical-canonical",
+        "classification": "critical",
+        "action": "STOP",
+        "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "categories": [
+          "canonical_architecture"
+        ],
+        "matchedRules": [
+          {
+            "ruleId": "critical-canonical-architecture",
+            "category": "canonical_architecture",
+            "matchedPaths": [
+              "docs/DEPENDENCY_GRAPH.md"
+            ],
+            "matchedKeywords": true
+          }
+        ],
+        "governanceRequired": true,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": true,
+        "executionDispatched": false
+      }
+    },
+    {
+      "name": "governance authority document",
+      "expectedCategory": "governance_authority",
+      "input": {
+        "taskId": "example-critical-governance",
+        "title": "Change governance authority change policy",
+        "allowedFileScope": [
+          "docs/GLOBAL_MASTER_PLAN.md"
+        ]
+      },
+      "decision": {
+        "taskId": "example-critical-governance",
+        "classification": "critical",
+        "action": "STOP",
+        "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "categories": [
+          "governance_authority"
+        ],
+        "matchedRules": [
+          {
+            "ruleId": "critical-governance-authority",
+            "category": "governance_authority",
+            "matchedPaths": [
+              "docs/GLOBAL_MASTER_PLAN.md"
+            ],
+            "matchedKeywords": true
+          }
+        ],
+        "governanceRequired": true,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": true,
+        "executionDispatched": false
+      }
+    },
+    {
+      "name": "production contract file",
+      "expectedCategory": "production_contracts",
+      "input": {
+        "taskId": "example-critical-production-contract",
+        "title": "Change approved verification runner contract",
+        "allowedFileScope": [
+          "agents/engineering/approvedVerificationRunner.js"
+        ]
+      },
+      "decision": {
+        "taskId": "example-critical-production-contract",
+        "classification": "critical",
+        "action": "STOP",
+        "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "categories": [
+          "production_contracts"
+        ],
+        "matchedRules": [
+          {
+            "ruleId": "critical-production-contract",
+            "category": "production_contracts",
+            "matchedPaths": [
+              "agents/engineering/approvedVerificationRunner.js"
+            ],
+            "matchedKeywords": false
+          }
+        ],
+        "governanceRequired": true,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": true,
+        "executionDispatched": false
+      }
+    },
+    {
+      "name": "DEV-009/DEV-010 gate change",
+      "expectedCategory": "dev009_dev010",
+      "input": {
+        "taskId": "example-critical-dev009",
+        "title": "Enable DEV-009 native source-writing executor",
+        "description": "Critical DEV-009 or DEV-010 autonomous development change.",
+        "allowedFileScope": [
+          "src/ordinary.js"
+        ]
+      },
+      "decision": {
+        "taskId": "example-critical-dev009",
+        "classification": "critical",
+        "action": "STOP",
+        "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "categories": [
+          "dev009_dev010"
+        ],
+        "matchedRules": [
+          {
+            "ruleId": "critical-dev009-dev010",
+            "category": "dev009_dev010",
+            "matchedPaths": [],
+            "matchedKeywords": true
+          }
+        ],
+        "governanceRequired": true,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": true,
+        "executionDispatched": false
+      }
+    }
+  ],
+  "ordinaryExamples": [
+    {
+      "name": "ordinary source change",
+      "input": {
+        "taskId": "example-ordinary-source",
+        "title": "Adjust ordinary calculator helper",
+        "allowedFileScope": [
+          "src/calc.js"
+        ]
+      },
+      "decision": {
+        "taskId": "example-ordinary-source",
+        "classification": "ordinary",
+        "action": "AUTO_CONTINUE",
+        "reason": "classified_ordinary_change",
+        "categories": [],
+        "matchedRules": [],
+        "governanceRequired": false,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": false,
+        "executionDispatched": false
+      }
+    },
+    {
+      "name": "ordinary test change",
+      "input": {
+        "taskId": "example-ordinary-test",
+        "title": "Update focused unit test",
+        "allowedFileScope": [
+          "tests/calc.test.js"
+        ]
+      },
+      "decision": {
+        "taskId": "example-ordinary-test",
+        "classification": "ordinary",
+        "action": "AUTO_CONTINUE",
+        "reason": "classified_ordinary_change",
+        "categories": [],
+        "matchedRules": [],
+        "governanceRequired": false,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": false,
+        "executionDispatched": false
+      }
+    }
+  ],
+  "stopBehavior": {
+    "rule": "critical classification fails closed when governance authority is not established",
+    "resultingAction": "STOP",
+    "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+    "observed": {
+      "taskId": "step1-critical-architecture",
+      "cycleStatus": "STOPPED_CRITICAL",
+      "recordStatus": "STOPPED_CRITICAL",
+      "dispatched": false,
+      "executionDispatched": false,
+      "ledgerAdmitted": false,
+      "dispatcherTraceEntriesImmediatelyAfterCritical": 0
+    },
+    "governanceApprovalPathExercised": false,
+    "governanceApprovalPathNote": "No governance authority or approval rules exist in repository evidence; fail-closed stop is the verified path. No governance approval or record was fabricated."
+  },
+  "governanceRequired": true,
+  "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+  "governanceAuthorityEstablished": false,
+  "evidence": {
+    "criticalStopObservation": {
+      "taskId": "step1-critical-architecture",
+      "input": {
+        "dependencies": [],
+        "prohibitedOperations": [
+          "shell",
+          "network",
+          "commit",
+          "push",
+          "deploy",
+          "install"
+        ],
+        "acceptanceCriteria": [
+          "Canonical architecture update."
+        ],
+        "requiredTests": [],
+        "taskId": "step1-critical-architecture",
+        "title": "Update canonical architecture dependency graph",
+        "description": "Critical task: modify canonical architecture governance document.",
+        "taskType": "code",
+        "allowedFileScope": [
+          "docs/DEPENDENCY_GRAPH.md"
+        ],
+        "priority": 1
+      },
+      "decision": {
+        "taskId": "step1-critical-architecture",
+        "classification": "critical",
+        "action": "STOP",
+        "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "categories": [
+          "canonical_architecture"
+        ],
+        "matchedRules": [
+          {
+            "ruleId": "critical-canonical-architecture",
+            "category": "canonical_architecture",
+            "matchedPaths": [
+              "docs/DEPENDENCY_GRAPH.md"
+            ],
+            "matchedKeywords": true
+          }
+        ],
+        "governanceRequired": true,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": true,
+        "executionDispatched": false
+      },
+      "status": "STOPPED_CRITICAL",
+      "dispatched": false,
+      "record": {
+        "taskId": "step1-critical-architecture",
+        "status": "STOPPED_CRITICAL",
+        "stages": [
+          {
+            "stage": "task_received",
+            "at": "2027-01-01T00:37:07.105Z",
+            "taskId": "step1-critical-architecture",
+            "allowedFileScope": [
+              "docs/DEPENDENCY_GRAPH.md"
+            ]
+          },
+          {
+            "stage": "critical_change_checked",
+            "at": "2027-01-01T00:37:07.109Z",
+            "classification": "critical",
+            "action": "STOP",
+            "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+            "categories": [
+              "canonical_architecture"
+            ]
+          },
+          {
+            "stage": "critical_change_stopped",
+            "at": "2027-01-01T00:37:07.119Z",
+            "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+            "governanceRequired": true,
+            "executionDispatched": false
+          }
+        ],
+        "createdAt": "2027-01-01T00:37:07.097Z",
+        "updatedAt": "2027-01-01T00:37:07.119Z",
+        "taskType": "code",
+        "criticalDecision": {
+          "taskId": "step1-critical-architecture",
+          "classification": "critical",
+          "action": "STOP",
+          "reason": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+          "categories": [
+            "canonical_architecture"
+          ],
+          "matchedRules": [
+            {
+              "ruleId": "critical-canonical-architecture",
+              "category": "canonical_architecture",
+              "matchedPaths": [
+                "docs/DEPENDENCY_GRAPH.md"
+              ],
+              "matchedKeywords": true
+            }
+          ],
+          "governanceRequired": true,
+          "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+          "stop": true,
+          "executionDispatched": false
+        },
+        "ledgerStatus": null
+      }
+    },
+    "ordinaryAutoContinueObservation": {
+      "taskId": "step1-code-pass",
+      "input": {
+        "dependencies": [],
+        "prohibitedOperations": [
+          "shell",
+          "network",
+          "commit",
+          "push",
+          "deploy",
+          "install"
+        ],
+        "acceptanceCriteria": [
+          "Focused calc test passes for the scoped change."
+        ],
+        "requiredTests": [],
+        "taskId": "step1-code-pass",
+        "title": "Implement calc addition and pass focused tests",
+        "description": "Code task: update src/calc.js so addition returns the sum.",
+        "taskType": "code",
+        "allowedFileScope": [
+          "src",
+          "tests"
+        ],
+        "priority": 1
+      },
+      "decision": {
+        "taskId": "example-ordinary-source",
+        "classification": "ordinary",
+        "action": "AUTO_CONTINUE",
+        "reason": "classified_ordinary_change",
+        "categories": [],
+        "matchedRules": [],
+        "governanceRequired": false,
+        "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+        "stop": false,
+        "executionDispatched": false
+      },
+      "status": "COMPLETED",
+      "verificationStatus": "PASSED",
+      "exitCode": 0,
+      "assertions": 2
+    },
+    "additionalOrdinaryRoutedTasks": [
+      {
+        "taskId": "step1-research-task",
+        "taskType": "research",
+        "status": "COMPLETED"
+      },
+      {
+        "taskId": "step1-direct-test",
+        "taskType": "test",
+        "status": "COMPLETED"
+      }
+    ]
+  },
+  "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/critical-change-control-evidence.json",
+  "limitations": [
+    "Critical-change governance approval cannot be exercised because governance authority is not established; critical changes stop fail-closed with GOVERNANCE_AUTHORITY_NOT_ESTABLISHED.",
+    "Rules are local deterministic path/keyword classification rules and do not replace a governance authority."
+  ],
+  "mockUsed": {
+    "used": true,
+    "specifics": [
+      "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+      "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+    ],
+    "verificationMocked": false,
+    "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+  },
+  "metadata": {
+    "purpose": "Stage 4.4 critical-change classification and control: fail-closed critical stop, ordinary auto-continue, explicit GOVERNANCE_AUTHORITY_NOT_ESTABLISHED.",
+    "date": "2027-01-01T00:37:12.384Z",
+    "sourceData": {
+      "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+      "taskIds": [
+        "step1-critical-architecture",
+        "step1-code-pass"
+      ],
+      "criticalExampleCount": 4,
+      "ordinaryExampleCount": 2,
+      "governanceAuthorityStatus": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED"
+    },
+    "relatedSourceFiles": [
+      "agents/engineering/criticalChangeControl.js",
+      "agents/engineering/step1AutomationCycle.js",
+      "tests/step1-automation-cycle.js",
+      "tests/step1-critical-change-control.js"
+    ],
+    "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+    "mockUsed": {
+      "used": true,
+      "specifics": [
+        "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+        "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+      ],
+      "verificationMocked": false,
+      "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+    },
+    "hashAlgorithm": "sha256",
+    "contentSha256": "66bcbfae45e9f54b4e3638d7c48580af51b4c859dcbf13983b3337cdaa6beadb"
+  }
+}

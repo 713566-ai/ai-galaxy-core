@@ -1,0 +1,51 @@
+{
+  "schema": "ai-galaxy.step1.module-kind-current-inspection.v1",
+  "timestamp": "2027-01-01T03:50:00+02:00",
+  "status": "INSPECTION_COMPLETE",
+  "currentImplementationFile": "agents/engineering/architectureModel.js",
+  "fields": [
+    "repositoryAnalysis",
+    "modules",
+    "dependencyEdges",
+    "contracts",
+    "domains",
+    "entryPoints",
+    "expectedModules",
+    "gaps",
+    "updatedAt",
+    "version/checksum envelope on disk"
+  ],
+  "aggregatesBeforeModuleKind": [
+    "modules",
+    "dependencyEdges",
+    "contracts",
+    "domains",
+    "gaps"
+  ],
+  "moduleConstruction": "rebuild() calls repositoryAnalyzer.listSourceFiles(), analyzes each file, maps facts into module records with path/imports/exports/declarations/status/domain, then derives contracts from exports and dependencyEdges from imports.",
+  "integrationPoints": [
+    "createArchitectureModel(options)",
+    "rebuild({workspacePath, entryPoints, expectedModules})",
+    "snapshot()",
+    "queryGaps(expectedModules)",
+    "findModule(modulePath)"
+  ],
+  "consumers": [
+    "agents/engineering/engineeringRuntimeFactory.js",
+    "agents/engineering/repositoryAnalystAgent.js",
+    "agents/engineering/step1AutomationCycle.js",
+    "agents/engineering/roadmapEngine.js",
+    "agents/engineering/internalEngineeringTeam.js",
+    "planner input via engineeringRuntimeFactory.planTask"
+  ],
+  "snapshots": [
+    "evidence/step1-automation/architecture-model-before-exclusion.json",
+    "evidence/step1-automation/architecture-model-post-exclusion.snapshot.json",
+    "evidence/step1-automation/architecture-model-current-final-closure.json",
+    "evidence/step1-automation/architecture-model-module-kind-rebuild.json"
+  ],
+  "evidence": [
+    "agents/engineering/architectureModel.js:1-245",
+    "module-kind-rebuild-summary.json"
+  ]
+}

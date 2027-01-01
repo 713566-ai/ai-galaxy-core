@@ -1,0 +1,187 @@
+{
+  "schema": "ai-galaxy.domain5-profile-a-creation-process.v1",
+  "purpose": "Prepare the exact, isolation-confirmed creation and authentication procedure for Galaxy profile A using provider github-copilot. Process is ready for user execution; this Stage 1 run did not create profile A, did not run OAuth and did not create profile B.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "evidence/domain5-closure/profile-a-isolation-confirmation.json (isolationConfirmed=true; OpenCode v2.6.7 source and isolated probe evidence)",
+    "evidence/domain5-closure/g3-first-provider-selection.json (selected provider github-copilot)",
+    "evidence/domain5-closure/g3-user-auth-instructions.md (read-only prior procedure reference)",
+    "agents/engineering/openCodeAccountManager.js profilePaths/profileEnv/serviceFor/authenticatedProviders",
+    "Installed OpenCode CLI opencode v2.6.7"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/profile-a-isolation-confirmation.json",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-post-auth-verification.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/domain5-discovery-evidence.json"
+  ],
+  "evidentiaryStatus": "USER_ACTION_REQUIRED",
+  "status": "WAITING_FOR_USER_AUTH",
+  "timestamp": "2027-01-01T02:29:02.918Z",
+  "isolationConfirmed": true,
+  "provider": "github-copilot",
+  "authFlow": {
+    "type": "OAuth device/browser flow",
+    "provider": "github-copilot",
+    "deploymentChoiceIfPrompted": "GitHub.com",
+    "executedBy": "user in interactive Termux terminal only",
+    "agentMayExecute": false,
+    "loginCommand": "opencode auth login github-copilot --standalone",
+    "storage": "SQLite credential table at $PROFILE_ROOT/opencode.db (OPENCODE_DB override); legacy auth.json fallback under $PROFILE_ROOT/data/opencode/auth.json",
+    "isolationMechanism": "Profile-scoped HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, OPENCODE_DB, TMPDIR and profile-owned OPENCODE_SERVER_PASSWORD; isolation confirmed factually in profile-a-isolation-confirmation.json. --standalone alone is not treated as credential isolation.",
+    "notes": "No OAuth was executed in this run. The user must complete the interactive device/browser step; the agent must never ask for or print tokens, cookies, passwords or credential export output."
+  },
+  "exactCommand": "opencode auth login github-copilot --standalone",
+  "creationCommands": {
+    "createPendingProfile": "cd /data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext\nnode - <<'NODE'\nconst { createOpenCodeAccountManager } = require('./agents/engineering/openCodeAccountManager');\nconst root = '/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts';\n(async () => {\n  const manager = createOpenCodeAccountManager({ root });\n  try {\n    const account = await manager.createProfile({ providerId: 'github-copilot' });\n    console.log(JSON.stringify({\n      accountRef: account.accountRef,\n      serviceProfileId: account.serviceProfileId,\n      providerId: account.providerId,\n      authStatus: account.authStatus,\n      serviceStatus: account.serviceStatus\n    }, null, 2));\n  } finally {\n    await manager.close();\n  }\n})().catch((error) => { console.error(error.message); process.exitCode = 1; });\nNODE",
+    "configureEnvironment": [
+      "ROOT=\"/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts\"",
+      "SERVICE_PROFILE_ID=\"ocp_...\"  # replace with real serviceProfileId returned by createProfile; never invent it",
+      "PROFILE_ROOT=\"$ROOT/$SERVICE_PROFILE_ID\"",
+      "export HOME=\"$PROFILE_ROOT/home\"",
+      "export XDG_CONFIG_HOME=\"$PROFILE_ROOT/config\"",
+      "export XDG_DATA_HOME=\"$PROFILE_ROOT/data\"",
+      "export XDG_STATE_HOME=\"$PROFILE_ROOT/state\"",
+      "export OPENCODE_DB=\"$PROFILE_ROOT/opencode.db\"",
+      "export TMPDIR=\"$PROFILE_ROOT/tmp\"",
+      "export OPENCODE_SERVER_PASSWORD=\"$(cat \"$PROFILE_ROOT/service-password\")\"",
+      "mkdir -p \"$HOME\" \"$XDG_CONFIG_HOME\" \"$XDG_DATA_HOME\" \"$XDG_STATE_HOME\" \"$TMPDIR\""
+    ],
+    "preAuthIsolationCheck": [
+      "test \"$(realpath \"$OPENCODE_DB\")\" = \"$PROFILE_ROOT/opencode.db\" && echo DB_PATH_OK",
+      "opencode debug paths",
+      "opencode auth list --format json --standalone   # expected: [] before login"
+    ],
+    "login": "opencode auth login github-copilot --standalone",
+    "postAuthAuthList": "opencode auth list --format json --standalone",
+    "postAuthModelDiscovery": "opencode models --standalone | grep '^github-copilot/' | head -20",
+    "postAuthGalaxyRefresh": "Use existing engineering API token or accountManager.refresh(); do not print tokens.",
+    "postAuthBinding": "accountManager.binding(accountRef, modelId) and accountManager.serviceForBinding(binding)"
+  },
+  "envVars": {
+    "HOME": "$PROFILE_ROOT/home",
+    "XDG_CONFIG_HOME": "$PROFILE_ROOT/config",
+    "XDG_DATA_HOME": "$PROFILE_ROOT/data",
+    "XDG_STATE_HOME": "$PROFILE_ROOT/state",
+    "OPENCODE_DB": "$PROFILE_ROOT/opencode.db",
+    "TMPDIR": "$PROFILE_ROOT/tmp",
+    "OPENCODE_SERVER_PASSWORD": "$(cat \"$PROFILE_ROOT/service-password\") (profile-owned loopback service password; never print)",
+    "PATH": "inherited; must include the opencode executable"
+  },
+  "envVarsConfirmedDetail": {
+    "confirmedBy": "evidence/domain5-closure/profile-a-isolation-confirmation.json",
+    "optionalNotRequired": {
+      "XDG_CACHE_HOME": "Not set by ProfileEnv; defaults to $PROFILE_ROOT/home/.cache/opencode because HOME is profile-scoped.",
+      "OPENCODE_CONFIG_DIR": "Not set; config is isolated through XDG_CONFIG_HOME=$PROFILE_ROOT/config.",
+      "OPENCODE_TEST_HOME": "Not set; HOME and XDG directories provide isolation."
+    },
+    "credentialIsolationConclusion": "Provider credential storage resolves to $PROFILE_ROOT/opencode.db credential table; legacy auth.json resolves to $PROFILE_ROOT/data/opencode/auth.json; host global opencode.db is not selected."
+  },
+  "postAuthChecks": [
+    {
+      "id": "db-path-containment",
+      "command": "test \"$(realpath \"$OPENCODE_DB\")\" = \"$PROFILE_ROOT/opencode.db\" && echo DB_PATH_OK",
+      "expected": "DB_PATH_OK; OPENCODE_DB resolves exactly to $PROFILE_ROOT/opencode.db"
+    },
+    {
+      "id": "db-file-exists",
+      "command": "test -f \"$PROFILE_ROOT/opencode.db\" && echo DB_FILE_OK",
+      "expected": "DB_FILE_OK"
+    },
+    {
+      "id": "no-symlink-escape",
+      "command": "find \"$PROFILE_ROOT\" -type l -ls",
+      "expected": "No symlink points outside PROFILE_ROOT (especially not to host ~/.local/share/opencode, ~/.config/opencode or /data/data/com.termux/files/home)"
+    },
+    {
+      "id": "isolated-auth-list",
+      "command": "opencode auth list --format json --standalone",
+      "expected": "Exit 0; redacted provider metadata includes github-copilot connection stored in profile DB; do not paste secret values"
+    },
+    {
+      "id": "profile-db-credential-metadata",
+      "command": "python3 read-only sqlite3 query: SELECT COUNT(*) FROM credential WHERE active = 1; SELECT COUNT(*) FROM credential; (do not SELECT value)",
+      "expected": "At least one active credential row in $PROFILE_ROOT/opencode.db; no credential values printed or persisted"
+    },
+    {
+      "id": "isolated-model-discovery",
+      "command": "opencode models --standalone | grep '^github-copilot/' | head -20",
+      "expected": "At least one github-copilot/<model> line listed in isolated env; this is model discovery, not live inference"
+    },
+    {
+      "id": "galaxy-refresh",
+      "command": "accountManager.refresh() or GET consulting existing engineering API with existing bearer token",
+      "expected": "providerId=github-copilot, authStatus=connected, serviceStatus=available, non-empty availableModels"
+    },
+    {
+      "id": "binding-service",
+      "command": "accountManager.binding(accountRef, modelId); accountManager.serviceForBinding(binding)",
+      "expected": "binding non-null; serviceForBinding returns profile env, loopback apiBaseUrl and profile-owned service"
+    },
+    {
+      "id": "managed-service-health",
+      "command": "Check managed service health endpoint for profile A via account manager; do not print OPENCODE_SERVER_PASSWORD",
+      "expected": "Service starts available with profile env; loopback only on managed port"
+    },
+    {
+      "id": "no-legacy-global-auth-copy",
+      "command": "test ! -e \"$PROFILE_ROOT/auth.json\" || echo \"inspect metadata only: auth.json inside profile root is allowed only if inside PROFILE_ROOT\"",
+      "expected": "No global auth.json copied; any auth.json is inside PROFILE_ROOT/data/opencode or PROFILE_ROOT only and isolated"
+    }
+  ],
+  "successSigns": [
+    "createProfile returns real accountRef and serviceProfileId with providerId=github-copilot; pending profile is inside the Galaxy opencode-accounts root.",
+    "OPENCODE_DB resolves to $PROFILE_ROOT/opencode.db and profile DB contains at least one active credential row after user OAuth.",
+    "opencode auth list --format json --standalone reports github-copilot connection in isolated env.",
+    "opencode models --standalone lists at least one github-copilot model.",
+    "Galaxy account refresh reports authStatus=connected and serviceStatus=available with non-empty availableModels.",
+    "accountManager.binding(accountRef, modelId) is non-null and serviceForBinding returns profile env, loopback apiBaseUrl and owned service.",
+    "No symlink escapes; no credential material appears in evidence or chat."
+  ],
+  "failureSigns": [
+    "createProfile fails or returns missing/invalid accountRef or serviceProfileId.",
+    "opencode auth list --format json --standalone shows no github-copilot connection after OAuth or reports an error.",
+    "OPENCODE_DB resolves to host global ~/.local/share/opencode/opencode.db or any path outside PROFILE_ROOT.",
+    "Profile DB has 0 credential rows while auth claims success; or credentials appear in host global DB instead of profile DB.",
+    "Any symlink inside PROFILE_ROOT points outside PROFILE_ROOT, or global auth.json/opencode.db was copied into profile.",
+    "opencode models --standalone has no github-copilot model lines.",
+    "Galaxy refresh keeps authStatus=pending/disconnected/error or serviceStatus=unavailable.",
+    "binding() returns null or serviceForBinding fails.",
+    "Any token, password, cookie, auth export output or database value is printed or written to evidence."
+  ],
+  "credentialLeakageCheck": {
+    "rules": [
+      "Never run opencode auth export for profile A evidence.",
+      "Never print OPENCODE_SERVER_PASSWORD, service-password contents, tokens, cookies, auth.json contents, opencode.db values or credential table value column.",
+      "Evidence may contain only provider/model IDs, accountRef, serviceProfileId, statuses, path-containment results, metadata row counts and timestamps.",
+      "Never copy host global auth.json or host global opencode.db into profile A.",
+      "Never set OPENCODE_DB or XDG_DATA_HOME to a host path; keep all profile paths inside PROFILE_ROOT."
+    ],
+    "commands": [
+      "test \"$(realpath \"$OPENCODE_DB\")\" = \"$PROFILE_ROOT/opencode.db\" && echo DB_PATH_OK",
+      "find \"$PROFILE_ROOT\" -type l -ls",
+      "env | grep -E \"^(HOME|XDG_|OPENCODE_DB|TMPDIR)=\" | sed \"s#$PROFILE_ROOT#<PROFILE_ROOT>#g\"",
+      "python3 metadata-only sqlite query using SELECT COUNT(*) FROM credential and SELECT COUNT(*) FROM session_v2; never SELECT value"
+    ],
+    "expected": "All path checks remain inside PROFILE_ROOT; no symlink escape; no credential values in terminal capture or evidence."
+  },
+  "notPerformedInStage1": {
+    "profileACreated": false,
+    "oauthExecuted": false,
+    "profileBCreated": false,
+    "aToBSwitchingExecuted": false,
+    "v9ManifestCreated": false,
+    "externalProviderInferenceExecuted": false
+  },
+  "evidence": [
+    "evidence/domain5-closure/profile-a-isolation-confirmation.json",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-post-auth-verification.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "agents/engineering/openCodeAccountManager.js",
+    "OpenCode v2.6.7 bundle chunks cited in profile-a-isolation-confirmation.json"
+  ],
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v9.json when that manifest is created in a later run (not created in this Stage 1 run).",
+  "sha256": "9022f3d7f3ffaeaaaece7803be81ea96f8a2fbc9fbde4d31d18a1b024f1e0c64"
+}

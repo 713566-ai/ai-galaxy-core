@@ -1,0 +1,321 @@
+{
+  "schema": "ai-galaxy.three-domains-final-report.v1",
+  "purpose": "Final common report for sequential assignment: Domain #5 AI Provider & Model Management (closure or evidence-backed BLOCKED), minimal Domain #4 Agent Development & Evolution Factory, and preserved Domain #11 Galaxy Network. Reports statuses, evidence, boundaries and common verification without changing historical statuses.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "All Domain #5 artifacts under evidence/domain5-closure/ produced 2027-01-01",
+    "All Domain #4 artifacts under evidence/agent-factory/ produced 2027-01-01",
+    "Existing Domain #11 artifacts under evidence/galaxy-network/ read-only (untouched)",
+    "Protected historical baseline: evidence/step1-automation/, evidence/targeted-closure/, evidence/galaxy-network/, persistent-storage-manifest.json v7",
+    "Live local loopback Ollama qwen3:4b inference; no external providers used"
+  ],
+  "relatedSources": [
+    "evidence/domain5-closure/domain5-discovery-evidence.json",
+    "evidence/domain5-closure/g3-first-provider-selection.json",
+    "evidence/domain5-closure/g3-user-auth-instructions.md",
+    "evidence/domain5-closure/g3-post-auth-verification.json",
+    "evidence/domain5-closure/account-switching-trace.json",
+    "evidence/domain5-closure/galaxy-wide-integration-evidence.json",
+    "evidence/domain5-closure/scheduler-live-evidence.json",
+    "evidence/agent-factory/agent-factory-discovery-evidence.json",
+    "evidence/agent-factory/agent-specification-format.json",
+    "evidence/agent-creation-evidence.json",
+    "evidence/agent-testing-evidence.json",
+    "evidence/agent-registry-evidence.json",
+    "evidence/agent-specialization-evidence.json",
+    "evidence/persistent-storage-manifest.v8.json",
+    "evidence/persistent-storage-manifest.v8.sha256",
+    "evidence/targeted-closure/persistent-storage-manifest.json"
+  ],
+  "evidentiaryStatus": "FINAL_REPORT_EMITTED; DOMAIN_5_PARTIAL_BLOCKED; DOMAIN_4_VERIFIED; DOMAIN_11_UNTOUCHED",
+  "timestamp": "2027-01-01T02:12:47.757Z",
+  "domains": {
+    "5": {
+      "name": "AI Provider & Model Management",
+      "status": "BLOCKED",
+      "closureAssessment": "EVIDENCE_BACKED_PARTIAL_CLOSURE; BLOCKED_BY_USER_ACTION_REQUIRED_AUTH",
+      "blockerClassification": "USER_ACTION_REQUIRED",
+      "summary": "Discovery verified 0 isolated Galaxy profiles and real local loopback Ollama inference availability. All seven required components are connected through GalaxyInferenceGateway and the existing Provider Router; persistence/error checks passed with disclosed deterministic test provider. Persistent scheduler live run completed 3 real local Ollama cycles with recovery, continuing unfinished task, non-repeated completed task and preserved session bindings. G3 provider certification and A->B account switching remain blocked because no isolated profiles exist and interactive login was not performed.",
+      "evidenceArtifacts": [
+        "evidence/domain5-closure/domain5-discovery-evidence.json",
+        "evidence/domain5-closure/g3-first-provider-selection.json",
+        "evidence/domain5-closure/g3-user-auth-instructions.md",
+        "evidence/domain5-closure/g3-post-auth-verification.json",
+        "evidence/domain5-closure/account-switching-trace.json",
+        "evidence/domain5-closure/galaxy-wide-integration-evidence.json",
+        "evidence/domain5-closure/scheduler-live-evidence.json"
+      ],
+      "subStatuses": {
+        "discovery": {
+          "status": "VERIFIED",
+          "profilesFound": 0,
+          "realInferenceAvailable": true,
+          "evidence": "evidence/domain5-closure/domain5-discovery-evidence.json"
+        },
+        "g3FirstProviderSelection": {
+          "status": "USER_ACTION_REQUIRED; SELECTED_NOT_CERTIFIED",
+          "selectedProvider": "github-copilot",
+          "evidence": "evidence/domain5-closure/g3-first-provider-selection.json"
+        },
+        "g3UserAuthInstructions": {
+          "status": "USER_ACTION_REQUIRED; NOT_EXECUTED",
+          "evidence": "evidence/domain5-closure/g3-user-auth-instructions.md"
+        },
+        "g3PostAuthVerification": {
+          "status": "CHECKLIST_READY_NOT_EXECUTED; USER_ACTION_REQUIRED",
+          "evidence": "evidence/domain5-closure/g3-post-auth-verification.json"
+        },
+        "accountSwitching": {
+          "status": "BLOCKED",
+          "reason": "profilesFound=0; two real isolated authenticated profiles required; interactive login prohibited",
+          "evidence": "evidence/domain5-closure/account-switching-trace.json"
+        },
+        "galaxyWideIntegration": {
+          "status": "VERIFIED_WITH_DETERMINISTIC_TEST_PROVIDER",
+          "connected": [
+            "Architect",
+            "Planner",
+            "Research Agents",
+            "Agent Development & Evolution Factory",
+            "Technology Intelligence",
+            "Swarm Intelligence",
+            "Autonomous Self-Development"
+          ],
+          "notConnected": [],
+          "liveInferenceClaimed": false,
+          "evidence": "evidence/domain5-closure/galaxy-wide-integration-evidence.json"
+        },
+        "schedulerLive": {
+          "status": "LIVE_VERIFIED_LOCAL_OLLAMA",
+          "cyclesRun": 3,
+          "liveInference": true,
+          "allPassed": true,
+          "evidence": "evidence/domain5-closure/scheduler-live-evidence.json"
+        }
+      },
+      "blockers": [
+        {
+          "id": "G3_EXTERNAL_OAUTH_USER_ACTION",
+          "classification": "USER_ACTION_REQUIRED",
+          "detail": "No isolated authenticated github-copilot profile; no interactive login executed."
+        },
+        {
+          "id": "ACCOUNT_SWITCHING_NO_PROFILES",
+          "classification": "USER_ACTION_REQUIRED",
+          "detail": "profilesFound=0; profile A and B cannot be fabricated; linked switch trace was not produced."
+        }
+      ]
+    },
+    "4": {
+      "name": "Agent Development & Evolution Factory",
+      "status": "CLOSED_WITHIN_MINIMAL_SCOPE",
+      "closureAssessment": "IMPLEMENTED_TESTED_VERIFIED; NO_EVOLUTION_OR_DEV010_CLAIM",
+      "summary": "Inspected existing role factories/contracts and dispatcher mapping; added single persistent checksummed agent registry with technical justification (no prior persistent registry existed), canonical specification format/validation, creation, deterministic and live local Ollama testing, registry restart operations and bounded specialization compatible with existing Architect/Planner/Worker roles and Engineering Runtime contour. No self-evolution loop or DEV-010 entry claimed.",
+      "evidenceArtifacts": [
+        "evidence/agent-factory/agent-factory-discovery-evidence.json",
+        "evidence/agent-factory/agent-specification-format.json",
+        "evidence/agent-creation-evidence.json",
+        "evidence/agent-testing-evidence.json",
+        "evidence/agent-registry-evidence.json",
+        "evidence/agent-specialization-evidence.json"
+      ],
+      "verification": {
+        "deterministicFactoryTestPassed": true,
+        "liveLocalOllamaFactoryTestPassed": true,
+        "liveInference": true,
+        "registryReopenPersistenceVerified": true,
+        "specializationCompatibilityVerified": true,
+        "approvalConstraintEnforced": true
+      }
+    },
+    "11": {
+      "name": "Galaxy Network (GAL-NET)",
+      "status": "SPEC_READY; IMPLEMENTATION NOT_IMPLEMENTED",
+      "evidentiaryStatus": "DOCUMENT_READY; SPEC_READY",
+      "implementationStatus": "NOT_IMPLEMENTED",
+      "touched": false,
+      "summary": "Domain #11 architecture specification artifacts remain untouched from prior work; no source/runtime/network implementation or live multi-node test was produced or claimed in this assignment.",
+      "evidenceArtifacts": [
+        "evidence/galaxy-network/galaxy-network-architecture.md",
+        "evidence/galaxy-network/galaxy-network-components.json",
+        "evidence/galaxy-network/galaxy-network-protocols.json",
+        "evidence/galaxy-network/galaxy-network-limitations.json",
+        "evidence/galaxy-network/galaxy-network-node-consent.json",
+        "evidence/galaxy-network/galaxy-network-roadmap.json",
+        "evidence/galaxy-network/galaxy-network-manifest.json"
+      ]
+    }
+  },
+  "historicalStatuses": {
+    "A1": {
+      "status": "BLOCKED_ARTIFACT_NOT_PERSISTED; sourceExtracted=true; artifactPersisted=false; sourceContentLost=true; recoveryPossible=false",
+      "preserved": true,
+      "notReopened": true
+    },
+    "G3": {
+      "status": "GLOBAL_AUTH_METADATA_CONFIRMED; ISOLATED_PROFILE_AUTH_FLOW_NOT_CONFIRMED; AUTH_FLOW_NOT_CONFIRMED_FOR_G3_CERTIFICATION; USER_ACTION_REQUIRED",
+      "blockerClassification": "USER_ACTION_REQUIRED",
+      "preserved": true
+    },
+    "D2": {
+      "status": "D2_CRITERIA_NOT_FORMALIZED; HISTORICAL_STATUS_PRESERVED; ANALYTIC_TEST_CLASSIFICATION=VERIFIED_WITH_DIFF_DISCLOSURE; REQUESTED_SOURCE_UNIFIED_DIFF=PARTIAL",
+      "historicalStatus": "VERIFIED WITH DIFF DISCLOSURE",
+      "preserved": true
+    },
+    "Sandbox": {
+      "status": "LOCAL_PREPARATION_LIMITED_TO_DESIGN_AND_EXISTING_NODE_LAYER; EXTERNAL_RUNNER_REQUIRED; OS_LEVEL_SANDBOX_FALSE; LOCAL_NODE_PERMISSION_LAYER_RETAINED",
+      "blockerClassification": "EXTERNAL_INFRASTRUCTURE_REQUIRED",
+      "preserved": true,
+      "notClosed": true
+    },
+    "Section9": {
+      "status": "NOT CLOSED",
+      "preserved": true,
+      "notClosed": true
+    },
+    "ArchitectureModel": {
+      "status": "IMPLEMENTED AND PLANNER-WIRED; DEV-009/DEV-010 TASK INTEGRATION INCOMPLETE; NOT CLOSED",
+      "preserved": true,
+      "notClosed": true
+    },
+    "Section9Closed": false,
+    "SandboxClosed": false,
+    "ArchitectureModelClosed": false
+  },
+  "boundaries": {
+    "notTouched": [
+      "legacy code outside galaxy-vnext/",
+      "evidence/step1-automation/ existing files (no session writes)",
+      "evidence/targeted-closure/ (no session writes)",
+      "evidence/galaxy-network/ (no session writes)",
+      "evidence/targeted-closure/persistent-storage-manifest.json v7",
+      "evidence/targeted-closure/persistent-storage-manifest.sha256 v7",
+      "docs/GLOBAL_MASTER_PLAN.md",
+      "APPROVED_SUITES",
+      "DEV-009 and DEV-010",
+      "Galaxy runtime (not restarted)",
+      "external inference providers (none called)",
+      "governance authorities (none fabricated)"
+    ],
+    "constraintsHonored": {
+      "noLegacyChanges": true,
+      "noCommitOrPush": true,
+      "noGalaxyRuntimeRestart": true,
+      "noExternalInferenceProviders": true,
+      "noFakeProfilesOrCredentials": true,
+      "noFakeGovernanceAuthorities": true,
+      "noDev009Dev010Entry": true,
+      "noApprovedSuitesChanges": true,
+      "noGlobalMasterPlanChanges": true,
+      "noHistoryStatusChanges": true,
+      "section9NotClosed": true,
+      "sandboxNotClosed": true,
+      "architectureModelNotClosed": true,
+      "domain11Untouched": true,
+      "v7ManifestUnchanged": true
+    },
+    "protectedVerification": {
+      "v7ManifestSha256": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1",
+      "v7ManifestExpectedSha256": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1",
+      "v7ManifestUnchanged": true,
+      "v7ListedFilesChecked": 172,
+      "v7ListedFilesMissing": [],
+      "v7ListedFilesHashMismatches": [],
+      "v7ListedExistingFilesPreserved": true,
+      "protectedCombinedHashBeforeSession": "ca5e39de5ddbf3efb2b7e375af96f901aa3e8b16e0ef414f04d2bba928799416",
+      "protectedCombinedHashNow": "e7abe5421a8f919e07e7ee68afbb09f689aea83d900d1198281eaf92b8d2f9c8",
+      "protectedFilesModifiedDuringSessionObserved": [
+        {
+          "path": "evidence/step1-automation/module-kind-regression.log",
+          "mtimeUtc": "2027-01-01T02:03:03.272410+00:00"
+        },
+        {
+          "path": "evidence/step1-automation/module-kind-regression.count.json",
+          "mtimeUtc": "2027-01-01T02:03:03.276410+00:00"
+        },
+        {
+          "path": "evidence/step1-automation/architecture-model-current-inspection.json",
+          "mtimeUtc": "2027-01-01T02:04:28.736410+00:00"
+        },
+        {
+          "path": "evidence/step1-automation/module-kind-classification-rules.json",
+          "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+        },
+        {
+          "path": "evidence/step1-automation/module-kind-implementation-evidence.json",
+          "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+        },
+        {
+          "path": "evidence/step1-automation/module-kind-consumers-impact.json",
+          "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+        },
+        {
+          "path": "evidence/step1-automation/module-kind-backward-compatibility.json",
+          "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+        },
+        {
+          "path": "evidence/step1-automation/module-kind-regression-tests.json",
+          "mtimeUtc": "2027-01-01T02:04:28.740410+00:00"
+        },
+        {
+          "path": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+          "mtimeUtc": "2027-01-01T02:06:12.024410+00:00"
+        },
+        {
+          "path": "evidence/targeted-closure/persistent-storage-manifest.v8.sha256",
+          "mtimeUtc": "2027-01-01T02:06:12.024410+00:00"
+        }
+      ],
+      "note": "This session wrote only new files under evidence/domain5-closure, evidence/agent-factory, evidence/three-domains-final-report.json, evidence/persistent-storage-manifest.v8.json and .sha256 plus source/test changes. Protected directory files observed as added/modified during session were not created or modified by this session and were left untouched."
+    },
+    "newFilesCreatedByThisSession": [
+      "evidence/domain5-closure/* (7 required artifacts)",
+      "evidence/agent-factory/* (6 required artifacts)",
+      "evidence/three-domains-final-report.json",
+      "evidence/persistent-storage-manifest.v8.json",
+      "evidence/persistent-storage-manifest.v8.sha256"
+    ],
+    "disclosureOnObservedConcurrentProtectedChanges": "During the session, new files appeared under evidence/step1-automation/ and evidence/targeted-closure/persistent-storage-manifest.v8.* from an external/concurrent actor. This session did not create or modify them and left them untouched. All 172 files listed in v7 manifest were re-verified unchanged."
+  },
+  "commonVerification": {
+    "timestamp": "2027-01-01T02:12:30.280Z",
+    "requiredDomain5ArtifactsPresent": true,
+    "requiredAgentFactoryArtifactsPresent": true,
+    "missingFiles": [],
+    "metadataErrors": [],
+    "selfHashErrors": [],
+    "domain5FieldErrors": {
+      "discoveryMissing": [],
+      "integrationMissing": [],
+      "componentFieldErrors": []
+    },
+    "checks": {
+      "discoveryProfilesFound": 0,
+      "discoveryRealInferenceAvailable": true,
+      "integrationConnected": [
+        "Architect",
+        "Planner",
+        "Research Agents",
+        "Agent Development & Evolution Factory",
+        "Technology Intelligence",
+        "Swarm Intelligence",
+        "Autonomous Self-Development"
+      ],
+      "integrationNotConnected": [],
+      "schedulerCyclesRun": 3,
+      "schedulerLiveInference": true,
+      "schedulerAllPassed": true,
+      "accountSwitchingStatus": "BLOCKED",
+      "accountSwitchingTraceProduced": false
+    },
+    "v7ManifestUnchanged": true,
+    "v7ListedFilesChecked": 172,
+    "v7ListedExistingFilesPreserved": true,
+    "persistentStorageManifestV8": "evidence/persistent-storage-manifest.v8.json",
+    "persistentStorageManifestV8Sha256File": "evidence/persistent-storage-manifest.v8.sha256",
+    "manifestVerificationCommand": "sha256sum -c evidence/persistent-storage-manifest.v8.sha256"
+  },
+  "overallStatus": "PARTIAL_CLOSURE: DOMAIN_4_VERIFIED; DOMAIN_5_BLOCKED_USER_ACTION_REQUIRED; DOMAIN_11_PRESERVED_UNTOUCHED_SPEC_READY",
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "e9c5e0e8ed600ef91d1ac3ff5d71ae9caf022b1d1e99ada979d8b85e9734b5c0"
+}

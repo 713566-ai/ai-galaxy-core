@@ -1,0 +1,100 @@
+{
+  "schema": "ai-galaxy.verification-suite-approval.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "previousStatus": "RULE_PARTIAL",
+  "status": "NO_FORMAL_APPROVAL_PROCEDURE_FOUND; NO_APPROVAL_AUTHORITY_FOUND; GOVERNANCE_APPROVAL_REQUIRED",
+  "findings": {
+    "approvedSuiteStorage": {
+      "location": "galaxy-vnext/agents/engineering/approvedVerificationRunner.js:11-55",
+      "mechanism": "APPROVED_SUITES is a frozen in-code object; there is no external approved-suite registry, config file, or signed manifest read by the runner.",
+      "export": "approvedVerificationRunner.js:285-293 exports createApprovedVerificationRunner, APPROVED_SUITES, and resource limits."
+    },
+    "howSuiteIsAdded": {
+      "currentMechanism": "A code change adds a key to APPROVED_SUITES with type, paths, kinds, extensions, maxChanges, and either documentation requirements or projectTest. The runner validates task.requiredTests against those IDs at lines 85-99 and executes javascript-source/javascript-project-test suites at lines 177-214.",
+      "runtimeSelection": "verificationPipeline.js:91-132 invokes verificationRunner.run(taskId, task, changes); absent/failed suite leaves requiredTests blocked and integration preflight unavailable."
+    },
+    "formalApprovalProcedure": {
+      "found": false,
+      "evidence": [
+        "ENGINEERING_RUNTIME.md:49-52 requires an approved isolated test runner and complete security/regression evidence but does not name an approver or approval record format.",
+        "MASTER_PLAN_CHANGE_POLICY.md:7-15 says canonical governance changes require an authorized decision and does not identify approvers.",
+        "MASTER_PLAN_CHANGE_POLICY.md:63-69 prohibits self/model-only approval and deriving approval from a passing test.",
+        "GALAXY_DEV_008_R2_2_8...md lines 106, 170, 199, 304-307 documents suite mechanics and the absent governance/acceptance authority."
+      ]
+    },
+    "approvalAuthority": {
+      "found": false,
+      "note": "Task fields approved=true, approvedBy, operatorId, reviewer IDs, and suite IDs are caller/runtime claims. Engineering code records them but does not authenticate a governance principal. No constituted Governance Council or trusted authority verifier was found."
+    },
+    "securityAndRegressionCriteriaAlreadyEnforcedMechanically": [
+      "Exact task scope and workspace scope match: verificationPipeline.js:22-33.",
+      "Workspace change manifest and artifact collection: verificationPipeline.js:35-59.",
+      "Syntax check for changed JavaScript: verificationPipeline.js:77-89.",
+      "Approved suite ID allowlist and duplicate rejection: approvedVerificationRunner.js:85-99.",
+      "Change count, path, kind, extension, size, UTF-8, symlink and containment checks: approvedVerificationRunner.js:100-152.",
+      "Fixed project test executable with no shell and bounded env/timeout: approvedVerificationRunner.js:195-213.",
+      "Workspace mutation and base-digest checks during run: approvedVerificationRunner.js:232-245.",
+      "Integration preflight digest match: approvedVerificationRunner.js:246-263."
+    ],
+    "readinessForRequestedTargets": [
+      {
+        "target": "agents/engineering/providerAdapterGenerator.js",
+        "focusedEvidence": "tests/provider-adapter-generator.js passed with 38 instrumented assertion calls; generator writes atomically and remains fail-closed for activation.",
+        "approvedSuiteRegistered": false,
+        "missing": ["Approved suite ID", "Independent security/regression review", "Formal approval record", "Integration preflight authorization"]
+      },
+      {
+        "target": "agents/engineering/providerAdapterLifecycle.js",
+        "focusedEvidence": "provider-adapter-lifecycle 12 assertions, a1-persistence-order 12, and a1-generate-return-contract 15 passed after the order/return-contract change.",
+        "approvedSuiteRegistered": false,
+        "missing": ["Approved suite ID covering lifecycle order and return contract", "Review of generate() contract change", "Formal approval"]
+      },
+      {
+        "target": "agents/engineering/inferenceResultStore.js",
+        "focusedEvidence": "provider-inference-result-store passed with 8 instrumented assertion calls covering hash, redaction, persistence and restart.",
+        "approvedSuiteRegistered": false,
+        "missing": ["Approved suite ID", "Security/regression evidence for stored inference content"]
+      },
+      {
+        "target": "tests/a1-generator-persistence-order.js",
+        "focusedEvidence": "Real filesystem/registry/contract-runner regression passed with 12 assertions; synthetic provider only.",
+        "approvedSuiteRegistered": false,
+        "missing": ["Registration as projectTest in an approved suite", "Approval authority", "Evidence that temp-root test is accepted as regression evidence"]
+      }
+    ]
+  },
+  "proposedMinimalProcedure": {
+    "proposal": [
+      "Create a suite proposal artifact with suite ID, exact source/test paths, before/after SHA-256, command, timeout, resource limits, and task scope digest.",
+      "Run the candidate suite in an isolated workspace with no credentials and record stdout/stderr, exit code, assertion counts, timestamps, and environment boundary.",
+      "Perform security review for path escape, symlink/race, network/process/credential access, resource exhaustion, and test-only mock leakage.",
+      "Perform regression review showing prior behavior/contracts and compatibility impact.",
+      "Obtain approval from a human or governance component with independently established authority; record approver identity, authority reference, suite ID, scope digest, evidence digest, decision, timestamp, and expiry/revocation.",
+      "Only then modify APPROVED_SUITES through a separately scoped change and preserve proposal/approval/evidence hashes in the repository evidence directory.",
+      "Run approvedVerificationRunner and integration preflight; a passing test alone is not approval."
+    ],
+    "requiredEvidenceFormat": {
+      "suiteId": "kebab-case stable ID",
+      "paths": "exact repository-relative files",
+      "projectTest": "exact test entry point",
+      "command": "node <test> or fixed runner command",
+      "sha256": "all changed and executed files",
+      "exitCode": 0,
+      "assertionOrScenarioCounts": "measured, not estimated",
+      "securityReview": "findings and residual risks",
+      "approval": "authenticated authority record; not a model-generated approvedBy string"
+    },
+    "possibleApprovalSubject": "A human operator with documented delegated authority, or a formally constituted Governance Council/authority verifier. This investigation does not appoint either.",
+    "currentApprovalSubject": null
+  },
+  "blockerClassification": "GOVERNANCE_APPROVAL_REQUIRED",
+  "recommendedNextAction": "Prepare the suite proposal and evidence bundle autonomously; do not edit APPROVED_SUITES until an authorized human/governance approval record exists.",
+  "autonomousNextStepAvailable": true,
+  "evidence": [
+    "galaxy-vnext/agents/engineering/approvedVerificationRunner.js:11-55,85-99,177-214,246-293",
+    "galaxy-vnext/agents/engineering/verificationPipeline.js:91-132",
+    "galaxy-vnext/docs/ENGINEERING_RUNTIME.md:49-52",
+    "galaxy-vnext/docs/MASTER_PLAN_CHANGE_POLICY.md:7-15,63-77",
+    "galaxy-vnext/evidence/targeted-closure/test-assertion-reporting.generated.json"
+  ]
+}

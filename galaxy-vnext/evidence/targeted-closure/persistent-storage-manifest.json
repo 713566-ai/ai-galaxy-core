@@ -1,0 +1,1098 @@
+{
+  "schema": "ai-galaxy.persistent-storage-manifest.v7",
+  "timestamp": "2027-01-01T01:15:10.394Z",
+  "persistentStorage": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/targeted-closure",
+  "evidenceRoot": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence",
+  "repositoryRoot": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+  "previousManifest": {
+    "path": "evidence/targeted-closure/persistent-storage-manifest.before-remaining-eight.json",
+    "schema": "ai-galaxy.persistent-storage-manifest.v6",
+    "timestamp": "2027-01-01T01:02:22.464Z",
+    "fileCount": 163
+  },
+  "summary": {
+    "sourceOrTestFilesHashed": 9,
+    "evidenceFilesHashed": 163,
+    "totalFilesHashed": 172,
+    "remainingEightSpecsAdded": true,
+    "codeChangedInThisRound": false,
+    "liveGenerationRerun": false,
+    "publicNetworkingUsed": false,
+    "fullTestSuiteRun": false,
+    "commitOrPush": false,
+    "runtimeRestart": false,
+    "approvedSuitesModified": false
+  },
+  "sourceChanges": [
+    {
+      "path": "agents/engineering/repositoryAnalyzer.js",
+      "sha256": "16d4da1614ea7c9d472147d759d793b94d6da86da6df25dcf775b2dd8e9ba820"
+    },
+    {
+      "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "sha256": "ddfc5ca0a2f19a216c6fe8f41eed72c830c99ad0c2aa14d232b98a975d0a806e"
+    },
+    {
+      "path": "agents/engineering/providerAdapterLifecycle.js",
+      "sha256": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125"
+    },
+    {
+      "path": "tests/a1-source-extraction-unit.js",
+      "sha256": "7df2936fa8ef9f7c3ae4cbf9de830d61cff0f39e94d919560a45a5fde16eedc1"
+    },
+    {
+      "path": "tests/a1-lifecycle-rejected-path.js",
+      "sha256": "03fa79c4665af1165df04c2c5133b785cda3397c1f22205f5bdca492d1255d15"
+    },
+    {
+      "path": "tests/a1-child-process-persistence.js",
+      "sha256": "7deb1b4e2a1d568fc5617eb57b8757bc2a481ab18043560d701e408bec6a5a70"
+    },
+    {
+      "path": "tests/a1-generator-persistence-order.js",
+      "sha256": "b8b0f07f997ae87098a99ec8e8afdf7947266c602dbfb77056ea3ff7c757464c"
+    },
+    {
+      "path": "tests/a1-generate-return-contract.js",
+      "sha256": "6f29e0cf7bfb9514d65b3ab3de6bb7975771bcdc8277a26eed587de9f631f9ed"
+    },
+    {
+      "path": "tests/engineering-runtime-factory.js",
+      "sha256": "69da8e526292528e6c59e1e6371472e3a2285d1513b928393c505d44daf7ec40"
+    }
+  ],
+  "files": [
+    {
+      "path": "agents/engineering/repositoryAnalyzer.js",
+      "kind": "source",
+      "bytes": 10707,
+      "sha256": "16d4da1614ea7c9d472147d759d793b94d6da86da6df25dcf775b2dd8e9ba820"
+    },
+    {
+      "path": "tests/engineering-repository-analyzer-evidence-exclusion.js",
+      "kind": "test",
+      "bytes": 2497,
+      "sha256": "ddfc5ca0a2f19a216c6fe8f41eed72c830c99ad0c2aa14d232b98a975d0a806e"
+    },
+    {
+      "path": "agents/engineering/providerAdapterLifecycle.js",
+      "kind": "source",
+      "bytes": 4285,
+      "sha256": "959209611bfcf0f3868c35577869c3112287efe72050af51b6fc60e1cde90125"
+    },
+    {
+      "path": "tests/a1-source-extraction-unit.js",
+      "kind": "test",
+      "bytes": 1347,
+      "sha256": "7df2936fa8ef9f7c3ae4cbf9de830d61cff0f39e94d919560a45a5fde16eedc1"
+    },
+    {
+      "path": "tests/a1-lifecycle-rejected-path.js",
+      "kind": "test",
+      "bytes": 2943,
+      "sha256": "03fa79c4665af1165df04c2c5133b785cda3397c1f22205f5bdca492d1255d15"
+    },
+    {
+      "path": "tests/a1-child-process-persistence.js",
+      "kind": "test",
+      "bytes": 4546,
+      "sha256": "7deb1b4e2a1d568fc5617eb57b8757bc2a481ab18043560d701e408bec6a5a70"
+    },
+    {
+      "path": "tests/a1-generator-persistence-order.js",
+      "kind": "test",
+      "bytes": 5287,
+      "sha256": "b8b0f07f997ae87098a99ec8e8afdf7947266c602dbfb77056ea3ff7c757464c"
+    },
+    {
+      "path": "tests/a1-generate-return-contract.js",
+      "kind": "test",
+      "bytes": 4774,
+      "sha256": "6f29e0cf7bfb9514d65b3ab3de6bb7975771bcdc8277a26eed587de9f631f9ed"
+    },
+    {
+      "path": "tests/engineering-runtime-factory.js",
+      "kind": "test",
+      "bytes": 11198,
+      "sha256": "69da8e526292528e6c59e1e6371472e3a2285d1513b928393c505d44daf7ec40"
+    },
+    {
+      "path": "evidence/step1-automation/after-summary.json",
+      "kind": "evidence",
+      "bytes": 181,
+      "sha256": "485ee33ebf389f2e1093e656ac76ea203121b56b0ac6ff322ca43dbfdeb140f2"
+    },
+    {
+      "path": "evidence/step1-automation/agent-dispatcher-evidence.json",
+      "kind": "evidence",
+      "bytes": 15813,
+      "sha256": "8c5065ee162832a8df7af1124920d8b59826a9dd887e46baef97cd7de99cf450"
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-before-exclusion.json",
+      "kind": "evidence",
+      "bytes": 815338,
+      "sha256": "25c4569cee18713e9bc302817d4b14e56e9b6c0627119ffd47828047a2f35990"
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-consumers-mapping.json",
+      "kind": "evidence",
+      "bytes": 3264,
+      "sha256": "54b5eddc570bbe789d1c9ca8dec9d7d694afe982d982ace97d61761b328ea8ab"
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-diff.json",
+      "kind": "evidence",
+      "bytes": 3190,
+      "sha256": "0f7b7533697ded55cbf3aba92c0a5ce8d396995342a5bd429e43c5d228f0a050"
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-post-exclusion.json",
+      "kind": "evidence",
+      "bytes": 1467,
+      "sha256": "f7228607e408772e1ff2cc599fe18a7f600f373aa245c34324cb073b90bab593"
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-post-exclusion.snapshot.json",
+      "kind": "evidence",
+      "bytes": 828858,
+      "sha256": "c63eea75f1870cd1436f763032685a2e871f69a37865ab6ea2da83035563941b"
+    },
+    {
+      "path": "evidence/step1-automation/architecture-model-tests-policy.json",
+      "kind": "evidence",
+      "bytes": 2806,
+      "sha256": "4ce45022f7bbf0f8c158d22f67ad20ff8ff708e858102913b786988655c1c3b5"
+    },
+    {
+      "path": "evidence/step1-automation/artifacts-fragment-exact.json",
+      "kind": "evidence",
+      "bytes": 2649,
+      "sha256": "f5da3b7bd08f1fb6df183a21155da4e12670bf6103c447411bdff53dfa5ec0df"
+    },
+    {
+      "path": "evidence/step1-automation/before-summary.json",
+      "kind": "evidence",
+      "bytes": 452,
+      "sha256": "ef778c2b3ff4a8c0610e1696676d987b14a73f40a403f358ab8cbbb526893d94"
+    },
+    {
+      "path": "evidence/step1-automation/consumer-dev009.log",
+      "kind": "evidence",
+      "bytes": 244,
+      "sha256": "c07ba163f046b42917d71225cb1bb586c50cefbcc305460a8d9cf22847ac2892"
+    },
+    {
+      "path": "evidence/step1-automation/consumer-master-plan.log",
+      "kind": "evidence",
+      "bytes": 91,
+      "sha256": "167e1c2471f8a37161c741fc3e9dd73928ed429f3f8baf6ea91a11e26ba83572"
+    },
+    {
+      "path": "evidence/step1-automation/consumer-repository-analyzer.log",
+      "kind": "evidence",
+      "bytes": 69,
+      "sha256": "e46be63f89009fd6ee2125c68ad0cd9413316cc6b1032b2d23dcafe9960d2c79"
+    },
+    {
+      "path": "evidence/step1-automation/consumer-runtime-factory.log",
+      "kind": "evidence",
+      "bytes": 100,
+      "sha256": "ae09db5576165d9b0c58ee0028c492112dc0f2c20b8ff80131fe1b022c2e637d"
+    },
+    {
+      "path": "evidence/step1-automation/consumer-step1-cycle.log",
+      "kind": "evidence",
+      "bytes": 104,
+      "sha256": "df1472dd231f6245c61bb9a249ed793db3f08ff5771498b2c0e2490784084636"
+    },
+    {
+      "path": "evidence/step1-automation/consumers-mapping-exact.json",
+      "kind": "evidence",
+      "bytes": 3192,
+      "sha256": "4a0642d5e3a130ef97e69c79399787c3e317119c8aadeb373b150c365f62f4c5"
+    },
+    {
+      "path": "evidence/step1-automation/critical-change-control-evidence.json",
+      "kind": "evidence",
+      "bytes": 17335,
+      "sha256": "8f84acfcbbf26d8c633df9fd862cf517130fe389597abcb8c0c3b07abceab583"
+    },
+    {
+      "path": "evidence/step1-automation/critical-path-extension-decision.json",
+      "kind": "evidence",
+      "bytes": 2829,
+      "sha256": "a42235e63061dd142496bd976bf7debf7707b16b744ef0aa3b36deaa2ecfd930"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-artifacts-fragment.json",
+      "kind": "evidence",
+      "bytes": 3119,
+      "sha256": "2286c9981b661991324c91dbbf62e4922a1bbf11a24c28b2d566a6f59d8af0bf"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-consumer-check.json",
+      "kind": "evidence",
+      "bytes": 3634,
+      "sha256": "4ffb1f2e1ad9a23d2cd753afcf46fb0288d70455bb9762cfb3c0ca2085cd0ff1"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-governance-classification.json",
+      "kind": "evidence",
+      "bytes": 3047,
+      "sha256": "3c9f146ae2bd95ab3701c54f26ae04357ba9c81ed41825613d282fe11de967e6"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-governance-evaluation.json",
+      "kind": "evidence",
+      "bytes": 352,
+      "sha256": "6ad83a901785052f9e3ec8c8f3707dead2836f267ba969b1731ec39ea846c802"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-implementation.json",
+      "kind": "evidence",
+      "bytes": 3821,
+      "sha256": "39e1167f43a9accf82eec91417a2555f45bef77d12a29dde7d900fdd2caa1c18"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-production-policy.json",
+      "kind": "evidence",
+      "bytes": 2757,
+      "sha256": "d44e26120a30cfa2d38ca1d2a1209346a3ef6185a5157d3e7a1162d94b87cbd5"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-regression-test.json",
+      "kind": "evidence",
+      "bytes": 1404,
+      "sha256": "efd8c71dd5dbf34eef8a8c080b37c4668331c83065bf65ad3cb6554ca420516c"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-regression.count.json",
+      "kind": "evidence",
+      "bytes": 350,
+      "sha256": "d7efe02f2559af506f7706613aca41335be079ae4d5cf1b9b9b29ed6106ea159"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-exclusion-regression.log",
+      "kind": "evidence",
+      "bytes": 98,
+      "sha256": "d998cb0bd28f14941272077aeeb62c08bd39ce1e0f52276b8196ff4b2f73374e"
+    },
+    {
+      "path": "evidence/step1-automation/evidence-format-spec.json",
+      "kind": "evidence",
+      "bytes": 2521,
+      "sha256": "50275088c1fa8c5707d88f1714608e33f296bccc1b4dbe73047dd04457b45d8d"
+    },
+    {
+      "path": "evidence/step1-automation/exact-path-allowlist-spec.json",
+      "kind": "evidence",
+      "bytes": 2504,
+      "sha256": "b1a09b830783a5a0d38426e584ba0d741ab2e5d84ccc9a0adc36e29241f9a23a"
+    },
+    {
+      "path": "evidence/step1-automation/excluded-evidence-files-origin.json",
+      "kind": "evidence",
+      "bytes": 3164,
+      "sha256": "27b6f7f9f7f720538e2d8b1c4169f4a5b1a0b5391ef607daee933a5a5680e524"
+    },
+    {
+      "path": "evidence/step1-automation/fix-loop-evidence.json",
+      "kind": "evidence",
+      "bytes": 12867,
+      "sha256": "3021faf7c6b520c0c1b49dff7c9e8941da9318160a362d0951d264db91d33efe"
+    },
+    {
+      "path": "evidence/step1-automation/manifest-composition-gaps.json",
+      "kind": "evidence",
+      "bytes": 30341,
+      "sha256": "d24b6d3d1fe1141c138c2e6551ccfc381918170c601528cf2bf5e6070c1459cf"
+    },
+    {
+      "path": "evidence/step1-automation/manifest-diff.json",
+      "kind": "evidence",
+      "bytes": 4573,
+      "sha256": "7e72bd3ddc6d0ef213963d728858a7d6f25a7614e0a14eae821d55e826aafeb4"
+    },
+    {
+      "path": "evidence/step1-automation/module-kind-implementation-plan.json",
+      "kind": "evidence",
+      "bytes": 3177,
+      "sha256": "5f3c9e8417005cfd47092b5d41316382dce90dd627ba4b4a71f73355086d397f"
+    },
+    {
+      "path": "evidence/step1-automation/persistent-cycle-evidence.json",
+      "kind": "evidence",
+      "bytes": 19541,
+      "sha256": "3e9ac3759e1a1982cf550aa59fdcfe347cb004e9460c70b7e656cb57272a6bd6"
+    },
+    {
+      "path": "evidence/step1-automation/raw-growth-contracts-edges-list.json",
+      "kind": "evidence",
+      "bytes": 11903,
+      "sha256": "92e1321448fa29a0fccd3171c544348883aeefa22989b43b43551e4188b08118"
+    },
+    {
+      "path": "evidence/step1-automation/step1-automation-evidence.sha256",
+      "kind": "evidence",
+      "bytes": 586,
+      "sha256": "2af5a558055c26911203f02c1644a957a5ff6eae0954708d3ce59ad39a34f347"
+    },
+    {
+      "path": "evidence/step1-automation/step1-automation-manifest.json",
+      "kind": "evidence",
+      "bytes": 14685,
+      "sha256": "81ed4264bc028b69d640bb377a592c62694598773e3c23a96d2d7a2b92a14138"
+    },
+    {
+      "path": "evidence/step1-automation/step1-automation-manifest.sha256",
+      "kind": "evidence",
+      "bytes": 97,
+      "sha256": "e1b5001da81ea52d63b8f834cbdcde79effb3971f90b1678e1e0d181985bcb47"
+    },
+    {
+      "path": "evidence/step1-automation/verification-in-cycle-evidence.json",
+      "kind": "evidence",
+      "bytes": 9903,
+      "sha256": "e01e0d0e216eeb4758d7275a6f4125fe46a6a65be981134f9c8da5fc75f0570f"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-adapter-integration-decision.json",
+      "kind": "evidence",
+      "bytes": 3607,
+      "sha256": "d7f1ef560c0af627a52c0736a231ff0f98b3810579889c7d9bc4f2a245f6d3c7"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-adapter-lifecycle-ownership.json",
+      "kind": "evidence",
+      "bytes": 3528,
+      "sha256": "30f003694f6643c8b081ba2f8973626dcfe6006656005211f81cb6ce77a0711e"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-artifact-loss-declaration.json",
+      "kind": "evidence",
+      "bytes": 2614,
+      "sha256": "ff82e63eefbcf037668f1e9c22f68f4e6fadd0426002243a065819b84be41d11"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-assertion-property-mapping.json",
+      "kind": "evidence",
+      "bytes": 10181,
+      "sha256": "0e8d8d908f15398bd81ea612d9669ff65aa494486941d3fd39cd291149accb88"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-coverage-gaps.json",
+      "kind": "evidence",
+      "bytes": 3773,
+      "sha256": "383f4658a01ac11ac8462f734cae3a3898555e2e7a0f6095519dcb58cb462491"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-focused-regression-assertions.json",
+      "kind": "evidence",
+      "bytes": 8876,
+      "sha256": "701b9c2c4a138cbfac59b8aa311e4afd889ca86fc45fa8633f771354562491e2"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-generate-return-contract.json",
+      "kind": "evidence",
+      "bytes": 6887,
+      "sha256": "53bb8d27d239a55f07835848a90b9c5689e43fb5d60c4e16898eb349c33e34f7"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-generator-persistence-fix.json",
+      "kind": "evidence",
+      "bytes": 2948,
+      "sha256": "5493e93acde8b06fff9bbd641b1c2842c2a4375efbe5b12e28e6272946edcdfe"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-harness-bug-investigation.json",
+      "kind": "evidence",
+      "bytes": 2885,
+      "sha256": "c3ade22bba9b4c08003700cf8aaf9b259d4651fbc06edc89a21eed6c27b98938"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-lifecycle-owner-decision.json",
+      "kind": "evidence",
+      "bytes": 3200,
+      "sha256": "0f9fd8be6693c3f9df671d02022cd0dfd7894844d3eb299623c9ad476ccdbe3a"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-order-fix.json",
+      "kind": "evidence",
+      "bytes": 2704,
+      "sha256": "8bd49d48d023af40e775e99d8b1b58487d782ddd7fa1f2ece387dba817207b39"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-persistence-order-fix.json",
+      "kind": "evidence",
+      "bytes": 3386,
+      "sha256": "c56a765cdbd736e583199b42daab227fb4a14d7a2d70920c4c88119fc66ac1fb"
+    },
+    {
+      "path": "evidence/targeted-closure/a1-source-extraction-test-spec.json",
+      "kind": "evidence",
+      "bytes": 2451,
+      "sha256": "292ff4df1ad6eee929b35bbcef84b09b0e86a6bc7903bc2bb2790f31fade7883"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-governance-authority.json",
+      "kind": "evidence",
+      "bytes": 3764,
+      "sha256": "563b3cc03608dc16fafffd821e5e07717f07c32a5d045edb796a1c037d5c5f7d"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-contract.json",
+      "kind": "evidence",
+      "bytes": 6834,
+      "sha256": "7a12a57a954455113127cd20c8022ee36e66ee7a6c7a964edb9e1f92c7a27902"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-current-final-closure.json",
+      "kind": "evidence",
+      "bytes": 797190,
+      "sha256": "25d9239c4db3f1b56a5fdb1fa5f74dd7b474a616dddc0020c45da50f6caa1a23"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-current-post-h.json",
+      "kind": "evidence",
+      "bytes": 791851,
+      "sha256": "98c6c411ad8a7e6c5d214f1f16d336f58922c03bd81928055bad0c63854bd8b0"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-current.json",
+      "kind": "evidence",
+      "bytes": 783843,
+      "sha256": "38c304a3c888eec963179f5fde0da4ac3df54dc5bf525df5b63903116b08ee3b"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-dev009-dev010-path.json",
+      "kind": "evidence",
+      "bytes": 8510,
+      "sha256": "afc79c7fae2ff1f3400bc7bc8d115fa5c7a29b5f507fef90a8afc36ab4043e17"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-final-closure-summary.json",
+      "kind": "evidence",
+      "bytes": 394,
+      "sha256": "c5bab84ee83fd2b6692310f18501b6183e780408c32eb1f8633a40b2430e968c"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-model-post-h-summary.json",
+      "kind": "evidence",
+      "bytes": 275,
+      "sha256": "4a5ebb65946fa9319ca2843c9630f64e30ffc11e2cad325adf6075c31a2aa926"
+    },
+    {
+      "path": "evidence/targeted-closure/architecture-path-readiness.json",
+      "kind": "evidence",
+      "bytes": 3932,
+      "sha256": "36266b20128822d3dc98e840c2b64771401e1d7186b17bfcd32959707bf19800"
+    },
+    {
+      "path": "evidence/targeted-closure/assertion-counter-hook.cjs",
+      "kind": "evidence",
+      "bytes": 2683,
+      "sha256": "1f293c58db232dff54a4bda80e7abd0aa18b8bee86f9895c94d1b28b761733f5"
+    },
+    {
+      "path": "evidence/targeted-closure/autonomous-continuation-execution-report.json",
+      "kind": "evidence",
+      "bytes": 4169,
+      "sha256": "5b782a4c026017d312a9cb5a542130ffc779fed9e47fa38c7fa1b0680c1d1947"
+    },
+    {
+      "path": "evidence/targeted-closure/autonomous-continuation-priority.json",
+      "kind": "evidence",
+      "bytes": 5237,
+      "sha256": "35ad9c3039016b99129894e1160064b7711146783a198dde94b92d14dac83196"
+    },
+    {
+      "path": "evidence/targeted-closure/d2-analytical-classification.json",
+      "kind": "evidence",
+      "bytes": 4668,
+      "sha256": "75e9dc7424f72fa4467cdce881c7cff48ee39faa2d8eb788a0a45e3e7039452c"
+    },
+    {
+      "path": "evidence/targeted-closure/d2-completion-requirements.json",
+      "kind": "evidence",
+      "bytes": 2360,
+      "sha256": "6123b9978ed8f72d5e4a3e0fe081f6f05bd246a7b71b6ce9bff1425fbedfd87d"
+    },
+    {
+      "path": "evidence/targeted-closure/d2-diff-fragment-exact.json",
+      "kind": "evidence",
+      "bytes": 10780,
+      "sha256": "d4d0d68a77eeab37d0bb387677f0abfa45b533fc564278407868f1cbf79c4550"
+    },
+    {
+      "path": "evidence/targeted-closure/d2-evidence-classification.json",
+      "kind": "evidence",
+      "bytes": 3270,
+      "sha256": "5982e1d94bda06dcd480921701613a49b797367492253f5eaefe85ed27b31dda"
+    },
+    {
+      "path": "evidence/targeted-closure/d2-status-resolution.json",
+      "kind": "evidence",
+      "bytes": 7098,
+      "sha256": "4a620af3cd7f18ca634d3f3c9a7c802a9a68edcdfadbc89c3c1e1e3ddb49d4f0"
+    },
+    {
+      "path": "evidence/targeted-closure/dev009-dev010-approval-path.json",
+      "kind": "evidence",
+      "bytes": 3698,
+      "sha256": "84d60eb3c4b101c9a49feb8d55524f585abcd3f0498b060858b2863dc018974e"
+    },
+    {
+      "path": "evidence/targeted-closure/dev009-dev010-entry-criteria.json",
+      "kind": "evidence",
+      "bytes": 2497,
+      "sha256": "e15ab18825a2ec4c34bfad431d5c6a1387451b6b43b2c1885881c7f4d9825810"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-auth-providers-redacted.json",
+      "kind": "evidence",
+      "bytes": 3836,
+      "sha256": "875810ff66f5acda0d11f09149a841e4e647785fa980704574aa0ead36e2f73d"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-cli-auth-help.txt",
+      "kind": "evidence",
+      "bytes": 5007,
+      "sha256": "f799986b213afc62e5bf77cc4b184d648f971091dde514e70f6406607f1c071d"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-concretization.json",
+      "kind": "evidence",
+      "bytes": 5559,
+      "sha256": "6507605156f25ab7e9061a7b5065a04aa929175f3b31226309bff205772e3de8"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-count-0-investigation.json",
+      "kind": "evidence",
+      "bytes": 3652,
+      "sha256": "25c86b2656ea1e455af8b3d0d9931cfb1dbf15d3c8b6e7876e15adf9eeae36eb"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-first-provider-selection.json",
+      "kind": "evidence",
+      "bytes": 2332,
+      "sha256": "8651e02fc66fda48e6d015bf8f98f5d4acbba00955e74f00614543d292801648"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-post-auth-checks.json",
+      "kind": "evidence",
+      "bytes": 3167,
+      "sha256": "03a0a05e12d871927079d6322529616acae14b6e1dde9e98913c16a4b0385e38"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-post-auth-verification.json",
+      "kind": "evidence",
+      "bytes": 3994,
+      "sha256": "461c6f93e72072600f70592b97887dcc7ab09d53da3f32a1fc112318ba495372"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-provider-certification.json",
+      "kind": "evidence",
+      "bytes": 8912,
+      "sha256": "ce8a00b54a8a97c2f32c037e1e342cbf57fae3c8e7ce19034bbe0fba47d1ab94"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-user-auth-instructions.md",
+      "kind": "evidence",
+      "bytes": 4908,
+      "sha256": "8020026fdbaa00ffa66a0fdc09f2381a7b556ad92c0eee40c773b1b617217fcb"
+    },
+    {
+      "path": "evidence/targeted-closure/g3-user-instruction-exact.md",
+      "kind": "evidence",
+      "bytes": 6072,
+      "sha256": "a44bd54965399b1ea3f866396d4c87064c4ec941749f64f92965abc1ec440df2"
+    },
+    {
+      "path": "evidence/targeted-closure/governance-authority-establishment-path.json",
+      "kind": "evidence",
+      "bytes": 4938,
+      "sha256": "9ccf206774571fc656ef6ef1f4fbca8bffbc760d567b0981bf2ae8ac04d8465b"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-artifact-loss-declaration.raw.json",
+      "kind": "evidence",
+      "bytes": 574,
+      "sha256": "7044230854382322715c658381f0658f38580b9dbf88ce6a8ab3bd6a878d2dfb"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-generator-persistence-fix.raw.json",
+      "kind": "evidence",
+      "bytes": 689,
+      "sha256": "aa771ebebc6483d735fd435f53e1b15ab96fd3a09f9aacd6dd6fa33abc5504d9"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-harness-bug-investigation.raw.json",
+      "kind": "evidence",
+      "bytes": 584,
+      "sha256": "23eb0e9a3dd5f883e1156e81074e303696df1f565ff9d5580436bf6445ee3292"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-order-fix.raw.json",
+      "kind": "evidence",
+      "bytes": 316,
+      "sha256": "56e38a55553e92cf0b8468fb45b80268ff5dd8103e417941fa76347ac9a63b2e"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/a1-post-fix-live-generation.raw.json",
+      "kind": "evidence",
+      "bytes": 6412,
+      "sha256": "f45d001fe46152e6c25bca054469c060c7982e2117d6b1cccea5da9ebf71db39"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-continuation-final.sha256.txt",
+      "kind": "evidence",
+      "bytes": 67665,
+      "sha256": "61c30dfd783861a3a1f4d16a4a1cb4f38ba6ebd0c65157d6701a5d5357a3f8f9"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-final.sha256.txt",
+      "kind": "evidence",
+      "bytes": 67197,
+      "sha256": "9a91f5475315223c1c92af3a276fdc64969ca1fcdbbcf7461002b0d3b377c565"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/ai-galaxy-parallel-final.sha256.txt",
+      "kind": "evidence",
+      "bytes": 68284,
+      "sha256": "0adf66bff0c9b0c85cc2d746384016869ac8c1d0d7308665b9fc373e3ac97785"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/architecture-model-contract.raw.json",
+      "kind": "evidence",
+      "bytes": 2655,
+      "sha256": "db1d72096dc1d222194c1824834f01449c85aa36ce359665ec85c6ddc2caefaa"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-and-eight-modified-files.raw.json",
+      "kind": "evidence",
+      "bytes": 4217,
+      "sha256": "bf9515604514233a4b8d1e30e4c6563b75ee61e0e29f4e2304d415874142d33a"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-diff-fragment-exact.raw.json",
+      "kind": "evidence",
+      "bytes": 3802,
+      "sha256": "2bc4e21ec0ed6f04bace9838fe40261d452fe475c07324a6a11608638b3aa4a1"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-diff-fragment.raw.json",
+      "kind": "evidence",
+      "bytes": 5584,
+      "sha256": "b5ffe8fc8f2f24f6ce24952d7fec7bc97fc8542dcb069f8bd8ee354dca7d744a"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/d2-three-test-diff.raw.json",
+      "kind": "evidence",
+      "bytes": 2025,
+      "sha256": "85e1b61583ac30903aeeacbd4b32c9b8c6aab56c9a3b7fccc4c54dd0e3c904ca"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/dev009-sandbox-architecture-status.raw.json",
+      "kind": "evidence",
+      "bytes": 1144,
+      "sha256": "842e27df8ab3628c7e8b46731b50c616e2a9147e0c50e88a319be91d1c66c58b"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-account-mechanism-investigation.raw.json",
+      "kind": "evidence",
+      "bytes": 5999,
+      "sha256": "4daec36e21cad176258e26255ac3b1568d0c3b184b957a10e9568d08f2eb7af9"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-concretization.raw.json",
+      "kind": "evidence",
+      "bytes": 1317,
+      "sha256": "082e66072195caa864b654d17d75e056eb21a4e540002f8e3f439dff880d84b1"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-count-0-investigation.raw.json",
+      "kind": "evidence",
+      "bytes": 2783,
+      "sha256": "f69f8d83653be1f454465eb61f8fcb8a011c465ad20ed8373b514d8fb1861bf6"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/g3-mechanism-classification.raw.json",
+      "kind": "evidence",
+      "bytes": 2052,
+      "sha256": "eedf999392b0d1001c615cad01466c54afd10769b68e2aef01f0a711b2d8d038"
+    },
+    {
+      "path": "evidence/targeted-closure/imported-tmp/sandbox-os-level.raw.json",
+      "kind": "evidence",
+      "bytes": 3040,
+      "sha256": "57c2bbf836dcfbefae9fd5875f01b23719b88bf890b7a385d7afce10bfa153b3"
+    },
+    {
+      "path": "evidence/targeted-closure/independent-continuation.json",
+      "kind": "evidence",
+      "bytes": 4688,
+      "sha256": "e8067662ef3d7471c6aa9dc0ab0901348fa05557fad33552452d0b8701c8484d"
+    },
+    {
+      "path": "evidence/targeted-closure/next-tests-spec.json",
+      "kind": "evidence",
+      "bytes": 3203,
+      "sha256": "b5911e419eb9d3734470551b07cf5f24bfeebc7826f2320857c35481a09ed9ae"
+    },
+    {
+      "path": "evidence/targeted-closure/persistent-storage-manifest.before-completion.json",
+      "kind": "evidence",
+      "bytes": 19771,
+      "sha256": "411b48e8f2988004e711ff01a096bf9ce71c0bdc8f1117056249107765925d3c"
+    },
+    {
+      "path": "evidence/targeted-closure/persistent-storage-manifest.before-final-closure.json",
+      "kind": "evidence",
+      "bytes": 26607,
+      "sha256": "e1669da6ba2f03c99f06924c6dcb8322b1fc2ae023eeed8a0470998f4e507b5c"
+    },
+    {
+      "path": "evidence/targeted-closure/persistent-storage-manifest.before-final-eight.json",
+      "kind": "evidence",
+      "bytes": 37137,
+      "sha256": "435089cfcc340a7a8a9010ed2f5321c92cbb6a211fdf83928c06f5fe3a7107f4"
+    },
+    {
+      "path": "evidence/targeted-closure/persistent-storage-manifest.before-gap-closure.json",
+      "kind": "evidence",
+      "bytes": 20808,
+      "sha256": "c73001f8e1a2fef3d79f02e934be42d3f7b85a562d999f6cbc34035c0fc61ce2"
+    },
+    {
+      "path": "evidence/targeted-closure/persistent-storage-manifest.before-remaining-eight.json",
+      "kind": "evidence",
+      "bytes": 39337,
+      "sha256": "a14093669d210924091dc2fa03c0a1729ca3788f829335902cc55d9a6dc1e2d5"
+    },
+    {
+      "path": "evidence/targeted-closure/persistent-storage-manifest.before-step1-exclusion.json",
+      "kind": "evidence",
+      "bytes": 31748,
+      "sha256": "b9899f62e8fcf961f8415b82e35710e1e163651e8c597eea3ee115e2b9cc60a4"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.a1.patch",
+      "kind": "evidence",
+      "bytes": 4979,
+      "sha256": "d0f9d5f4e18ed0dcb1043d9f125b6889241a546d348c1519184710a4e2a31e1b"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+      "kind": "evidence",
+      "bytes": 2955,
+      "sha256": "7c40a2c3a67c1dd702e7ee6decddf1bb50839c77132a9d7b8c301d896079ead8"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "kind": "evidence",
+      "bytes": 2524,
+      "sha256": "c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7"
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.since-final.patch",
+      "kind": "evidence",
+      "bytes": 4877,
+      "sha256": "b65f236424ba5c9e7e3782738b37a715c741b7d56e15de0b4221efdbed6ddc31"
+    },
+    {
+      "path": "evidence/targeted-closure/run-assertion-reporting.cjs",
+      "kind": "evidence",
+      "bytes": 4462,
+      "sha256": "8934b7d86987e0e491dc21f22ba8050ff71fc58ac941add24b6f2450e8221e57"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-execution-path.json",
+      "kind": "evidence",
+      "bytes": 7734,
+      "sha256": "90b526f3894f7c0433b737b2b8fec283603e033a94dfa5534535ea805f74c242"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-os-level.json",
+      "kind": "evidence",
+      "bytes": 6339,
+      "sha256": "ab22f9d2d702fc1b79ba580e6a0f638cd5607ec4b45ccb7a72b25f5a409a678d"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-probe.txt",
+      "kind": "evidence",
+      "bytes": 1122,
+      "sha256": "bd29d1dd77ae977f9084ee57fa640a37320649e62ba2a1817415815b79fbb750"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-runner-acceptance-checklist.md",
+      "kind": "evidence",
+      "bytes": 4138,
+      "sha256": "90137db745dec7781a3115c2b16408589855d222051739ba24156ea8fface0b1"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-runner-concrete-spec.json",
+      "kind": "evidence",
+      "bytes": 4406,
+      "sha256": "1ea412ebee956a544177ba3b3f7002894981c33f7e7ac330937f2435a64f044d"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-runner-local-preparation.json",
+      "kind": "evidence",
+      "bytes": 2330,
+      "sha256": "118b3ecf37391d19067ba248c083fc9eae2a08e143433547e5475ad399336088"
+    },
+    {
+      "path": "evidence/targeted-closure/sandbox-runner-requirements.json",
+      "kind": "evidence",
+      "bytes": 4536,
+      "sha256": "f9ee6177c1df9b42c95bbebfc754693a452011f896d6a211e37b5b82aafa92fc"
+    },
+    {
+      "path": "evidence/targeted-closure/targeted-evidence-completion.json",
+      "kind": "evidence",
+      "bytes": 8852,
+      "sha256": "ceb05e23d6edd87b6bf6d1db8af668ed1eb47b2f974af0f1e00493b26f7b5eb5"
+    },
+    {
+      "path": "evidence/targeted-closure/test-assertion-reporting.generated.json",
+      "kind": "evidence",
+      "bytes": 7478,
+      "sha256": "f94333d9631533cd35ae5c8a1a298a9a1d0fe3c11ec934f7d87a22962861dde0"
+    },
+    {
+      "path": "evidence/targeted-closure/test-assertion-reporting.json",
+      "kind": "evidence",
+      "bytes": 6479,
+      "sha256": "83c4c298d8f437549616fe8d2e298b6366a390840ce3fe45fe35ccf8ec6e5114"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/01-syntax.log",
+      "kind": "evidence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/02-a1-persistence-order.log",
+      "kind": "evidence",
+      "bytes": 138,
+      "sha256": "bd40917716c29d1790a928cbc013ddf49fa2e59d832baeb75ff849fddef13dcd"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/03-provider-adapter-generator.log",
+      "kind": "evidence",
+      "bytes": 120,
+      "sha256": "0aea3071bcf50c95731af2dd5523dfa0b23ed404a8d2ca0d8f90c0e98841adf3"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/04-provider-adapter-lifecycle.log",
+      "kind": "evidence",
+      "bytes": 167,
+      "sha256": "8095cdd7c9266a2829d125d0822567e2a2658a47b4142adf3381c2521bdcff24"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/05-inference-result-store.log",
+      "kind": "evidence",
+      "bytes": 87,
+      "sha256": "a998a780038a14358828b4c3ac58ad9eefe700990fb1dcafa7030fffd43acba9"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/06-dev009-sandbox-architecture.log",
+      "kind": "evidence",
+      "bytes": 244,
+      "sha256": "2d8da71f360f221525de8ed8cf70f3c1f3ffb753d4a5ee86e12756a85cdd19e1"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/07-code-verification-runner.log",
+      "kind": "evidence",
+      "bytes": 41,
+      "sha256": "301b560971549ffcfaa4f8b86e4905ff5d96914624fb915f8d73aef1432e3116"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/08-opencode-auth-login-help.log",
+      "kind": "evidence",
+      "bytes": 1313,
+      "sha256": "fb77115994ec03ea50be536f40219e4944dce209b7e9a34d12ea3792b5935819"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/09-engineering-runtime-factory.log",
+      "kind": "evidence",
+      "bytes": 100,
+      "sha256": "ae09db5576165d9b0c58ee0028c492112dc0f2c20b8ff80131fe1b022c2e637d"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/a1-child-process-persistence.log",
+      "kind": "evidence",
+      "bytes": 96,
+      "sha256": "716731b4246bba99c251786c8745063c3defe8f708bd1a790d46f86870de9a95"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/a1-generate-return-contract.log",
+      "kind": "evidence",
+      "bytes": 334,
+      "sha256": "a89b1706f5f15fc1fcebaece556a1294f4da1065835b215c7e3620edd9d09814"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/a1-lifecycle-rejected-path.log",
+      "kind": "evidence",
+      "bytes": 105,
+      "sha256": "83f262da929a1acb2a56a1ea03b99871f57b759e2656e05b43143b8437e748db"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/a1-persistence-order.log",
+      "kind": "evidence",
+      "bytes": 378,
+      "sha256": "b1eda71693bf532f4cf65d4db960eafef5358885f2fdf19cedef75745cf248b7"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/a1-source-extraction-unit.log",
+      "kind": "evidence",
+      "bytes": 87,
+      "sha256": "9e75fe8e930afd4e22863fa922289460b94be9707fea5d8848c0ba1e1d50e930"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-child-process-persistence.json",
+      "kind": "evidence",
+      "bytes": 286,
+      "sha256": "6dfc89a4943b1ffe329ec0b1c848f3a85d276c3335b8534932878d54b9cdbe6a"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-generate-return-contract.json",
+      "kind": "evidence",
+      "bytes": 384,
+      "sha256": "6f1ffff4bbc6cab0e42b263de0af3bba339e2a51819337fc9d93959f7938798b"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-lifecycle-rejected-path.json",
+      "kind": "evidence",
+      "bytes": 317,
+      "sha256": "d3fb50d62cec51a0488b3b5217f5da379fa0c936b8056906342d39dacd9a7de8"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-persistence-order.json",
+      "kind": "evidence",
+      "bytes": 322,
+      "sha256": "3b9f727108cb059e14514b7274cdb632d91e0fd83a83195a9d59d7bc8db02403"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-source-extraction-unit.json",
+      "kind": "evidence",
+      "bytes": 318,
+      "sha256": "88aa0a139e9a1ed47062dbe0065480d1afea16122d6319501e342b95332e297d"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/dev009-sandbox-architecture-parallel.json",
+      "kind": "evidence",
+      "bytes": 348,
+      "sha256": "f08c918c658533bbaa491a3acff7a17afa2a273bee7a9c6fe2a8949ee52c041f"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/engineering-code-verification-runner.json",
+      "kind": "evidence",
+      "bytes": 352,
+      "sha256": "1aefc127d2842595ff1e4545c46c66330cb5791000868cdbee373563eb710979"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/engineering-runtime-factory-post-canonical-root.json",
+      "kind": "evidence",
+      "bytes": 322,
+      "sha256": "ec0487906beb81a834a885597e56df8cc04fa3f539663255e3f095b578e8e763"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/engineering-runtime-factory.json",
+      "kind": "evidence",
+      "bytes": 322,
+      "sha256": "6223cd0c86443595d4bf2ab5fdc28299d728c39f7fff03b2e6a9aa1cfc866da9"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-generator.json",
+      "kind": "evidence",
+      "bytes": 382,
+      "sha256": "2d910ccda323dd515949c203461b71c7a65391786acb584cc8baa680c2fe40e2"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-lifecycle.json",
+      "kind": "evidence",
+      "bytes": 288,
+      "sha256": "2debfd4b3a2170984f6268a65e1b427a9e127f408f6bb5dedf0030c767a060a8"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-inference-result-store.json",
+      "kind": "evidence",
+      "bytes": 350,
+      "sha256": "492d5dcfd31fe17f93ddaeb0f0c1200e68fcb8b0566c18d0d10ae316f1fbbc7f"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/dev009-sandbox-architecture-parallel.log",
+      "kind": "evidence",
+      "bytes": 490,
+      "sha256": "a6edf29b22caf0375adc3d0bafb539318e61f0cc769334bed954ce4013a98952"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/engineering-code-verification-runner.log",
+      "kind": "evidence",
+      "bytes": 288,
+      "sha256": "f889160326fffbe225f6b2c127d1d6078ebfd20b1156a000b56eeb6a9c259691"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/engineering-runtime-factory-post-canonical-root.log",
+      "kind": "evidence",
+      "bytes": 100,
+      "sha256": "ae09db5576165d9b0c58ee0028c492112dc0f2c20b8ff80131fe1b022c2e637d"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/engineering-runtime-factory.log",
+      "kind": "evidence",
+      "bytes": 337,
+      "sha256": "d056a0eb8d4d2831e405674ecff6881a95d6a623893161dd41cc3ff9f2175d2d"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/provider-adapter-generator.log",
+      "kind": "evidence",
+      "bytes": 356,
+      "sha256": "5fcb0bbc9ee512ee3796e9cf15d655112a58ff771f771230e63b01e328fda8e6"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/provider-adapter-lifecycle.log",
+      "kind": "evidence",
+      "bytes": 403,
+      "sha256": "f868722c437bf20a9140f0e2546cc2f07ab2025a42ead294700008a8478b36f1"
+    },
+    {
+      "path": "evidence/targeted-closure/test-output/instrumented/provider-inference-result-store.log",
+      "kind": "evidence",
+      "bytes": 328,
+      "sha256": "f1ced4a7089e89427371eb4ced7450ffe053d0bf5dd997185a49966c28ce5ec1"
+    },
+    {
+      "path": "evidence/targeted-closure/verification-governance-authority-assessment.json",
+      "kind": "evidence",
+      "bytes": 6832,
+      "sha256": "7f9682ad13b7fd7bb18765048dd7adb81845e0a5e77819e1480b6412572f0fe0"
+    },
+    {
+      "path": "evidence/targeted-closure/verification-path-rule.json",
+      "kind": "evidence",
+      "bytes": 2414,
+      "sha256": "8c02a145d0be1895db423afdc17d0966ba51f30f7b803aebbe2ef71a62a83473"
+    },
+    {
+      "path": "evidence/targeted-closure/verification-suite-approval-criteria.json",
+      "kind": "evidence",
+      "bytes": 5251,
+      "sha256": "3f2fcfb585e211db7fb6aacd6ef0415b540c876c8ae17e5ae4cb451e67d7363f"
+    },
+    {
+      "path": "evidence/targeted-closure/verification-suite-approval-procedure.json",
+      "kind": "evidence",
+      "bytes": 7418,
+      "sha256": "8b31c71d1870719dc914d64804c831c7bbbe24d7670563d5899cd169c31a77ac"
+    },
+    {
+      "path": "evidence/targeted-closure/verification-suite-approval-proposal.json",
+      "kind": "evidence",
+      "bytes": 5152,
+      "sha256": "d3fedc495e6026435b4bf794f023829416154961fa8713e88cbdec2ad3459a94"
+    }
+  ]
+}

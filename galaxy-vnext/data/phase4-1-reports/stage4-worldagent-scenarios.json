@@ -1,0 +1,136 @@
+{
+  "stage": 4,
+  "scenarios": [
+    {
+      "name": "01 trade moves credits between empires via economy.trade",
+      "pass": true,
+      "delta": {
+        "before": {
+          "emp1": 100,
+          "emp2": 100
+        },
+        "after": {
+          "emp1": 86,
+          "emp2": 114
+        },
+        "summary": "traded 14 with emp2"
+      }
+    },
+    {
+      "name": "02 research increases empire tech level and spends treasury via tech.research",
+      "pass": true,
+      "delta": {
+        "before": {
+          "level": 0,
+          "treasury": 119
+        },
+        "after": {
+          "level": 1,
+          "treasury": 109
+        }
+      }
+    },
+    {
+      "name": "03 send_message delivers message into peer inbox",
+      "pass": true,
+      "delta": {
+        "messageId": "msg_3c2cc98b462c6194",
+        "inbox": 1
+      }
+    },
+    {
+      "name": "04 reply_message creates causal reply to oldest inbox message",
+      "pass": true,
+      "delta": {
+        "replyId": "msg_65ad43dc557d6dca",
+        "causationId": "msg_3c2cc98b462c6194"
+      }
+    },
+    {
+      "name": "05 share_knowledge publishes shared and personal knowledge",
+      "pass": true,
+      "delta": {
+        "sharedKnowledge": 1,
+        "personalKnowledge": 1
+      }
+    },
+    {
+      "name": "06 group_form creates active group with leader",
+      "pass": true,
+      "delta": {
+        "groupId": "grp_d6b4891bc148d6d3",
+        "groups": 1
+      }
+    },
+    {
+      "name": "07 group_join adds member to existing group",
+      "pass": true,
+      "delta": {
+        "members": [
+          "ag_01",
+          "ag_02"
+        ]
+      }
+    },
+    {
+      "name": "08 task_delegate + task_execute completes delegated task",
+      "pass": true,
+      "delta": {
+        "taskId": "task_30f3a46e62c4994c",
+        "assigned": "ag_02",
+        "status": "done",
+        "summary": "task_30f3a46e62c4994c: published task knowledge"
+      }
+    },
+    {
+      "name": "09 goal creation, autonomous goal adoption and measured progress",
+      "pass": true,
+      "delta": {
+        "goalId": "goal_9f7747705dfdcb95",
+        "progress": 1,
+        "goals": 2
+      }
+    },
+    {
+      "name": "10 memory_consolidate + retrieval + read + skill/strategy measured state changes",
+      "pass": true,
+      "delta": {
+        "consolidationCount": 1,
+        "retrievalCount": 1,
+        "messageStatus": "read",
+        "focus": null,
+        "strategy": "not enough measured samples for strategy change"
+      }
+    },
+    {
+      "name": "11 event hash chain and snapshot hashes valid after 10 scenarios",
+      "pass": true,
+      "delta": {
+        "count": 58,
+        "baseSeq": 1,
+        "lastSeq": 58
+      }
+    }
+  ],
+  "pass": true,
+  "metrics": {
+    "consolidations": 1,
+    "cycles": 0,
+    "decisions": 0,
+    "executed": 14,
+    "learnEvents": 0,
+    "messagesDelivered": 3,
+    "messagesSent": 3,
+    "proposals": 14,
+    "rejected": 3
+  },
+  "memory": {
+    "items": 2,
+    "bytes": 1043
+  },
+  "chain": {
+    "count": 58,
+    "baseSeq": 1,
+    "lastSeq": 58
+  }
+}

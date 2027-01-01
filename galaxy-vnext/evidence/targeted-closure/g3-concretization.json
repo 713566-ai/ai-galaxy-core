@@ -1,0 +1,69 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "IMPLEMENTED, NOT VERIFIED; EXTERNAL INTERACTIVE AUTH REQUIRED",
+  "provider": {
+    "observedAuthMetadataProviders": [
+      "abliteratedllm",
+      "github-copilot",
+      "openai",
+      "opencode"
+    ],
+    "certifiedIsolatedAuthProvider": null,
+    "certificationReason": "Local OpenCode auth metadata exposes provider IDs but not provider-specific method IDs or an isolated-profile credential-binding contract. Generic CLI help confirms target/method/answer login, but does not prove which of the four providers supports OAuth, device flow, API-key form, or non-interactive credential handoff in an isolated HOME/XDG profile.",
+    "providerSpecificAssessment": [
+      {
+        "providerId": "github-copilot",
+        "localEvidence": "Present in prior `opencode auth list --format json --standalone` provider IDs.",
+        "likelyFlow": "Provider/OpenCode-managed interactive OAuth or device authorization; exact method ID not exposed in repository evidence.",
+        "isolatedFlowVerified": false
+      },
+      {
+        "providerId": "openai",
+        "localEvidence": "Present in prior auth-list provider IDs; AccountManager tests model openai as a provider ID but do not authenticate it.",
+        "likelyFlow": "OpenCode integration may offer API key and/or OAuth/login methods; exact method must be read from the provider login form/help in an interactive session.",
+        "isolatedFlowVerified": false
+      },
+      {
+        "providerId": "opencode",
+        "localEvidence": "Present in prior auth-list provider IDs and used by the local CLI route.",
+        "likelyFlow": "OpenCode account/integration login, potentially OAuth/device or account credential; exact method not exposed non-interactively in inspected evidence.",
+        "isolatedFlowVerified": false
+      },
+      {
+        "providerId": "abliteratedllm",
+        "localEvidence": "Present in prior auth-list provider IDs and provider router model inventory.",
+        "likelyFlow": "Unknown from local metadata; may use API key or provider-specific login form. No method ID or documentation was fetched because public networking was not authorized.",
+        "isolatedFlowVerified": false
+      }
+    ]
+  },
+  "flow": {
+    "safeProviderAgnosticFlow": [
+      "Create an isolated AccountManager profile with explicit providerId via POST /accounts or library createProfile.",
+      "Launch OpenCode login with that profile's HOME/XDG/OPENCODE_DB environment: `opencode auth login <providerId> --standalone`; add `--method <id>` only after the provider's supported method is observed.",
+      "Let the user complete OAuth/device/API-key entry in the interactive terminal or provider page.",
+      "AccountManager refreshOne calls `opencode auth list --format json --standalone` inside the isolated environment and marks the profile connected only if the selected provider is authenticated.",
+      "Discover models and create an execution binding only after authStatus=connected and serviceStatus=available."
+    ],
+    "credentialCopying": "Not implemented and not performed. OpenCode also exposes `auth export`/`auth import`, but export emits secrets; using it would require explicit user authorization, secure secret handling, and a provider/CLI-supported migration decision. It must not be silently invoked by Galaxy.",
+    "nonInteractiveApiKeyPath": "Potentially possible through `opencode auth login <providerId> --method <method-id> --answer key=value ...`, but the method ID and answer schema are provider-specific and are not present in the repository. Galaxy must not invent them or log values."
+  },
+  "whatToImplement": [
+    "Add a metadata-only global auth discovery function that returns provider IDs and, if available from OpenCode JSON, method/account metadata without secrets.",
+    "When creating a profile from an existing global auth provider, persist intended providerId and authMetadata source/reference, but do not copy credentials.",
+    "Expose/start the isolated interactive login flow through the existing AccountManager.startAuthentication and POST /accounts/:accountRef/auth route.",
+    "After login exit, run refreshOne and require provider match, connected auth, available isolated service, and model discovery before binding.",
+    "Only after a real isolated login, run a bounded local inference verification for that profile; do not use mock success."
+  ],
+  "externalActionRequired": true,
+  "exactExternalAction": "The user must complete provider authentication inside the isolated profile: after Galaxy creates the profile, run/approve `opencode auth login <providerId> --standalone` with the isolated profile environment and finish the provider's OAuth/device/API-key form. If the user instead chooses OpenCode auth export/import, that secret-bearing operation must be explicitly authorized and performed without printing credentials. No such action was taken in this continuation.",
+  "noFakeProfileOrCredentials": true,
+  "evidence": [
+    "galaxy-vnext/agents/engineering/openCodeAccountManager.js:218-232,286-317,338-379,398-423,455-459",
+    "galaxy-vnext/api/engineeringServer.js:216-234",
+    "galaxy-vnext/evidence/targeted-closure/test-output/08-opencode-auth-login-help.log",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/g3-concretization.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/g3-mechanism-classification.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/g3-account-mechanism-investigation.raw.json"
+  ]
+}

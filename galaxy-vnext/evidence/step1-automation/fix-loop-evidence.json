@@ -1,0 +1,283 @@
+{
+  "schema": "ai-galaxy.step1.fix-loop-evidence.v1",
+  "originalTaskId": "step1-code-fix",
+  "failedTests": [
+    {
+      "path": "tests/calc.test.js",
+      "exitCode": 1,
+      "assertions": 1
+    }
+  ],
+  "fixTaskId": "step1-code-fix-fix-1",
+  "fixAttempts": 2,
+  "maxFixAttempts": 2,
+  "retestOutput": {
+    "passed": true,
+    "failed": false,
+    "passedTests": 1,
+    "failedTests": 0,
+    "assertions": 2,
+    "exitCode": 0,
+    "timestamp": "2027-01-01T00:37:08.758Z",
+    "tests": [
+      {
+        "path": "tests/calc.test.js",
+        "passed": true,
+        "exitCode": 0,
+        "assertions": 2,
+        "durationMs": 214
+      }
+    ]
+  },
+  "finalStatus": "passed",
+  "stopReason": null,
+  "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/fix-loop-evidence.json",
+  "fixTaskLedgerStatusAfterFocusedPass": "FAILED",
+  "fixTaskDispatch": {
+    "createdInPersistentLedger": true,
+    "workspaceSeededFromOriginalChanges": true,
+    "dispatchedTo": "Worker",
+    "attempts": [
+      {
+        "attempt": 1,
+        "fixTaskId": "step1-code-fix-fix-1",
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "selectedTests": [
+          {
+            "path": "tests/calc.test.js",
+            "passed": false,
+            "exitCode": 1,
+            "assertions": 1,
+            "selectionReason": "test_imports_changed_file:src/calc.js; test_naming_convention:src/calc.js"
+          }
+        ],
+        "retestOutput": {
+          "passed": false,
+          "failed": true,
+          "passedTests": 0,
+          "failedTests": 1,
+          "assertions": 1,
+          "exitCode": 1,
+          "timestamp": "2027-01-01T00:37:08.140Z",
+          "tests": [
+            {
+              "path": "tests/calc.test.js",
+              "passed": false,
+              "exitCode": 1,
+              "assertions": 1,
+              "durationMs": 228
+            }
+          ]
+        },
+        "failedTests": [
+          {
+            "path": "tests/calc.test.js",
+            "exitCode": 1,
+            "assertions": 1,
+            "stderr": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: add(2, 3) must equal 5\n\n0 !== 5\n\n    at strict.galaxyStep1AssertionWrapper [as equal] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:29:23)\n    at Object.<anonymous> (/data/data/com.termux/files/usr/tmp/galaxy-step1-evidence-run-2cm90z/main/workspaces/step1-code-fix-fix-1/repo/tests/calc.test.js:4:8)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at Module.galaxyStep1InstrumentedLoad [as _load] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:43:31)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.24.0\n"
+          }
+        ]
+      },
+      {
+        "attempt": 2,
+        "fixTaskId": "step1-code-fix-fix-1",
+        "executionStatus": "FAILED",
+        "verificationStatus": "PASSED",
+        "selectedTests": [
+          {
+            "path": "tests/calc.test.js",
+            "passed": true,
+            "exitCode": 0,
+            "assertions": 2,
+            "selectionReason": "test_imports_changed_file:src/calc.js; test_naming_convention:src/calc.js"
+          }
+        ],
+        "retestOutput": {
+          "passed": true,
+          "failed": false,
+          "passedTests": 1,
+          "failedTests": 0,
+          "assertions": 2,
+          "exitCode": 0,
+          "timestamp": "2027-01-01T00:37:08.758Z",
+          "tests": [
+            {
+              "path": "tests/calc.test.js",
+              "passed": true,
+              "exitCode": 0,
+              "assertions": 2,
+              "durationMs": 214
+            }
+          ]
+        },
+        "failedTests": []
+      }
+    ]
+  },
+  "repeatedFailureStop": {
+    "originalTaskId": "step1-code-fix-stop",
+    "failedTests": [
+      {
+        "path": "tests/calc.test.js",
+        "exitCode": 1,
+        "assertions": 1
+      }
+    ],
+    "fixTaskId": "step1-code-fix-stop-fix-1",
+    "fixAttempts": 2,
+    "maxFixAttempts": 2,
+    "retestOutput": {
+      "passed": false,
+      "failed": true,
+      "passedTests": 0,
+      "failedTests": 1,
+      "assertions": 1,
+      "exitCode": 1,
+      "timestamp": "2027-01-01T00:37:09.980Z",
+      "tests": [
+        {
+          "path": "tests/calc.test.js",
+          "passed": false,
+          "exitCode": 1,
+          "assertions": 1,
+          "durationMs": 346
+        }
+      ]
+    },
+    "finalStatus": "stopped",
+    "stopReason": "repeated_failure_after_max_fix_attempts",
+    "attempts": [
+      {
+        "attempt": 1,
+        "fixTaskId": "step1-code-fix-stop-fix-1",
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "selectedTests": [
+          {
+            "path": "tests/calc.test.js",
+            "passed": false,
+            "exitCode": 1,
+            "assertions": 1,
+            "selectionReason": "test_imports_changed_file:src/calc.js; test_naming_convention:src/calc.js"
+          }
+        ],
+        "retestOutput": {
+          "passed": false,
+          "failed": true,
+          "passedTests": 0,
+          "failedTests": 1,
+          "assertions": 1,
+          "exitCode": 1,
+          "timestamp": "2027-01-01T00:37:09.603Z",
+          "tests": [
+            {
+              "path": "tests/calc.test.js",
+              "passed": false,
+              "exitCode": 1,
+              "assertions": 1,
+              "durationMs": 255
+            }
+          ]
+        },
+        "failedTests": [
+          {
+            "path": "tests/calc.test.js",
+            "exitCode": 1,
+            "assertions": 1,
+            "stderr": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: add(2, 3) must equal 5\n\n0 !== 5\n\n    at strict.galaxyStep1AssertionWrapper [as equal] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:29:23)\n    at Object.<anonymous> (/data/data/com.termux/files/usr/tmp/galaxy-step1-evidence-run-2cm90z/main/workspaces/step1-code-fix-stop-fix-1/repo/tests/calc.test.js:4:8)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at Module.galaxyStep1InstrumentedLoad [as _load] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:43:31)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.24.0\n"
+          }
+        ]
+      },
+      {
+        "attempt": 2,
+        "fixTaskId": "step1-code-fix-stop-fix-1",
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "selectedTests": [
+          {
+            "path": "tests/calc.test.js",
+            "passed": false,
+            "exitCode": 1,
+            "assertions": 1,
+            "selectionReason": "test_imports_changed_file:src/calc.js; test_naming_convention:src/calc.js"
+          }
+        ],
+        "retestOutput": {
+          "passed": false,
+          "failed": true,
+          "passedTests": 0,
+          "failedTests": 1,
+          "assertions": 1,
+          "exitCode": 1,
+          "timestamp": "2027-01-01T00:37:09.980Z",
+          "tests": [
+            {
+              "path": "tests/calc.test.js",
+              "passed": false,
+              "exitCode": 1,
+              "assertions": 1,
+              "durationMs": 346
+            }
+          ]
+        },
+        "failedTests": [
+          {
+            "path": "tests/calc.test.js",
+            "exitCode": 1,
+            "assertions": 1,
+            "stderr": "node:assert:152\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: add(2, 3) must equal 5\n\n1 !== 5\n\n    at strict.galaxyStep1AssertionWrapper [as equal] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:29:23)\n    at Object.<anonymous> (/data/data/com.termux/files/usr/tmp/galaxy-step1-evidence-run-2cm90z/main/workspaces/step1-code-fix-stop-fix-1/repo/tests/calc.test.js:4:8)\n    at Module._compile (node:internal/modules/cjs/loader:1941:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:2072:10)\n    at Module.load (node:internal/modules/cjs/loader:1663:32)\n    at Module._load (node:internal/modules/cjs/loader:1453:12)\n    at Module.galaxyStep1InstrumentedLoad [as _load] (/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/agents/engineering/assertionCounterHook.js:43:31)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.24.0\n"
+          }
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "Fix loop dispatches through the existing workerAdapter contract with a deterministic local test worker; no live OpenCode or external model worker was invoked.",
+    "Retest uses real focused Node child tests with assertions.",
+    "The ledger task remains FAILED at the unchanged closed approved-verification gate even when focused retest passes; the fix-loop pass is local cycle evidence only."
+  ],
+  "mockUsed": {
+    "used": true,
+    "specifics": [
+      "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+      "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+    ],
+    "verificationMocked": false,
+    "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+  },
+  "metadata": {
+    "purpose": "Stage 4.2 bounded automatic fix task creation, Worker dispatch, focused retest, and repeated-failure stop.",
+    "date": "2027-01-01T00:37:10.897Z",
+    "sourceData": {
+      "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+      "taskIds": [
+        "step1-code-fix",
+        "step1-code-fix-stop"
+      ],
+      "fixedTaskFixTaskId": "step1-code-fix-fix-1",
+      "stoppedTaskFixTaskId": "step1-code-fix-stop-fix-1",
+      "maxFixAttempts": 2
+    },
+    "relatedSourceFiles": [
+      "agents/engineering/engineeringController.js",
+      "agents/engineering/fixLoop.js",
+      "agents/engineering/step1AutomationCycle.js",
+      "agents/engineering/workspaceManager.js",
+      "tests/step1-automation-cycle.js",
+      "tests/step1-cycle-fixture.js"
+    ],
+    "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+    "mockUsed": {
+      "used": true,
+      "specifics": [
+        "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+        "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+      ],
+      "verificationMocked": false,
+      "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+    },
+    "hashAlgorithm": "sha256",
+    "contentSha256": "f26d792b85d93a53bd0a66f4e8c24a4607c8948e350075e3c7c7249d41c54593"
+  }
+}

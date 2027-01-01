@@ -1,0 +1,45 @@
+{
+  "schema": "ai-galaxy.residual.a2-profile-a-criteria.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "PARTIALLY_CONFIRMED",
+  "files": [
+    {
+      "relativePath": "evidence/domain5-closure/profile-a-isolation-confirmation.json",
+      "currentStatus": "PARTIALLY_CONFIRMED",
+      "contemporaneousEvidence": [
+        "Its own sourceData lists read-only probes and source inspection performed during Profile-A stage",
+        "relatedSources links Domain5 discovery/G3/account manager"
+      ],
+      "missingIndependentEvidence": "No manifest entry, session/tool-call export, or independent audit record linking the file write to a session.",
+      "criterionForConfirmed": "An independent session/execution record or immutable manifest entry with matching path+SHA, or a contemporaneous task report outside the file itself describing its creation.",
+      "canObtain": "Potentially from OpenCode session storage/logs if retained; not found in bounded project evidence."
+    },
+    {
+      "relativePath": "evidence/domain5-closure/profile-a-creation-process.json",
+      "currentStatus": "PARTIALLY_CONFIRMED",
+      "contemporaneousEvidence": [
+        "sourceData references isolation confirmation, G3 selection and account manager",
+        "Same-stage timestamp and content"
+      ],
+      "missingIndependentEvidence": "Independent task/session record or manifest hash entry.",
+      "criterionForConfirmed": "Same as isolation file plus a record that the creation-process artifact was produced by the Profile-A task.",
+      "canObtain": "Potentially from OpenCode session storage; not currently verified."
+    },
+    {
+      "relativePath": "evidence/domain5-closure/profile-a-user-instructions.md",
+      "currentStatus": "PARTIALLY_CONFIRMED",
+      "contemporaneousEvidence": [
+        "Document header references isolation confirmation and creation process",
+        "Same-stage timestamp"
+      ],
+      "missingIndependentEvidence": "Independent report/manifest/session record.",
+      "criterionForConfirmed": "A contemporaneous Profile-A task record or manifest entry containing the document SHA and provenance.",
+      "canObtain": "Potentially from session history; not currently verified."
+    }
+  ],
+  "automaticUpgrade": false,
+  "evidence": [
+    "the three Profile-A files",
+    "a2-3-profile-a-additions.json"
+  ]
+}

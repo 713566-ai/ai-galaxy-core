@@ -1,0 +1,9 @@
+# command: node --require evidence/targeted-closure/assertion-counter-hook.cjs tests/a1-generator-persistence-order.js
+# startedAt: 2026-12-31T23:27:57.421Z
+# completedAt: 2026-12-31T23:27:58.128Z
+# durationMs: 706
+# status: 0
+# signal: 
+
+A1 persistence/order regression: synthetic fixture generation -> source persisted -> validation -> staging -> activation -> reopen passed
+

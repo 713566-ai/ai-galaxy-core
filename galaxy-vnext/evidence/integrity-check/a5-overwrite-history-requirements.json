@@ -1,0 +1,52 @@
+{
+  "schema": "ai-galaxy.integrity.a5-requirements.v1",
+  "timestamp": "2027-01-01T13:18:02.613Z",
+  "status": "OVERWRITE_HISTORY_UNDETERMINED",
+  "sourcesChecked": [
+    {
+      "source": "Current SHA-256",
+      "result": "48b93d5c... confirms current content only"
+    },
+    {
+      "source": "Current mtime/ctime",
+      "result": "2027-01-01T02:06:12.024Z; does not prove all historical writes"
+    },
+    {
+      "source": "v7 manifest absence",
+      "result": "No targeted v8 at v7 snapshot, but absence is not historical proof"
+    },
+    {
+      "source": "Git history",
+      "result": "Untracked galaxy-vnext; no commit/diff"
+    },
+    {
+      "source": "Prior SHA/backup",
+      "result": "None found in repository evidence"
+    }
+  ],
+  "sourcesMissing": [
+    "predecessor SHA-256",
+    "filesystem write audit",
+    "immutable version history",
+    "execution log of writeFileSync existence/overwrite behavior"
+  ],
+  "whatNeededForConfirmed": [
+    "Prior SHA differing from current SHA plus write record/diff showing replacement",
+    "Filesystem audit or session log recording overwrite"
+  ],
+  "whatNeededForNoOverwrite": [
+    "Complete continuous audit trail showing only one create operation",
+    "Immutable snapshots with identical SHA across time"
+  ],
+  "minimalSourceSet": [
+    "predecessor hash or immutable snapshot",
+    "authenticated write log",
+    "current hash"
+  ],
+  "objectivelyAbsent": false,
+  "canBeObtained": "Only from external session/execution logs, shell history, backups, or OS audit if retained; not from current repository alone.",
+  "evidence": [
+    "v8-overwrite-check.json",
+    "a4-historical-existence-requirements.json"
+  ]
+}

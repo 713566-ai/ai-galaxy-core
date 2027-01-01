@@ -1,0 +1,122 @@
+{
+  "schema": "ai-galaxy.g3-provider-certification.v1",
+  "timestamp": "2026-12-31T23:35:00Z",
+  "status": "GLOBAL_AUTH_METADATA_CONFIRMED; ISOLATED_PROFILE_AUTH_FLOW_NOT_CONFIRMED; AUTH_FLOW_NOT_CONFIRMED_FOR_G3_CERTIFICATION; USER_ACTION_REQUIRED",
+  "installedCli": {
+    "executable": "/data/data/com.termux/files/usr/bin/opencode",
+    "version": "2.6.7",
+    "launcher": "Bun launcher executing /data/data/com.termux/files/usr/lib/opencode/index.js with autoupdate disabled"
+  },
+  "currentGlobalProviders": {
+    "command": "opencode auth list --format json --standalone",
+    "redactedEvidence": "evidence/targeted-closure/g3-auth-providers-redacted.json",
+    "providers": [
+      { "id": "abliteratedllm", "globalMethod": "key", "globalConnections": 1 },
+      { "id": "claude-agent", "globalMethod": "external", "globalConnections": 2, "note": "One connection reports Claude Code not installed / needs_auth." },
+      { "id": "deepseek", "globalMethod": "key", "globalConnections": 1 },
+      { "id": "github-copilot", "globalMethod": "oauth", "globalConnections": 3 },
+      { "id": "openai", "globalMethod": "oauth", "globalConnections": 11 },
+      { "id": "opencode", "globalMethod": "oauth", "globalConnections": 3 },
+      { "id": "tencent-token-plan", "globalMethod": "key", "globalConnections": 1 },
+      { "id": "zerogpu", "globalMethod": "key", "globalConnections": 1 }
+    ],
+    "secretsExposed": false
+  },
+  "standaloneMeaning": {
+    "cliHelp": "evidence/targeted-closure/g3-cli-auth-help.txt",
+    "helpWording": "--standalone: Run with a private server instead of the background service.",
+    "sourceEvidence": "Installed OpenCode chunk-t6f4ky8y.js defines the standalone flag with the same wording; chunk-gy1je9fn.js starts a private stdio server endpoint and random password for standalone operation.",
+    "isolationConclusion": "--standalone is a server lifecycle/connection option, not a credential-isolation mechanism. Credential isolation in Galaxy comes from the profile-specific HOME/XDG/OPENCODE_DB/TMPDIR environment."
+  },
+  "credentialStorage": {
+    "galaxyProfileEnvironment": "openCodeAccountManager.js:164-177 sets HOME=<profileRoot>/home, XDG_CONFIG_HOME=<profileRoot>/config, XDG_DATA_HOME=<profileRoot>/data, XDG_STATE_HOME=<profileRoot>/state, OPENCODE_DB=<profileRoot>/opencode.db, TMPDIR=<profileRoot>/tmp, and a profile service password.",
+    "opencodeStorageSource": "OpenCode chunk-t6pkkvjz.js contains migration 20260805200742_import_legacy_credentials from <data>/opencode/auth.json into the SQLite credential table; chunk-20a6db3s.js resolves OPENCODE_DB to an absolute database path; chunk-njk78kvv.js defines XDG data/config/state directories under the supplied environment.",
+    "globalObserved": "/data/data/com.termux/files/home/.local/share/opencode/opencode.db exists; global auth.json was previously observed absent. Galaxy isolated profiles use <accountRoot>/<serviceProfileId>/opencode.db.",
+    "credentialCopying": "Not implemented and not performed. OpenCode auth export/import exists but export prints secrets; Galaxy must not invoke it automatically."
+  },
+  "refreshAndBinding": {
+    "refreshOne": "openCodeAccountManager.js:338-379 checks managed service health, builds profileEnv, calls authenticatedProviders(profileEnv), requires the selected provider in the isolated auth list, discovers models with the same env, and saves account state.",
+    "binding": "openCodeAccountManager.js:442-453 requires authStatus=connected, serviceStatus=available, quota not exhausted, and model present in availableModels.",
+    "serviceForBinding": "openCodeAccountManager.js:455-470 additionally requires a valid account/profile, matching provider, owned running service, and returns profile env/service."
+  },
+  "providerFlowAssessment": [
+    {
+      "providerId": "github-copilot",
+      "globalFlowConfirmed": true,
+      "globalMethod": "oauth/device",
+      "sourceEvidence": "OpenCode chunk-3v80qcsf.js defines GitHub Copilot device authorization with verification_uri/user_code/device_code and GitHub client ID.",
+      "isolatedFlowConfirmed": false,
+      "exactUserAction": "After Galaxy creates an isolated profile for github-copilot, run the profile-scoped `opencode auth login github-copilot --standalone` in an interactive TTY and complete the GitHub device/browser prompt. Galaxy then calls refreshOne and verifies models/binding."
+    },
+    {
+      "providerId": "openai",
+      "globalFlowConfirmed": true,
+      "globalMethod": "oauth; installed source includes ChatGPT browser/headless/device method IDs",
+      "isolatedFlowConfirmed": false,
+      "exactUserAction": "Create an isolated openai profile, then run profile-scoped `opencode auth login openai --standalone` and complete the selected browser/device flow. API-key method may also be available but its answer schema must be read from the interactive/provider form rather than guessed."
+    },
+    {
+      "providerId": "opencode",
+      "globalFlowConfirmed": true,
+      "globalMethod": "oauth/device",
+      "sourceEvidence": "OpenCode chunk-623... defines an OpenCode device flow; current redacted auth list shows oauth connections.",
+      "isolatedFlowConfirmed": false,
+      "exactUserAction": "Create an isolated opencode profile, then run profile-scoped `opencode auth login opencode --standalone` and complete device/browser authorization."
+    },
+    {
+      "providerId": "abliteratedllm",
+      "globalFlowConfirmed": true,
+      "globalMethod": "key",
+      "isolatedFlowConfirmed": false,
+      "exactUserAction": "Create an isolated abliteratedllm profile and complete `opencode auth login abliteratedllm --standalone`; if non-interactive, first obtain the exact method ID/form keys from the CLI/provider metadata, then use the supported --method/--answer contract without printing the key."
+    },
+    {
+      "providerId": "deepseek",
+      "globalFlowConfirmed": true,
+      "globalMethod": "key",
+      "isolatedFlowConfirmed": false,
+      "exactUserAction": "Same key-based isolated login pattern as abliteratedllm."
+    },
+    {
+      "providerId": "tencent-token-plan",
+      "globalFlowConfirmed": true,
+      "globalMethod": "key",
+      "isolatedFlowConfirmed": false,
+      "exactUserAction": "Same key-based isolated login pattern; provider-specific form fields must be discovered from CLI."
+    },
+    {
+      "providerId": "zerogpu",
+      "globalFlowConfirmed": true,
+      "globalMethod": "key",
+      "isolatedFlowConfirmed": false,
+      "exactUserAction": "Same key-based isolated login pattern."
+    },
+    {
+      "providerId": "claude-agent",
+      "globalFlowConfirmed": false,
+      "globalMethod": "external",
+      "reason": "CLI reports Claude Code is not installed for one connection; external helper dependency is outside Galaxy and not certified."
+    }
+  ],
+  "certificationCriteria": {
+    "providerIdConfirmed": "Met globally; must be repeated inside the isolated profile.",
+    "authenticationFlowConfirmed": "Global method confirmed for listed providers; isolated login completion not confirmed.",
+    "credentialIsolationConfirmed": "Mechanism implemented via env/profile paths; live proof that the isolated CLI cannot read global DB/keychain is not yet performed.",
+    "authenticatedStateVerified": "Not met for isolated profile; account count remains 0.",
+    "availableModelsVerified": "Not met for isolated profile; refreshOne model discovery has not run against a connected isolated profile.",
+    "noGlobalCredentialAccess": "Static env isolation supports this; adversarial filesystem/DB probe after login is missing.",
+    "reproducibleEvidence": "Global redacted metadata and code references are saved; isolated login evidence is missing."
+  },
+  "exactExternalAction": {
+    "category": "USER_ACTION_REQUIRED",
+    "steps": [
+      "An authenticated operator creates one profile through POST /accounts or createProfile({providerId}) without Galaxy handling the secret.",
+      "The user completes the provider login in the profile's interactive environment through AccountManager.startAuthentication or the equivalent profileEnv-scoped opencode auth login command.",
+      "Galaxy runs refresh(), verifies authStatus=connected, serviceStatus=available, provider match, and non-empty availableModels.",
+      "Galaxy records a bounded local inference check for that binding before marking inferenceVerified; mock success is not accepted."
+    ],
+    "notPerformed": "No login was launched, no profile created, no credential copied, and no external provider inference called in this continuation."
+  },
+  "blockerClassification": "USER_ACTION_REQUIRED",
+  "recommendedNextAction": "After user completes isolated login, run the existing account-manager test path or a focused live-binding verification and persist redacted evidence. Do not change certifiedIsolatedAuthProvider from null until then."
+}

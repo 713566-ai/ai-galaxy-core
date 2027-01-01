@@ -1,0 +1,32 @@
+{
+  "status": "RULE_PARTIAL",
+  "ruleExists": true,
+  "document": {
+    "file": "galaxy-vnext/docs/ENGINEERING_RUNTIME.md",
+    "section": "Current acceptance boundary",
+    "lines": "49-52"
+  },
+  "wording": "The built-in verification pipeline intentionally blocks integration until an approved isolated test runner and complete security/regression evidence are available.",
+  "mechanism": {
+    "file": "galaxy-vnext/agents/engineering/verificationPipeline.js",
+    "lines": "91-132",
+    "behavior": "A task with requiredTests must pass the configured verificationRunner and integration preflight; without selected tests the pipeline reports blocked_no_approved_suite and does not permit integration."
+  },
+  "suiteInventory": {
+    "file": "galaxy-vnext/agents/engineering/approvedVerificationRunner.js",
+    "lines": "13-55",
+    "providerAdapterSuiteRegistered": false,
+    "note": "The allowlist contains documentation, agent-task-priority, runtime-factory, and managed-local-service suites; no provider-adapter persistence/order suite is registered."
+  },
+  "applicableToGenerator": true,
+  "applicableToRegressionTests": true,
+  "applicabilityBoundary": "The rule gates engineering-pipeline verification/integration of changes in these paths. It does not prohibit locally editing generator code or adding/running a focused regression test. The regression test itself is not an approved integration suite unless separately authorized and registered; this task does not add or self-approve a suite.",
+  "approvalMechanism": "Task-level integration requires an explicitly selected suite ID from APPROVED_SUITES, task scope, runner pass, and integration preflight. The inspected repository documents no independent authority or procedure for approving a new suite. Existing package scripts provide direct focused test commands but do not grant the engineering integration gate.",
+  "blocker": "Integration/acceptance through the built-in engineering pipeline remains blocked for these provider-adapter paths because no approved suite is registered. There is no repository rule prohibiting the requested source change or addition of a focused test.",
+  "evidence": [
+    "galaxy-vnext/docs/ENGINEERING_RUNTIME.md:49-52",
+    "galaxy-vnext/agents/engineering/verificationPipeline.js:91-132",
+    "galaxy-vnext/agents/engineering/approvedVerificationRunner.js:13-55",
+    "galaxy-vnext/package.json:39-45"
+  ]
+}

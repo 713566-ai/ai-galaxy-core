@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-12-31T22:51:04Z",
+  "status": "IMPLEMENTED, NOT VERIFIED",
+  "registry": {
+    "path": "/data/data/com.termux/files/home/.local/share/ai-galaxy/engineering/state/opencode-accounts/accounts.json",
+    "exists": true,
+    "accountCount": 0,
+    "recheckedAt": "2026-12-31T22:47:40Z"
+  },
+  "createProfileCalled": false,
+  "createProfileCalledQualification": "No createProfile call was made by this continuation. Static wiring shows the runtime factory constructs the AccountManager and later calls startAll/refresh, but does not call createProfile. The HTTP route can call it only when an authenticated operator POSTs /accounts; no such POST was made in this continuation.",
+  "persisted": false,
+  "persistedQualification": "Zero accounts are persisted. This is not evidence that createProfile failed to save: createProfile appends the pending record and calls save() before service startup/refresh; a save failure would throw.",
+  "discovered": false,
+  "discoveredQualification": "Global OpenCode auth metadata was previously observed with four provider IDs, but AccountManager.discoverProviders uses an isolated catalog HOME/XDG/OPENCODE_DB and discovers models, not global accounts. refreshOne only refreshes accounts already in the registry.",
+  "failurePoint": "persistence/intake plus account isolation",
+  "failurePointOptions": {
+    "discovery": "Not the primary zero-row cause: provider/model/auth metadata can be discovered globally, but it is not account-registry discovery.",
+    "authentication": "Not reached for an isolated profile because no profile exists; interactive login was not performed.",
+    "persistence": "Primary intake gap: no explicit createProfile/API request created and saved an isolated account record.",
+    "isolation": "Explains why global auth does not automatically appear: each profile uses separate HOME/XDG/OPENCODE_DB and credentials are not copied."
+  },
+  "callChain": {
+    "createProfile": "openCodeAccountManager.js:286-317 -> state.accounts.push -> save() at 305-306 -> service.ensureAvailable -> refreshOne",
+    "refreshOne": "openCodeAccountManager.js:338-379 -> service health -> profileEnv -> authenticatedProviders(profileEnv) -> save()",
+    "refresh": "openCodeAccountManager.js:381-396 iterates existing state.accounts only",
+    "runtimeFactory": "engineeringRuntimeFactory.js constructs manager around 371-374 and starts/refreshes services, but no createProfile call was found in factory wiring",
+    "http": "engineeringServer.js:216-223 POST /accounts -> createProfile; :225-234 POST /accounts/:ref/auth -> startAuthentication"
+  },
+  "reason": "The registry is empty because the explicit profile-creation intake was not invoked/completed in the observed runtime, while global auth metadata is intentionally isolated from per-profile credential stores. There was no fake profile creation and no credential copying.",
+  "externalActionRequired": true,
+  "exactExternalAction": "An authenticated operator must call POST /accounts with a providerId (or use the library), then complete `opencode auth login <providerId> --standalone` in the profile's interactive environment; Galaxy must then refresh and verify the profile.",
+  "evidence": [
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/g3-count-0-investigation.raw.json",
+    "galaxy-vnext/evidence/targeted-closure/imported-tmp/g3-account-mechanism-investigation.raw.json",
+    "galaxy-vnext/agents/engineering/openCodeAccountManager.js:218-232,242-284,286-317,338-396",
+    "galaxy-vnext/agents/engineering/engineeringRuntimeFactory.js:371-374",
+    "galaxy-vnext/api/engineeringServer.js:216-234"
+  ]
+}

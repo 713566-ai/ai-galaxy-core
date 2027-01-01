@@ -1,0 +1,53 @@
+{
+  "schema": "ai-galaxy.residual.a1-manifest-integrity.v1",
+  "timestamp": "2027-01-01T13:36:16.141Z",
+  "status": "VERIFIED",
+  "date": "2027-01-01T13:36:16.141Z",
+  "workingDirectory": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext",
+  "manifests": [
+    {
+      "id": "v7",
+      "path": "evidence/targeted-closure/persistent-storage-manifest.json",
+      "recordedSha256": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1",
+      "computedSha256": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1",
+      "rawCommand": "sha256sum evidence/targeted-closure/persistent-storage-manifest.json",
+      "rawStdout": "60c1899551566ee1ba7111a612f087ccbcf00dbef9692d26d0770707d3fe4ad1  evidence/targeted-closure/persistent-storage-manifest.json",
+      "exitCode": 0,
+      "checksumCommand": "(cd evidence/targeted-closure && sha256sum -c persistent-storage-manifest.sha256)",
+      "checksumStdout": "persistent-storage-manifest.json: OK",
+      "checksumExitCode": 0,
+      "checksumFile": "evidence/targeted-closure/persistent-storage-manifest.sha256"
+    },
+    {
+      "id": "v8-A",
+      "path": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+      "recordedSha256": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656",
+      "computedSha256": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656",
+      "rawCommand": "sha256sum evidence/targeted-closure/persistent-storage-manifest.v8.json",
+      "rawStdout": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656  evidence/targeted-closure/persistent-storage-manifest.v8.json",
+      "exitCode": 0,
+      "checksumCommand": "(cd evidence/targeted-closure && sha256sum -c persistent-storage-manifest.v8.sha256)",
+      "checksumStdout": "persistent-storage-manifest.v8.json: OK",
+      "checksumExitCode": 0,
+      "checksumFile": "evidence/targeted-closure/persistent-storage-manifest.v8.sha256"
+    },
+    {
+      "id": "v8-B",
+      "path": "evidence/persistent-storage-manifest.v8.json",
+      "recordedSha256": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c",
+      "computedSha256": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c",
+      "rawCommand": "sha256sum evidence/persistent-storage-manifest.v8.json",
+      "rawStdout": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c  evidence/persistent-storage-manifest.v8.json",
+      "exitCode": 0,
+      "checksumCommand": "sha256sum -c evidence/persistent-storage-manifest.v8.sha256",
+      "checksumStdout": "evidence/persistent-storage-manifest.v8.json: OK",
+      "checksumExitCode": 0,
+      "checksumFile": "evidence/persistent-storage-manifest.v8.sha256"
+    }
+  ],
+  "interpretation": "Current SHA equality proves current content matches the previously recorded hash. It does not prove absence of all changes before that hash was recorded.",
+  "evidence": [
+    "commands executed read-only in this task",
+    "existing .sha256 files"
+  ]
+}

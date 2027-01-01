@@ -1,0 +1,44 @@
+{
+  "schema": "ai-galaxy.a1-adapter-integration-decision.v1",
+  "timestamp": "2026-12-31T23:55:00Z",
+  "decision": "DO_NOT_MAKE_ROUTED_OPENCODE_AGENT_ADAPTER_CALL_LIFECYCLE_NOW",
+  "status": "ARCHITECTURAL_OWNERSHIP_DECISION; NO_PRODUCTION_CODE_CHANGED",
+  "answers": {
+    "shouldRoutedAdapterUseLifecycle": "No, not in its current inference-routing role. It should consume an already active/bound provider execution path; adapter generation/validation/activation is a separate administrative workflow.",
+    "correctCallIfItLaterNeedsAdapter": "The routed adapter should receive a resolved executionBinding/adapter invoker from an explicit provider-adapter registry/control service. It should not call generateAndValidate during run(). If generation is required, an outer orchestration service must complete generation, validation, review and activation before routing.",
+    "whyLifecycleIsPassed": "The factory currently passes generator/lifecycle into the routed adapter options, but routedOpenCodeAgentAdapter ignores them. This appears to be unused wiring or preparation for a future adapter-generation hook. The correct current owner is the runtime factory/exported control surface, with a future ProviderAdapterOrchestrationService or engineering control-plane task as the operational caller."
+  },
+  "selectedOption": "Lifecycle remains factory/control-plane owned; remove or repurpose the unused routed-adapter injection only in a separately scoped cleanup.",
+  "rationale": [
+    "Separation of concerns: inference routing vs adapter artifact lifecycle.",
+    "Activation requires digest/evidence and possibly review; it should not be an implicit per-task side effect.",
+    "No production caller currently depends on the injection, so changing routed adapter is unnecessary.",
+    "The task prohibits incompatible public contract changes without justification."
+  ],
+  "futureImplementationProposal": {
+    "component": "ProviderAdapterOrchestrationService",
+    "interface": {
+      "generateValidated": "({providerId, materials, requestedBy, scopeDigest}) -> {generation, validation, sourcePath, sourceSha256, registryState}",
+      "requestActivation": "({generationId, reviewRecord, approval}) -> activation proposal",
+      "activate": "({generationId, sourceSha256, runtimeEvidenceRef, approval}) -> ACTIVE",
+      "rollback": "({generationId, reason, evidence}) -> ROLLED_BACK"
+    },
+    "integrationPoints": [
+      "engineeringRuntimeFactory constructs and exports it.",
+      "api/engineeringServer exposes explicit admin routes only after auth/authorization review.",
+      "Engineering control plane can create a bounded adapter-generation task, but not self-approve governance."
+    ],
+    "mustNot": [
+      "Do not invoke generation from routedOpenCodeAgentAdapter.run for ordinary inference.",
+      "Do not auto-activate generated adapters from static/Node-permission tests alone.",
+      "Do not copy credentials into generated adapters."
+    ]
+  },
+  "cleanupDecision": "Do not remove options.providerAdapterGenerator/providerAdapterLifecycle from routed adapter call in this task because that is a production wiring change unrelated to the evidence gap and may conflict with parallel work. Record it as dead/unused dependency injection for a future scoped cleanup.",
+  "regressionRequiredBeforeCleanup": [
+    "Engineering runtime factory composition test.",
+    "Routed OpenCode adapter tests.",
+    "Provider router/account binding tests."
+  ],
+  "blockerClassification": "IMPLEMENTATION_REQUIRED for future orchestration service; current question closed by decision."
+}

@@ -1,0 +1,51 @@
+{
+  "stage": 8,
+  "metrics": {
+    "cpuMs": 22857,
+    "wallMs": 26740,
+    "peakRssBytes": 156434432,
+    "snapshotBytes": 183298,
+    "eventsBytes": 171084,
+    "journalBytes": 0,
+    "eventCount": 262,
+    "avgCanonicalHashMs": 2.57,
+    "avgSchedulerTickMs": 3078.38,
+    "schedulerTicksPerSec": 0.3,
+    "compactionCounter": 0,
+    "eventLogBounded": true,
+    "snapshotBounded": true,
+    "memoryBounded": true
+  },
+  "device": {
+    "platform": "android",
+    "arch": "arm64",
+    "node": "v24.24.0",
+    "cpus": 0,
+    "totalMemBytes": 7744086016,
+    "freeMemBytes": 1754992640
+  },
+  "limits": {
+    "MAX_PAYLOAD_BYTES": 2048,
+    "MAX_COMMAND_ENVELOPE_BYTES": 4096,
+    "MAX_QUEUE_ITEM_BYTES": 4096,
+    "MAX_QUEUE_ITEMS": 128,
+    "MAX_QUEUE_BYTES": 524288,
+    "MAX_API_BODY_BYTES": 8192,
+    "MAX_EVENT_BYTES": 2048,
+    "MAX_EVENTS_PER_TX": 32,
+    "MAX_TX_EVENTS_BYTES": 65536,
+    "RETENTION_TARGET": 512,
+    "COMPACTION_HIGH_WATER": 608,
+    "MAX_RETAINED_EVENTS_COMMITTED_HARD": 640,
+    "MAX_EVENT_LOG_BYTES_HARD": 1572864,
+    "COMPACTION_LOG_BYTES_HIGH": 786432,
+    "MAX_SNAPSHOT_BYTES": 8388608,
+    "MAX_JOURNAL_BYTES": 12582912,
+    "IDEMPOTENCY_RING_MAX": 4096,
+    "IDEMPOTENCY_DURABLE_MAX": 2048,
+    "ACTIVE_AGENTS_MAX": 32,
+    "TOTAL_AGENTS_MAX": 64,
+    "EMPIRES_MAX": 16,
+    "CIVILIZATIONS_MAX": 16
+  }
+}

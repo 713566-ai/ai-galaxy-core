@@ -1,0 +1,94 @@
+{
+  "timestamp": "2026-12-31T14:50:19.434Z",
+  "availableMechanisms": {
+    "unshare": {
+      "binary": "/data/data/com.termux/files/usr/bin/unshare",
+      "userNamespace": "EINVAL",
+      "networkNamespace": "EPERM"
+    },
+    "bwrap": {
+      "available": false
+    },
+    "firejail": {
+      "available": false
+    },
+    "proot": {
+      "available": true,
+      "OSLevelIsolation": false,
+      "reason": "ptrace path emulation; same UID and kernel network capabilities"
+    },
+    "chroot": {
+      "binaryAvailable": true,
+      "usable": false,
+      "reason": "UID 10397 and no CAP_SYS_CHROOT"
+    },
+    "namespaces": {
+      "user": "ENOENT",
+      "mount": "EACCES",
+      "network": "EACCES"
+    },
+    "seccomp": {
+      "active": true,
+      "mode": 2
+    },
+    "cgroups": {
+      "usable": false,
+      "reason": "no writable delegated cgroup interface observed"
+    }
+  },
+  "termuxCompatibility": {
+    "android": "16",
+    "sdk": 36,
+    "kernel": "Linux 6.6.118-android15",
+    "uid": 10397,
+    "capEff": "0000000000000000",
+    "seccomp": 2
+  },
+  "minimalSandbox": {
+    "isolatedDirectory": true,
+    "processTimeout": true,
+    "heapLimit": true,
+    "credentialsExcluded": false,
+    "networkDenied": false,
+    "outsideWriteDeniedAtOSLevel": false,
+    "teardown": true
+  },
+  "integrationPoints": [
+    "galaxy-vnext/agents/engineering/productionCodeSandbox.js",
+    "galaxy-vnext/agents/engineering/codeVerificationRunner.js",
+    "galaxy-vnext/agents/engineering/verificationPipeline.js"
+  ],
+  "existingMechanisms": [
+    "task workspace scope fencing",
+    "descriptor-relative nofollow checks",
+    "Node permission-mode isolated child verifier",
+    "timeout and maxBuffer"
+  ],
+  "whatToImplement": [
+    "separate privileged Android service/app UID or root-enabled namespace runner",
+    "mount/filesystem namespace with read-only Galaxy source",
+    "network namespace or enforceable egress controller",
+    "credential-free execution UID/filesystem",
+    "resource limits through delegated cgroups where available",
+    "evidence capture and automatic namespace/worktree teardown"
+  ],
+  "limitations": [
+    "unshare -Ur true returned EINVAL",
+    "unshare -n true returned EPERM",
+    "no Linux capabilities",
+    "bwrap/firejail absent",
+    "Node permission mode is not kernel security boundary and does not reliably prevent network",
+    "proot is not a security sandbox"
+  ],
+  "recommendation": "OS-level sandbox cannot be provided by this unrooted Termux process. Required boundary needs a separately privileged Android service/app UID or root-enabled namespace runtime. Keep current verifier defense-in-depth only.",
+  "osLevelSandbox": false,
+  "boundariesVerified": false,
+  "status": "IMPLEMENTED, NOT OS-LEVEL",
+  "evidence": {
+    "uidProbe": 10397,
+    "capabilityProbe": "CapEff/CapPrm/CapBnd all zero",
+    "unshareUserCommand": "unshare -Ur true",
+    "unshareNetworkCommand": "unshare -n true",
+    "report": "galaxy-vnext/reports/R2.3_CODE_VERIFICATION_RUNNER_HARDENING.md"
+  }
+}

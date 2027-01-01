@@ -1,0 +1,240 @@
+{
+  "schema": "ai-galaxy.agent-specification-format.v1",
+  "purpose": "Machine-readable canonical agent specification format and validation rules for Domain #4, compatible with existing Architect/Planner/Worker role contracts and Engineering Runtime.",
+  "date": "2027-01-01",
+  "sourceData": [
+    "agents/engineering/agentFactory.js validateSpecification and ROLE_CONTRACTS",
+    "agents/engineering/agentDispatcher.js AGENT_MAPPING",
+    "tests/agent-factory.js specification validation assertions"
+  ],
+  "relatedSources": [
+    "evidence/agent-factory/agent-factory-discovery-evidence.json",
+    "evidence/agent-factory/agent-creation-evidence.json",
+    "evidence/agent-factory/agent-specialization-evidence.json"
+  ],
+  "evidentiaryStatus": "IMPLEMENTED_AND_TESTED",
+  "timestamp": "2027-01-01T02:08:55.648Z",
+  "formatVersion": "ai-galaxy.agent-specification.v1",
+  "requiredFields": [
+    "id",
+    "role",
+    "capabilities",
+    "modelRequirements",
+    "tools",
+    "constraints",
+    "successCriteria"
+  ],
+  "idRule": "pattern ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+  "fields": {
+    "id": "Immutable unique agent identifier matched by ID pattern.",
+    "role": "One of allowedRoles; must satisfy role-required capabilities.",
+    "capabilities": "Non-empty unique array from allowedCapabilities; role-required capabilities must be present.",
+    "modelRequirements": "Object with non-empty requiredCapabilities subset of capabilities, optional allowed providers/models, optional maxContextTokens >= 256 and timeoutMs 50..120000.",
+    "tools": "Non-empty unique array from allowedTools excluding forbiddenTools; readOnly agents cannot include workspace-write.",
+    "constraints": "Object with maxAttempts 1..8, maxToolCalls 1..64, readOnly boolean, requiresHumanApproval boolean, relative allowedFileScope paths only.",
+    "successCriteria": "Non-empty string array of bounded success criteria."
+  },
+  "allowedRoles": [
+    "analyst",
+    "architect",
+    "planner",
+    "reviewer",
+    "tester",
+    "worker"
+  ],
+  "allowedCapabilities": [
+    "completion",
+    "coding",
+    "planning",
+    "research",
+    "testing",
+    "review",
+    "tools",
+    "thinking",
+    "verification",
+    "analysis",
+    "coordination"
+  ],
+  "allowedTools": [
+    "planning",
+    "repository-analysis",
+    "verification",
+    "inference-gateway",
+    "message-bus",
+    "workspace-read",
+    "workspace-write",
+    "technology-lookup",
+    "swarm-coordination",
+    "self-development-review",
+    "test-execution"
+  ],
+  "forbiddenTools": [
+    "shell",
+    "exec",
+    "network",
+    "credential-access",
+    "credential-read",
+    "approval-write"
+  ],
+  "roleContracts": {
+    "architect": {
+      "role": "architect",
+      "requiredCapabilities": [
+        "planning"
+      ],
+      "dispatcherAgent": "Architect",
+      "runtimeContract": "plan",
+      "existingImplementation": "agents/engineering/architectAgent.js"
+    },
+    "planner": {
+      "role": "planner",
+      "requiredCapabilities": [
+        "planning"
+      ],
+      "dispatcherAgent": "Architect",
+      "runtimeContract": "plan",
+      "existingImplementation": "agents/engineering/openCodeTeamAdapters.js"
+    },
+    "worker": {
+      "role": "worker",
+      "requiredCapabilities": [
+        "coding"
+      ],
+      "dispatcherAgent": "Worker",
+      "runtimeContract": "implement",
+      "existingImplementation": "agents/engineering/developerAgent.js"
+    },
+    "tester": {
+      "role": "tester",
+      "requiredCapabilities": [
+        "verification"
+      ],
+      "dispatcherAgent": "tester",
+      "runtimeContract": "verify",
+      "existingImplementation": "agents/engineering/testerAgent.js"
+    },
+    "reviewer": {
+      "role": "reviewer",
+      "requiredCapabilities": [
+        "review"
+      ],
+      "dispatcherAgent": "independent-reviewer",
+      "runtimeContract": "inspect",
+      "existingImplementation": "agents/engineering/reviewerAgent.js"
+    },
+    "analyst": {
+      "role": "analyst",
+      "requiredCapabilities": [
+        "analysis"
+      ],
+      "dispatcherAgent": "Architect",
+      "runtimeContract": "analyze",
+      "existingImplementation": "agents/engineering/repositoryAnalystAgent.js"
+    }
+  },
+  "compatibilityWithExisting": {
+    "existingRole": "worker",
+    "dispatcherAgent": "Worker",
+    "runtimeContract": "implement",
+    "existingImplementation": "agents/engineering/developerAgent.js",
+    "compatible": true
+  },
+  "validatedExample": {
+    "id": "agent-worker-specialist",
+    "role": "worker",
+    "capabilities": [
+      "completion",
+      "coding",
+      "tools"
+    ],
+    "modelRequirements": {
+      "requiredCapabilities": [
+        "completion"
+      ],
+      "providers": [
+        "agent-test-provider"
+      ],
+      "maxContextTokens": 8192,
+      "timeoutMs": 5000
+    },
+    "tools": [
+      "inference-gateway",
+      "workspace-read"
+    ],
+    "constraints": {
+      "maxAttempts": 2,
+      "readOnly": true,
+      "requiresHumanApproval": false,
+      "allowedFileScope": [
+        "agents/engineering/a.js"
+      ],
+      "maxToolCalls": 4
+    },
+    "successCriteria": [
+      "Bounded inference invocation succeeds and is persisted."
+    ],
+    "compatibilityWithExisting": {
+      "existingRole": "worker",
+      "dispatcherAgent": "Worker",
+      "runtimeContract": "implement",
+      "existingImplementation": "agents/engineering/developerAgent.js",
+      "compatible": true
+    }
+  },
+  "validationResults": {
+    "passed": true,
+    "assertions": 11,
+    "rejectionChecks": [
+      {
+        "label": "invalid role",
+        "expectedCode": "agent.invalid_role",
+        "actualCode": "agent.invalid_role",
+        "passed": true
+      },
+      {
+        "label": "forbidden tool",
+        "expectedCode": "agent.invalid_tools",
+        "actualCode": "agent.invalid_tools",
+        "passed": true
+      },
+      {
+        "label": "unknown tool",
+        "expectedCode": "agent.invalid_tools",
+        "actualCode": "agent.invalid_tools",
+        "passed": true
+      },
+      {
+        "label": "role capability mismatch",
+        "expectedCode": "agent.role_capability_mismatch",
+        "actualCode": "agent.role_capability_mismatch",
+        "passed": true
+      },
+      {
+        "label": "constraint conflict",
+        "expectedCode": "agent.constraint_tool_conflict",
+        "actualCode": "agent.constraint_tool_conflict",
+        "passed": true
+      },
+      {
+        "label": "invalid maxAttempts",
+        "expectedCode": "agent.invalid_constraints",
+        "actualCode": "agent.invalid_constraints",
+        "passed": true
+      },
+      {
+        "label": "missing success criteria",
+        "expectedCode": "agent.invalid_success_criteria",
+        "actualCode": "agent.invalid_success_criteria",
+        "passed": true
+      }
+    ],
+    "allRejectionsMatchedExpectedCode": true
+  },
+  "evidence": {
+    "testScript": "tests/agent-factory.js",
+    "testExitCode": 0,
+    "rawOutputSha256": "4d637dca369df8806d41178f55aff35f6a811c5d305c3b54d165f64dcc9bafa7"
+  },
+  "sha256Method": "SHA-256 over recursive-key-sorted compact UTF-8 canonical JSON excluding the top-level sha256 field; full-file SHA-256 is recorded in evidence/persistent-storage-manifest.v8.json",
+  "sha256": "9eff53097a3cd228cf6a625e6d2d54eea825e5856a9fd5d299981f9a94574a94"
+}

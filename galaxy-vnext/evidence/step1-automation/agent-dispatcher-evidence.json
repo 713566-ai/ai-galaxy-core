@@ -1,0 +1,499 @@
+{
+  "schema": "ai-galaxy.step1.agent-dispatcher-evidence.v1",
+  "taskTypes": [
+    "code",
+    "test",
+    "research",
+    "fix"
+  ],
+  "agentMapping": {
+    "code": {
+      "taskType": "code",
+      "agent": "Worker",
+      "agentId": "worker",
+      "handlerKey": "worker"
+    },
+    "fix": {
+      "taskType": "fix",
+      "agent": "Worker",
+      "agentId": "worker",
+      "handlerKey": "worker"
+    },
+    "test": {
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "handlerKey": "tester"
+    },
+    "research": {
+      "taskType": "research",
+      "agent": "Architect",
+      "agentId": "architect",
+      "handlerKey": "architect"
+    }
+  },
+  "dispatchTrace": [
+    {
+      "sequence": 2,
+      "taskId": "step1-code-pass",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "post_execution_verification",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "PASSED",
+        "taskId": "step1-code-pass",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": true,
+          "failed": false,
+          "assertions": 2,
+          "exitCode": 0
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:07.338Z",
+      "completedAt": "2027-01-01T00:37:07.577Z"
+    },
+    {
+      "sequence": 1,
+      "taskId": "step1-code-pass",
+      "taskType": "code",
+      "agent": "Worker",
+      "agentId": "worker",
+      "phase": "task_execution",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "executionStatus": "FAILED",
+        "verificationStatus": "PASSED",
+        "passed": true,
+        "failed": false,
+        "taskId": "step1-code-pass"
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:07.189Z",
+      "completedAt": "2027-01-01T00:37:07.629Z"
+    },
+    {
+      "sequence": 4,
+      "taskId": "step1-code-fix",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "post_execution_verification",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "FAILED",
+        "taskId": "step1-code-fix",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": false,
+          "failed": true,
+          "assertions": 1,
+          "exitCode": 1
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:07.771Z",
+      "completedAt": "2027-01-01T00:37:07.988Z"
+    },
+    {
+      "sequence": 3,
+      "taskId": "step1-code-fix",
+      "taskType": "code",
+      "agent": "Worker",
+      "agentId": "worker",
+      "phase": "task_execution",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "passed": false,
+        "failed": true,
+        "taskId": "step1-code-fix"
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:07.683Z",
+      "completedAt": "2027-01-01T00:37:08.009Z"
+    },
+    {
+      "sequence": 6,
+      "taskId": "step1-code-fix-fix-1",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "post_execution_verification",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "FAILED",
+        "taskId": "step1-code-fix-fix-1",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": false,
+          "failed": true,
+          "assertions": 1,
+          "exitCode": 1
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:08.138Z",
+      "completedAt": "2027-01-01T00:37:08.368Z"
+    },
+    {
+      "sequence": 5,
+      "taskId": "step1-code-fix-fix-1",
+      "taskType": "fix",
+      "agent": "Worker",
+      "agentId": "worker",
+      "phase": "fix_loop_execution",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "passed": false,
+        "failed": true,
+        "taskId": "step1-code-fix-fix-1"
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:08.052Z",
+      "completedAt": "2027-01-01T00:37:08.444Z"
+    },
+    {
+      "sequence": 8,
+      "taskId": "step1-code-fix-fix-1",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "post_execution_verification",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "PASSED",
+        "taskId": "step1-code-fix-fix-1",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": true,
+          "failed": false,
+          "assertions": 2,
+          "exitCode": 0
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:08.756Z",
+      "completedAt": "2027-01-01T00:37:08.972Z"
+    },
+    {
+      "sequence": 7,
+      "taskId": "step1-code-fix-fix-1",
+      "taskType": "fix",
+      "agent": "Worker",
+      "agentId": "worker",
+      "phase": "fix_loop_execution",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "executionStatus": "FAILED",
+        "verificationStatus": "PASSED",
+        "passed": true,
+        "failed": false,
+        "taskId": "step1-code-fix-fix-1"
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:08.516Z",
+      "completedAt": "2027-01-01T00:37:09.011Z"
+    },
+    {
+      "sequence": 10,
+      "taskId": "step1-code-fix-stop",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "post_execution_verification",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "FAILED",
+        "taskId": "step1-code-fix-stop",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": false,
+          "failed": true,
+          "assertions": 1,
+          "exitCode": 1
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:09.231Z",
+      "completedAt": "2027-01-01T00:37:09.443Z"
+    },
+    {
+      "sequence": 9,
+      "taskId": "step1-code-fix-stop",
+      "taskType": "code",
+      "agent": "Worker",
+      "agentId": "worker",
+      "phase": "task_execution",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "passed": false,
+        "failed": true,
+        "taskId": "step1-code-fix-stop"
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:09.120Z",
+      "completedAt": "2027-01-01T00:37:09.464Z"
+    },
+    {
+      "sequence": 12,
+      "taskId": "step1-code-fix-stop-fix-1",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "post_execution_verification",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "FAILED",
+        "taskId": "step1-code-fix-stop-fix-1",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": false,
+          "failed": true,
+          "assertions": 1,
+          "exitCode": 1
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:09.602Z",
+      "completedAt": "2027-01-01T00:37:09.859Z"
+    },
+    {
+      "sequence": 11,
+      "taskId": "step1-code-fix-stop-fix-1",
+      "taskType": "fix",
+      "agent": "Worker",
+      "agentId": "worker",
+      "phase": "fix_loop_execution",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "passed": false,
+        "failed": true,
+        "taskId": "step1-code-fix-stop-fix-1"
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:09.500Z",
+      "completedAt": "2027-01-01T00:37:09.875Z"
+    },
+    {
+      "sequence": 14,
+      "taskId": "step1-code-fix-stop-fix-1",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "post_execution_verification",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "FAILED",
+        "taskId": "step1-code-fix-stop-fix-1",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": false,
+          "failed": true,
+          "assertions": 1,
+          "exitCode": 1
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:09.979Z",
+      "completedAt": "2027-01-01T00:37:10.327Z"
+    },
+    {
+      "sequence": 13,
+      "taskId": "step1-code-fix-stop-fix-1",
+      "taskType": "fix",
+      "agent": "Worker",
+      "agentId": "worker",
+      "phase": "fix_loop_execution",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "executionStatus": "FAILED",
+        "verificationStatus": "FAILED",
+        "passed": false,
+        "failed": true,
+        "taskId": "step1-code-fix-stop-fix-1"
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:09.892Z",
+      "completedAt": "2027-01-01T00:37:10.346Z"
+    },
+    {
+      "sequence": 15,
+      "taskId": "step1-research-task",
+      "taskType": "research",
+      "agent": "Architect",
+      "agentId": "architect",
+      "phase": "research_analysis",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "analysisStatus": "COMPLETED",
+        "analyzedFileCount": 1
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:10.411Z",
+      "completedAt": "2027-01-01T00:37:10.427Z"
+    },
+    {
+      "sequence": 16,
+      "taskId": "step1-direct-test",
+      "taskType": "test",
+      "agent": "tester",
+      "agentId": "tester",
+      "phase": "direct_test_task",
+      "status": "SUCCEEDED",
+      "resultSummary": {
+        "status": "PASSED",
+        "taskId": "step1-direct-test",
+        "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/verification-in-cycle-evidence.json",
+        "testOutput": {
+          "passed": true,
+          "failed": false,
+          "assertions": 1,
+          "exitCode": 0
+        }
+      },
+      "errorCode": null,
+      "startedAt": "2027-01-01T00:37:10.489Z",
+      "completedAt": "2027-01-01T00:37:10.813Z"
+    }
+  ],
+  "evidence": {
+    "routingObservations": [
+      {
+        "taskId": "step1-code-pass",
+        "requestedTaskType": "code",
+        "routedAgent": "Worker",
+        "cycleStatus": "COMPLETED",
+        "verification": {
+          "status": "PASSED",
+          "exitCode": 0,
+          "assertions": 2
+        }
+      },
+      {
+        "taskId": "step1-code-fix",
+        "requestedTaskType": "code",
+        "routedAgent": "Worker",
+        "cycleStatus": "COMPLETED_AFTER_FIX",
+        "fixTaskId": "step1-code-fix-fix-1",
+        "fixTaskRoutedAgent": "Worker",
+        "fixLoopFinalStatus": "passed"
+      },
+      {
+        "taskId": "step1-research-task",
+        "requestedTaskType": "research",
+        "routedAgent": "Architect",
+        "cycleStatus": "COMPLETED",
+        "analysisStatus": "COMPLETED",
+        "analyzedFileCount": 1
+      },
+      {
+        "taskId": "step1-direct-test",
+        "requestedTaskType": "test",
+        "routedAgent": "tester",
+        "cycleStatus": "COMPLETED",
+        "verificationStatus": "PASSED",
+        "assertions": 1
+      }
+    ],
+    "classificationExamples": [
+      {
+        "input": {
+          "title": "Implement feature"
+        },
+        "result": {
+          "taskType": "code",
+          "reason": "default_code"
+        }
+      },
+      {
+        "input": {
+          "title": "Fix regression bug"
+        },
+        "result": {
+          "taskType": "fix",
+          "reason": "description_keywords_fix"
+        }
+      },
+      {
+        "input": {
+          "title": "Research module facts"
+        },
+        "result": {
+          "taskType": "research",
+          "reason": "description_keywords_research"
+        }
+      },
+      {
+        "input": {
+          "title": "Test and verify behavior"
+        },
+        "result": {
+          "taskType": "test",
+          "reason": "description_keywords_test"
+        }
+      }
+    ],
+    "persistedDispatcherStatePath": "/data/data/com.termux/files/usr/tmp/galaxy-step1-evidence-run-2cm90z/main/agent-dispatcher.json",
+    "dispatchTraceEntryCount": 16,
+    "completedDispatchCount": 16
+  },
+  "evidencePath": "/data/data/com.termux/files/home/projects/ai-galaxy-core/galaxy-vnext/evidence/step1-automation/agent-dispatcher-evidence.json",
+  "limitations": [
+    "Dispatcher routing/tracking is implemented locally for code/test/research/fix and verified with the deterministic local worker adapter, tester, and Architect local repository analyzer.",
+    "No external/live OpenCode model agent was invoked for this evidence run."
+  ],
+  "mockUsed": {
+    "used": true,
+    "specifics": [
+      "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+      "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+    ],
+    "verificationMocked": false,
+    "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+  },
+  "metadata": {
+    "purpose": "Stage 4.5 minimal agent dispatcher task classification, agent mapping, routing, and dispatch trace.",
+    "date": "2027-01-01T00:37:12.391Z",
+    "sourceData": {
+      "fixture": "deterministic local fixture repository with src/calc.js and real node:assert tests",
+      "taskIds": [
+        "step1-code-pass",
+        "step1-code-fix",
+        "step1-code-fix-fix-1",
+        "step1-research-task",
+        "step1-direct-test"
+      ],
+      "dispatchTraceEntries": 16
+    },
+    "relatedSourceFiles": [
+      "agents/engineering/agentDispatcher.js",
+      "agents/engineering/repositoryAnalyzer.js",
+      "agents/engineering/step1AutomationCycle.js",
+      "tests/step1-agent-dispatcher.js",
+      "tests/step1-automation-cycle.js"
+    ],
+    "evidentiaryStatus": "VERIFIED_BY_LOCAL_FOCUSED_EXECUTION_WITH_DISCLOSED_TEST_WORKER",
+    "mockUsed": {
+      "used": true,
+      "specifics": [
+        "Worker execution is a deterministic local test adapter that writes real files into isolated task workspaces; no OpenCode server, external inference provider, or live model generation was invoked.",
+        "Research routing uses the local deterministic repositoryAnalyzer; no external LLM analysis was invoked."
+      ],
+      "verificationMocked": false,
+      "disclosure": "Focused verification is not mocked: selected tests execute as real Node child processes with real node:assert assertions. Mock/scaffold usage is limited to the deterministic local worker agent and local repository analysis described in specifics."
+    },
+    "hashAlgorithm": "sha256",
+    "contentSha256": "dbbc20b76e985e9718211903f6dfb733fd6e72e873af438c336b6a0d30e30e89"
+  }
+}

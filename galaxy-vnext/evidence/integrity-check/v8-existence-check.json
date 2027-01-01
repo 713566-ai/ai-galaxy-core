@@ -1,0 +1,32 @@
+{
+  "schema": "ai-galaxy.integrity.v8-existence.v1",
+  "timestamp": "2027-01-01T02:35:25.273Z",
+  "checkedPath": "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+  "existedBeforeModuleKindWork": false,
+  "previousSha256": null,
+  "createdInThisWork": true,
+  "currentSha256": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656",
+  "expectedCurrentSha256": "48b93d5c6cbd8b1abf1be853203ff87966aa8b64b2e4b4bbadf20dd96980e656",
+  "currentShaMatchesExpected": true,
+  "createdAtMtime": "2027-01-01T02:06:12.024Z",
+  "sizeBytes": 48770,
+  "v7ManifestContainsV8Paths": [],
+  "historicalEvidence": [
+    "v7 manifest files[] contains no persistent-storage-manifest.v8 path.",
+    "Targeted-closure directory listing shows v8.json and v8.sha256 first appearing at 2027-01-01T04:06:12Z in this work session.",
+    "evidence/three-domains-final-report.json (created by a concurrent session at 04:12:47Z) describes evidence/targeted-closure/persistent-storage-manifest.v8.* as appearing from an external/concurrent actor and states that session did not create them.",
+    "A separate 31-file manifest exists at evidence/persistent-storage-manifest.v8.json from a concurrent session; it is not a prior version of the targeted-closure path."
+  ],
+  "separateRootV8": {
+    "path": "evidence/persistent-storage-manifest.v8.json",
+    "sha256": "79e403ca64fbd8fd802ef2311bf61addecd368935affd36f1d727700a393805c",
+    "fileCount": 31,
+    "mtime": "2027-01-01T02:12:59.028Z"
+  },
+  "evidence": [
+    "evidence/targeted-closure/persistent-storage-manifest.json",
+    "evidence/targeted-closure/persistent-storage-manifest.v8.json",
+    "evidence/persistent-storage-manifest.v8.json",
+    "evidence/three-domains-final-report.json"
+  ]
+}

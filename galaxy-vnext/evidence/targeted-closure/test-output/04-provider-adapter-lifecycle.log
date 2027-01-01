@@ -1,0 +1,1 @@
+provider adapter lifecycle: activate/update/rollback/restart recovery ok; trace=/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence/a3-rollback-trace.json

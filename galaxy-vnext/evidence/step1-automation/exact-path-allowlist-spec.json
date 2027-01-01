@@ -1,0 +1,29 @@
+{
+  "schema": "ai-galaxy.step1.exact-path-allowlist-spec.v1",
+  "timestamp": "2027-01-01T01:10:00+02:00",
+  "status": "SPEC_READY",
+  "format": "JSON array or JSON object with version and entries; no YAML dependency is introduced.",
+  "storagePath": "galaxy-vnext/config/evidence-source-allowlist.json (future; not created until a concrete active production file under evidence/ exists).",
+  "recordFields": {
+    "required": ["path", "owner", "reason", "addedBy", "addedAt", "expiry"],
+    "optional": ["reviewIssue", "consumerModule", "sha256", "approvedBy", "renewedAt", "notes"]
+  },
+  "whoAdds": "A human owner or authorized governance/security reviewer adds the record. Automation may propose a record but must not self-approve it. The current Step 1 ordinary-change mechanism does not grant allowlist approval.",
+  "expiryCriterion": "Use the earliest of: explicit expiry date, completed review event, removal of the consuming production module, or 90-day review interval. Expiry must be date-based and reviewable; permanent entries require explicit owner/reason.",
+  "repositoryAnalyzerInteraction": [
+    "Default traversal continues to exclude every directory segment named evidence.",
+    "If a future allowlist is implemented, repositoryAnalyzer reads the exact-path list and re-includes only matching files during traversal and direct source reads.",
+    "Allowlist matching is exact repository-relative path only; no prefix/wildcard over evidence/ unless a separate reviewed rule permits it.",
+    "The allowlist file itself is configuration, not an evidence source module."
+  ],
+  "expiryBehavior": "Expired entries are ignored by the analyzer and reported in a validation warning/error. The file remains auditable; expiry does not delete the evidence file. Renewal requires owner/review update.",
+  "regressionTestAssertions": [
+    "An allowlisted exact evidence path is included only when the entry is unexpired and hash/owner fields are valid.",
+    "A non-allowlisted evidence path remains excluded.",
+    "A prefix or wildcard entry does not re-include arbitrary evidence files.",
+    "An expired entry is ignored and produces a deterministic validation finding.",
+    "readArtifact remains available regardless of source allowlist."
+  ],
+  "evidence": ["evidence-exclusion-production-policy.json", "repositoryAnalyzer.js:16-24,64-71,113-116"],
+  "blockerClassification": "NO_CURRENT_BLOCKER; implementation deferred until a real active production module under evidence/ appears."
+}

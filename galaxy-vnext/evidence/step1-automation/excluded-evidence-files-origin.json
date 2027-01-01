@@ -1,0 +1,44 @@
+{
+  "schema": "ai-galaxy.step1.excluded-evidence-files-origin.v1",
+  "timestamp": "2027-01-01T00:55:00+02:00",
+  "files": [
+    {
+      "path": "evidence/targeted-closure/assertion-counter-hook.cjs",
+      "type": "Evidence-only Node preload/instrumentation hook",
+      "purpose": "Wraps node:assert methods to count executed assertions without changing test semantics.",
+      "origin": "Created during Targeted Evidence completion for persistent assertion reporting.",
+      "whyInEvidence": "It is test instrumentation/reporting tooling tied to evidence logs, not a runtime agent module or permanent tests/ helper.",
+      "whatToDoNow": "keep",
+      "distortionOrArtifact": "Allowed evidence artifact; it distorted production model only because analyzer previously scanned evidence/."
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.before-a1.js",
+      "type": "Reconstructed intermediate baseline copy",
+      "purpose": "Preserves the immediate pre-order-fix lifecycle shape observed during the A1 return-contract work for diff reconstruction.",
+      "origin": "Reconstructed from the file content read during the prior session; its hash did not match the final c942 baseline.",
+      "whyInEvidence": "It is a diff/reconstruction artifact, not an active module imported by runtime code.",
+      "whatToDoNow": "keep",
+      "distortionOrArtifact": "Allowed forensic artifact; excluded from production model after Step 1."
+    },
+    {
+      "path": "evidence/targeted-closure/providerAdapterLifecycle.d2-baseline.js",
+      "type": "Exact historical baseline source copy",
+      "purpose": "Reconstructs the c942e67... providerAdapterLifecycle.js baseline so the post-final/A1 patch can be generated and verified.",
+      "origin": "Reconstructed from the baseline content and verified against the retained manifest hash c942e67aa469caa339da3b18681c84a0ac5244b4403aa7867265b08dcb13d5d7.",
+      "whyInEvidence": "Needed for D2 byte-exact diff evidence; placing it in agents/ would create a duplicate active-looking module.",
+      "whatToDoNow": "keep",
+      "distortionOrArtifact": "Allowed forensic baseline artifact; excluded from production model after Step 1."
+    },
+    {
+      "path": "evidence/targeted-closure/run-assertion-reporting.cjs",
+      "type": "Evidence-only test runner/report generator",
+      "purpose": "Runs the seven focused suites with the assertion hook and writes machine-readable assertion counts/logs.",
+      "origin": "Created during Targeted Evidence completion.",
+      "whyInEvidence": "It is a one-off evidence reporting runner, not a production runtime component or permanent package script.",
+      "whatToDoNow": "keep",
+      "distortionOrArtifact": "Allowed evidence tooling; excluded from production model after Step 1."
+    }
+  ],
+  "policy": "Do not delete or move these files now because manifests, diff artifacts and reports reference their current paths. Future evidence source snapshots may use non-executable extensions, but existing provenance takes precedence over cosmetic cleanup.",
+  "recommendedNextAction": "Keep all four in evidence/. No code change required."
+}

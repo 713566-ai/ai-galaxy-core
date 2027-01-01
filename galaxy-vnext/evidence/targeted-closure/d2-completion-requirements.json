@@ -1,0 +1,49 @@
+{
+  "schema": "ai-galaxy.d2-completion-requirements.v1",
+  "timestamp": "2026-12-31T23:59:00Z",
+  "minimumArtifactsForFullProof": [
+    {
+      "artifact": "Exact pre-change source",
+      "requirement": "File bytes or Git blob matching the recorded before SHA-256 for every D2-modified source/test file."
+    },
+    {
+      "artifact": "Exact final source",
+      "requirement": "File bytes matching the recorded after SHA-256."
+    },
+    {
+      "artifact": "Unified diff",
+      "requirement": "Reproducible diff generated from those two images, with no manual reconstruction of missing lines."
+    },
+    {
+      "artifact": "Hash manifest",
+      "requirement": "Before/after SHA-256, file size, timestamp and manifest signature/checksum."
+    },
+    {
+      "artifact": "Assertion-to-test mapping",
+      "requirement": "Each added/changed/removed assertion mapped to a test, requirement or defect and to execution output."
+    },
+    {
+      "artifact": "Test execution evidence",
+      "requirement": "Command, exit code, timestamp, logs, assertion/scenario counts and environment."
+    },
+    {
+      "artifact": "Review/approval record",
+      "requirement": "Independent review or authorized acceptance record if D2 is a milestone/gate status rather than an internal evidence label."
+    }
+  ],
+  "currentCompletion": {
+    "testAssertionDisclosure": "Present but not byte-exact.",
+    "lifecycleSourceDiff": "Byte-exact for post-final A1 change.",
+    "generatorSourceDiff": "No D2-period source change indicated by hashes.",
+    "inferenceStoreSourceDiff": "Blocked by missing pre-image.",
+    "formalD2Criteria": "Missing."
+  },
+  "futurePrevention": [
+    "Initialize Git tracking or an immutable artifact store before future autonomous edits.",
+    "Store before/after blobs or patches in evidence for every approved task.",
+    "Require unified diff plus assertion mapping in task completion artifacts.",
+    "Keep hash manifests and evidence logs in persistent storage, not only temp directories."
+  ],
+  "nextAction": "Preserve the current partial classification. If an external backup/CI artifact containing 96e195... is found, generate the exact diff; otherwise treat historical source reconstruction as permanently unavailable and apply the future-proofing requirements to new work.",
+  "blockerClassification": "EVIDENCE_UNAVAILABLE"
+}
