@@ -1,8 +1,8 @@
 # AI Galaxy Global Master Plan
 
 **Document ID:** `GALAXY-GMP`  
-**Version:** `1.2.0`  
-**Baseline date:** 2026-12-29  
+**Version:** `1.3.0`  
+**Baseline date:** 2027-01-01  
 **Status:** canonical architecture and civilization-scope baseline; implementation
 and release acceptance are separate  
 **Traceability:** [`FEATURE_REGISTRY.md`](./FEATURE_REGISTRY.md),
@@ -278,3 +278,4 @@ Version authority and change procedure are in
 | `1.0.0` | Initial canonical whole-ecosystem Master Plan baseline. | Superseded by additive v1.1.0 coverage amendment. |
 | `1.1.0` | Final architecture coverage correction: explicit Distributed Galaxy Node Civilization, per-mode P2P/VPN/onion security contracts, whole-ecosystem feature discovery/executor separation, and explicit model-related self-financing costs. Stable trace is in `ARCHITECTURE_COVERAGE_AUDIT.md`. | Documentation change made for the requested audit; independent DEV-007 review/acceptance remains pending. No implementation or authorization is implied. |
 | `1.2.0` | Defines the shared six-state capability lifecycle and resolves GAL-NET node identity authority versus SHARED-INFRA key custody, including owner authorization, audit and compromise recovery. | Targeted DEV-007 documentation correction; independent acceptance remains pending. No capability promotion, implementation or authorization is implied. |
+| `1.3.0` | Additive GAL-NET alternative physical transport architecture: transport abstraction, Transport Manager, platform/hardware constraints, domain integrations and NET-04 roadmap trace. | Documentation specification only; adapter implementation and device qualification are not claimed. Protected historical and closed-domain statuses remain unchanged. |
