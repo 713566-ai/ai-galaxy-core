@@ -87,6 +87,15 @@ silently invalidate the protected architecture evidence.
   the independent GalaxyNetwork service; `run-network.js` exposes the live
   manager in standalone runtime health/startup output. The manager is not a
   SimulationKernel dependency and does not own or mutate WorldState.
+- `SwarmNodeBridge` routes outbound Agent Factory/Swarm task and consent
+  traffic through the root-owned Transport Manager when injected. Inbound
+  authenticated messages continue through GalaxyNetwork's existing event
+  delivery path, avoiding a competing receive consumer. The manager's
+  `receive()` API is independently available for other consumers.
+- UDP receive buffering is bounded and reports queue pressure; event-driven
+  runtimes disable redundant adapter buffering while retaining the existing
+  authenticated network event fan-out. Explicit manager receive consumers can
+  opt into bounded buffering.
 - This is the first verified NET-04 slice only. IP/UDP is the only production
   adapter currently registered by these runtimes. BLE/Classic, Wi-Fi Direct,
   SDR/LoRa/radio, NFC and infrared adapters are not implemented or advertised
@@ -111,6 +120,13 @@ silently invalidate the protected architecture evidence.
   rendezvous/referral/hole-punch code path, including a third node learning and
   probing a distinct server-reflexive candidate, but does not prove reachability
   across arbitrary public networks or production NATs.
+- NET-04 regression evidence: the canonical suite passes 137/137; the
+  Composition Root suite passes 10/10; the Domain 4 + Network workflow passes.
+  The transport-manager test uses two independent live GalaxyNetwork instances
+  and verifies authenticated UDP delivery through manager.send/receive,
+  bounded receive buffering, capability selection, failover and parallel
+  fan-out. The Swarm bridge integration verifies outbound task traffic through
+  the manager while preserving owner-consent and task idempotency controls.
 
 ## Explicitly not implemented or not qualified
 
