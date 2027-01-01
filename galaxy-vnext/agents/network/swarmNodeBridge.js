@@ -212,12 +212,14 @@ class SwarmNodeBridge extends EventEmitter {
     this._pruneExecutedTasks();
     let cached = this.executedTasks.get(taskKey);
     if (cached && cached.fingerprint !== fingerprint) {
+      this.emit('task-id-conflict', { fromNodeId: message.from, taskId: value.taskId });
       await this.network.sendSecure(message.from, {
         protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'failed',
         result: { code: 'remote_task_id_conflict', message: 'taskId was already used for a different task payload' },
       });
       return;
     }
+    if (cached) this.emit('task-deduplicated', { fromNodeId: message.from, taskId: value.taskId, inFlight: Boolean(cached.promise) });
     if (!cached) {
       if (this.executedTasks.size >= MAX_EXECUTED_TASKS) {
         await this.network.sendSecure(message.from, {
