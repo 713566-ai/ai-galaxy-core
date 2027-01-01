@@ -303,7 +303,11 @@ class CivilizationCompositionRoot {
         checks[name] = { ok: false, status: 'unhealthy', error: error.message };
       }
     }
-    const failed = Object.values(checks).some((check) => !check.ok);
+    const networkBridgeHealth = this.services.networkBridge
+      ? statusMethod(this.services.networkBridge, ['health'])
+      : null;
+    const failed = Object.values(checks).some((check) => !check.ok) ||
+      Boolean(networkBridgeHealth && networkBridgeHealth.ok !== true);
     const replayRecoveryRequired = this.recoveryBlockedIngresses.size > 0 ||
       Boolean(this.lastIngressReplay &&
         (this.lastIngressReplay.gapBeforeRetainedWindow || this.lastIngressReplay.status === 'incomplete'));
@@ -332,9 +336,7 @@ class CivilizationCompositionRoot {
         economicExpansion: false,
         technologyIntelligence: false,
       },
-      galaxyNetworkIntegration: this.services.networkBridge
-        ? statusMethod(this.services.networkBridge, ['health'])
-        : { ok: false, status: 'not_configured' },
+      galaxyNetworkIntegration: networkBridgeHealth || { ok: false, status: 'not_configured' },
       agentFactoryIntegration: this.services.agentDeployment
         ? { enabled: true, status: 'available', detail: statusMethod(this.services.agentDeployment, ['status']) }
         : { enabled: false, status: 'not_configured' },
