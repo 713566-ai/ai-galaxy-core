@@ -12,6 +12,7 @@ function canonical(value) {
 }
 
 const PROTOCOL = 'galaxy-net/secure/1';
+const HELLO_ACK_PROTOCOL = 'galaxy-net/hello-ack/1';
 const MAX_CLOCK_SKEW_MS = 30_000;
 const MAX_MESSAGE_BYTES = 32 * 1024;
 const REPLAY_WINDOW = 64n;
@@ -48,6 +49,7 @@ class SecureChannel {
     this.receiveHighest = -1n;
     this.receiveBitmap = 0n;
     this.state = 'new';
+    this.localHelloAcknowledged = false;
   }
 
   createHello(now = Date.now()) {
@@ -130,6 +132,47 @@ class SecureChannel {
     } catch (_) {
       return { accepted: false, reason: 'invalid_key_or_signature' };
     }
+  }
+
+  createHelloAck(now = Date.now()) {
+    if (!this.remoteHello || !this.localHello || !this.session) {
+      throw new Error('cannot acknowledge a hello before the secure session is established');
+    }
+    const payload = {
+      protocol: HELLO_ACK_PROTOCOL,
+      nodeId: this.identity.nodeId,
+      peerNodeId: this.peer.nodeId,
+      sessionId: this.session.sessionId,
+      helloNonce: this.remoteHello.nonce,
+      issuedAt: now,
+    };
+    return Object.freeze({ ...payload, signature: this.identity.sign(payload) });
+  }
+
+  acceptHelloAck(ack, options = {}) {
+    const now = Number.isSafeInteger(options.now) ? options.now : Date.now();
+    if (!ack || typeof ack !== 'object' || Array.isArray(ack) ||
+        ack.protocol !== HELLO_ACK_PROTOCOL ||
+        ack.nodeId !== this.peer.nodeId || ack.peerNodeId !== this.identity.nodeId ||
+        !this.session || ack.sessionId !== this.session.sessionId ||
+        !this.localHello || ack.helloNonce !== this.localHello.nonce ||
+        !Number.isSafeInteger(ack.issuedAt) ||
+        Math.abs(now - ack.issuedAt) > MAX_CLOCK_SKEW_MS ||
+        typeof ack.signature !== 'string') {
+      return { accepted: false, reason: 'invalid_hello_ack' };
+    }
+    const { signature, ...payload } = ack;
+    try {
+      const peerSigningKey = publicKeyFromPem(this.peer.publicKeyPem);
+      if (keyId(peerSigningKey) !== this.peer.nodeId ||
+          !crypto.verify(null, Buffer.from(canonical(payload)), peerSigningKey, Buffer.from(signature, 'base64'))) {
+        return { accepted: false, reason: 'invalid_hello_ack_signature' };
+      }
+    } catch (_) {
+      return { accepted: false, reason: 'invalid_hello_ack_signature' };
+    }
+    this.localHelloAcknowledged = true;
+    return { accepted: true, duplicate: false, sessionId: this.session.sessionId };
   }
 
   _deriveSession(sharedSecret) {
@@ -259,6 +302,7 @@ class SecureChannel {
   health() {
     return {
       state: this.state,
+      localHelloAcknowledged: this.localHelloAcknowledged,
       peerNodeId: this.peer.nodeId,
       sessionId: this.session ? this.session.sessionId : null,
       sendSequence: this.sendSequence.toString(),
