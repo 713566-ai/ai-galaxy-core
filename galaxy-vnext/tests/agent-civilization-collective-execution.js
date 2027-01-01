@@ -492,7 +492,9 @@ try {
   for (let tick = 0; tick < 12; tick += 1) {
     const current = kernel.getState().agentCivilization;
     const finished = jointLaunched.execution.organizations.every(item => {
-      const project = current.groups[item.organizationId].org.projects[item.projectId];
+      const group = current.groups[item.organizationId];
+      assert.ok(group, `organization ${item.organizationId} must survive team maintenance`);
+      const project = group.org.projects[item.projectId];
       return project.status === 'completed' && project.outputIssued === true;
     });
     if (finished) break;
