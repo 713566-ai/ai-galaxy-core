@@ -60,9 +60,11 @@ async function startRuntime(env) {
     child, started,
     async stop() {
       if (child.exitCode !== null) return;
+      const closed = new Promise((resolve) => child.once('close', (code, signal) => resolve({ code, signal })));
       child.kill('SIGTERM');
-      await new Promise((resolve) => child.once('close', resolve));
-      assert.match(stdout, /galaxy_network\.stopped/);
+      const exit = await closed;
+      assert.equal(exit.signal, null, 'runtime must handle SIGTERM and stop gracefully');
+      assert.equal(exit.code, 0, 'runtime must exit successfully after graceful shutdown');
     },
   };
 }
