@@ -30,9 +30,12 @@ silently invalidate the protected architecture evidence.
 - Referral signatures bind the issuer, peer identity, observed endpoint and expiry;
   each referred peer still has to complete its own identity-authenticated
   SecureChannel handshake.
-- Rendezvous-observed UDP endpoint candidates, simultaneous outbound hello
-  attempts (UDP hole punching), authenticated endpoint rebinding and a separate
-  `publicHost` setting for wildcard-bound sockets.
+- Opt-in IPv4 LAN multicast discovery (TTL 1) with signed advertisements and
+  authenticated follow-up handshakes.
+- Bounded multi-interface endpoint candidate sets, rendezvous-observed UDP
+  endpoint candidates, simultaneous outbound hello attempts (UDP hole punching),
+  authenticated endpoint rebinding and a separate `publicHost` setting for
+  wildcard-bound sockets.
 - Discovery health metrics for announcements, accepted referrals, endpoint
   updates, hole-punch attempts and topology size.
 
@@ -48,6 +51,8 @@ silently invalidate the protected architecture evidence.
 - A real three-node UDP integration test verifies inter-network discovery through
   a separate rendezvous node, signed peer referrals, topology convergence and
   authenticated peer-to-peer SecureChannel establishment.
+- A separate two-node UDP multicast test verifies local-network discovery,
+  signed identity checks and authenticated dynamic topology.
 - The UDP integration ran on loopback in GitHub Actions. It verifies the
   rendezvous/referral/hole-punch code path, but does not prove reachability across
   arbitrary public networks or production NATs.
@@ -59,7 +64,9 @@ silently invalidate the protected architecture evidence.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
   kill-switch or leak qualification.
 - STUN/TURN interoperability, symmetric-NAT prediction, ICE candidate gathering,
-  multi-rendezvous failover or public bootstrap infrastructure. Current
+  multi-rendezvous failover or public bootstrap infrastructure. Android Wi-Fi
+  multicast delivery may also be filtered by the network/OS; use configured
+  rendezvous seeds as the fallback. Current
   rendezvous-assisted UDP hole punching works only when the NAT mapping is
   peer-reachable; symmetric or restrictive NAT may require a separately
   configured relay path.
