@@ -207,6 +207,7 @@ class SwarmNodeBridge extends EventEmitter {
     try {
       await this.network.sendSecure(pending.peerNodeId, {
         protocol: PROTOCOL, type: 'offer', taskId,
+        fingerprint: pending.fingerprint,
         dataClass: pending.dataClass, task: pending.task,
       });
       this.emit(attempt === 1 ? 'task-attempt' : 'task-retry', {
@@ -339,9 +340,13 @@ class SwarmNodeBridge extends EventEmitter {
       rejectPending(new Error('remote task result timed out after ' + pending.attempts + ' delivery attempts'));
     }, this.taskTimeoutMs);
     if (typeof timer.unref === 'function') timer.unref();
+    const normalizedTask = JSON.parse(encoded);
+    const fingerprint = crypto.createHash('sha256')
+      .update(JSON.stringify({ task: normalizedTask, dataClass }))
+      .digest('hex');
     this.pending.set(taskId, {
       peerNodeId, resolve: resolvePending, reject: rejectPending, timer,
-      retryTimer: null, attempts: 0, dataClass, task: JSON.parse(encoded),
+      retryTimer: null, attempts: 0, dataClass, task: normalizedTask, fingerprint,
     });
     this._sendTaskAttempt(taskId).catch((error) => this.emit('bridge-error', error));
     return promise;
@@ -413,6 +418,12 @@ class SwarmNodeBridge extends EventEmitter {
     if (value.type === 'result') {
       const pending = this.pending.get(value.taskId);
       if (!pending || pending.peerNodeId !== message.from) return;
+      if (value.fingerprint !== pending.fingerprint) {
+        this.emit('task-result-rejected', {
+          taskId: value.taskId, remoteNodeId: message.from, reason: 'fingerprint_mismatch',
+        });
+        return;
+      }
       clearTimeout(pending.timer);
       if (pending.retryTimer) clearTimeout(pending.retryTimer);
       this.pending.delete(value.taskId);
@@ -428,24 +439,30 @@ class SwarmNodeBridge extends EventEmitter {
     if (value.type !== 'offer' || !value.task || typeof value.task !== 'object' ||
         Buffer.byteLength(JSON.stringify(value.task), 'utf8') > MAX_TASK_BYTES ||
         value.task.taskId !== value.taskId || typeof value.dataClass !== 'string') return;
+    const fingerprint = crypto.createHash('sha256')
+      .update(JSON.stringify({ task: value.task, dataClass: value.dataClass }))
+      .digest('hex');
+    if (value.fingerprint !== fingerprint) {
+      this.emit('task-offer-rejected', {
+        fromNodeId: message.from, taskId: value.taskId, reason: 'fingerprint_mismatch',
+      });
+      return;
+    }
     const authorization = this._authorize('task-worker', this.network.identity.nodeId, value.dataClass);
     if (!authorization.allowed) {
       await this.network.sendSecure(message.from, {
-        protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'denied',
+        protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'denied',
         result: { reason: authorization.reason },
       });
       return;
     }
     const taskKey = message.from + ':' + value.taskId;
-    const fingerprint = crypto.createHash('sha256')
-      .update(JSON.stringify({ task: value.task, dataClass: value.dataClass }))
-      .digest('hex');
     this._pruneExecutedTasks();
     let cached = this.executedTasks.get(taskKey);
     if (cached && cached.fingerprint !== fingerprint) {
       this.emit('task-id-conflict', { fromNodeId: message.from, taskId: value.taskId });
       await this.network.sendSecure(message.from, {
-        protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'failed',
+        protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'failed',
         result: { code: 'remote_task_id_conflict', message: 'taskId was already used for a different task payload' },
       });
       return;
@@ -539,7 +556,7 @@ class SwarmNodeBridge extends EventEmitter {
     }
     const outcome = cached.promise ? await cached.promise : { status: cached.status, result: cached.result };
     await this.network.sendSecure(message.from, {
-      protocol: PROTOCOL, type: 'result', taskId: value.taskId,
+      protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint,
       status: outcome.status, result: outcome.result,
     });
     this.emit('task-executed', { taskId: value.taskId, fromNodeId: message.from, status: outcome.status });
