@@ -213,6 +213,10 @@ class GalaxyNetwork {
     this.socket = null;
     this.state = 'stopped';
     this.lastError = null;
+    this.refreshIntervalMs = Number.isInteger(options.refreshIntervalMs)
+      ? Math.max(5_000, Math.min(options.refreshIntervalMs, 5 * 60_000))
+      : 30_000;
+    this.refreshTimer = null;
   }
 
   advertisement() {
@@ -244,6 +248,13 @@ class GalaxyNetwork {
       });
       this.state = 'started';
       await this.announceToSeeds();
+      this.refreshTimer = setInterval(() => {
+        this.directory.prune();
+        this.announceToSeeds().catch((error) => {
+          this.lastError = { code: 'galaxy_net.announce_failed', message: error.message };
+        });
+      }, this.refreshIntervalMs);
+      if (typeof this.refreshTimer.unref === 'function') this.refreshTimer.unref();
       return this.health();
     } catch (error) {
       this.lastError = { code: 'galaxy_net.start_failed', message: error.message };
@@ -306,6 +317,8 @@ class GalaxyNetwork {
     }
     const socket = this.socket;
     this.socket = null;
+    if (this.refreshTimer) clearInterval(this.refreshTimer);
+    this.refreshTimer = null;
     await new Promise((resolve) => socket.close(() => resolve()));
     this.state = 'stopped';
     return this.health();
