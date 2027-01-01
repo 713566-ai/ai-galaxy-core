@@ -120,3 +120,25 @@ Graph edges: **0**; graph entry declarations: **0**; parser ambiguity/malformed/
 ## Source documents
 
 Feature contract extraction was searched over every extant path in `CANONICAL_FILES`; only the five F-NODE contracts in `SUBSYSTEM_SPECIFICATIONS.md` produce exact individual contract rows. The `FEATURE_REGISTRY.md` rows are intentionally excluded as their own evidence.
+
+## DEV-008 catalog reconciliation follow-up
+
+The catalog dependency parser now recognizes additional explicit, domain-specific
+aliases (`provider`, `platform runtime`, and `security`) and expands
+slash-separated dependency lists when the complete phrase is not itself a
+documented compound alias. Punctuation-only remnants are discarded.
+
+Generic words such as `agents`, `network`, and `product` deliberately remain
+unresolved: they are not promoted to subsystem dependencies without a canonical
+alias. Compound aliases such as `shared identity/security` remain intact.
+Regression tests cover both positive extraction and these negative cases.
+
+Direct verification: `npm run test:engineering-r2-1` passed in GitHub Actions
+run [53219398601](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53219398601).
+The complete Agent Civilization suite plus the DEV-008 regression test also
+passed on the same branch head in run
+[53219398627](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53219398627).
+
+This follow-up improves catalog parsing only. It does not close the dependency
+graph, the remaining feature-contract mappings, DEV-008 acceptance, or the
+independent review gate.
