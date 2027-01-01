@@ -95,7 +95,10 @@ async function runSwarmNodeBridgeTests() {
     swarmIntelligence: swarmB,
     inferenceGateway: localGateway,
   });
-  const workerAgent = factoryB.createFromTemplate('worker', { id: 'node-worker-agent' });
+  const workerAgent = factoryB.createFromTemplate('worker', {
+    id: 'node-worker-agent',
+    modelRequirements: { providers: ['deterministic-local-provider'] },
+  });
   assert.equal(workerAgent.initialized, true);
   assert.equal(factoryA.swarmIntelligence, swarmA, 'Agent Factory exposes the canonical Swarm instance used by the network bridge');
   assert.equal(factoryB.swarmIntelligence, swarmB, 'remote Agent Factory exposes its canonical Swarm instance');
