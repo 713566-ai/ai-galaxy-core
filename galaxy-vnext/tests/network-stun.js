@@ -35,6 +35,11 @@ async function runStunTests() {
     assert.equal(result.mappedAddress, '198.51.100.27');
     assert.equal(result.mappedPort, 45678);
     assert.equal(client.health().status, 'mapped-address-discovered');
+    client.lastResult.expiresAt = Date.now() - 1;
+    assert.equal(client.health().status, 'mapping-stale',
+      'expired NAT mapping is reported stale rather than advertised as current');
+    assert.equal(client.health().mappedEndpoint, null,
+      'expired NAT mapping is withheld from signed peer advertisements');
     const malformed = Buffer.from(responseFor(Buffer.alloc(20), '203.0.113.8', 1234));
     assert.equal(parseBindingResponse(malformed, Buffer.alloc(12, 1)), null, 'wrong transaction ID is rejected');
     const wrongSource = { address: '127.0.0.2', port: serverPort };
