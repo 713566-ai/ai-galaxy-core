@@ -196,12 +196,18 @@ async function main() {
     assert.equal(bridgeA.health().ok, true);
     assert.equal(bridgeB.health().ok, true);
 
+    // Blocked or path-suspect peers must immediately lose cached presence,
+    // even while their discovery-directory entry has not expired.
+    a.network.emit('peer-blocked', { nodeId: b.identity.id, reason: 'test-block' });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
+    assert.equal(bridgeA.health().peerPresenceCount, 0);
+
     // Expired peers must not leave stale civilization/agent presence retained.
     a.network.directory.prune(Date.now() + 10 * 60 * 1000);
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (25 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (27 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
