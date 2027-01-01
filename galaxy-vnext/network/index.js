@@ -18,6 +18,7 @@ const MAX_CLOCK_SKEW_MS = 30_000;
 const MAX_PEERS = 2048;
 const MAX_CAPABILITIES = 64;
 const PATH_CONTROL_PROTOCOL = 'galaxy-net/path-control/1';
+const HANDSHAKE_CONTROL_PROTOCOL = 'galaxy-net/handshake-control/1';
 
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -779,6 +780,7 @@ class GalaxyNetwork extends EventEmitter {
     const peer = this.directory.get(ack.nodeId);
     const channel = this.secureChannels.get(ack.nodeId);
     if (!peer || !channel) return;
+    const wasAcknowledged = channel.localHelloAcknowledged;
     const result = channel.acceptHelloAck(ack);
     if (!result.accepted) {
       this.lastError = { code: 'galaxy_net.handshake_ack_rejected', reason: result.reason };
@@ -786,6 +788,24 @@ class GalaxyNetwork extends EventEmitter {
     }
     this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
     this._completeSecureHandshake(peer, channel, remote);
+    // A signed ACK can reach one side while the reverse UDP ACK is lost.
+    // Confirm the completed transcript with an authenticated encrypted frame;
+    // receipt proves to the peer that its local hello was also acknowledged.
+    if (!wasAcknowledged) {
+      try {
+        const confirmation = channel.encrypt({
+          protocol: HANDSHAKE_CONTROL_PROTOCOL,
+          type: 'confirmed',
+          sessionId: channel.health().sessionId,
+        });
+        this._sendDatagram({ type: 'SECURE_MESSAGE', message: confirmation }, remote.address, remote.port)
+          .catch((error) => {
+            this.lastError = { code: 'galaxy_net.handshake_confirmation_failed', message: error.message };
+          });
+      } catch (error) {
+        this.lastError = { code: 'galaxy_net.handshake_confirmation_failed', message: error.message };
+      }
+    }
   }
 
   _handleSecureHello(hello, remote) {
@@ -857,6 +877,13 @@ class GalaxyNetwork extends EventEmitter {
     pathState.lastAuthenticatedAt = Date.now();
     pathState.selectedEndpoint = { host: remote.address, port: remote.port };
     this.peerPathHealth.set(peer.nodeId, pathState);
+    if (result.value && result.value.protocol === HANDSHAKE_CONTROL_PROTOCOL) {
+      if (result.value.type === 'confirmed' && result.value.sessionId === channel.health().sessionId) {
+        return;
+      }
+      this.lastError = { code: 'galaxy_net.handshake_confirmation_rejected' };
+      return;
+    }
     if (result.value && result.value.protocol === PATH_CONTROL_PROTOCOL) {
       if (result.value.type === 'ping' && typeof result.value.nonce === 'string' &&
           /^[a-f0-9]{32}$/.test(result.value.nonce)) {
