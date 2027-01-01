@@ -390,3 +390,12 @@ projects carry the same joint decision identifier. Retries discover the already
 persisted project in each organization instead of creating duplicates. This is a
 coordinated pair of independently budgeted production projects, not a shared
 cross-organization inventory or a single atomic multi-org transaction.
+
+Completed organization projects now feed measured learning back into civilization
+memory. The reconciler accepts only terminal Kernel-owned project state, records
+the responsible organization leader, specialization, output, budget and success,
+and uses deterministic outcome IDs for idempotency. The two leaders of a completed
+joint production pair therefore provide two independently attributable observations;
+the collective knowledge consolidator can aggregate them into a reusable
+`joint_organization_production` fact. Votes and command acceptance are not treated
+as production success evidence.
