@@ -235,9 +235,12 @@ class NodeConsentStore {
       if (role.quotas) {
         const usage = request.usage;
         if (!plainObject(usage)) return deny('quota_usage_unavailable');
-        if (Number.isFinite(role.quotas.maxSessions) && usage.activeSessions >= role.quotas.maxSessions) continue;
-        if (Number.isFinite(role.quotas.maxBandwidthBps) && usage.bandwidthBps > role.quotas.maxBandwidthBps) continue;
-        if (Number.isFinite(role.quotas.maxBytesPerDay) && usage.bytesToday > role.quotas.maxBytesPerDay) continue;
+        if (Number.isFinite(role.quotas.maxSessions) &&
+            (!Number.isFinite(usage.activeSessions) || usage.activeSessions >= role.quotas.maxSessions)) continue;
+        if (Number.isFinite(role.quotas.maxBandwidthBps) &&
+            (!Number.isFinite(usage.bandwidthBps) || usage.bandwidthBps > role.quotas.maxBandwidthBps)) continue;
+        if (Number.isFinite(role.quotas.maxBytesPerDay) &&
+            (!Number.isFinite(usage.bytesToday) || usage.bytesToday > role.quotas.maxBytesPerDay)) continue;
       }
       this._append('admission.allowed', {
         grantId: grant.grantId, role: request.role, mode: request.mode,
