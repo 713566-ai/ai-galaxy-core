@@ -68,7 +68,7 @@ function createCivilizationLearningCycle(options = {}) {
       ].join(' '),
       source: 'kernel_committed_learning',
       confidence: learning.success ? 0.9 : 0.7,
-      tick: after.meta.tick,
+      tick: Number.isSafeInteger(learning.tick) ? learning.tick : after.meta.tick,
       tags: ['agent-learning', learning.actionType, learning.skillId || 'general'],
     }, { agentId: input.agentId, civilizationId: empire.civilizationId });
     return Object.freeze({
