@@ -23,6 +23,20 @@ try {
     assert.equal(first.publicKeyPem, second.publicKeyPem);
   });
 
+  test('GAL-NET remains independent, loopback-only by default and relay opt-in', () => {
+    const network = new GalaxyNetwork();
+    assert.equal(network.host, '127.0.0.1');
+    assert.equal(network.relayForwarder, null);
+    assert.equal(network.state, 'stopped', 'constructing GAL-NET never starts a listener');
+    assert.equal(typeof network.sendViaRelay, 'function');
+    const exports = require('../network');
+    assert.equal(exports.VpnModeService, undefined, 'VPN remains a separate unimplemented mode');
+    assert.equal(exports.OnionModeService, undefined, 'onion remains a separate unimplemented mode');
+    const source = fs.readFileSync(require.resolve('../network/index'), 'utf8');
+    assert.doesNotMatch(source, /require\\(['"][^'"]*kernel/i,
+      'GAL-NET must not depend on SimulationKernel');
+  });
+
   test('signed peer advertisement is verified and indexed', () => {
     const identity = NodeIdentity.loadOrCreate();
     const directory = new PeerDirectory();
