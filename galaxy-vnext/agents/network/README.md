@@ -1,0 +1,75 @@
+# Agent network identity, discovery and consent
+
+This package contains the local node-identity and owner-consent primitives used
+by the first GAL-NET prototype. It does not own `WorldState` and has no
+dependency on `SimulationKernel`.
+
+## Node identity
+
+```js
+const { NodeIdentity } = require('./nodeIdentity');
+
+const identity = NodeIdentity.loadOrCreate('./data/node-identity.json', {
+  profile: {
+    capabilities: ['agent-execution', 'relay-forwarding'],
+    roles: ['worker'],
+  },
+});
+```
+
+The identity ID is SHA-256 over the Ed25519 SubjectPublicKeyInfo DER. Private
+key material is stored only in the identity file with restrictive file
+permissions; advertisements contain the public key, profile, endpoint, expiry
+and an Ed25519 signature. Loading verifies that the stored public key matches
+the private key and that the stored ID matches the derived fingerprint.
+
+## Loopback discovery and registry
+
+```js
+const { NodeRegistry } = require('./nodeRegistry');
+const { LoopbackDiscovery } = require('./loopbackDiscovery');
+
+const registry = new NodeRegistry({ filePath: './data/peer-registry.json' });
+const discovery = new LoopbackDiscovery({ identity, registry });
+
+await discovery.start(); // binds only to 127.0.0.1
+// Nodes publish signed endpoint records in the local discovery directory,
+// discover peers automatically, then authenticate through SecureChannel.
+```
+
+The default discovery directory is an OS temporary directory shared by
+processes under the same user. Production deployments should supply an
+application-private `discoveryDirectory` and a stable data directory.
+Registry insertion is performed only after the authenticated SecureChannel
+handshake; identity/key binding is checked again by the registry. Legacy peer
+records remain untrusted bootstrap hints and cannot be promoted without a
+fresh authenticated handshake.
+
+## Owner consent
+
+`NodeConsentStore` requires the node ID and an owner public key. There
+is no default owner and no implicit grant. If an owner key is not bound, or a
+matching owner-signed grant is absent, admission is denied.
+
+The store verifies domain-separated Ed25519 signatures for grants and
+revocations, enforces node binding, role/mode, destination, data-class,
+segment, egress, duty-window and quota constraints, and records decisions in
+a locally persisted hash-chained audit history. Private owner keys are never
+stored by the consent store. The local audit chain detects modification and
+reordering; it cannot by itself prevent whole-file rollback by a privileged
+filesystem attacker without an external or hardware-backed monotonic anchor.
+
+Relay forwarding treats consent as a mandatory gate. The optional
+`authorizeForward` callback is an additional local policy check and
+cannot replace a valid `NodeConsentStore` grant. Consent revocation is
+enforced locally; propagation to remote peers and active-path teardown remain
+separate integration work.
+
+## Security and deployment boundary
+
+The loopback test proves local process discovery and authenticated handshake,
+not public-network discovery, NAT traversal or multi-host resilience. The
+identity and consent code is a local prototype and has not received independent
+cryptographic review. Owner-key enrollment/recovery, hardware-backed custody,
+external anti-rollback anchoring, distributed revocation propagation and
+production operational policy are not claimed as complete.
