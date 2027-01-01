@@ -39,6 +39,10 @@ function createCivilizationNetworkBridge(options = {}) {
     }
     return identityStatus;
   }
+  const eventBus = options.eventBus || null;
+  if (eventBus && typeof eventBus.subscribe !== 'function') {
+    throw new TypeError('eventBus must expose subscribe(listener)');
+  }
   const civilizationProvider = typeof options.civilizationProvider === 'function'
     ? options.civilizationProvider : () => [];
   const agentProvider = typeof options.agentProvider === 'function'
@@ -48,6 +52,7 @@ function createCivilizationNetworkBridge(options = {}) {
   const listeners = new Set();
   let outboundSequence = 0;
   let started = false;
+  let unsubscribeKernelEvents = null;
   let lastError = null;
 
   function boundedPresence() {
@@ -114,6 +119,16 @@ function createCivilizationNetworkBridge(options = {}) {
     if (!event || typeof event.nodeId !== 'string') return;
     remotePresence.delete(event.nodeId);
     remoteSequences.delete(event.nodeId);
+  }
+
+  function onKernelEvent(event) {
+    if (!started || !event || ![
+      'agent.spawned', 'agent.lifecycle_transition', 'agent.deleted',
+      'civilization.created', 'empire.created',
+    ].includes(event.type)) return;
+    publishAll().then(() => { lastError = null; }).catch(error => {
+      lastError = { code: error.code || 'civ_network.refresh_failed', message: error.message };
+    });
   }
 
   function pruneRemotePresence() {
@@ -190,6 +205,7 @@ function createCivilizationNetworkBridge(options = {}) {
       network.on('peer-blocked', onPeerUnavailable);
       network.on('peer-path-suspect', onPeerUnavailable);
       started = true;
+      if (eventBus) unsubscribeKernelEvents = eventBus.subscribe(onKernelEvent);
       for (const peer of network.directory.list()) {
         if (peer.nodeId === network.identity.nodeId) continue;
         publishPresence(peer.nodeId).catch(error => {
@@ -245,6 +261,10 @@ function createCivilizationNetworkBridge(options = {}) {
       network.off('secure-message', onSecureMessage);
       network.off('peer-blocked', onPeerUnavailable);
       network.off('peer-path-suspect', onPeerUnavailable);
+      if (unsubscribeKernelEvents) {
+        try { unsubscribeKernelEvents(); } catch (_) {}
+        unsubscribeKernelEvents = null;
+      }
       started = false;
       return health();
     },
