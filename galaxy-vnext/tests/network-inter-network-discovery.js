@@ -59,6 +59,12 @@ async function runInterNetworkDiscoveryTests() {
       mappedEndpoint: { host: '127.0.0.2', port: right.port } };
     assert.equal(NodeIdentity.verifyAdvertisement(tamperedMappedAdvertisement), false,
       'tampering with a signed reflexive endpoint invalidates the node advertisement');
+    const hostnameMappedAdvertisement = right.identity.createAdvertisement({
+      host: '127.0.0.1', port: right.port,
+      mappedEndpoint: { host: 'stun-attacker.example', port: right.port },
+    });
+    assert.equal(NodeIdentity.verifyAdvertisement(hostnameMappedAdvertisement), false,
+      'server-reflexive candidates must be literal IPv4 addresses, not attacker-controlled hostnames');
     await right._sendDatagram({ type: 'ANNOUNCE', advertisement: mappedAdvertisement },
       '127.0.0.1', hub.port);
     assert.ok(hub.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
