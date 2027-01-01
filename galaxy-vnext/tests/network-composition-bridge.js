@@ -51,6 +51,7 @@ async function runNetworkCompositionBridgeTests() {
       services.agentFactory.swarmIntelligence);
     assert.equal(typeof services.swarmNodeBridge.consentStore.authorize, 'function');
     assert.equal(typeof services.swarmNodeBridge.revocationLedger.accept, 'function');
+    assert.equal(typeof services.swarmNodeBridge.taskReceiptStore.begin, 'function');
     assert.equal(typeof services.swarmNodeBridge.executeTask, 'function');
     assert.equal(root.dependencies.swarmNodeBridge.kernel, undefined,
       'GAL-NET bridge has no SimulationKernel dependency');
