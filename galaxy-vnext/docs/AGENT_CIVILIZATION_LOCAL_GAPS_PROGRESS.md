@@ -111,7 +111,11 @@ published as a successful outcome; its CI run is in progress.
   `dev_test`, and `dev_review`.
 - The integration test exercises the governance quorum, coordinator task,
   peer delegation, persisted assignment/provenance/message, and idempotent
-  re-execution. CI confirmation is pending for this addition.
+  re-execution. This delegation path passed [CI run #99](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53202453672).
+- A follow-up extends the automatic Learning Cycle reconciliation to terminal
+  delegated tasks, publishes only Kernel-persisted task results, and
+  consolidates outcomes from distinct participants. The expanded end-to-end
+  feedback test is awaiting CI confirmation.
 
 ## Implemented in this workstream
 
