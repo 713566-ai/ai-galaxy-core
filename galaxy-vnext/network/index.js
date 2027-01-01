@@ -742,7 +742,6 @@ class GalaxyNetwork extends EventEmitter {
     const peer = this._peerForRemote(hello.nodeId, remote);
     if (!peer) return;
     let channel = this.secureChannels.get(peer.nodeId);
-    let created = !channel;
     if (channel && channel.state === 'established' && channel.remoteHello &&
         channel.remoteHello.nonce !== hello.nonce) {
       const previousIssuedAt = channel.remoteHello.issuedAt;
@@ -755,25 +754,24 @@ class GalaxyNetwork extends EventEmitter {
       channel = new SecureChannel(this.identity, peer);
       this.secureChannels.set(peer.nodeId, channel);
       this.lastPeerRekeyAt.set(peer.nodeId, Date.now());
-      created = true;
     }
     if (!channel) {
       channel = new SecureChannel(this.identity, peer);
       this.secureChannels.set(peer.nodeId, channel);
     }
-    const hadLocalHello = Boolean(channel.localHello);
     const result = channel.acceptHello(hello);
     if (!result.accepted) {
       this.lastError = { code: 'galaxy_net.handshake_rejected', reason: result.reason };
       return;
     }
     this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
-    if (created || !hadLocalHello) {
-      this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, remote.address, remote.port)
-        .catch((error) => {
-          this.lastError = { code: 'galaxy_net.handshake_response_failed', message: error.message };
-        });
-    }
+    // Respond to every newly accepted remote hello. A pending local hello may
+    // have been sent to the peer's previous endpoint before that process
+    // restarted; the new process still needs this side of the handshake.
+    this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, remote.address, remote.port)
+      .catch((error) => {
+        this.lastError = { code: 'galaxy_net.handshake_response_failed', message: error.message };
+      });
     if (channel.state === 'established' && this.registry) {
       try {
         this.registry.register({
