@@ -309,6 +309,7 @@ try {
   const budgetedOrganization = organizationState.groups[organizationId];
   const allocatedProject = budgetedOrganization.org.projects[budgeted.execution.projectId];
   assert.ok(allocatedProject);
+  assert.equal(allocatedProject.decisionId, budgetDecision.id);
   assert.equal(allocatedProject.status, 'active');
   assert.ok(allocatedProject.budget > 0);
   assert.ok(budgetedOrganization.org.reservedBudget >= allocatedProject.budget);
@@ -346,6 +347,15 @@ try {
   assert.equal(completedProduction.status, 'completed');
   assert.equal(completedProduction.outputIssued, true);
   assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
+  const budgetProjectOutcome = executor.reconcile();
+  assert.ok(budgetProjectOutcome.organizationProjects.published >= 1);
+  const budgetProjectEvidence = memory.query({
+    civilizationId: 'execution-civ', kind: 'measured_learning', limit: 100,
+  }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
+  assert.ok(budgetProjectEvidence.some(entry =>
+    entry.content.includes(`decision=${budgetDecision.id}`) &&
+    entry.content.includes('action=organization_project') &&
+    entry.content.includes('success=true')));
 
   // Establish a second autonomous organization and form an inter-organization
   // alliance only after both organization leaders affirm the collective decision.
