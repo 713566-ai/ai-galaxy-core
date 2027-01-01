@@ -10,6 +10,7 @@
 
 const engineeringFactory = require('../engineering/agentFactory');
 const { createAgentRegistry } = require('./agentRegistry');
+const { createDomain4TeamTaskBridge } = require('../engineering/domain4TeamTaskBridge');
 const { createMinimalAgentDispatcher } = require('../engineering/agentDispatcher');
 const { fromLegacyAgent } = require('../../adapters/legacyAdapters');
 
@@ -611,6 +612,17 @@ function createAgentFactory(options = {}) {
     });
   }
 
+  function createTeamTaskBridge(bridgeOptions = {}) {
+    return createDomain4TeamTaskBridge({
+      agentFactory: {
+        registry,
+        swarmIntelligence: options.swarmIntelligence || null,
+      },
+      ledger: bridgeOptions.ledger,
+      controller: bridgeOptions.controller,
+    });
+  }
+
   async function invokeAgent(agentId, input = {}) {
     if (typeof agentId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(agentId)) {
       throw new TypeError('agentId is invalid');
@@ -656,6 +668,7 @@ function createAgentFactory(options = {}) {
     specialize,
     rollbackSpecialization,
     invokeAgent,
+    createTeamTaskBridge,
     testAgent: core.testAgent,
     getAgent: core.getAgent,
     restore,
