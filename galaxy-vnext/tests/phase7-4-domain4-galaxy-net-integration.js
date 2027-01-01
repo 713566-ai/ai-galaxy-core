@@ -65,6 +65,15 @@ async function main() {
       }),
       (error) => error.code === 'agent.not_initialized',
     );
+    services.agentFactory.registry.update('integration-worker-001', { trust: 'revoked' });
+    await assert.rejects(
+      services.agentFactory.invokeAgent('integration-worker-001', {
+        taskId: 'domain4-revoked-agent',
+        prompt: 'A revoked agent must not reach inference.',
+      }),
+      (error) => error.code === 'agent.trust_blocked',
+    );
+    services.agentFactory.registry.update('integration-worker-001', { trust: 'unverified' });
     const worldAfterSpawn = services.kernel.getState();
     assert.strictEqual(worldAfterSpawn.agents['integration-worker-001'].role, 'worker');
     assert.strictEqual(worldAfterSpawn.agentCivilization.agents['integration-worker-001'].lifecycle.state, 'active');
