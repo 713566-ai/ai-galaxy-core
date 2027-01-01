@@ -1707,6 +1707,7 @@ function startProductionProject(ac, state, orgIdRaw, actorIdRaw, input = {}, tic
     stagesDone: 0,
     outputKind,
     outputAmount,
+    outputProduced: 0,
     outputIssued: false,
     status: 'active',
     createdTick: tick,
@@ -1845,6 +1846,7 @@ function stepProductionProject(ac, state, orgIdRaw, projectIdRaw, actorIdRaw, ti
         note: `prod:${proj.id}:knowledge`,
       });
     }
+    proj.outputProduced = produced;
     applyOrganizationFeedback(ac, group, { kind: 'project_completed', project: proj }, tick);
   }
   return { project: proj, produced, treasury: group.org.treasury, resources: group.org.resources };
