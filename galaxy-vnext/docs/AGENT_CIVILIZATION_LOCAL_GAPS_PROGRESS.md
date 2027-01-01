@@ -508,3 +508,37 @@ discretionary treasury after the infrastructure reserve. This prevents direct or
 collective commands from bypassing the same solvency rule. C19-14 exercises a direct
 production-start attempt just below the reserve boundary and verifies no budget or
 project mutation occurs.
+
+## Galaxy Network and Agent Factory integration hardening
+
+The live Civilization Composition Root now derives Galaxy Network presence from
+current authoritative runtime state when explicit providers are not supplied.
+Civilization counts are calculated from active Kernel-owned Agent Civilization
+records and their current empire ownership. Agent presence is drawn from the
+persistent Agent Factory registry, but only agents with an active Kernel runtime
+record and resolvable civilization ownership are published. Custom providers
+remain supported as explicit overrides. This prevents the default network bridge
+from silently advertising an empty civilization while the local Kernel and Factory
+already contain active agents.
+
+Agent deployment is now serialized per agent identity within the process. Concurrent
+requests for the same identity execute in order, so only the first request creates
+the Factory registry entry and Kernel agent; subsequent requests reuse those
+identities. A regression test submits simultaneous deployment calls and verifies
+one Factory registration, one Kernel spawn, and an active runtime record.
+
+Deployment rollback now removes both a newly-created persistent Factory entry and
+its in-memory executable runtime object when Kernel identity ownership conflicts.
+Existing Factory entries are never removed by this rollback. The conflict regression
+test verifies that the conflicting Kernel agent remains untouched and the newly
+created Factory runtime is fully discarded.
+
+The secure civilization presence bridge now prunes cached remote civilization and
+agent presence when the corresponding authenticated Galaxy Network peer expires.
+The two-node network integration test verifies that presence is removed from bridge
+health and lookup after directory pruning.
+
+The Composition Root integration test now covers actual Agent Factory deployment
+through the same Kernel and network-enabled root, and restores the executable Factory
+agent after reconstructing the root from persistent state. These changes remain
+inside `galaxy-vnext/`; the SimulationKernel remains the sole owner of WorldState.
