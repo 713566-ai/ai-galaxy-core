@@ -311,7 +311,7 @@ function sysAuth() { return { role: 'system', sourceKind: 'system', sourceId: 't
   results.push(await test('Domain 11 composition-root Agent Factory/Swarm bridge lifecycle', runNetworkCompositionBridgeTests));
   results.push(await test('Domain 11 runtime opt-in Agent Factory/Swarm bridge lifecycle', runNetworkRuntimeSwarmBridgeTests));
   results.push(await test('Domain 11 durable Swarm task receipts and crash recovery', runSwarmTaskReceiptStoreTests));
-  results.push(await test('Domain 11 transport abstraction, manager and real secure UDP adapter', runNetworkTransportManagerTests));
+  results.push(await test('Domain 11 transport abstraction, manager receive/failover and real secure UDP adapter', runNetworkTransportManagerTests));
 
   console.log('--- Phase 4.1 suites ---');
   results.push(...await phase41RuntimeTests());
