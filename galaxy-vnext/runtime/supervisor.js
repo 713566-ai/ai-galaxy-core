@@ -106,7 +106,7 @@ class Supervisor {
           throw new TypeError('compositionRoot must expose initialize(), start(), and stop()');
         }
         this.compositionRoot.initialize();
-        this.compositionRoot.start();
+        await this.compositionRoot.start();
         this.kernel = this.compositionRoot.kernel ||
           (this.compositionRoot.services && this.compositionRoot.services.kernel) || null;
         if (!this.kernel) throw new Error('compositionRoot did not expose its kernel');
