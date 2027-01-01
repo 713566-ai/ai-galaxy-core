@@ -2561,9 +2561,9 @@ function _selectTradePartnerAndTerms(ac, state, group) {
 
   if (!others.length) return null;
   const partner = others[0].org;
-  const availT = availableTreasury(group);
+  const availT = availableDiscretionaryTreasury(group);
   const availR = availableResources(group);
-  const partnerAvailT = availableTreasury(partner);
+  const partnerAvailT = availableDiscretionaryTreasury(partner);
   const partnerAvailR = availableResources(partner);
   const mySpec = group.org.specialization;
   const pSpec = partner.org.specialization;
