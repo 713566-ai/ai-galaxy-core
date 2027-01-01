@@ -72,7 +72,7 @@ class SwarmNodeBridge extends EventEmitter {
 
   _sendSecure(peerNodeId, value) {
     if (this.transportManager) return this.transportManager.send(peerNodeId, value);
-    return this._sendSecure(peerNodeId, value);
+    return this.network.sendSecure(peerNodeId, value);
   }
 
   start() {
