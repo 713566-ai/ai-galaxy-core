@@ -17,6 +17,7 @@ const { createPersistentCivilizationMemory } = require('./persistentMemory');
 const { createCollectiveDecisionEngine } = require('./collectiveDecision');
 const { createCivilizationLearningCycle } = require('./learningCycle');
 const { createCivilizationAgentDeployment } = require('./agentDeployment');
+const { createCivilizationNetworkBridge } = require('./networkBridge');
 
 const START_ORDER = Object.freeze([
   'kernel',
@@ -42,6 +43,7 @@ const DEFAULT_FACTORIES = Object.freeze({
   collectiveDecisions: (config) => createCollectiveDecisionEngine(config),
   learningCycle: (scheduler, memory) => createCivilizationLearningCycle({ scheduler, memory }),
   agentDeployment: (config, deps) => createCivilizationAgentDeployment({ ...config, scheduler: deps.scheduler }),
+  networkBridge: (config) => createCivilizationNetworkBridge(config),
 });
 
 function statusMethod(service, names) {
@@ -205,6 +207,11 @@ class CivilizationCompositionRoot {
     }
     const started = [];
     try {
+      if (this.services.networkBridge && typeof this.services.networkBridge.start === 'function') {
+        this.services.networkBridge.start();
+        this.startedServices.add('networkBridge');
+        this._record('start', 'networkBridge');
+      }
       if (typeof this.eventBus.start === 'function') this.eventBus.start();
       this._startEventIntegration();
       // Existing subsystem factories expose no start lifecycle, and autonomous
@@ -292,7 +299,7 @@ class CivilizationCompositionRoot {
         economicExpansion: false,
         technologyIntelligence: false,
       },
-      agentFactoryIntegration: this.services.agentDeployment
+      galaxyNetworkIntegration: this.services.networkBridge\n        ? statusMethod(this.services.networkBridge, ['health'])\n        : { ok: false, status: 'not_configured' },\n      agentFactoryIntegration: this.services.agentDeployment
         ? { enabled: true, status: 'available', detail: statusMethod(this.services.agentDeployment, ['status']) }
         : { enabled: false, status: 'not_configured' },
       autonomousCyclesEnabled: false,
