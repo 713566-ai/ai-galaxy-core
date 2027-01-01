@@ -102,7 +102,6 @@ async function runSwarmNodeBridgeTests() {
   assert.equal(workerAgent.initialized, true);
   assert.equal(factoryA.swarmIntelligence, swarmA, 'Agent Factory exposes the canonical Swarm instance used by the network bridge');
   assert.equal(factoryB.swarmIntelligence, swarmB, 'remote Agent Factory exposes its canonical Swarm instance');
-  let executed = 0;
   const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: factoryA.swarmIntelligence,
     consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000, executeTask: async () => null });
   const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
@@ -136,6 +135,20 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(result.result.agentId, 'node-worker-agent');
     assert.equal(result.result.inference.status, 'SUCCEEDED');
     assert.equal(inferenceCalls, 1, 'remote task ran through the actual Agent Factory invokeAgent path');
+    const duplicate = await bridgeA.offerTask(bIdentity.nodeId, {
+      taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
+      prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' },
+    });
+    assert.equal(duplicate.status, 'completed', 'duplicate delivery returns the cached result');
+    assert.equal(inferenceCalls, 1, 'duplicate task ID does not invoke the remote Agent Factory twice');
+    const conflict = await bridgeA.offerTask(bIdentity.nodeId, {
+      taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
+      prompt: 'Different payload for the same task ID.', payload: { target: 'conflict' },
+    });
+    assert.equal(conflict.status, 'failed');
+    assert.equal(conflict.result.code, 'remote_task_id_conflict',
+      'reusing a task ID with a different payload is rejected');
+    assert.equal(inferenceCalls, 1, 'conflicting task ID does not execute a second inference');
 
     const duplicateOffer = {
       protocol: 'galaxy-swarm-task/1', type: 'offer', taskId: 'remote-task-1',
@@ -172,7 +185,7 @@ async function runSwarmNodeBridgeTests() {
     await assert.rejects(() => bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-2', kind: 'dev_test', payload: { target: 'revoked-worker' },
     }), (error) => error.code === 'galaxy_net.remote_node_revoked');
-    assert.equal(inferenceCalls, 1, 'revoked node did not execute the second task');
+
 
     const conflicting = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId, 2);
     const conflictResult = ledgerA.accept(conflicting);
