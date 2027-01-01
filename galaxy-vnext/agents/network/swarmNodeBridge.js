@@ -314,7 +314,8 @@ class SwarmNodeBridge extends EventEmitter {
       });
     }
     const channel = this.network.secureChannels.get(peerNodeId);
-    if (!channel || channel.state !== 'established' || !this.network.directory.get(peerNodeId)) {
+    if (!channel || channel.state !== 'established' || !channel.localHelloAcknowledged ||
+        !this.network.directory.get(peerNodeId)) {
       throw new Error('remote node does not have an authenticated secure channel');
     }
     const authorization = this._authorize('task-dispatcher', peerNodeId, dataClass);
