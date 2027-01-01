@@ -183,6 +183,8 @@ class CivilizationCompositionRoot {
       });
       const agentFactory = this._make('agentFactory', {
         ...(this.options.agentFactory || {}),
+        kernel,
+        agentScheduler,
         registryPath: (this.options.agentFactory && this.options.agentFactory.registryPath) ||
           path.join(this.dataDir, 'agent-factory', 'registry.json'),
       });
