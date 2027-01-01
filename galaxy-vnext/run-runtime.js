@@ -69,66 +69,42 @@ async function main() {
       maxStepsPerBatch: Number(process.env.GALAXY_ENGINEERING_MAX_STEPS || 8),
     });
   }
+  const civilizationFlag = process.env.GALAXY_CIVILIZATION_ENABLED || '1';
   const compositionFlag = process.env.GALAXY_COMPOSITION_ROOT_ENABLED || '0';
   const networkFlag = process.env.GALAXY_NETWORK_ENABLED || '0';
-  if (!['0', '1'].includes(compositionFlag) || !['0', '1'].includes(networkFlag)) {
-    throw new Error('GALAXY_COMPOSITION_ROOT_ENABLED and GALAXY_NETWORK_ENABLED must be 0 or 1');
+  if (![civilizationFlag, compositionFlag, networkFlag].every((value) => ['0', '1'].includes(value))) {
+    throw new Error('GALAXY_CIVILIZATION_ENABLED, GALAXY_COMPOSITION_ROOT_ENABLED and GALAXY_NETWORK_ENABLED must be 0 or 1');
   }
-  const compositionRootEnabled = compositionFlag === '1' || networkFlag === '1';
+  const compositionRootEnabled = civilizationFlag === '1' ||
+    compositionFlag === '1' || networkFlag === '1';
   let compositionRootFactory = null;
   if (compositionRootEnabled) {
     const { createCivilizationCompositionRoot } = require('./civilization/compositionRoot');
-    let seedNodes = [];
-    let legacyPeers = [];
-    if (process.env.GALAXY_NET_SEEDS) {
-      try { seedNodes = JSON.parse(process.env.GALAXY_NET_SEEDS); }
-      catch (_) { throw new Error('GALAXY_NET_SEEDS must be valid JSON'); }
-      if (!Array.isArray(seedNodes)) throw new Error('GALAXY_NET_SEEDS must be a JSON array');
-    }
-    if (process.env.GALAXY_NET_LEGACY_PEERS) {
-      try { legacyPeers = JSON.parse(process.env.GALAXY_NET_LEGACY_PEERS); }
-      catch (_) { throw new Error('GALAXY_NET_LEGACY_PEERS must be valid JSON'); }
-      if (!Array.isArray(legacyPeers)) throw new Error('GALAXY_NET_LEGACY_PEERS must be a JSON array');
-    }
-    const networkPort = process.env.GALAXY_NET_PORT === undefined ? 0 : Number(process.env.GALAXY_NET_PORT);
+    const parseArray = (primaryName, legacyName) => {
+      const raw = process.env[primaryName] || (legacyName ? process.env[legacyName] : '');
+      if (!raw) return [];
+      let value;
+      try { value = JSON.parse(raw); }
+      catch (_) { throw new Error(primaryName + ' must be valid JSON'); }
+      if (!Array.isArray(value)) throw new Error(primaryName + ' must be a JSON array');
+      return value;
+    };
+    const seedNodes = parseArray('GALAXY_NETWORK_SEEDS', 'GALAXY_NET_SEEDS');
+    const legacyPeers = parseArray('GALAXY_NET_LEGACY_PEERS');
+    const networkPortRaw = process.env.GALAXY_NETWORK_PORT !== undefined
+      ? process.env.GALAXY_NETWORK_PORT
+      : (process.env.GALAXY_NET_PORT !== undefined ? process.env.GALAXY_NET_PORT : '0');
+    const networkPort = Number(networkPortRaw);
     if (!Number.isInteger(networkPort) || networkPort < 0 || networkPort > 65535) {
-      throw new Error('GALAXY_NET_PORT must be an integer from 0 to 65535');
-    }
-    compositionRootFactory = (options) => createCivilizationCompositionRoot({
-      ...options,
-      startServices: networkFlag === '1' ? ['galaxyNetwork'] : [],
-      network: {
-        host: process.env.GALAXY_NET_HOST || '127.0.0.1',
-        port: networkPort,
-        seedNodes,
-        legacyPeers,
-        refreshIntervalMs: process.env.GALAXY_NET_REFRESH_MS === undefined
-          ? 30_000
-          : Number(process.env.GALAXY_NET_REFRESH_MS),
-      },
-    });
-  }
-
-  const civilizationEnabled = process.env.GALAXY_CIVILIZATION_ENABLED !== '0';
-  if (process.env.GALAXY_CIVILIZATION_ENABLED &&
-      !['0', '1'].includes(process.env.GALAXY_CIVILIZATION_ENABLED)) {
-    throw new Error('GALAXY_CIVILIZATION_ENABLED must be 0 or 1');
-  }
-  let compositionRootFactory;
-  if (civilizationEnabled) {
-    const { createCivilizationCompositionRoot } = require('./civilization/compositionRoot');
-    let seedNodes = [];
-    if (process.env.GALAXY_NETWORK_SEEDS) {
-      try { seedNodes = JSON.parse(process.env.GALAXY_NETWORK_SEEDS); }
-      catch (_) { throw new Error('GALAXY_NETWORK_SEEDS must be a JSON array'); }
-      if (!Array.isArray(seedNodes)) throw new Error('GALAXY_NETWORK_SEEDS must be a JSON array');
+      throw new Error('GALAXY_NETWORK_PORT/GALAXY_NET_PORT must be an integer from 0 to 65535');
     }
     let legacyAgents = [];
     if (process.env.GALAXY_LEGACY_AGENTS_FILE) {
-      const legacyPath = path.resolve(process.env.GALAXY_LEGACY_AGENTS_FILE);
-      if (!path.isAbsolute(process.env.GALAXY_LEGACY_AGENTS_FILE)) {
+      const suppliedPath = process.env.GALAXY_LEGACY_AGENTS_FILE;
+      if (!path.isAbsolute(suppliedPath)) {
         throw new Error('GALAXY_LEGACY_AGENTS_FILE must be an absolute path');
       }
+      const legacyPath = path.resolve(suppliedPath);
       const stat = fs.statSync(legacyPath);
       if (!stat.isFile() || stat.size > 8 * 1024 * 1024) {
         throw new Error('GALAXY_LEGACY_AGENTS_FILE must be a file no larger than 8 MiB');
@@ -146,10 +122,13 @@ async function main() {
       legacyAgents,
       startServices: ['galaxyNetwork'],
       network: {
-        host: process.env.GALAXY_NETWORK_HOST || '127.0.0.1',
-        port: Number(process.env.GALAXY_NETWORK_PORT || 0),
+        host: process.env.GALAXY_NETWORK_HOST || process.env.GALAXY_NET_HOST || '127.0.0.1',
+        port: networkPort,
         seedNodes,
-        refreshIntervalMs: Number(process.env.GALAXY_NETWORK_REFRESH_MS || 30000),
+        legacyPeers,
+        refreshIntervalMs: Number(
+          process.env.GALAXY_NETWORK_REFRESH_MS || process.env.GALAXY_NET_REFRESH_MS || 30000
+        ),
       },
     });
   }
@@ -166,7 +145,6 @@ async function main() {
     watchdogIntervalMs: Number(process.env.GALAXY_WATCHDOG_INTERVAL_MS || 2000),
     watchdogStallMs: Number(process.env.GALAXY_WATCHDOG_STALL_MS || 10000),
     runtimeSignalPath,
-    ...(compositionRootFactory ? { compositionRootFactory } : {}),
     ...(engineeringEnabled ? { engineeringControllerFactory, engineeringApiToken } : {}),
   });
 
