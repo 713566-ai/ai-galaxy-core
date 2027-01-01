@@ -384,6 +384,28 @@ try {
   assert.equal(secondOrganization.kind, 'organization');
   assert.equal(secondOrganization.org.specialization, 'research');
 
+  const secondOrgResources = governance.create({
+    id: 'decision-pool-second-org-resources', civilizationId: 'execution-civ',
+    topic: 'pool resources for the research organization',
+    options: ['organization:pool_resources', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-d', 'execution-agent-e']);
+  governance.vote(secondOrgResources.id, 'execution-agent-d', 'organization:pool_resources', 10);
+  const secondResourcesPooled = governance.vote(secondOrgResources.id, 'execution-agent-e', 'organization:pool_resources', 10);
+  assert.equal(secondResourcesPooled.execution.action, 'pool_organization_resources');
+  const secondOrgTreasury = governance.create({
+    id: 'decision-pool-second-org-treasury', civilizationId: 'execution-civ',
+    topic: 'fund the research organization's treasury',
+    options: ['organization:pool_treasury', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-d', 'execution-agent-e']);
+  governance.vote(secondOrgTreasury.id, 'execution-agent-d', 'organization:pool_treasury', 11);
+  const secondTreasuryPooled = governance.vote(secondOrgTreasury.id, 'execution-agent-e', 'organization:pool_treasury', 11);
+  assert.equal(secondTreasuryPooled.execution.action, 'pool_organization_treasury');
+  organizationState = kernel.getState().agentCivilization;
+  assert.ok(organizationState.groups[secondOrganization.id].org.resources >= 4);
+  assert.ok(organizationState.groups[secondOrganization.id].org.treasury >= 6);
+
   const allianceDecision = governance.create({
     id: 'decision-form-interorganization-alliance', civilizationId: 'execution-civ',
     topic: 'form a cooperative inter-organization alliance',
@@ -401,6 +423,35 @@ try {
   const allianceRetry = executor.execute(allianceDecision.id);
   assert.equal(allianceRetry.allianceId, alliance.id);
   assert.equal(kernel.getState().agentCivilization.orgAlliances[alliance.id].memberOrgIds.length, 2);
+
+  const tradeDecision = governance.create({
+    id: 'decision-propose-interorganization-trade', civilizationId: 'execution-civ',
+    topic: 'exchange treasury for research organization resources',
+    options: ['organization:propose_trade', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, [organizationState.groups[organizationId].leaderId, secondOrganization.leaderId]);
+  governance.vote(tradeDecision.id, organizationState.groups[organizationId].leaderId, 'organization:propose_trade', 13);
+  const tradeProposal = governance.vote(tradeDecision.id, secondOrganization.leaderId, 'organization:propose_trade', 13);
+  assert.equal(tradeProposal.execution.action, 'propose_interorganization_trade');
+  let tradeState = kernel.getState().agentCivilization;
+  let tradeAgreement = tradeState.orgTradeAgreements[tradeProposal.execution.tradeAgreementId];
+  assert.ok(tradeAgreement);
+  assert.equal(tradeAgreement.status, 'proposed');
+  // The receiving organization autonomously evaluates and accepts the proposal;
+  // both organizations then fulfill their reserved installments through Kernel ticks.
+  for (let tick = 0; tick < 3; tick += 1) {
+    const advanced = kernel.tick();
+    assert.equal(advanced.applied.status, 'applied', advanced.applied.code);
+    const cycle = submit(`interorg-trade-cycle-${tick}`, 'agent.command', { op: 'scheduler_tick' });
+    assert.equal(cycle.applied.status, 'applied', cycle.applied.code);
+  }
+  tradeState = kernel.getState().agentCivilization;
+  tradeAgreement = tradeState.orgTradeAgreements[tradeProposal.execution.tradeAgreementId];
+  assert.equal(tradeAgreement.status, 'completed');
+  assert.ok(tradeAgreement.history.some(item => item.kind === 'accepted'));
+  assert.ok(tradeAgreement.history.filter(item => item.kind === 'fulfilled').length >= 4);
+  assert.ok(tradeState.groups[organizationId].org.ledger.some(entry => entry.kind === 'trade_res_in'));
+  assert.ok(tradeState.groups[secondOrganization.id].org.ledger.some(entry => entry.kind === 'trade_res_out'));
 
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
