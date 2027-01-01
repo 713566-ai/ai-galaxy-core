@@ -177,6 +177,7 @@ async function runRelayForwarderTests() {
        !udpB.directory.get(udpDestination.identity.nodeId))) {
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
+    assert.ok(udpA.advertisement().capabilities.includes('relay-forwarding'), 'owner-consented relay advertises relay capability');
     assert.ok(udpOrigin.directory.get(udpA.identity.nodeId), 'origin discovers first relay');
     assert.ok(udpOrigin.directory.get(udpDestination.identity.nodeId), 'origin discovers destination for E2E session');
     assert.ok(udpA.directory.get(udpB.identity.nodeId), 'first relay discovers second relay');
@@ -249,7 +250,9 @@ async function runRelayForwarderTests() {
 
   const composedNetwork = new GalaxyNetwork({ relay: { enabled: true, authorizeForward: () => true } });
   assert.equal(composedNetwork.health().relay.enabled, true);
-  assert.ok(composedNetwork.advertisement().capabilities.includes('relay-forwarding'));
+  assert.equal(composedNetwork.health().relay.consentActive, false);
+  assert.ok(!composedNetwork.advertisement().capabilities.includes('relay-forwarding'),
+    'relay without a valid owner grant must not advertise relay capability');
   await composedNetwork.stop();
   assert.equal(composedNetwork.health().relay.enabled, false, 'stop closes relay listener even before UDP start');
   process.stdout.write('PASS relay forwarder: owner consent, route binding, replay protection, default-deny\n');
