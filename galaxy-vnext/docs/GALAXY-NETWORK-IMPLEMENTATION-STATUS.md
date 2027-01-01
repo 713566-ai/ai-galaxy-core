@@ -71,6 +71,28 @@ silently invalidate the protected architecture evidence.
   handshakes probe candidate endpoints concurrently; configured/public endpoints
   remain distinct from the mapped candidate.
 
+## Transport Abstraction Layer and Transport Manager (NET-04 initial slice)
+
+- `agents/network/transportAbstraction.js` defines the common adapter contract:
+  `send(nodeId, data)`, `receive()`, `discover()` and `capabilities()`.
+- `agents/network/udpTransportAdapter.js` adapts the existing GalaxyNetwork
+  authenticated SecureChannel/IP/UDP implementation. It exposes a bounded
+  receive queue, timeout/cancellation support, discovery and live availability.
+- `agents/network/transportManager.js` registers adapters, filters unavailable
+  or cooling-down transports, ranks by reliability/speed/cost, retries through
+  eligible alternatives after adapter failure, supports explicit parallel
+  fan-out, aggregates discovery and returns first received data while cancelling
+  losing receive waiters.
+- `civilization/compositionRoot.js` constructs and exposes the manager alongside
+  the independent GalaxyNetwork service; `run-network.js` exposes the live
+  manager in standalone runtime health/startup output. The manager is not a
+  SimulationKernel dependency and does not own or mutate WorldState.
+- This is the first verified NET-04 slice only. IP/UDP is the only production
+  adapter currently registered by these runtimes. BLE/Classic, Wi-Fi Direct,
+  SDR/LoRa/radio, NFC and infrared adapters are not implemented or advertised
+  as available. Parallel manager behavior is unit-tested with contract adapters;
+  actual physical multi-radio fan-out is not claimed.
+
 ## Verification actually performed
 
 - Canonical VNext regression suite and Domain 4/Galaxy Network workflow run on
