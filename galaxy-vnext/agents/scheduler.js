@@ -5,6 +5,7 @@ const { createNoopLlmProvider } = require('./llmProvider');
 const { ensureAgentCivilizationState } = require('./state');
 const { restoreRngFromState } = require('../domain/worldState');
 const { observe, understand, candidateCatalog } = require('./decisionEngine');
+const { hashObject } = require('../kernel/canonical');
 
 const DEFAULT_SYSTEM_AUTH = {
   role: 'system', sourceKind: 'system', sourceId: 'agent-scheduler',
@@ -165,7 +166,8 @@ class AgentScheduler {
     let commandId = payload.commandId;
     if (!commandId) {
       const state = this.kernel.getState();
-      commandId = `cmd_${type.replace(/\./g, '_')}_${agentId}_${state.meta.tick}_${ensureAgentCivilizationState(state).metrics.cycles + 1}`;
+      const operationHash = hashObject({ type, payload }).slice(0, 16);
+      commandId = `cmd_${type.replace(/\./g, '_')}_${agentId}_${state.meta.tick}_${ensureAgentCivilizationState(state).metrics.cycles + 1}_${operationHash}`;
     }
     return this._submit({
       commandId,
