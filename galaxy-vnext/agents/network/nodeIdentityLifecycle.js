@@ -183,9 +183,11 @@ class NodeIdentityLifecycle {
     }
     const document = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
     if (!document || document.version !== 1 ||
-        document.ownerKeyFingerprint !== this.ownerKeyFingerprint ||
         !Array.isArray(document.events) || document.events.length > MAX_EVENTS) {
       throw new Error('invalid identity lifecycle store');
+    }
+    if (document.ownerKeyFingerprint !== this.ownerKeyFingerprint) {
+      throw new Error('identity lifecycle owner key fingerprint mismatch');
     }
     let previousHash = ZERO_HASH;
     let sequence = 0;
