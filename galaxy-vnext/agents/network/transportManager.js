@@ -118,18 +118,22 @@ class TransportManager {
     const timeoutMs = Number.isInteger(options.timeoutMs)
       ? Math.max(0, Math.min(options.timeoutMs, 300000)) : 30000;
     const controller = new AbortController();
+    const externalSignal = options.signal;
+    if (externalSignal && externalSignal.aborted) return null;
+    const onAbort = () => controller.abort();
+    if (externalSignal) externalSignal.addEventListener('abort', onAbort, { once: true });
     const receives = adapters.map(async (adapter) => {
       const message = await adapter.receive({ ...options, timeoutMs, signal: controller.signal });
       if (message === null || message === undefined) throw new Error('transport receive timed out');
       return { transportId: adapter.id, message };
     });
     try {
-      const result = await Promise.any(receives);
-      controller.abort();
-      return result;
+      return await Promise.any(receives);
     } catch (_) {
-      controller.abort();
       return null;
+    } finally {
+      controller.abort();
+      if (externalSignal) externalSignal.removeEventListener('abort', onAbort);
     }
   }
 
