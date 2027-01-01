@@ -278,7 +278,9 @@ async function main() {
         },
       },
     });
-    assert.equal(bridgeA.getPeerPresence(b.identity.id).civilizations[0].civilizationId, 'civ-b-path-recovered');
+    // A synthetic establishment event cannot clear quarantine while the
+    // actual transport channel remains suspect/non-established.
+    assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
 
     // A message event without a currently established secure channel is not
     // sufficient evidence of an authenticated peer.
