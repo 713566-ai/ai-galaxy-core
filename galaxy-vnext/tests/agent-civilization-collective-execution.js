@@ -72,7 +72,7 @@ try {
   assert.equal(repeated.applied, 2);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const agent = kernel.getState().agentCivilization.agents[agentId];
-    assert.equal(agent.goals.filter(goal => goal.source === 'collective_decision:decision-execution-goal').length, 1);
+    assert.equal(agent.goals.filter(goal => goal.source === 'collective:decision-execution-goal').length, 1);
   }
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
