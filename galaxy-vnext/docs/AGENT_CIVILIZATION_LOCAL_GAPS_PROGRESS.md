@@ -366,3 +366,10 @@ Organizational consent and retry safety:
 The existing organization treasury contribution path now enforces the declared
 `MAX_ORG_TREASURY` cap before debiting an empire. This closes a gap where repeated
 member contributions could exceed the organization treasury capacity.
+
+Inter-organization cooperation now has a consent-gated collective action:
+`organization:form_alliance` requires affirmative votes from the leaders of two
+active organizations in the same civilization. The executor creates the alliance
+through the founder leader's Kernel command, then enrolls the partner through its
+own leader's Kernel command. Stable command IDs and persisted alliance membership
+make partial retries safe; a dissenting organization is not enrolled.
