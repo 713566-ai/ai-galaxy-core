@@ -10,6 +10,7 @@ const { createPersistentCivilizationMemory } = require('../civilization/persiste
 const { createCollectiveKnowledge } = require('../civilization/collectiveKnowledge');
 const { createCollectiveDecisionEngine } = require('../civilization/collectiveDecision');
 const { createCollectiveActionExecutor } = require('../civilization/collectiveActionExecutor');
+const { createCollectiveGovernance } = require('../civilization/collectiveGovernance');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-collective-execution-'));
 let kernel;
@@ -57,12 +58,13 @@ try {
     options: ['goal:gather_resources', 'goal:research_technology'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-a', 'execution-agent-b']);
-  decisions.vote(decision.id, 'execution-agent-a', 'goal:gather_resources', 2);
-  decisions.vote(decision.id, 'execution-agent-b', 'goal:gather_resources', 2);
-  assert.equal(decisions.get(decision.id).status, 'accepted');
-
   const executor = createCollectiveActionExecutor({ scheduler, decisions });
-  const executed = executor.execute(decision.id);
+  const governance = createCollectiveGovernance({ decisions, executor });
+  const firstVote = governance.vote(decision.id, 'execution-agent-a', 'goal:gather_resources', 2);
+  assert.equal(firstVote.execution, null);
+  const finalVote = governance.vote(decision.id, 'execution-agent-b', 'goal:gather_resources', 2);
+  assert.equal(finalVote.decision.status, 'accepted');
+  const executed = finalVote.execution;
   assert.equal(executed.applied, 2);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const agent = kernel.getState().agentCivilization.agents[agentId];
