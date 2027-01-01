@@ -86,6 +86,9 @@ async function runNetworkNodeConsentTests() {
     const grant = signedGrant(owner, identity.id);
     const accepted = store.applyGrant(grant);
     assert.equal(accepted.accepted, true, 'owner-signed grant is accepted');
+    const persistedConsent = fs.readFileSync(filePath, 'utf8');
+    assert.ok(!persistedConsent.includes(owner.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()),
+      'consent store never persists the owner private key');
     assert.equal(store.hasValidRole('mesh-relay', 'p2p/mesh'), true, 'valid grant enables role advertisement');
     const relayNetwork = new GalaxyNetwork({
       identity, relay: { enabled: true, consentStore: store },
@@ -158,6 +161,20 @@ async function runNetworkNodeConsentTests() {
     assert.equal(noOwnerStore.applyGrant(grant).accepted, false, 'unbound owner key cannot issue grants');
     assert.equal(noOwnerStore.authorize({ role: 'mesh-relay', mode: 'p2p/mesh' }).allowed, false,
       'unbound owner state remains default deny');
+    const expiringGrant = signedGrant(owner, identity.id, 1);
+    const expiringStore = new NodeConsentStore({
+      filePath: path.join(root, 'expiring-consent.json'), nodeId: identity.id,
+      ownerPublicKeyPem: owner.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    });
+    assert.equal(expiringStore.applyGrant(expiringGrant).accepted, true);
+    const afterExpiry = Date.parse(expiringGrant.expiresAt) + 1;
+    assert.equal(expiringStore.hasValidRole('mesh-relay', 'p2p/mesh', afterExpiry), false,
+      'expired grant cannot advertise the relay role');
+    assert.equal(expiringStore.authorize({
+      role: 'mesh-relay', mode: 'p2p/mesh', destination: 'node:peer-1',
+      dataClass: 'galaxy-internal', usage: { activeSessions: 0, bandwidthBps: 1, bytesToday: 1 },
+      now: afterExpiry,
+    }).allowed, false, 'expired grant cannot authorize forwarding');
 
     const tamperedPath = path.join(root, 'tampered.json');
     const tamperedStore = new NodeConsentStore({
