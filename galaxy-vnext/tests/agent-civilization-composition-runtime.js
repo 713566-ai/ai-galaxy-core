@@ -78,11 +78,16 @@ async function main() {
     const services = root.initialize();
     assert.ok(services.civilizationMemory);
     assert.ok(services.collectiveDecisions);
+    assert.ok(services.collectiveKnowledge);
+    assert.ok(services.collectiveActionExecutor);
+    assert.ok(services.collectiveGovernance);
     assert.ok(services.learningCycle);
     assert.equal(services.agentScheduler.civilizationMemory, services.civilizationMemory);
     assert.equal(root.dependencies.agentScheduler.civilizationMemory, services.civilizationMemory);
     assert.equal(root.dependencies.learningCycle.agentScheduler, services.agentScheduler);
     assert.equal(root.dependencies.learningCycle.civilizationMemory, services.civilizationMemory);
+    assert.equal(root.dependencies.learningCycle.collectiveKnowledge, services.collectiveKnowledge);
+    assert.equal(root.dependencies.collectiveGovernance.collectiveActionExecutor, services.collectiveActionExecutor);
     root.start();
     assert.equal(root.health().galaxyNetworkIntegration.ok, true);
     assert.equal(services.networkBridge.health().ok, true);
