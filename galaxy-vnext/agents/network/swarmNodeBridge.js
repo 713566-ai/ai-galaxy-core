@@ -29,6 +29,11 @@ class SwarmNodeBridge extends EventEmitter {
       throw new TypeError('executeTask callback is required to connect remote work to the local Agent Factory/dispatcher');
     }
     this.network = options.network;
+    if (options.transportManager !== undefined &&
+        (!options.transportManager || typeof options.transportManager.send !== 'function')) {
+      throw new TypeError('transportManager must expose send(nodeId, data)');
+    }
+    this.transportManager = options.transportManager || null;
     this.swarm = options.swarmIntelligence;
     this.consentStore = options.consentStore;
     this.revocationLedger = options.revocationLedger || null;
@@ -63,6 +68,11 @@ class SwarmNodeBridge extends EventEmitter {
     this._onMessage = (message) => this._handleMessage(message).catch((error) => {
       this.emit('bridge-error', error);
     });
+  }
+
+  _sendSecure(peerNodeId, value) {
+    if (this.transportManager) return this.transportManager.send(peerNodeId, value);
+    return this._sendSecure(peerNodeId, value);
   }
 
   start() {
@@ -146,7 +156,7 @@ class SwarmNodeBridge extends EventEmitter {
     }
     this._touchRevocationSync(peerNodeId);
     try {
-      await this.network.sendSecure(peerNodeId, {
+      await this._sendSecure(peerNodeId, {
         protocol: PROTOCOL, type: 'consent-sync-request', cursor: 0,
       });
     } catch (error) {
@@ -160,7 +170,7 @@ class SwarmNodeBridge extends EventEmitter {
   async _sendRevocationSyncPage(peerNodeId, cursor) {
     if (!this.revocationLedger || !Number.isSafeInteger(cursor) || cursor < 0) return;
     const page = this.revocationLedger.exportSyncPage(cursor, REVOCATION_SYNC_PAGE_SIZE);
-    await this.network.sendSecure(peerNodeId, {
+    await this._sendSecure(peerNodeId, {
       protocol: PROTOCOL, type: 'consent-sync-page', ...page,
     });
   }
@@ -205,7 +215,7 @@ class SwarmNodeBridge extends EventEmitter {
     pending.attempts += 1;
     const attempt = pending.attempts;
     try {
-      await this.network.sendSecure(pending.peerNodeId, {
+      await this._sendSecure(pending.peerNodeId, {
         protocol: PROTOCOL, type: 'offer', taskId,
         fingerprint: pending.fingerprint,
         dataClass: pending.dataClass, task: pending.task,
@@ -386,7 +396,7 @@ class SwarmNodeBridge extends EventEmitter {
       if (changed) await this._gossipRevocationState(message.from);
       if (!value.done && value.nextCursor > value.cursor) {
         this._touchRevocationSync(message.from);
-        await this.network.sendSecure(message.from, {
+        await this._sendSecure(message.from, {
           protocol: PROTOCOL, type: 'consent-sync-request', cursor: value.nextCursor,
         });
       } else if (value.done) {
@@ -450,7 +460,7 @@ class SwarmNodeBridge extends EventEmitter {
     }
     const authorization = this._authorize('task-worker', this.network.identity.nodeId, value.dataClass);
     if (!authorization.allowed) {
-      await this.network.sendSecure(message.from, {
+      await this._sendSecure(message.from, {
         protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'denied',
         result: { reason: authorization.reason },
       });
@@ -461,7 +471,7 @@ class SwarmNodeBridge extends EventEmitter {
     let cached = this.executedTasks.get(taskKey);
     if (cached && cached.fingerprint !== fingerprint) {
       this.emit('task-id-conflict', { fromNodeId: message.from, taskId: value.taskId });
-      await this.network.sendSecure(message.from, {
+      await this._sendSecure(message.from, {
         protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'failed',
         result: { code: 'remote_task_id_conflict', message: 'taskId was already used for a different task payload' },
       });
@@ -470,7 +480,7 @@ class SwarmNodeBridge extends EventEmitter {
     if (cached) this.emit('task-deduplicated', { fromNodeId: message.from, taskId: value.taskId, inFlight: Boolean(cached.promise) });
     if (!cached) {
       if (this.executedTasks.size >= MAX_EXECUTED_TASKS) {
-        await this.network.sendSecure(message.from, {
+        await this._sendSecure(message.from, {
           protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'denied',
           result: { code: 'remote_task_capacity', message: 'remote task idempotency cache is at capacity' },
         });
@@ -483,7 +493,7 @@ class SwarmNodeBridge extends EventEmitter {
             senderNodeId: message.from, taskId: value.taskId, fingerprint,
           });
         } catch (error) {
-          await this.network.sendSecure(message.from, {
+          await this._sendSecure(message.from, {
             protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'denied',
             result: { code: error.code || 'task_receipt_unavailable',
               message: String(error.message || error).slice(0, 512) },
@@ -492,7 +502,7 @@ class SwarmNodeBridge extends EventEmitter {
         }
         if (admission.conflict) {
           this.emit('task-id-conflict', { fromNodeId: message.from, taskId: value.taskId });
-          await this.network.sendSecure(message.from, {
+          await this._sendSecure(message.from, {
             protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'failed',
             result: { code: 'remote_task_id_conflict',
               message: 'taskId was already used for a different task payload' },
@@ -555,7 +565,7 @@ class SwarmNodeBridge extends EventEmitter {
       }
     }
     const outcome = cached.promise ? await cached.promise : { status: cached.status, result: cached.result };
-    await this.network.sendSecure(message.from, {
+    await this._sendSecure(message.from, {
       protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint,
       status: outcome.status, result: outcome.result,
     });
@@ -578,7 +588,7 @@ class SwarmNodeBridge extends EventEmitter {
     }
     const peers = this.network.topology().filter((peer) => peer.secure);
     const results = await Promise.allSettled(peers.map((peer) =>
-      this.network.sendSecure(peer.nodeId, {
+      this._sendSecure(peer.nodeId, {
         protocol: PROTOCOL, type: 'consent-revocation', revocation,
       })
     ));
@@ -601,6 +611,7 @@ class SwarmNodeBridge extends EventEmitter {
       maxTaskBytes: MAX_TASK_BYTES,
       revocationSyncPageSize: REVOCATION_SYNC_PAGE_SIZE,
       revocationLedger: this.revocationLedger ? this.revocationLedger.health() : null,
+      transportManager: this.transportManager ? this.transportManager.health() : null,
     };
   }
 
