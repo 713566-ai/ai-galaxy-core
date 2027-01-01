@@ -260,6 +260,7 @@ class GalaxyNetwork extends EventEmitter {
     this.port = Number.isInteger(options.port) ? options.port : 0;
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
     this.endpointCandidates = new Map();
+    this.advertisementCache = new Map();
     this.discoveryStats = { announcementsSent: 0, announcementsReceived: 0, endpointUpdates: 0, holePunchAttempts: 0 };
     this.discoveryFanout = Number.isInteger(options.discoveryFanout)
       ? Math.max(1, Math.min(options.discoveryFanout, 64)) : 16;
@@ -402,19 +403,94 @@ class GalaxyNetwork extends EventEmitter {
     const result = this.directory.accept(envelope.advertisement);
     if (!result.accepted || !this.socket) return;
     this.discoveryStats.announcementsReceived += 1;
+    this.advertisementCache.set(result.peer.nodeId, envelope.advertisement);
     const endpointChanged = this._rememberEndpoint(result.peer.nodeId, remote, 'observed');
     if (endpointChanged) this.discoveryStats.endpointUpdates += 1;
+    if (Array.isArray(envelope.knownPeers)) {
+      this._acceptPeerReferrals(envelope.knownPeers, envelope.advertisement);
+    }
     if (envelope.response !== true) {
       const response = Buffer.from(JSON.stringify({
         type: 'ANNOUNCE', response: true, advertisement: this.advertisement(),
+        knownPeers: this._buildPeerReferrals(),
       }));
       this.socket.send(response, remote.port, remote.address, () => {});
     }
-    // Simultaneous authenticated hellos open outbound UDP mappings on both
-    // sides. The signed identity, not the observed IP/port, authenticates peer.
+    // A newly learned peer is gossiped to existing peers, bounded by fanout.
+    if (result.isNew) this._broadcastPeerSnapshot(result.peer.nodeId).catch(() => {});
     this.connectSecure(result.peer.nodeId).catch((error) => {
       this.lastError = { code: 'galaxy_net.discovery_handshake_failed', message: error.message };
     });
+  }
+
+  _buildPeerReferrals() {
+    const referrals = [];
+    for (const peer of this.directory.list()) {
+      if (peer.nodeId === this.identity.nodeId) continue;
+      const advertisement = this.advertisementCache.get(peer.nodeId);
+      const endpoint = this._peerEndpoints(peer)[0];
+      if (!advertisement || !endpoint) continue;
+      const payload = {
+        protocol: 'galaxy-net/referral/1',
+        issuerNodeId: this.identity.nodeId,
+        nodeId: peer.nodeId,
+        host: endpoint.host,
+        port: endpoint.port,
+        expiresAt: Math.min(peer.expiresAt, Date.now() + this.endpointTtlMs),
+      };
+      referrals.push({ advertisement, ...payload, signature: this.identity.sign(payload) });
+      if (referrals.length >= this.discoveryFanout) break;
+    }
+    return referrals;
+  }
+
+  _acceptPeerReferrals(referrals, issuerAdvertisement) {
+    if (!Array.isArray(referrals) || referrals.length > this.discoveryFanout ||
+        !issuerAdvertisement || !NodeIdentity.verifyAdvertisement(issuerAdvertisement)) return 0;
+    let accepted = 0;
+    for (const referral of referrals) {
+      if (!referral || referral.protocol !== 'galaxy-net/referral/1' ||
+          referral.issuerNodeId !== issuerAdvertisement.nodeId ||
+          typeof referral.nodeId !== 'string' || typeof referral.host !== 'string' ||
+          !Number.isInteger(referral.port) || referral.port < 1 || referral.port > 65535 ||
+          !Number.isSafeInteger(referral.expiresAt) || referral.expiresAt <= Date.now() ||
+          !NodeIdentity.verifyAdvertisement(referral.advertisement) ||
+          referral.advertisement.nodeId !== referral.nodeId ||
+          typeof referral.signature !== 'string') continue;
+      const { signature, advertisement, ...payload } = referral;
+      try {
+        const issuerKey = crypto.createPublicKey(issuerAdvertisement.publicKeyPem);
+        if (!crypto.verify(null, Buffer.from(canonical(payload)), issuerKey,
+          Buffer.from(signature, 'base64'))) continue;
+      } catch (_) { continue; }
+      const result = this.directory.accept(advertisement);
+      if (!result.accepted) continue;
+      this.advertisementCache.set(result.peer.nodeId, advertisement);
+      this.endpointCandidates.set(result.peer.nodeId, {
+        host: referral.host, port: referral.port, source: 'signed-peer-referral',
+        observedAt: Date.now(), expiresAt: referral.expiresAt,
+      });
+      accepted += 1;
+      this.connectSecure(result.peer.nodeId).catch((error) => {
+        this.lastError = { code: 'galaxy_net.referral_handshake_failed', message: error.message };
+      });
+    }
+    return accepted;
+  }
+
+  async _broadcastPeerSnapshot(excludeNodeId) {
+    if (!this.socket) return;
+    const knownPeers = this._buildPeerReferrals();
+    if (!knownPeers.length) return;
+    const packet = { type: 'ANNOUNCE', response: true,
+      advertisement: this.advertisement(), knownPeers };
+    const targets = this.directory.list().filter((peer) => peer.nodeId !== excludeNodeId)
+      .slice(0, this.discoveryFanout);
+    for (const peer of targets) {
+      const endpoint = this._peerEndpoints(peer)[0];
+      if (!endpoint) continue;
+      try { await this._sendDatagram(packet, endpoint.host, endpoint.port); } catch (_) {}
+    }
   }
 
   _rememberEndpoint(nodeId, remote, source) {
@@ -508,6 +584,7 @@ class GalaxyNetwork extends EventEmitter {
     const peer = this.directory.get(message.sender);
     const channel = this.secureChannels.get(message.sender);
     if (!peer || !channel) return;
+    this._rememberEndpoint(peer.nodeId, remote, 'authenticated-message-source');
     const result = channel.decrypt(message);
     if (!result.accepted) {
       this.lastError = { code: 'galaxy_net.secure_message_rejected', reason: result.reason };
