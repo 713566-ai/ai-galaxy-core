@@ -31,6 +31,7 @@ class RelayForwarder {
       ? Math.max(1, Math.min(options.maxPerPeerPerMinute, MAX_PER_PEER_PER_MINUTE))
       : MAX_PER_PEER_PER_MINUTE;
     this.replays = new Map();
+    this.processing = new Set();
     this.peerRates = new Map();
     this.closed = false;
     this.lastError = null;
@@ -114,7 +115,7 @@ class RelayForwarder {
         packet.envelope.sender !== packet.originNodeId ||
         packet.envelope.recipient !== packet.destinationNodeId ||
         typeof packet.envelope.sessionId !== 'string' ||
-        !Number.isSafeInteger(packet.envelope.sequence) ||
+        typeof packet.envelope.sequence !== 'string' || !/^(0|[1-9][0-9]{0,19})$/.test(packet.envelope.sequence) ||
         typeof packet.envelope.nonce !== 'string' ||
         typeof packet.envelope.ciphertext !== 'string' || packet.envelope.ciphertext.length > 44_000 ||
         typeof packet.envelope.tag !== 'string' || typeof from !== 'string') return false;
@@ -130,7 +131,7 @@ class RelayForwarder {
     const now = Date.now();
     this._prune(now);
     if (!this._validPacket(packet, event.from, now)) return this._reject('invalid_packet_or_route_sender');
-    if (this.replays.has(packet.routeId)) return this._reject('replay');
+    if (this.replays.has(packet.routeId) || this.processing.has(packet.routeId)) return this._reject('replay');
     if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
     const authorization = await this.authorizeForward({
       from: event.from, originNodeId: packet.originNodeId,
@@ -140,19 +141,23 @@ class RelayForwarder {
     });
     if (authorization !== true) return this._reject('forwarding_not_authorized');
 
-    const nextIndex = packet.routeIndex + 1;
-    if (nextIndex < packet.route.length) {
-      await this.network.sendSecure(packet.route[nextIndex], { ...packet, routeIndex: nextIndex });
-    } else {
-      const destination = this.network.directory.get(packet.destinationNodeId);
-      if (!destination) return this._reject('destination_not_discovered');
-      await this.network._sendDatagram(
-        { type: 'SECURE_MESSAGE', message: packet.envelope },
-        destination.host, destination.port
-      );
+    this.processing.add(packet.routeId);
+    try {
+      const nextIndex = packet.routeIndex + 1;
+      if (nextIndex < packet.route.length) {
+        await this.network.sendSecure(packet.route[nextIndex], { ...packet, routeIndex: nextIndex });
+      } else {
+        const destination = this.network.directory.get(packet.destinationNodeId);
+        if (!destination) return this._reject('destination_not_discovered');
+        await this.network._sendDatagram(
+          { type: 'SECURE_MESSAGE', message: packet.envelope },
+          destination.host, destination.port
+        );
+      }
+      this.replays.set(packet.routeId, packet.expiresAt);
+    } finally {
+      this.processing.delete(packet.routeId);
     }
-    // Record only after successful forwarding so transient send failures can retry.
-    this.replays.set(packet.routeId, packet.expiresAt);
     this._prune(now);
     this.forwarded += 1;
   }
@@ -172,6 +177,7 @@ class RelayForwarder {
     this.closed = true;
     this.network.off('secure-message', this._onSecureMessage);
     this.replays.clear();
+    this.processing.clear();
     this.peerRates.clear();
   }
 }

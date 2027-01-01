@@ -18,7 +18,7 @@ async function runRelayForwarderTests() {
   const relay = new RelayForwarder(network, { authorizeForward: async () => true });
   const envelope = {
     protocol: 'galaxy-net/secure/1', sender: 'origin', recipient: 'destination',
-    sessionId: 's1', sequence: 0, nonce: 'AA==', ciphertext: 'opaque', tag: 'AA==',
+    sessionId: 's1', sequence: '0', nonce: 'AA==', ciphertext: 'opaque', tag: 'AA==',
   };
   const packet = {
     protocol: RELAY_PROTOCOL, action: 'forward', routeId: 'a'.repeat(32),
