@@ -314,6 +314,12 @@ try {
   assert.ok(allocatedProject.budget > 0);
   assert.ok(budgetedOrganization.org.reservedBudget >= allocatedProject.budget);
   assert.ok(budgetedOrganization.org.ledger.some(entry => entry.kind === 'budget_reserve'));
+  assert.ok(allocatedProject.taskId);
+  const failedProjectTask = scheduler.command(allocatedProject.assigneeId, 'agent.command', {
+    op: 'task', action: 'finish', taskId: allocatedProject.taskId,
+    result: { success: false, summary: 'required project deliverable could not be completed', measuredDelta: 0 },
+  });
+  assert.equal(failedProjectTask.applied.status, 'applied', failedProjectTask.applied.code);
   assert.equal(executor.execute(budgetDecision.id).projectId, allocatedProject.id);
 
   const productionDecision = governance.create({
@@ -376,10 +382,14 @@ try {
   const budgetProjectEvidence = memory.query({
     civilizationId: 'execution-civ', kind: 'measured_learning', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
+  const cancelledBudgetProject = kernel.getState().agentCivilization.groups[organizationId].org.projects[allocatedProject.id];
+  assert.equal(cancelledBudgetProject.status, 'cancelled');
+  assert.ok(kernel.getState().agentCivilization.groups[organizationId].org.ledger.some(entry =>
+    entry.kind === 'budget_release' && entry.note.includes(allocatedProject.id)));
   assert.ok(budgetProjectEvidence.some(entry =>
     entry.content.includes(`decision=${budgetDecision.id}`) &&
     entry.content.includes('action=organization_project') &&
-    entry.content.includes('success=true')));
+    entry.content.includes('success=false')));
   assert.ok(budgetProjectEvidence.some(entry =>
     entry.content.includes(`decision=${researchDecision.id}`) &&
     entry.content.includes('action=organization_research') &&
