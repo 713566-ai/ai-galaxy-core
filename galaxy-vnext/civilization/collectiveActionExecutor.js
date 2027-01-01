@@ -9,9 +9,10 @@ const ALLOWED_GOALS = new Set([
 function createCollectiveActionExecutor(options = {}) {
   const scheduler = options.scheduler;
   const decisions = options.decisions;
+  const memory = options.memory || null;
   if (!scheduler || typeof scheduler.command !== 'function' || !scheduler.kernel ||
       typeof scheduler.kernel.getState !== 'function') throw new TypeError('AgentScheduler with Kernel access is required');
-  if (!decisions || typeof decisions.get !== 'function') throw new TypeError('collective decision ledger is required');
+  if (!decisions || typeof decisions.get !== 'function' || typeof decisions.list !== 'function') throw new TypeError('collective decision ledger is required');
 
   function execute(decisionId) {
     const decision = decisions.get(decisionId);
@@ -64,12 +65,59 @@ function createCollectiveActionExecutor(options = {}) {
     });
   }
 
+  function reconcile() {
+    if (!memory || typeof memory.append !== 'function' || typeof memory.get !== 'function') {
+      return { observed: 0, published: 0, skipped: 0 };
+    }
+    const state = scheduler.kernel.getState();
+    const ac = state.agentCivilization && state.agentCivilization.agents || {};
+    const report = { observed: 0, published: 0, skipped: 0 };
+    for (const decision of decisions.list()) {
+      if (decision.status !== 'accepted' || !decision.result) continue;
+      const match = /^goal:([a-z_]+)$/.exec(decision.result.option);
+      if (!match || !ALLOWED_GOALS.has(match[1])) continue;
+      for (const agentId of decision.electorate) {
+        const agent = ac[agentId];
+        if (!agent || !agent.identity.empireId) continue;
+        const empire = state.empires[agent.identity.empireId];
+        if (!empire || empire.civilizationId !== decision.civilizationId) continue;
+        const goal = (agent.goals || []).find(item => item.source === `collective:${decision.id}`);
+        if (!goal || goal.status === 'active') continue;
+        report.observed += 1;
+        const completed = goal.status === 'completed';
+        const id = `collective_goal_outcome_${decision.id}_${agentId}`;
+        if (memory.get(id, { agentId, civilizationId: decision.civilizationId })) {
+          report.skipped += 1;
+          continue;
+        }
+        // Outcome is derived only from Kernel-owned goal status/progress.
+        // Keep the same measured-learning record format consumed by collectiveKnowledge.
+        memory.append({
+          id, civilizationId: decision.civilizationId, kind: 'measured_learning',
+          visibility: 'civilization',
+          content: [
+            `agent=${agentId}`, `decision=${id}`,
+            `action=${match[1]}`, `success=${completed}`,
+            `measuredDelta=${completed ? 1 : 0}`,
+            `goalProgress=${goal.progress}/${goal.target}`,
+          ].join(' '),
+          source: 'kernel_measured_collective_goal_outcome',
+          confidence: completed ? 0.9 : 0.7,
+          tick: Number.isSafeInteger(goal.updatedTick) ? goal.updatedTick : state.meta.tick,
+          tags: ['collective-goal-outcome', match[1]],
+        }, { agentId, civilizationId: decision.civilizationId });
+        report.published += 1;
+      }
+    }
+    return Object.freeze(report);
+  }
+
   function isSupported(option) {
     const match = typeof option === 'string' && /^goal:([a-z_]+)$/.exec(option);
     return Boolean(match && ALLOWED_GOALS.has(match[1]));
   }
 
-  return Object.freeze({ execute, isSupported });
+  return Object.freeze({ execute, isSupported, reconcile });
 }
 
 module.exports = { createCollectiveActionExecutor, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS };
