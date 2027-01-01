@@ -156,7 +156,7 @@ async function main() {
       'rollback restores the previous Factory contract and shared Swarm membership',
     );
     const completeTeam = services.agentFactory.swarmIntelligence.composeTeam({
-      taskId: 'domain4-team-after-rollback',
+      taskId: 'domain4-durable-team-task',
       objective: 'Assign the available worker to a bounded coding task.',
       requiredRoles: ['worker'],
       requiredCapabilities: ['coding', 'completion'],
@@ -185,6 +185,10 @@ async function main() {
         acceptanceCriteria: ['Task and complete team assignment survive ledger reopen.'],
         requiredTests: ['node tests/phase7-4-domain4-galaxy-net-integration.js'],
       };
+      assert.throws(() => teamTaskBridge.persistTeamTask({
+        plan: completeTeam,
+        task: { ...taskContract, taskId: 'different-ledger-task-id' },
+      }), (error) => error.code === 'domain4.task_identity_mismatch');
       const persistedTeamTask = teamTaskBridge.persistTeamTask({
         plan: completeTeam,
         task: taskContract,
