@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const dgram = require('node:dgram');
 const fs = require('node:fs');
 const path = require('node:path');
+const { fromLegacyPeerCandidate } = require('../adapters/legacyAdapters');
 
 const DEFAULT_TTL_MS = 60_000;
 const MAX_CLOCK_SKEW_MS = 30_000;
@@ -210,6 +211,8 @@ class GalaxyNetwork {
     this.host = options.host || '127.0.0.1';
     this.port = Number.isInteger(options.port) ? options.port : 0;
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
+    this.legacyPeerCandidates = new Map();
+    this.importLegacyPeers(options.legacyPeers || []);
     this.capabilityProvider = typeof options.capabilityProvider === 'function'
       ? options.capabilityProvider
       : () => options.capabilities || ['galaxy-node', 'peer-discovery'];
@@ -220,6 +223,25 @@ class GalaxyNetwork {
       ? Math.max(5_000, Math.min(options.refreshIntervalMs, 5 * 60_000))
       : 30_000;
     this.refreshTimer = null;
+  }
+
+  importLegacyPeers(records) {
+    if (!Array.isArray(records)) return { imported: 0, rejected: 1 };
+    let imported = 0;
+    let rejected = 0;
+    for (const raw of records.slice(0, 512)) {
+      const candidate = fromLegacyPeerCandidate(raw);
+      if (!candidate) { rejected += 1; continue; }
+      const key = candidate.host + ':' + candidate.port;
+      if (!this.legacyPeerCandidates.has(key)) {
+        this.legacyPeerCandidates.set(key, candidate);
+        if (!this.seedNodes.some((seed) => seed && seed.host === candidate.host && seed.port === candidate.port)) {
+          this.seedNodes.push({ host: candidate.host, port: candidate.port });
+        }
+        imported += 1;
+      }
+    }
+    return { imported, rejected };
   }
 
   advertisement() {
@@ -309,6 +331,7 @@ class GalaxyNetwork {
       nodeId: this.identity.nodeId,
       address: { host: this.host, port: this.port },
       peers: this.directory.stats(),
+      legacyBootstrapCandidates: this.legacyPeerCandidates.size,
       lastError: this.lastError,
     };
   }
