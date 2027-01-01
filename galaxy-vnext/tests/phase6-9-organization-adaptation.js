@@ -86,7 +86,7 @@ async function phase69OrganizationAdaptationTests() {
     organization.org.infrastructure.assets.research.status = 'offline';
     assert.notEqual(selectAutonomousProductionChain(organization, { knowledgeNeed: true }), 'chain_services');
     organization.org.specialization = 'engineering';
-    organization.org.treasury = 13;
+    organization.org.treasury = 8;
     assert.equal(selectAutonomousProductionChain(organization, { resourceShortage: true }), null);
   }));
 
