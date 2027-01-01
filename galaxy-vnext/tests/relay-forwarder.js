@@ -94,6 +94,74 @@ async function runRelayForwarderTests() {
   relayOne.close();
   relayTwo.close();
 
+  // Full UDP integration: origin -> relay A -> relay B -> destination.
+  const udpA = new GalaxyNetwork({
+    host: '127.0.0.1', port: 0,
+    relay: { enabled: true, authorizeForward: () => true },
+  });
+  const udpNodes = [udpA];
+  try {
+    await udpA.start();
+    const udpB = new GalaxyNetwork({
+      host: '127.0.0.1', port: 0,
+      seedNodes: [{ host: '127.0.0.1', port: udpA.port }],
+      relay: { enabled: true, authorizeForward: () => true },
+    });
+    udpNodes.push(udpB);
+    await udpB.start();
+    const udpDestination = new GalaxyNetwork({
+      host: '127.0.0.1', port: 0,
+      seedNodes: [
+        { host: '127.0.0.1', port: udpA.port },
+        { host: '127.0.0.1', port: udpB.port },
+      ],
+    });
+    udpNodes.push(udpDestination);
+    await udpDestination.start();
+    const udpOrigin = new GalaxyNetwork({
+      host: '127.0.0.1', port: 0,
+      seedNodes: [
+        { host: '127.0.0.1', port: udpA.port },
+        { host: '127.0.0.1', port: udpB.port },
+        { host: '127.0.0.1', port: udpDestination.port },
+      ],
+    });
+    udpNodes.push(udpOrigin);
+    await udpOrigin.start();
+
+    const discoveryDeadline = Date.now() + 2500;
+    while (Date.now() < discoveryDeadline &&
+      (!udpOrigin.directory.get(udpA.identity.nodeId) ||
+       !udpOrigin.directory.get(udpDestination.identity.nodeId) ||
+       !udpA.directory.get(udpB.identity.nodeId) ||
+       !udpB.directory.get(udpDestination.identity.nodeId))) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.ok(udpOrigin.directory.get(udpA.identity.nodeId), 'origin discovers first relay');
+    assert.ok(udpOrigin.directory.get(udpDestination.identity.nodeId), 'origin discovers destination for E2E session');
+    assert.ok(udpA.directory.get(udpB.identity.nodeId), 'first relay discovers second relay');
+    assert.ok(udpB.directory.get(udpDestination.identity.nodeId), 'exit relay discovers destination');
+
+    let receiveResolve;
+    const received = new Promise((resolve) => { receiveResolve = resolve; });
+    udpDestination.once('secure-message', receiveResolve);
+    const payload = { type: 'relay.integration', value: 'end-to-end payload' };
+    await udpOrigin.sendViaRelay(
+      [udpA.identity.nodeId, udpB.identity.nodeId],
+      udpDestination.identity.nodeId,
+      payload,
+    );
+    const event = await Promise.race([
+      received,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('multi-hop UDP relay delivery timed out')), 3000)),
+    ]);
+    assert.deepEqual(event.value, payload);
+    assert.equal(udpA.health().relay.forwarded, 1);
+    assert.equal(udpB.health().relay.forwarded, 1);
+  } finally {
+    await Promise.all(udpNodes.reverse().map((node) => node.stop().catch(() => {})));
+  }
+
   const deniedBus = new EventEmitter();
   const deniedNetwork = { ...network, on: deniedBus.on.bind(deniedBus), off: deniedBus.off.bind(deniedBus) };
   const denied = new RelayForwarder(deniedNetwork);
