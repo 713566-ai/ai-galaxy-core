@@ -222,11 +222,17 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(droppedFirstOffer, 1);
     assert.equal(inferenceCalls, 2, 'a retried offer is executed exactly once by the Agent Factory');
 
+    const duplicateTask = {
+      taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
+      prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' },
+    };
+    const duplicateDataClass = 'task-metadata';
     const duplicateOffer = {
       protocol: 'galaxy-swarm-task/1', type: 'offer', taskId: 'remote-task-1',
-      dataClass: 'task-metadata',
-      task: { taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
-        prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' } },
+      fingerprint: crypto.createHash('sha256')
+        .update(JSON.stringify({ task: duplicateTask, dataClass: duplicateDataClass })).digest('hex'),
+      dataClass: duplicateDataClass,
+      task: duplicateTask,
     };
     const deduplicated = new Promise((resolve) => bridgeB.once('task-deduplicated', resolve));
     await a.sendSecure(bIdentity.nodeId, duplicateOffer);
