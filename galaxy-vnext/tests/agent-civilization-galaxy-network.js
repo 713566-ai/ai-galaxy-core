@@ -186,7 +186,7 @@ async function main() {
 
     // A newly authenticated peer session starts a fresh replay window. A peer
     // process may legitimately restart its outbound sequence at one.
-    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-new-session' });
+    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: a.network.secureChannels.get(b.identity.id).health().sessionId });
     a.network.emit('secure-message', {
       from: b.identity.id,
       value: {
@@ -233,7 +233,7 @@ async function main() {
       },
     });
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
-    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-block-recovered' });
+    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: a.network.secureChannels.get(b.identity.id).health().sessionId });
     assert.equal(bridgeA.health().quarantinedPeerCount, 0);
     a.network.emit('secure-message', {
       from: b.identity.id,
@@ -272,7 +272,12 @@ async function main() {
     a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'synthetic-no-channel' });
     assert.equal(bridgeA.health().quarantinedPeerCount, 1);
     a.network.secureChannels.set(b.identity.id, pathChannel);
-    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-path-recovered' });
+    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'stale-session-id' });
+    assert.equal(bridgeA.health().quarantinedPeerCount, 1);
+    a.network.emit('secure-peer-established', {
+      nodeId: b.identity.id,
+      sessionId: a.network.secureChannels.get(b.identity.id).health().sessionId,
+    });
     assert.equal(bridgeA.health().quarantinedPeerCount, 0);
     a.network.emit('secure-message', {
       from: b.identity.id,
@@ -313,7 +318,7 @@ async function main() {
     assert.equal(bridgeA.health().peerPresenceCount, 0);
     assert.equal(bridgeA.health().quarantinedPeerCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (41 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (42 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
