@@ -145,6 +145,11 @@ try {
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' })
     .filter(entry => entry.source === 'kernel_measured_collective_goal_outcome').length, 2);
 
+  const seededLoad = scheduler.command('execution-agent-a', 'agent.command', {
+    op: 'task', action: 'create',
+    task: { id: 'preexisting-agent-a-load', kind: 'share_knowledge', assigneeId: 'execution-agent-a' },
+  });
+  assert.equal(seededLoad.applied.status, 'applied', seededLoad.applied.code);
   const taskDecision = governance.create({
     id: 'decision-collective-task', civilizationId: 'execution-civ',
     topic: 'coordinate a shared research work package',
@@ -164,11 +169,11 @@ try {
   assert.equal(coordinatorTasks.length, 1);
   assert.equal(peerTasks.length, 1);
   assert.equal(coordinatorTasks[0].status, 'assigned');
-  assert.equal(coordinatorTasks[0].assigneeId, 'execution-agent-a');
+  assert.equal(coordinatorTasks[0].assigneeId, 'execution-agent-b');
   assert.equal(peerTasks[0].status, 'assigned');
-  assert.equal(peerTasks[0].assigneeId, 'execution-agent-b');
-  assert.equal(peerTasks[0].creatorId, 'execution-agent-a');
-  assert.equal(peerTasks[0].delegatedFrom, 'execution-agent-a');
+  assert.equal(peerTasks[0].assigneeId, 'execution-agent-a');
+  assert.equal(peerTasks[0].creatorId, 'execution-agent-b');
+  assert.equal(peerTasks[0].delegatedFrom, 'execution-agent-b');
   assert.ok(peerTasks[0].payload.delegationMessageId);
   const repeatedTasks = executor.execute(taskDecision.id);
   assert.equal(repeatedTasks.applied, 2);
