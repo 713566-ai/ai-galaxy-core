@@ -128,6 +128,43 @@ without another reachable copy. Page transport is bounded to 12 journal
 entries per secure message; the ledger retains its existing size and entry
 limits.
 
+## Composition-root Agent Factory / Swarm bridge
+
+The canonical civilization composition root can opt into the bridge with
+`swarmBridge.enabled: true`. It injects the same `GalaxyNetwork` instance
+and the same `SwarmIntelligence` instance already owned by `AgentFactory`;
+it does not create a second Swarm or depend on `SimulationKernel`. Startup
+order is network then bridge; shutdown order is bridge then network. The
+default composition root keeps the bridge disabled.
+
+The local runtime enables this integration with:
+
+```sh
+GALAXY_SWARM_BRIDGE_ENABLED=1
+GALAXY_SWARM_OWNER_PUBLIC_KEY_FILE=/absolute/path/local-owner-public.pem
+GALAXY_SWARM_OWNER_KEYS_FILE=/absolute/path/trusted-node-owner-keys.json
+GALAXY_SWARM_DEFAULT_AGENT_ID=worker-agent-id
+GALAXY_SWARM_TASK_RETRY_MS=500
+GALAXY_SWARM_TASK_MAX_ATTEMPTS=3
+node galaxy-vnext/run-runtime.js
+```
+
+The local owner public-key file is required. The optional owner-key JSON file
+maps remote 64-character node IDs to their trusted owner public-key PEMs, for
+example `{"<node-id>":"-----BEGIN PUBLIC KEY-----..."}`. Unknown owner keys
+fail closed. Public keys are trust anchors, not private signing keys; no owner
+private key is read or persisted by the runtime.
+
+By default, persistent consent and revocation state live under
+`<GALAXY_DATA_DIR>/galaxy-network/node-consent.json` and
+`<GALAXY_DATA_DIR>/galaxy-network/peer-revocations.json`. Override those
+paths with `GALAXY_SWARM_CONSENT_FILE` and
+`GALAXY_SWARM_REVOCATION_LEDGER_FILE`. The consent file must contain
+owner-signed grants for the local node's dispatcher/worker roles and the
+intended peer destinations; bridge activation alone grants no authority.
+The runtime emits the composition-root health snapshot in its startup JSON so
+operators can verify that both the network and bridge actually started.
+
 ## Scope boundary
 
 The local UDP prototype now includes multicast discovery, signed dynamic peer
