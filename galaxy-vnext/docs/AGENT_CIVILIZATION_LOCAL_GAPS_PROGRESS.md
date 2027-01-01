@@ -460,3 +460,12 @@ against the declared target. Reviews are deterministic, limited by a 12-tick
 cooldown, recorded in a bounded evolution history and organization ledger, and
 cannot oscillate on repeated same-tick cycles. Regression coverage is included in
 the complete Agent Civilization suite as Phase 6.9.
+
+Autonomous production no longer always falls back to the specialization's generic
+template. When an organization has no active project and can produce, it now selects
+an eligible production chain from its measured resource/funding/knowledge needs,
+specialization, unlocked technology, operational infrastructure, and actual
+available treasury/resources. Ineligible chains are excluded before selection, and
+the existing project-start validation remains the final authority. Phase 6.9 tests
+cover extraction, finished-goods, research-service selection and offline-infrastructure
+rejection.
