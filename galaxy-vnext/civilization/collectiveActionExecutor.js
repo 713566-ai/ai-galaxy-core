@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
-const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance', 'propose_trade']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance', 'propose_trade', 'launch_joint_production']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -241,6 +241,65 @@ function createCollectiveActionExecutor(options = {}) {
         decisionId, action: 'pool_organization_treasury', organizationId: organization.id,
         civilizationId: decision.civilizationId, targeted: results.length,
         applied: results.filter(item => item.applied).length, results,
+      });
+    }
+
+    if (isOrganization && actionType === 'launch_joint_production') {
+      const alliances = Object.values(state.agentCivilization.orgAlliances || {})
+        .filter(item => item && item.status === 'active')
+        .sort((a, b) => a.id.localeCompare(b.id));
+      let pair = null;
+      for (const alliance of alliances) {
+        const members = alliance.memberOrgIds
+          .map(id => state.agentCivilization.groups[id])
+          .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+            targets.includes(group.leaderId))
+          .sort((a, b) => a.id.localeCompare(b.id));
+        if (members.length >= 2) { pair = { alliance, organizations: members.slice(0, 2) }; break; }
+      }
+      if (!pair) throw Object.assign(new Error('an active alliance with two consenting organization leaders is required'), {
+        code: 'civ_action.alliance_required',
+      });
+      const jointProjectId = decision.id;
+      const projects = [];
+      for (const organization of pair.organizations) {
+        let current = scheduler.kernel.getState().agentCivilization.groups[organization.id];
+        let project = Object.values(current.org.projects || {})
+          .find(item => item && item.jointProjectId === jointProjectId);
+        if (!project) {
+          const leader = ac[organization.leaderId];
+          const launched = scheduler.command(organization.leaderId,
+            leader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+            {
+              commandId: collectiveGroupCommandId(decision.id, organization.leaderId, 'joint_production'),
+              op: 'organization', action: 'start_production', groupId: organization.id,
+              project: {
+                title: `Joint production ${decision.id.slice(-8)}`,
+                decisionId: decision.id, jointProjectId,
+              },
+            });
+          const applied = launched.applied && launched.applied.status === 'applied';
+          if (!applied) throw Object.assign(new Error(`Kernel rejected joint production for ${organization.id}`), {
+            code: launched.applied && launched.applied.code || 'civ_action.kernel_rejected',
+            partialResults: projects,
+          });
+          current = scheduler.kernel.getState().agentCivilization.groups[organization.id];
+          project = Object.values(current.org.projects || {})
+            .find(item => item && item.jointProjectId === jointProjectId);
+        }
+        if (!project) throw Object.assign(new Error(`joint production project missing for ${organization.id}`), {
+          code: 'civ_action.project_not_persisted', partialResults: projects,
+        });
+        projects.push({
+          organizationId: organization.id, projectId: project.id,
+          outputKind: project.outputKind, outputAmount: project.outputAmount,
+          budget: project.budget, inputResources: project.inputResources,
+        });
+      }
+      return Object.freeze({
+        decisionId, action: 'launch_joint_alliance_production',
+        allianceId: pair.alliance.id, jointProjectId,
+        organizations: projects, applied: projects.length,
       });
     }
 
