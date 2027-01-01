@@ -91,6 +91,10 @@ function createCivilizationNetworkBridge(options = {}) {
 
   function onSecurePeerEstablished(event) {
     if (!event || typeof event.nodeId !== 'string') return;
+    // A newly authenticated channel is a new replay domain. Discard the old
+    // peer sequence and presence before publishing into the fresh session.
+    remoteSequences.delete(event.nodeId);
+    remotePresence.delete(event.nodeId);
     publishPresence(event.nodeId).catch((error) => {
       lastError = { code: error.code || 'civ_network.publish_failed', message: error.message };
     });
