@@ -133,6 +133,10 @@ function createCollectiveActionExecutor(options = {}) {
         code: 'civ_action.organization_not_found',
       });
       for (const agentId of targets.filter(id => organization.members.includes(id))) {
+        const prior = organization.org.ledger.find(entry =>
+          entry && entry.kind === 'resource_contribution' && entry.actorId === agentId &&
+          entry.decisionId === decision.id);
+        if (prior) { results.push({ agentId, amount: prior.amount, applied: true, duplicate: true }); continue; }
         const latestState = scheduler.kernel.getState();
         const latestAgent = latestState.agentCivilization.agents[agentId];
         const empire = latestAgent && latestAgent.identity.empireId
@@ -145,7 +149,7 @@ function createCollectiveActionExecutor(options = {}) {
           {
             commandId: collectiveGroupCommandId(decision.id, agentId, 'pool_resources'),
             op: 'organization', action: 'contribute_resources',
-            groupId: organization.id, amount,
+            groupId: organization.id, amount, decisionId: decision.id,
           });
         const applied = contributed.applied && contributed.applied.status === 'applied';
         results.push({ agentId, amount, applied, code: applied ? null : contributed.applied && contributed.applied.code });
@@ -171,6 +175,10 @@ function createCollectiveActionExecutor(options = {}) {
         code: 'civ_action.organization_not_found',
       });
       for (const agentId of targets.filter(id => organization.members.includes(id))) {
+        const prior = organization.org.ledger.find(entry =>
+          entry && entry.kind === 'contribution' && entry.actorId === agentId &&
+          entry.decisionId === decision.id);
+        if (prior) { results.push({ agentId, amount: prior.amount, applied: true, duplicate: true }); continue; }
         const latestState = scheduler.kernel.getState();
         const latestAgent = latestState.agentCivilization.agents[agentId];
         const empire = latestAgent && latestAgent.identity.empireId
@@ -183,7 +191,7 @@ function createCollectiveActionExecutor(options = {}) {
           {
             commandId: collectiveGroupCommandId(decision.id, agentId, 'pool_treasury'),
             op: 'organization', action: 'contribute_treasury',
-            groupId: organization.id, amount,
+            groupId: organization.id, amount, decisionId: decision.id,
           });
         const applied = contributed.applied && contributed.applied.status === 'applied';
         results.push({ agentId, amount, applied, code: applied ? null : contributed.applied && contributed.applied.code });
