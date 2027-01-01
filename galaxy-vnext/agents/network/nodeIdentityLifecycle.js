@@ -237,7 +237,7 @@ class NodeIdentityLifecycle {
   }
 
   rotate(newIdentity, options = {}) {
-    if (!this.records.get(this.identity.id) || this.records.get(this.identity.id).status !== 'active') {
+    if (this.resolve(this.identity.id).status !== 'active') {
       return { accepted: false, reason: 'identity_not_active' };
     }
     const payload = {
