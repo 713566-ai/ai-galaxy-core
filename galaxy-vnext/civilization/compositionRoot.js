@@ -33,6 +33,8 @@ const START_ORDER = Object.freeze([
   'agentScheduler',
   'collectiveDecisions',
   'learningCycle',
+  'collectiveKnowledge',
+  'collectiveActionExecutor',
 ]);
 
 const DEFAULT_FACTORIES = Object.freeze({
@@ -47,6 +49,7 @@ const DEFAULT_FACTORIES = Object.freeze({
   civilizationMemory: (config) => createPersistentCivilizationMemory(config),
   collectiveDecisions: (config) => createCollectiveDecisionEngine(config),
   collectiveKnowledge: (kernel, memory) => createCollectiveKnowledge({ kernel, memory }),
+  collectiveActionExecutor: (scheduler, decisions) => createCollectiveActionExecutor({ scheduler, decisions }),
   learningCycle: (scheduler, memory) => createCivilizationLearningCycle({ scheduler, memory }),
   agentDeployment: (config, deps) => createCivilizationAgentDeployment({ ...config, scheduler: deps.scheduler }),
   networkBridge: (config) => createCivilizationNetworkBridge(config),
