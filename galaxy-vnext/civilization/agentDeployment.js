@@ -97,16 +97,32 @@ function createCivilizationAgentDeployment(options = {}) {
       });
     }
 
-    const afterCreate = scheduler.kernel.getState().agentCivilization.agents[agentId];
-    if (afterCreate.lifecycle.state !== 'active') {
+    // The legacy agent.create command creates the base Kernel entity only.
+    // Agent Civilization state is initialized by the first scheduler spawn command.
+    const afterCreateState = scheduler.kernel.getState();
+    const afterCreate = afterCreateState.agentCivilization &&
+      afterCreateState.agentCivilization.agents &&
+      afterCreateState.agentCivilization.agents[agentId];
+    if (!afterCreate || afterCreate.lifecycle.state !== 'active') {
+      const agentKind = afterCreate && afterCreate.identity
+        ? afterCreate.identity.kind
+        : (input.kind || 'world');
       const spawned = scheduler.command(agentId,
-        afterCreate.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+        agentKind === 'dev' ? 'dev.command' : 'agent.command',
         { op: 'spawn', kind: input.kind || 'world', specialization: input.specialization });
       if (!spawned.applied || spawned.applied.status !== 'applied') {
         throw Object.assign(new Error(`Kernel rejected civilization agent spawn: ${spawned.applied && spawned.applied.code}`), {
           code: spawned.applied && spawned.applied.code || 'civ_deployment.kernel_spawn_failed',
         });
       }
+    }
+    const deployedWorldAgent = scheduler.kernel.getState().agentCivilization &&
+      scheduler.kernel.getState().agentCivilization.agents &&
+      scheduler.kernel.getState().agentCivilization.agents[agentId];
+    if (!deployedWorldAgent || deployedWorldAgent.lifecycle.state !== 'active') {
+      throw Object.assign(new Error('Kernel did not materialize an active Agent Civilization runtime record'), {
+        code: 'civ_deployment.world_agent_not_active',
+      });
     }
     const networkPublication = options.networkBridge
       ? await options.networkBridge.publishAgent({
