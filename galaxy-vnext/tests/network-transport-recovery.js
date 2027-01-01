@@ -1,0 +1,71 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { GalaxyNetwork, NodeIdentity } = require('../network');
+
+async function waitFor(predicate, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return predicate();
+}
+
+async function runTransportRecoveryTests() {
+  const a = new GalaxyNetwork({ identity: NodeIdentity.loadOrCreate(), host: '127.0.0.1', port: 0,
+    handshakeTimeoutMs: 4000, refreshIntervalMs: 30000 });
+  const b = new GalaxyNetwork({ identity: NodeIdentity.loadOrCreate(), host: '127.0.0.1', port: 0,
+    handshakeTimeoutMs: 4000, refreshIntervalMs: 30000 });
+  let dropped = false;
+  let attempts = 0;
+  const send = a._sendDatagram.bind(a);
+  a._sendDatagram = async (packet, host, port) => {
+    if (packet && packet.type === 'SECURE_HELLO' && !dropped) {
+      dropped = true;
+      attempts += 1;
+      return;
+    }
+    if (packet && packet.type === 'SECURE_HELLO') attempts += 1;
+    return send(packet, host, port);
+  };
+  try {
+    await Promise.all([a.start(), b.start()]);
+    const aPeer = a.directory.accept(b.advertisement());
+    const bPeer = b.directory.accept(a.advertisement());
+    assert.equal(aPeer.accepted, true);
+    assert.equal(bPeer.accepted, true);
+    a.endpointCandidates.set(b.identity.nodeId, { host: '127.0.0.1', port: b.port,
+      source: 'test-known-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
+    b.endpointCandidates.set(a.identity.nodeId, { host: '127.0.0.1', port: a.port,
+      source: 'test-known-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
+    const connected = await a.connectSecure(b.identity.nodeId);
+    assert.equal(connected.state, 'established');
+    assert.equal(dropped, true, 'first real UDP handshake datagram was intentionally lost');
+    assert.ok(attempts >= 2, 'bounded retry sent another real UDP handshake datagram');
+    assert.equal(b.secureChannels.get(a.identity.nodeId)?.state, 'established');
+
+    await Promise.all([a.stop(), b.stop()]);
+    await Promise.all([a.start(), b.start()]);
+    a.directory.accept(b.advertisement());
+    b.directory.accept(a.advertisement());
+    a.endpointCandidates.set(b.identity.nodeId, { host: '127.0.0.1', port: b.port,
+      source: 'restart-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
+    b.endpointCandidates.set(a.identity.nodeId, { host: '127.0.0.1', port: a.port,
+      source: 'restart-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
+    const reconnected = await a.connectSecure(b.identity.nodeId);
+    assert.equal(reconnected.state, 'established', 'secure UDP channel reconnects after both nodes restart');
+    process.stdout.write('PASS Domain 11 UDP packet-loss retry and post-restart secure reconnection\\n');
+  } finally {
+    await Promise.all([a.stop(), b.stop()]);
+  }
+}
+
+if (require.main === module) {
+  runTransportRecoveryTests().catch((error) => {
+    process.stderr.write((error.stack || String(error)) + '\\n');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { runTransportRecoveryTests };
