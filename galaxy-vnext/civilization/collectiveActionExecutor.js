@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const { ORG_TECH_TREE } = require('../agents/organizations');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
-const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance', 'propose_trade', 'launch_joint_production', 'share_technology']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'launch_research', 'form_alliance', 'propose_trade', 'launch_joint_production', 'share_technology']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -545,6 +545,62 @@ function createCollectiveActionExecutor(options = {}) {
         decisionId, action: 'allocate_organization_project', organizationId: organization.id,
         projectId: project ? project.id : null, assigneeId, coordinatorId: organization.leaderId,
         budget, applied: 1, results: [{ applied: true }],
+      });
+    }
+
+    if (isOrganization && actionType === 'launch_research') {
+      const organizations = Object.values(state.agentCivilization.groups || {})
+        .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+          group.members.filter(id => targets.includes(id)).length >= 2 && targets.includes(group.leaderId))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const organization = organizations[0];
+      if (!organization) throw Object.assign(new Error('an electorate coordinator must lead an active organization'), {
+        code: 'civ_action.organization_not_found',
+      });
+      const existingProject = Object.values(organization.org.projects || {})
+        .find(item => item && item.isResearch && item.decisionId === decision.id);
+      if (existingProject) return Object.freeze({
+        decisionId, action: 'launch_organization_research',
+        organizationId: organization.id, projectId: existingProject.id,
+        techId: existingProject.techId, coordinatorId: organization.leaderId,
+        applied: 1, results: [{ applied: true, duplicate: true }],
+      });
+      const candidates = Object.keys(ORG_TECH_TREE)
+        .filter(techId => {
+          const definition = ORG_TECH_TREE[techId];
+          return !organization.org.tech.unlocked[techId] &&
+            definition.requires.every(req => !!organization.org.tech.unlocked[req]) &&
+            (!definition.preferredSpecs || definition.preferredSpecs.includes(organization.org.specialization));
+        })
+        .sort((a, b) => ORG_TECH_TREE[a].level - ORG_TECH_TREE[b].level || a.localeCompare(b));
+      const techId = candidates[0];
+      if (!techId) throw Object.assign(new Error('organization has no eligible technology research target'), {
+        code: 'civ_action.no_research_target',
+      });
+      const leader = ac[organization.leaderId];
+      const launched = scheduler.command(organization.leaderId,
+        leader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+        {
+          commandId: collectiveGroupCommandId(decision.id, organization.leaderId, 'launch_research'),
+          op: 'organization', action: 'start_research', groupId: organization.id,
+          project: { techId, decisionId: decision.id },
+        });
+      if (!launched.applied || launched.applied.status !== 'applied') {
+        throw Object.assign(new Error('Kernel rejected organization research project'), {
+          code: launched.applied && launched.applied.code || 'civ_action.kernel_rejected',
+        });
+      }
+      const latestOrganization = scheduler.kernel.getState().agentCivilization.groups[organization.id];
+      const project = Object.values(latestOrganization.org.projects || {})
+        .find(item => item && item.isResearch && item.decisionId === decision.id);
+      if (!project) throw Object.assign(new Error('research project is missing from Kernel state'), {
+        code: 'civ_action.research_not_persisted',
+      });
+      return Object.freeze({
+        decisionId, action: 'launch_organization_research',
+        organizationId: organization.id, projectId: project.id,
+        techId: project.techId, coordinatorId: organization.leaderId,
+        applied: 1, results: [{ applied: true }],
       });
     }
 
