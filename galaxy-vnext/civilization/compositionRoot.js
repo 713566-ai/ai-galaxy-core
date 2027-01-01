@@ -242,6 +242,7 @@ class CivilizationCompositionRoot {
       if (this.services.networkBridge && typeof this.services.networkBridge.start === 'function') {
         this.services.networkBridge.start();
         this.startedServices.add('networkBridge');
+        started.push('networkBridge');
         this._record('start', 'networkBridge');
       }
       if (typeof this.eventBus.start === 'function') this.eventBus.start();
