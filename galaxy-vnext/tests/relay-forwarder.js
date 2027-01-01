@@ -22,13 +22,13 @@ async function runRelayForwarderTests() {
   };
   const relay = new RelayForwarder(network, { authorizeForward: async () => true });
   const envelope = {
-    protocol: 'galaxy-net/secure/1', sender: 'origin', recipient: 'destination',
+    protocol: 'galaxy-net/secure/1', sender: originIdentity.nodeId, recipient: 'destination',
     sessionId: 's1', sequence: '0', nonce: 'AA==', ciphertext: 'opaque', tag: 'AA==',
   };
   const packet = {
     protocol: RELAY_PROTOCOL, action: 'forward', routeId: 'a'.repeat(32),
     originNodeId: originIdentity.nodeId, destinationNodeId: 'destination',
-    route: ['relay-a'], routeIndex: 0, issuedAt: Date.now(),
+    route: [relayIdentity.nodeId], routeIndex: 0, issuedAt: Date.now(),
     expiresAt: Date.now() + 10000, envelope,
   };
   packet.originSignature = originIdentity.sign(unsignedPacket(packet));
