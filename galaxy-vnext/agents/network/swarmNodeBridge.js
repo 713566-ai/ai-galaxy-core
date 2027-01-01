@@ -66,8 +66,12 @@ class SwarmNodeBridge extends EventEmitter {
     }
     for (const memberId of this.remoteMembers) {
       if (!secure.has(memberId)) {
+        const nodeId = memberId.slice('node:'.length);
+        const revoked = Boolean(this.revocationLedger &&
+          (this.revocationLedger.isRevoked(nodeId) || this.revocationLedger.isConflicted(nodeId)));
         this.swarm.registerMember({
-          id: memberId, role: 'remote-node', capabilities: [], trust: 'suspended',
+          id: memberId, role: 'remote-node', capabilities: [],
+          trust: revoked ? 'revoked' : 'suspended',
         });
       }
     }
