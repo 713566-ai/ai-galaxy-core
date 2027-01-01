@@ -294,6 +294,17 @@ class NodeConsentStore {
     return deny('no_matching_valid_grant');
   }
 
+  hasValidRole(roleName, mode, now = Date.now()) {
+    if (!this.ownerPublicKeyPem || typeof roleName !== 'string' || typeof mode !== 'string') return false;
+    for (const grant of this.grants.values()) {
+      if (this.revoked.has(grant.grantId)) continue;
+      if (now < Date.parse(grant.validFrom) || now >= Date.parse(grant.expiresAt)) continue;
+      if (grant.roles.some((role) => role.role === roleName && role.mode === mode &&
+          withinDutyWindow(role.dutyWindow, now))) return true;
+    }
+    return false;
+  }
+
   listGrants() {
     return [...this.grants.values()].map((grant) => clone({
       ...grant, revoked: this.revoked.has(grant.grantId),
