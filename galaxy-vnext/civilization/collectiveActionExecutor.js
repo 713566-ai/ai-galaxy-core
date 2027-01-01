@@ -279,7 +279,6 @@ function createCollectiveActionExecutor(options = {}) {
       if (!alliance) throw Object.assign(new Error('created alliance is missing from Kernel state'), {
         code: 'civ_action.alliance_not_persisted',
       });
-      const refreshedPartner = scheduler.kernel.getState().agentCivilization.groups[partner.id];
       if (!alliance.memberOrgIds.includes(partner.id)) {
         const joined = scheduler.command(partner.leaderId,
           partnerLeader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
