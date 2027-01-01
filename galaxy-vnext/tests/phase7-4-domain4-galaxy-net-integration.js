@@ -1,0 +1,51 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createCivilizationCompositionRoot } = require('../civilization/compositionRoot');
+const { NodeIdentity } = require('../network');
+
+async function main() {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-domain4-net-'));
+  const root = createCivilizationCompositionRoot({
+    dataDir,
+    network: { host: '127.0.0.1', port: 0 },
+  });
+  try {
+    const services = root.initialize();
+    assert.ok(services.agentFactory, 'Domain 4 factory is part of the composition root');
+    assert.ok(services.galaxyNetwork, 'Domain 11 network is part of the composition root');
+    assert.strictEqual(root.dependencies.agentFactory.agentScheduler, services.agentScheduler);
+    assert.strictEqual(root.dependencies.galaxyNetwork.agentFactory, services.agentFactory);
+    assert.strictEqual(root.dependencies.galaxyNetwork.agentScheduler, services.agentScheduler);
+
+    const created = services.agentFactory.createFromTemplate('worker', {
+      id: 'integration-worker-001',
+      name: 'Integration Worker',
+    });
+    assert.strictEqual(created.registered, true);
+    assert.strictEqual(services.agentFactory.registry.find('integration-worker-001').id, 'integration-worker-001');
+
+    const advertisement = services.galaxyNetwork.advertisement();
+    assert.ok(advertisement.capabilities.includes('agent-factory'));
+    assert.ok(advertisement.capabilities.includes('agent-count:1'));
+    assert.strictEqual(NodeIdentity.verifyAdvertisement(advertisement), true);
+
+    // GAL-NET is a sibling service, not a SimulationKernel dependency.
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(root.dependencies.galaxyNetwork, 'kernel'), false);
+    assert.strictEqual(services.galaxyNetwork.state, 'stopped');
+
+    await root.stop();
+    process.stdout.write('PASS Domain 4 factory is composed and advertised by independent GAL-NET\n');
+  } finally {
+    await root.stop().catch(() => {});
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  process.stderr.write((error.stack || String(error)) + '\n');
+  process.exitCode = 1;
+});
