@@ -11,8 +11,10 @@ test file alone does not establish operational completion.
 - All changes in this workstream are under `galaxy-vnext/`.
 - Domain #4 is extended only with executable `restoreAgent(agentId)`;
   its existing create/registry/specialize/test behavior is preserved.
-- Provider / Domain #5 and Galaxy Network / Domain #11 source files are not
-  modified.
+- Provider / Domain #5 and the Galaxy Network transport core remain unchanged.
+  Domain #11's civilization adapter (`civilization/networkBridge.js`) is extended
+  only at the secure-presence integration boundary; it does not mutate the
+  transport's peer identity, channel, or routing state.
 - Step 1, Remaining Eight, v7, v8-A, v8-B and historical status records are not
   modified.
 - Galaxy Network remains independent of SimulationKernel.
@@ -93,6 +95,20 @@ the next deterministic planning pass. A follow-up assertion additionally
 checks that a manually closed goal without measured target attainment is not
 published as a successful outcome; its CI run is in progress.
 
+
+## Galaxy Network civilization presence hardening
+
+- The civilization bridge accepts presence only from authenticated Galaxy
+  Network peers and an owner-authorized active local node identity.
+- Presence envelopes carry a monotonically increasing sequence and send time.
+  The receiver rejects stale timestamps and non-increasing per-peer sequences;
+  replay state is discarded when a peer expires or a new authenticated secure
+  session is established, allowing a restarted peer to begin a fresh sequence.
+- The two-node loopback integration verifies real secure presence exchange,
+  stale/replayed-envelope rejection, reconnect replay-window reset, and peer
+  expiry cleanup. The test now contains 25 explicit assertions.
+- Remote presence remains descriptive network metadata; it is not imported
+  into Kernel WorldState or treated as trusted collective-learning evidence.
 
 ## Collective task delegation
 
