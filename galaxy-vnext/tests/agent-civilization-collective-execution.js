@@ -450,8 +450,8 @@ try {
   assert.equal(tradeAgreement.status, 'completed');
   assert.ok(tradeAgreement.history.some(item => item.kind === 'accepted'));
   assert.ok(tradeAgreement.history.filter(item => item.kind === 'fulfilled').length >= 4);
-  assert.ok(tradeState.groups[organizationId].org.ledger.some(entry => entry.kind === 'trade_res_in'));
-  assert.ok(tradeState.groups[secondOrganization.id].org.ledger.some(entry => entry.kind === 'trade_res_out'));
+  assert.ok(tradeState.groups[organizationId].org.ledger.some(entry => entry.kind === 'trade_res_out'));
+  assert.ok(tradeState.groups[secondOrganization.id].org.ledger.some(entry => entry.kind === 'trade_res_in'));
 
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
