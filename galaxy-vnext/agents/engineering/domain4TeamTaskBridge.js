@@ -187,6 +187,18 @@ function createDomain4TeamTaskBridge(options = {}) {
     if (!evidence || !evidence.teamPlan) throw Object.assign(new Error('team plan is missing'), { code: 'domain4.team_plan_missing' });
     const validation = agentFactory.swarmIntelligence.validateTeamPlan(evidence.teamPlan);
     if (!validation.valid || !validation.complete) throw Object.assign(new Error('team plan is stale'), { code: 'domain4.team_plan_rejected', reasons: validation.reasons });
+    for (const assignment of evidence.teamPlan.assignments) {
+      const entry = agentFactory.registry.find(assignment.agentId);
+      const trust = entry && String(entry.trust || 'unverified').toLowerCase();
+      if (!entry || ['revoked', 'blocked', 'suspended'].includes(trust) ||
+          (entry.lifecycle && entry.lifecycle.state && entry.lifecycle.state !== 'active') ||
+          entry.role !== assignment.role ||
+          canonical((entry.capabilities || []).slice().sort()) !== canonical(assignment.capabilities)) {
+        throw Object.assign(new Error('persisted team member is no longer eligible: ' + assignment.agentId), {
+          code: 'domain4.team_member_ineligible',
+        });
+      }
+    }
     const worker = evidence.teamPlan.assignments.find((assignment) => assignment.role === 'worker');
     if (!worker) throw Object.assign(new Error('team has no worker lead'), { code: 'domain4.worker_assignment_missing' });
     if (task.status === 'ASSIGNED') {
