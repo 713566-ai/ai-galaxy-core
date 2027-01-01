@@ -350,7 +350,7 @@ function createCollectiveActionExecutor(options = {}) {
               },
             });
           const applied = launched.applied && launched.applied.status === 'applied';
-          if (!applied) throw Object.assign(new Error(`Kernel rejected joint production for ${organization.id}: ${launched.applied && launched.applied.code || 'unknown'}`), {
+          if (!applied) throw Object.assign(new Error(`Kernel rejected joint production for ${organization.id}: ${launched.applied && launched.applied.code || 'unknown'} (${launched.applied && (launched.applied.message || launched.applied.error) || 'no detail'})`), {
             code: launched.applied && launched.applied.code || 'civ_action.kernel_rejected',
             partialResults: projects,
           });
