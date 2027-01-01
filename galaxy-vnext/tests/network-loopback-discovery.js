@@ -79,8 +79,8 @@ async function runNetworkLoopbackDiscoveryTests() {
     assert.equal(restoredLeft.remove(temporaryIdentity.id), false);
 
     const thirdIdentity = NodeIdentity.create({ profile: { capabilities: ['test'], roles: ['observer'] } });
-    const thirdAdvertisement = thirdIdentity.createAdvertisement({ port: 12346 });
-    const registeredThird = restoredLeft.register(thirdAdvertisement);
+    const thirdAdvertisement = thirdIdentity.createAdvertisement({ host: '127.0.0.1', port: 12346 });
+    const registeredThird = restoredLeft.register({ ...thirdAdvertisement, authenticated: true });
     assert.equal(restoredLeft.find(thirdIdentity.id).nodeId, thirdIdentity.id, 'registry register/find works');
     const updatedThird = restoredLeft.update(thirdIdentity.id, { authenticated: true, lastSeenAt: Date.now() });
     assert.equal(updatedThird.authenticated, true, 'registry update persists mutable peer metadata');
