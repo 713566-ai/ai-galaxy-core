@@ -116,6 +116,7 @@ function createEngineeringController(options = {}) {
     statePath, ledger, checkpoints, workspaceManager, workerAdapter,
     verificationPipeline, integrationManager, selectExecution,
     verifyRepositoryState, reviewer, planTask,
+    validateTaskAdmission,
   } = options;
   const providerRouter = options.providerRouter || null;
   const workerLifecycle = options.workerLifecycle || null;
@@ -140,6 +141,9 @@ function createEngineeringController(options = {}) {
   if (!integrationManager || typeof integrationManager.integrate !== 'function') throw new TypeError('integration manager is required');
   if (typeof selectExecution !== 'function' || typeof verifyRepositoryState !== 'function' ||
       typeof reviewer !== 'function') throw new TypeError('execution selection, repository verifier, and reviewer are required');
+  if (validateTaskAdmission !== undefined && typeof validateTaskAdmission !== 'function') {
+    throw new TypeError('validateTaskAdmission must be a function when supplied');
+  }
   if (workerLifecycle && (typeof workerLifecycle.begin !== 'function' ||
       typeof workerLifecycle.attachProcess !== 'function' ||
       typeof workerLifecycle.heartbeat !== 'function' ||
@@ -466,6 +470,15 @@ function createEngineeringController(options = {}) {
   }
   async function runWorker(task, selection, resumeContext) {
     const taskId = task.taskId;
+    if (validateTaskAdmission) {
+      const admission = validateTaskAdmission(copy(task));
+      if (admission === false || (admission && admission.valid === false)) {
+        throw Object.assign(new Error('task admission validation rejected execution'), {
+          code: admission && admission.code || 'engineering.task_admission_rejected',
+          reason: admission && admission.reason || 'task_admission_rejected',
+        });
+      }
+    }
     if (task.workerFence) {
       throw Object.assign(new Error('task worker uncertainty fence blocks this task'), {
         code: 'worker.task_fenced',
