@@ -1,10 +1,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { GalaxyNetwork } = require('../network');
+const { GalaxyNetwork, NodeIdentity: RuntimeNodeIdentity } = require('../network');
 const { NodeIdentity } = require('../agents/network/nodeIdentity');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 
@@ -12,6 +13,22 @@ function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 
 async function runNetworkRuntimeRegistryTests() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-runtime-node-registry-'));
+  const legacyIdentityPath = path.join(root, 'legacy-runtime-identity.json');
+  const legacyPair = crypto.generateKeyPairSync('ed25519');
+  fs.writeFileSync(legacyIdentityPath, JSON.stringify({
+    version: 1,
+    algorithm: 'Ed25519',
+    privateKeyPem: legacyPair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    publicKeyPem: legacyPair.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+  }), { mode: 0o600 });
+  const migratedIdentity = RuntimeNodeIdentity.loadOrCreate(legacyIdentityPath, {
+    profile: { capabilities: ['galaxy-node'], roles: ['migrated-node'], services: ['peer-discovery'] },
+  });
+  const migratedDocument = JSON.parse(fs.readFileSync(legacyIdentityPath, 'utf8'));
+  assert.equal(migratedDocument.id, migratedIdentity.nodeId, 'legacy runtime identity gains its stable key-derived ID');
+  assert.deepEqual(migratedIdentity.profile.roles, ['migrated-node'], 'legacy runtime identity receives its initial role profile');
+  assert.deepEqual(migratedDocument.profile.services, ['peer-discovery'], 'identity profile is persisted during migration');
+
   const leftIdentity = NodeIdentity.loadOrCreate(path.join(root, 'left-identity.json'), {
     profile: { capabilities: ['compute'], roles: ['worker'], services: ['agent-execution'] },
   });
