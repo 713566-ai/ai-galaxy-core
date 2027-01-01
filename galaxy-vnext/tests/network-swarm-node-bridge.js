@@ -14,6 +14,15 @@ const {
   consentKeyFingerprint, signConsentPayload,
 } = require('../agents/network/nodeConsentStore');
 
+async function waitFor(predicate, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return predicate();
+}
+
 function grant(owner, nodeId, destination, role, sequence = 1) {
   const payload = {
     schemaVersion: 'galnet-consent-grant-v1',
@@ -104,9 +113,11 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(consentB.revoke(revocation).accepted, true);
     const propagated = await bridgeB.broadcastConsentRevocation(revocation);
     assert.equal(propagated.sent, 1, 'owner revocation is propagated over the established secure node link');
-    assert.equal(ledgerA.isRevoked(bIdentity.nodeId), true, 'receiver verifies and persists remote owner revocation');
-    assert.equal(swarmA.listMembers().find((member) => member.id === 'node:' + bIdentity.nodeId).trust,
-      'revoked', 'revocation updates the canonical Swarm roster trust state');
+    assert.equal(await waitFor(() => ledgerA.isRevoked(bIdentity.nodeId)), true,
+      'receiver verifies and persists remote owner revocation');
+    assert.equal(await waitFor(() => swarmA.listMembers().find((member) =>
+      member.id === 'node:' + bIdentity.nodeId)?.trust === 'revoked'), true,
+      'revocation updates the canonical Swarm roster trust state');
     await assert.rejects(() => bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-2', kind: 'dev_test', payload: { target: 'revoked-worker' },
     }), (error) => error.code === 'galaxy_net.remote_node_revoked');
