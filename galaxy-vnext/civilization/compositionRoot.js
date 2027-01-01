@@ -186,6 +186,9 @@ class CivilizationCompositionRoot {
         registryPath: (this.options.agentFactory && this.options.agentFactory.registryPath) ||
           path.join(this.dataDir, 'agent-factory', 'registry.json'),
       });
+      this.legacyAgentImportReport = Array.isArray(this.options.legacyAgents)
+        ? agentFactory.importLegacyAgents(this.options.legacyAgents)
+        : null;
       const galaxyNetwork = this._make('galaxyNetwork', {
         ...(this.options.network || {}),
         identityPath: (this.options.network && this.options.network.identityPath) ||
@@ -295,6 +298,7 @@ class CivilizationCompositionRoot {
         (this.state === 'started' || this.state === 'initialized'),
       state: this.state,
       checks,
+      legacyAgentImport: this.legacyAgentImportReport,
       lastError: this.lastError,
       replayRecoveryRequired,
       eventBus: this.eventBus.stats(),
