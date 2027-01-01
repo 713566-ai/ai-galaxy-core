@@ -25,6 +25,20 @@ function createCivilizationNetworkBridge(options = {}) {
       typeof network.health !== 'function') {
     throw new TypeError('GalaxyNetwork runtime does not expose the required secure peer APIs');
   }
+  if (!network.identityLifecycle || typeof network.identityLifecycle.resolve !== 'function') {
+    throw Object.assign(new Error('owner-authorized NodeIdentityLifecycle is required for civilization network integration'), {
+      code: 'civ_network.identity_lifecycle_required',
+    });
+  }
+  function assertIdentityActive() {
+    const identityStatus = network.identityLifecycle.resolve(network.identity.nodeId);
+    if (!identityStatus || identityStatus.status !== 'active') {
+      throw Object.assign(new Error('local Galaxy Network identity is not owner-authorized and active'), {
+        code: 'civ_network.identity_not_active',
+      });
+    }
+    return identityStatus;
+  }
   const civilizationProvider = typeof options.civilizationProvider === 'function'
     ? options.civilizationProvider : () => [];
   const agentProvider = typeof options.agentProvider === 'function'
@@ -46,6 +60,7 @@ function createCivilizationNetworkBridge(options = {}) {
 
   async function sendToPeer(nodeId, type, data) {
     if (!started) throw new Error('civilization network bridge is not started');
+    assertIdentityActive();
     if (network.state !== 'started') throw new Error('Galaxy Network runtime is not started');
     return network.sendSecure(nodeId, {
       protocol: PROTOCOL,
@@ -118,6 +133,7 @@ function createCivilizationNetworkBridge(options = {}) {
   return Object.freeze({
     start() {
       if (started) return health();
+      assertIdentityActive();
       if (network.state !== 'started') {
         throw Object.assign(new Error('start the actual GalaxyNetwork runtime before its civilization bridge'), {
           code: 'civ_network.transport_not_started',
@@ -190,9 +206,13 @@ function createCivilizationNetworkBridge(options = {}) {
   });
 
   function health() {
+    let identityStatus = null;
+    try { identityStatus = assertIdentityActive().status; }
+    catch (error) { identityStatus = error.code || 'inactive'; }
     return {
-      ok: started && network.state === 'started',
+      ok: started && network.state === 'started' && identityStatus === 'active',
       started,
+      identityStatus,
       transport: network.health(),
       peerPresenceCount: remotePresence.size,
       lastError,
