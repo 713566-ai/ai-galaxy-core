@@ -54,6 +54,8 @@ function readSwarmBridgeConfig() {
       ? { consentFilePath: path.resolve(process.env.GALAXY_SWARM_CONSENT_FILE) } : {}),
     ...(process.env.GALAXY_SWARM_REVOCATION_LEDGER_FILE
       ? { revocationLedgerPath: path.resolve(process.env.GALAXY_SWARM_REVOCATION_LEDGER_FILE) } : {}),
+    ...(process.env.GALAXY_SWARM_TASK_RECEIPT_FILE
+      ? { taskReceiptFilePath: path.resolve(process.env.GALAXY_SWARM_TASK_RECEIPT_FILE) } : {}),
     ...(process.env.GALAXY_SWARM_DEFAULT_AGENT_ID
       ? { defaultAgentId: process.env.GALAXY_SWARM_DEFAULT_AGENT_ID } : {}),
     ...(process.env.GALAXY_SWARM_TASK_TIMEOUT_MS
