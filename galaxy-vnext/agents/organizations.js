@@ -529,10 +529,14 @@ function contributeResourcesToOrganization(ac, state, orgIdRaw, agentIdRaw, amou
 
 function contributeToOrganization(ac, state, orgIdRaw, agentIdRaw, amountRaw, tick = 0) {
   const group = _requireActiveOrg(ac, orgIdRaw);
+  _ensureOrgEconomy(group, tick);
   const agentId = shortId(agentIdRaw, 'agentId');
   if (!group.members.includes(agentId)) throw err('auth.forbidden', 'only members can contribute');
   const amount = Math.floor(Number(amountRaw));
   if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) throw err('schema.invalid', 'invalid contribution amount');
+  if (group.org.treasury + amount > MAX_ORG_TREASURY) {
+    throw err('limit.exceeded', 'organization treasury cap reached');
+  }
 
   const rec = ac.agents[agentId];
   if (!rec || rec.lifecycle.state !== LIFECYCLE_STATE.ACTIVE) throw err('schema.invalid', 'agent not active');
