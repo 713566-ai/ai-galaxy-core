@@ -277,6 +277,26 @@ try {
   assert.ok(fundedOrganization.org.treasury >= 8);
   assert.ok(fundedOrganization.org.ledger.some(entry => entry.kind === 'contribution'));
 
+  const budgetDecision = governance.create({
+    id: 'decision-allocate-organization-project', civilizationId: 'execution-civ',
+    topic: 'allocate a shared organization work budget',
+    options: ['organization:allocate_project', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(budgetDecision.id, 'execution-agent-a', 'organization:allocate_project', 8);
+  const budgeted = governance.vote(budgetDecision.id, 'execution-agent-b', 'organization:allocate_project', 8);
+  assert.equal(budgeted.execution.action, 'allocate_organization_project');
+  assert.ok(budgeted.execution.projectId);
+  organizationState = kernel.getState().agentCivilization;
+  const budgetedOrganization = organizationState.groups[organizationId];
+  const allocatedProject = budgetedOrganization.org.projects[budgeted.execution.projectId];
+  assert.ok(allocatedProject);
+  assert.equal(allocatedProject.status, 'active');
+  assert.ok(allocatedProject.budget > 0);
+  assert.ok(budgetedOrganization.org.reservedBudget >= allocatedProject.budget);
+  assert.ok(budgetedOrganization.org.ledger.some(entry => entry.kind === 'budget_reserve'));
+  assert.equal(executor.execute(budgetDecision.id).projectId, allocatedProject.id);
+
   const productionDecision = governance.create({
     id: 'decision-launch-joint-production', civilizationId: 'execution-civ',
     topic: 'launch the first joint production project',
