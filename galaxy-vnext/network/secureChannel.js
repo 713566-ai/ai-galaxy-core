@@ -110,6 +110,7 @@ class SecureChannel {
       });
       this.remoteHello = Object.freeze({ ...hello });
       this._deriveSession(sharedSecret);
+      this.localEphemeral = null;
       return {
         accepted: true,
         established: true,
