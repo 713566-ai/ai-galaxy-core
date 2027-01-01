@@ -79,7 +79,8 @@ class AgentScheduler {
    * from its measured outcome (kernel command).
    */
   async runTick(options = {}) {
-    const maxAgents = Math.max(0, Math.min(CAPS.AGENT_COUNT, options.maxAgents || this.maxAgents));
+    const requestedMaxAgents = options.maxAgents === undefined ? this.maxAgents : options.maxAgents;
+    const maxAgents = Math.max(0, Math.min(CAPS.AGENT_COUNT, requestedMaxAgents));
     const useLlm = !!options.useLlm;
     // Single consistent read-only WorldState snapshot per scheduler tick.
     const state = this.kernel.getState();
