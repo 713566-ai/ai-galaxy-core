@@ -253,6 +253,26 @@ async function main() {
       assert.equal(idempotentAssignment.created, false);
       assert.equal(controllerAssignmentCalls, 1,
         'idempotent controller assignment must not issue a second transition');
+      const tamperBridge = services.agentFactory.createTeamTaskBridge({
+        ledger: {
+          add: (...args) => taskLedger.add(...args),
+          transition: (...args) => taskLedger.transition(...args),
+          get(taskId) {
+            const record = taskLedger.get(taskId);
+            record.featureEvidence[0].teamPlan.objective += ' tampered';
+            return record;
+          },
+        },
+        controller: {
+          assignTask() {
+            throw new Error('tampered team evidence must never reach Controller assignment');
+          },
+        },
+      });
+      assert.throws(() => tamperBridge.assignTeamTask({
+        taskId: taskContract.taskId,
+        providerId: 'domain4-test-provider',
+      }), (error) => error.code === 'domain4.team_evidence_integrity');
       assert.throws(() => teamTaskBridge.persistTeamTask({
         plan: teamA,
         task: { ...taskContract, taskId: 'domain4-stale-team-task' },
