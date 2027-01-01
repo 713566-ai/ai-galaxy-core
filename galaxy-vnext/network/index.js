@@ -533,6 +533,10 @@ class GalaxyNetwork extends EventEmitter {
       this._handleSecureHello(envelope.hello, remote);
       return;
     }
+    if (envelope.type === 'SECURE_HELLO_ACK') {
+      this._handleSecureHelloAck(envelope.ack, remote);
+      return;
+    }
     if (envelope.type === 'SECURE_MESSAGE') {
       this._handleSecureMessage(envelope.message, remote);
       return;
@@ -737,6 +741,43 @@ class GalaxyNetwork extends EventEmitter {
     return peer;
   }
 
+  _completeSecureHandshake(peer, channel, remote) {
+    if (!peer || !channel || channel.state !== 'established' || !channel.localHelloAcknowledged) return false;
+    const pending = this.pendingHandshakes.get(peer.nodeId);
+    if (pending) {
+      clearTimeout(pending.timer);
+      if (pending.retryTimer) clearInterval(pending.retryTimer);
+      this.pendingHandshakes.delete(peer.nodeId);
+      pending.resolve(channel);
+    }
+    this.selectedPeerPaths.set(peer.nodeId, {
+      host: remote.address, port: remote.port, source: 'authenticated-handshake-source', selectedAt: Date.now(),
+    });
+    this.peerPathHealth.set(peer.nodeId, {
+      status: 'healthy', missedProbes: 0, lastAuthenticatedAt: Date.now(),
+      selectedEndpoint: { host: remote.address, port: remote.port },
+    });
+    if (!channel.establishedNotified) {
+      channel.establishedNotified = true;
+      this.emit('secure-peer-established', { nodeId: peer.nodeId, sessionId: channel.health().sessionId });
+    }
+    return true;
+  }
+
+  _handleSecureHelloAck(ack, remote) {
+    if (!ack || typeof ack.nodeId !== 'string' || this.blockedPeers.has(ack.nodeId)) return;
+    const peer = this.directory.get(ack.nodeId);
+    const channel = this.secureChannels.get(ack.nodeId);
+    if (!peer || !channel) return;
+    const result = channel.acceptHelloAck(ack);
+    if (!result.accepted) {
+      this.lastError = { code: 'galaxy_net.handshake_ack_rejected', reason: result.reason };
+      return;
+    }
+    this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
+    this._completeSecureHandshake(peer, channel, remote);
+  }
+
   _handleSecureHello(hello, remote) {
     if (!hello || typeof hello.nodeId !== 'string' || this.blockedPeers.has(hello.nodeId)) return;
     const peer = this._peerForRemote(hello.nodeId, remote);
@@ -765,14 +806,24 @@ class GalaxyNetwork extends EventEmitter {
       return;
     }
     this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
-    // Respond to every newly accepted remote hello. A pending local hello may
-    // have been sent to the peer's previous endpoint before that process
-    // restarted; the new process still needs this side of the handshake.
-    this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, remote.address, remote.port)
-      .catch((error) => {
-        this.lastError = { code: 'galaxy_net.handshake_response_failed', message: error.message };
-      });
-    if (channel.state === 'established' && this.registry) {
+    // Retry our hello until the peer explicitly acknowledges it. This recovers
+    // a lost response without creating an unbounded hello-response ping-pong.
+    if (!channel.localHelloAcknowledged) {
+      this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, remote.address, remote.port)
+        .catch((error) => {
+          this.lastError = { code: 'galaxy_net.handshake_response_failed', message: error.message };
+        });
+    }
+    try {
+      const ack = channel.createHelloAck();
+      this._sendDatagram({ type: 'SECURE_HELLO_ACK', ack }, remote.address, remote.port)
+        .catch((error) => {
+          this.lastError = { code: 'galaxy_net.handshake_ack_send_failed', message: error.message };
+        });
+    } catch (error) {
+      this.lastError = { code: 'galaxy_net.handshake_ack_create_failed', message: error.message };
+    }
+    if (channel.state === 'established' && channel.localHelloAcknowledged && this.registry) {
       try {
         this.registry.register({
           ...peer,
@@ -785,23 +836,7 @@ class GalaxyNetwork extends EventEmitter {
         this.lastError = { code: 'galaxy_net.registry_admission_failed', message: error.message };
       }
     }
-    const pending = this.pendingHandshakes.get(peer.nodeId);
-    if (channel.state === 'established' && pending) {
-      clearTimeout(pending.timer);
-      if (pending.retryTimer) clearInterval(pending.retryTimer);
-      this.pendingHandshakes.delete(peer.nodeId);
-      pending.resolve(channel);
-    }
-    this.selectedPeerPaths.set(peer.nodeId, {
-      host: remote.address, port: remote.port, source: 'authenticated-handshake-source', selectedAt: Date.now(),
-    });
-    this.peerPathHealth.set(peer.nodeId, {
-      status: 'healthy', missedProbes: 0, lastAuthenticatedAt: Date.now(),
-      selectedEndpoint: { host: remote.address, port: remote.port },
-    });
-    if (!result.duplicate) {
-      this.emit('secure-peer-established', { nodeId: peer.nodeId, sessionId: channel.health().sessionId });
-    }
+    this._completeSecureHandshake(peer, channel, remote);
   }
 
   _handleSecureMessage(message, remote) {
