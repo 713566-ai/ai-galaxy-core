@@ -320,6 +320,7 @@ function createCivilizationNetworkBridge(options = {}) {
       identityStatus,
       transport: network.health(),
       peerPresenceCount: remotePresence.size,
+      quarantinedPeerCount: quarantinedPeers.size,
       lastError,
     };
   }
