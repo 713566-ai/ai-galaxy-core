@@ -1,6 +1,10 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const ALLOWED_TASKS = new Set([
+  'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
+  'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
+]);
 const ALLOWED_GOALS = new Set([
   'gather_resources', 'research_technology', 'build_knowledge',
   'cooperate_with_peers', 'strengthen_group', 'improve_specialization',
@@ -9,6 +13,20 @@ const ALLOWED_GOALS = new Set([
 
 function collectiveGoalSource(decisionId) {
   return `collective:${crypto.createHash('sha256').update(String(decisionId)).digest('hex').slice(0, 24)}`;
+}
+
+function collectiveTaskSource(decisionId) {
+  return `collective-task:${crypto.createHash('sha256').update(String(decisionId)).digest('hex').slice(0, 20)}`;
+}
+
+function collectiveTaskId(decisionId, agentId) {
+  const digest = crypto.createHash('sha256').update(`${decisionId}:${agentId}`).digest('hex').slice(0, 24);
+  return `ctask_${digest}`;
+}
+
+function collectiveTaskCommandId(decisionId, agentId) {
+  const digest = crypto.createHash('sha256').update(`task:${decisionId}:${agentId}`).digest('hex').slice(0, 32);
+  return `cmd_collective_task_${digest}`;
 }
 
 function collectiveGoalCommandId(decisionId, agentId) {
@@ -30,12 +48,16 @@ function createCollectiveActionExecutor(options = {}) {
     if (decision.status !== 'accepted' || !decision.result) {
       throw Object.assign(new Error('only accepted collective decisions can execute'), { code: 'civ_action.decision_not_accepted' });
     }
-    const match = /^goal:([a-z_]+)$/.exec(decision.result.option);
-    if (!match || !ALLOWED_GOALS.has(match[1])) {
+    const goalMatch = /^goal:([a-z_]+)$/.exec(decision.result.option);
+    const taskMatch = /^task:([a-z_]+)$/.exec(decision.result.option);
+    const isGoal = Boolean(goalMatch && ALLOWED_GOALS.has(goalMatch[1]));
+    const isTask = Boolean(taskMatch && ALLOWED_TASKS.has(taskMatch[1]));
+    if (!isGoal && !isTask) {
       throw Object.assign(new Error('accepted option is not an executable organizational action'), {
         code: 'civ_action.unsupported_action',
       });
     }
+    const actionType = isGoal ? goalMatch[1] : taskMatch[1];
     const state = scheduler.kernel.getState();
     const ac = state.agentCivilization && state.agentCivilization.agents || {};
     const targets = decision.electorate.filter(agentId => {
@@ -50,28 +72,72 @@ function createCollectiveActionExecutor(options = {}) {
       });
     }
     const results = [];
+    if (isGoal) {
+      for (const agentId of targets) {
+        const agent = ac[agentId];
+        const result = scheduler.command(agentId,
+          agent.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+          {
+            commandId: collectiveGoalCommandId(decision.id, agentId),
+            op: 'goal', action: 'create', type: actionType,
+            priority: 0.9, source: collectiveGoalSource(decision.id),
+          });
+        const applied = result.applied && result.applied.status === 'applied';
+        results.push({ agentId, applied, code: applied ? null : result.applied && result.applied.code });
+        if (!applied) {
+          throw Object.assign(new Error(`Kernel rejected collective goal for ${agentId}`), {
+            code: result.applied && result.applied.code || 'civ_action.kernel_rejected',
+            partialResults: results,
+          });
+        }
+      }
+      return Object.freeze({
+        decisionId, action: 'create_shared_goal', goalType: actionType,
+        civilizationId: decision.civilizationId, targeted: targets.length,
+        applied: results.length, results,
+      });
+    }
+
+    // The first sorted member coordinates the work: one self-assigned task
+    // plus one explicit delegated task per peer, all persisted by the Kernel.
+    const coordinatorId = targets[0];
     for (const agentId of targets) {
-      const agent = ac[agentId];
-      const result = scheduler.command(agentId,
-        agent.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
-        {
-          commandId: collectiveGoalCommandId(decision.id, agentId),
-          op: 'goal', action: 'create', type: match[1],
-          priority: 0.9, source: collectiveGoalSource(decision.id),
-        });
+      const taskId = collectiveTaskId(decision.id, agentId);
+      const coordinator = ac[coordinatorId];
+      const command = agentId === coordinatorId
+        ? {
+            commandId: collectiveTaskCommandId(decision.id, agentId),
+            op: 'task', action: 'create',
+            task: {
+              id: taskId, kind: actionType, title: `Collective ${actionType.replace(/_/g, ' ')}`,
+              priority: 0.9, goalId: null,
+              payload: { collectiveDecisionId: decision.id, collectiveSource: collectiveTaskSource(decision.id) },
+            },
+          }
+        : {
+            commandId: collectiveTaskCommandId(decision.id, agentId),
+            op: 'task', action: 'delegate', to: agentId,
+            task: {
+              id: taskId, kind: actionType, title: `Collective ${actionType.replace(/_/g, ' ')}`,
+              priority: 0.9,
+              payload: { collectiveDecisionId: decision.id, collectiveSource: collectiveTaskSource(decision.id) },
+            },
+          };
+      const result = scheduler.command(coordinatorId,
+        coordinator.identity.kind === 'dev' ? 'dev.command' : 'agent.command', command);
       const applied = result.applied && result.applied.status === 'applied';
-      results.push({ agentId, applied, code: applied ? null : result.applied && result.applied.code });
+      results.push({ agentId, taskId, delegated: agentId !== coordinatorId, applied, code: applied ? null : result.applied && result.applied.code });
       if (!applied) {
-        throw Object.assign(new Error(`Kernel rejected collective action for ${agentId}`), {
+        throw Object.assign(new Error(`Kernel rejected collective task for ${agentId}`), {
           code: result.applied && result.applied.code || 'civ_action.kernel_rejected',
           partialResults: results,
         });
       }
     }
     return Object.freeze({
-      decisionId, action: 'create_shared_goal', goalType: match[1],
-      civilizationId: decision.civilizationId, targeted: targets.length,
-      applied: results.length, results,
+      decisionId, action: 'delegate_collective_tasks', taskKind: actionType,
+      coordinatorId, civilizationId: decision.civilizationId,
+      targeted: targets.length, applied: results.length, results,
     });
   }
 
@@ -128,11 +194,17 @@ function createCollectiveActionExecutor(options = {}) {
   }
 
   function isSupported(option) {
-    const match = typeof option === 'string' && /^goal:([a-z_]+)$/.exec(option);
-    return Boolean(match && ALLOWED_GOALS.has(match[1]));
+    if (typeof option !== 'string') return false;
+    const goal = /^goal:([a-z_]+)$/.exec(option);
+    const task = /^task:([a-z_]+)$/.exec(option);
+    return Boolean((goal && ALLOWED_GOALS.has(goal[1])) || (task && ALLOWED_TASKS.has(task[1])));
   }
 
   return Object.freeze({ execute, isSupported, reconcile });
 }
 
-module.exports = { createCollectiveActionExecutor, collectiveGoalSource, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS };
+module.exports = {
+  createCollectiveActionExecutor, collectiveGoalSource, collectiveTaskSource,
+  collectiveTaskId, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS,
+  ALLOWED_COLLECTIVE_TASKS: ALLOWED_TASKS,
+};
