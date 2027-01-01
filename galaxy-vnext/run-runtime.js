@@ -109,8 +109,35 @@ async function main() {
     });
   }
 
+  const civilizationEnabled = process.env.GALAXY_CIVILIZATION_ENABLED !== '0';
+  if (process.env.GALAXY_CIVILIZATION_ENABLED &&
+      !['0', '1'].includes(process.env.GALAXY_CIVILIZATION_ENABLED)) {
+    throw new Error('GALAXY_CIVILIZATION_ENABLED must be 0 or 1');
+  }
+  let compositionRootFactory;
+  if (civilizationEnabled) {
+    const { createCivilizationCompositionRoot } = require('./civilization/compositionRoot');
+    let seedNodes = [];
+    if (process.env.GALAXY_NETWORK_SEEDS) {
+      try { seedNodes = JSON.parse(process.env.GALAXY_NETWORK_SEEDS); }
+      catch (_) { throw new Error('GALAXY_NETWORK_SEEDS must be a JSON array'); }
+      if (!Array.isArray(seedNodes)) throw new Error('GALAXY_NETWORK_SEEDS must be a JSON array');
+    }
+    compositionRootFactory = (rootOptions) => createCivilizationCompositionRoot({
+      ...rootOptions,
+      startServices: ['galaxyNetwork'],
+      network: {
+        host: process.env.GALAXY_NETWORK_HOST || '127.0.0.1',
+        port: Number(process.env.GALAXY_NETWORK_PORT || 0),
+        seedNodes,
+        refreshIntervalMs: Number(process.env.GALAXY_NETWORK_REFRESH_MS || 30000),
+      },
+    });
+  }
+
   const sup = new Supervisor({
     handleSignals: true,
+    ...(compositionRootFactory ? { compositionRootFactory } : {}),
     serveHttp: process.env.GALAXY_SERVE_HTTP !== '0',
     backupOnStart: process.env.GALAXY_BACKUP_ON_START !== '0',
     backupOnStop: process.env.GALAXY_BACKUP_ON_STOP !== '0',
