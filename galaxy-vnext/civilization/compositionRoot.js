@@ -21,6 +21,8 @@ const { EconomicSubsystemIngress } = require('./ingress/economicSubsystemIngress
 const { TechnologySubsystemIngress } = require('./ingress/technologySubsystemIngress');
 const { createDownstreamEventRoutes } = require('./downstreamEventRoutes');
 
+const OPTIONAL_SERVICES = new Set(['swarmNodeBridge']);
+
 const START_ORDER = Object.freeze([
   'kernel',
   'technologyIntelligence',
@@ -380,7 +382,9 @@ class CivilizationCompositionRoot {
     for (const name of START_ORDER) {
       const service = this.services[name];
       if (!service) {
-        checks[name] = { ok: false, status: 'not_initialized' };
+        checks[name] = OPTIONAL_SERVICES.has(name)
+          ? { ok: true, status: 'disabled' }
+          : { ok: false, status: 'not_initialized' };
         continue;
       }
       try {
