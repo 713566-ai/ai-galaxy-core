@@ -35,10 +35,18 @@ function plainObject(value) {
 function validNonce(value) {
   return typeof value === 'string' && /^[a-f0-9]{32,128}$/i.test(value);
 }
-function withinDutyWindow(window, now) {
+function validDutyWindow(window) {
   if (window === undefined || window === null) return true;
   if (!plainObject(window) || typeof window.timezone !== 'string' ||
       typeof window.hours !== 'string' || !/^([01]\\d|2[0-3]):[0-5]\\d-(?:([01]\\d|2[0-3]):[0-5]\\d|24:00)$/.test(window.hours)) return false;
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: window.timezone }).format(new Date());
+    return true;
+  } catch (_) { return false; }
+}
+function withinDutyWindow(window, now) {
+  if (!validDutyWindow(window)) return false;
+  if (window === undefined || window === null) return true;
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
       timeZone: window.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -212,7 +220,7 @@ class NodeConsentStore {
           (role.dataClasses !== undefined && (!Array.isArray(role.dataClasses) ||
             role.dataClasses.some((item) => typeof item !== 'string' || !item.trim()))) ||
           (role.egressPolicy !== undefined && (typeof role.egressPolicy !== 'string' || role.egressPolicy.length > 128)) ||
-          (role.dutyWindow !== undefined && !withinDutyWindow(role.dutyWindow, Date.now())) ||
+          (role.dutyWindow !== undefined && !validDutyWindow(role.dutyWindow)) ||
           (role.quotas !== undefined && !plainObject(role.quotas))) {
         return { accepted: false, reason: 'role_scope_invalid' };
       }
