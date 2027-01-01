@@ -12,7 +12,7 @@ function createCivilizationNetworkBridge(options = {}) {
     ({ GalaxyNetwork } = require('../network'));
   } catch (error) {
     throw Object.assign(new Error(
-      'the real Galaxy Network runtime is not present in this branch; supply the protected GAL-NET runtime before enabling this bridge',
+      'the actual Galaxy Network runtime dependency could not be loaded from galaxy-vnext/network',
     ), { code: 'civ_network.runtime_missing', cause: error });
   }
   const network = options.network;
