@@ -354,7 +354,7 @@ try {
     op: 'organization', action: 'start_research', groupId: organizationId,
     project: { techId: 'tech_basic_tooling' },
   });
-  assert.equal(researchStarted.applied.status, 'applied', researchStarted.applied.code);
+  assert.equal(researchStarted.applied.status, 'applied', JSON.stringify(researchStarted.applied));
   for (let tick = 0; tick < 3; tick += 1) {
     const advanced = kernel.tick();
     assert.equal(advanced.applied.status, 'applied', advanced.applied.code);
