@@ -46,7 +46,9 @@ The recovered C1-C8 group label and C9-C16 historical titles are recorded in the
 
 ## Actual verification
 
-Run #8 completed successfully:
+The most recent full validation is [GitHub Actions run #31 / 53196697385](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53196697385), which also reran the traceability validator after the memory decision-loop integration. It completed successfully with 121/121 core tests, C17 5/5, C18 5/5, C19 6/6, C20 6/6, traceability 6/6 and the memory recall/publication integration 3/3. This still does not establish historical C1-C20 closure.
+
+Earlier baseline evidence: Run #8 completed successfully:
 - Aggregate Agent Civilization/Core tests: **121/121**.
 - C17 strategy: **5/5**.
 - C18 dynamics: **5/5**.
