@@ -75,6 +75,7 @@ class NodeConsentStore {
     this.filePath = path.resolve(options.filePath);
     this.nodeId = options.nodeId;
     this.ownerPublicKeyPem = typeof options.ownerPublicKeyPem === 'string' ? options.ownerPublicKeyPem : null;
+    this.identityLifecycle = options.identityLifecycle || null;
     this.ownerKeyFingerprint = this.ownerPublicKeyPem ? fingerprint(this.ownerPublicKeyPem) : null;
     this.entries = [];
     this.grants = new Map();
@@ -173,6 +174,12 @@ class NodeConsentStore {
     return { ...entry };
   }
 
+  _nodeIdentityActive() {
+    if (!this.identityLifecycle) return true;
+    if (typeof this.identityLifecycle.resolve !== 'function') return false;
+    return this.identityLifecycle.resolve(this.nodeId).status === 'active';
+  }
+
   _verifyGrant(grant) {
     if (!this.ownerPublicKeyPem || !plainObject(grant) || grant.schemaVersion !== 'galnet-consent-grant-v1' ||
         grant.nodeId !== this.nodeId || grant.ownerKeyFingerprint !== this.ownerKeyFingerprint ||
@@ -193,6 +200,7 @@ class NodeConsentStore {
   }
 
   applyGrant(grant) {
+    if (!this._nodeIdentityActive()) return { accepted: false, reason: 'node_identity_not_active' };
     if (!this._verifyGrant(grant)) return { accepted: false, reason: 'owner_signature_or_binding_invalid' };
     if (typeof grant.grantId !== 'string' || !/^cg-[a-f0-9]{32,64}$/i.test(grant.grantId) ||
         !Number.isSafeInteger(grant.sequence) || grant.sequence <= this.ownerSequence ||
@@ -258,6 +266,7 @@ class NodeConsentStore {
       return { allowed: false, reason };
     };
     if (!this.ownerPublicKeyPem) return deny('owner_key_not_bound');
+    if (!this._nodeIdentityActive()) return deny('node_identity_not_active');
     if (typeof request.role !== 'string' || typeof request.mode !== 'string') return deny('request_schema_invalid');
     const now = Number.isSafeInteger(request.now) ? request.now : Date.now();
     for (const grant of this.grants.values()) {
@@ -295,7 +304,8 @@ class NodeConsentStore {
   }
 
   hasValidRole(roleName, mode, now = Date.now()) {
-    if (!this.ownerPublicKeyPem || typeof roleName !== 'string' || typeof mode !== 'string') return false;
+    if (!this.ownerPublicKeyPem || !this._nodeIdentityActive() ||
+        typeof roleName !== 'string' || typeof mode !== 'string') return false;
     for (const grant of this.grants.values()) {
       if (this.revoked.has(grant.grantId)) continue;
       if (now < Date.parse(grant.validFrom) || now >= Date.parse(grant.expiresAt)) continue;
