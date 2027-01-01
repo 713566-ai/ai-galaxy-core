@@ -162,6 +162,36 @@ async function runRelayForwarderTests() {
     await Promise.all(udpNodes.reverse().map((node) => node.stop().catch(() => {})));
   }
 
+  // Duplicate packets arriving while async policy authorization is pending
+  // must not both pass through to the forwarding operation.
+  const concurrentBus = new EventEmitter();
+  const concurrentDatagrams = [];
+  let releaseAuthorization;
+  let markAuthorizationStarted;
+  const authorizationGate = new Promise((resolve) => { releaseAuthorization = resolve; });
+  const authorizationStarted = new Promise((resolve) => { markAuthorizationStarted = resolve; });
+  const concurrentNetwork = {
+    ...network,
+    on: concurrentBus.on.bind(concurrentBus), off: concurrentBus.off.bind(concurrentBus),
+    _sendDatagram: async (value, host, port) => concurrentDatagrams.push({ value, host, port }),
+  };
+  const concurrentRelay = new RelayForwarder(concurrentNetwork, {
+    authorizeForward: async () => { markAuthorizationStarted(); await authorizationGate; return true; },
+  });
+  const concurrentPacket = { ...packet, routeId: 'e'.repeat(32) };
+  concurrentPacket.originSignature = originIdentity.sign(unsignedPacket(concurrentPacket));
+  concurrentPacket.hopProof = { routeIndex: 0, signerNodeId: originIdentity.nodeId,
+    signature: originIdentity.sign(hopPayload(concurrentPacket, 0, originIdentity.nodeId, relayIdentity.nodeId)) };
+  concurrentBus.emit('secure-message', { from: originIdentity.nodeId, value: concurrentPacket });
+  await authorizationStarted;
+  concurrentBus.emit('secure-message', { from: originIdentity.nodeId, value: concurrentPacket });
+  await new Promise((resolve) => setImmediate(resolve));
+  releaseAuthorization();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(concurrentDatagrams.length, 1, 'concurrent replay is forwarded only once');
+  assert.equal(concurrentRelay.health().rejected, 1);
+  concurrentRelay.close();
+
   const deniedBus = new EventEmitter();
   const deniedNetwork = { ...network, on: deniedBus.on.bind(deniedBus), off: deniedBus.off.bind(deniedBus) };
   const denied = new RelayForwarder(deniedNetwork);
