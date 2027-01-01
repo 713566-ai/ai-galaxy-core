@@ -16,6 +16,28 @@ function createCivilizationAgentDeployment(options = {}) {
 
   const liveRuntimeAgents = new Map();
 
+  async function restoreRuntimeAgent(agentId) {
+    if (liveRuntimeAgents.has(agentId)) return liveRuntimeAgents.get(agentId);
+    if (typeof factory.restoreAgent !== 'function') {
+      throw Object.assign(new Error(
+        'Agent Factory does not expose restoreAgent(agentId); executable recovery requires the protected Factory API to rebuild its invoker from the validated persistent specification and rebind the configured inference gateway',
+      ), {
+        code: 'civ_deployment.factory_restore_api_missing',
+        requiredApi: 'restoreAgent(agentId)',
+        requiredDependencies: ['persistent registry entry', 'validated specification/config', 'configured inferenceGateway', 'inferenceResultStore'],
+      });
+    }
+    const restored = await factory.restoreAgent(agentId);
+    const runtimeAgent = restored && restored.agent ? restored.agent : restored;
+    if (!runtimeAgent || runtimeAgent.id !== agentId || typeof runtimeAgent.invoke !== 'function') {
+      throw Object.assign(new Error('Agent Factory restoreAgent returned no executable agent invoker'), {
+        code: 'civ_deployment.factory_restore_invalid_result',
+      });
+    }
+    liveRuntimeAgents.set(agentId, runtimeAgent);
+    return runtimeAgent;
+  }
+
   async function deploy(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         typeof input.civilizationId !== 'string' || !input.civilizationId.trim() ||
@@ -45,9 +67,7 @@ function createCivilizationAgentDeployment(options = {}) {
       liveRuntimeAgents.set(agentId, created.agent);
       factoryCreated = true;
     } else if (!liveRuntimeAgents.has(agentId)) {
-      throw Object.assign(new Error(
-        'Agent Factory registry entry exists but its executable runtime instance is not hydrated in this process',
-      ), { code: 'civ_deployment.factory_runtime_not_hydrated' });
+      await restoreRuntimeAgent(agentId);
     }
     const currentState = scheduler.kernel.getState();
     const existingWorldAgent = currentState.agentCivilization &&
@@ -126,13 +146,9 @@ function createCivilizationAgentDeployment(options = {}) {
         runtimeReady: liveRuntimeAgents.has(agentId),
       } : null;
     },
-    invoke(agentId, input) {
-      const runtimeAgent = liveRuntimeAgents.get(agentId);
-      if (!runtimeAgent || typeof runtimeAgent.invoke !== 'function') {
-        throw Object.assign(new Error('Agent Factory executable instance is not available in this runtime'), {
-          code: 'civ_deployment.factory_runtime_unavailable',
-        });
-      }
+    restore: restoreRuntimeAgent,
+    async invoke(agentId, input) {
+      const runtimeAgent = await restoreRuntimeAgent(agentId);
       return runtimeAgent.invoke(input);
     },
     status() {
