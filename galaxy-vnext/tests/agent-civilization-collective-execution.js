@@ -110,10 +110,17 @@ try {
   assert.ok(feedbackKnowledge.some(entry =>
     entry.content.includes('action=research_technology') && entry.content.includes('samples=2') &&
     entry.content.includes('success_rate=1.0000')));
+  const refreshedImport = scheduler._syncCollectiveKnowledge('execution-agent-a');
+  assert.equal(refreshedImport, 1);
+  const refreshedAgent = kernel.getState().agentCivilization.agents['execution-agent-a'];
+  const refreshedScore = memoryScoreAdjustment('research_technology',
+    buildMemoryContext(refreshedAgent, 'research technology'));
+  assert.ok(refreshedScore.delta > 0);
+  assert.match(refreshedScore.reason, /collective:2@1.00/);
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('4/4 collective execution integration groups passed\n');
+  process.stdout.write('5/5 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
