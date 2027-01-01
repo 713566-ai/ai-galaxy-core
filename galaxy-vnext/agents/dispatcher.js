@@ -19,7 +19,7 @@ const { runCycle } = require('./decisionEngine');
 const { recordOutcome } = require('./evolution');
 
 const AGENT_OPS = Object.freeze([
-  'spawn', 'delete', 'transition', 'cycle', 'act', 'learn', 'goal', 'task',
+  'register', 'spawn', 'delete', 'transition', 'cycle', 'act', 'learn', 'goal', 'task',
   'memory', 'message', 'group', 'scheduler_tick',
 ]);
 const DEV_OPS = Object.freeze([...AGENT_OPS, 'confirm']);
@@ -51,6 +51,18 @@ function createDispatcher(bridge) {
       }
       if (!p.proposalId) throw err('schema.invalid', 'proposalId required for confirmation');
       shortId(p.proposalId, 'proposalId');
+      return;
+    }
+    if (op === 'register') {
+      const role = command.actor && command.actor.role;
+      if (!['system', 'operator', 'admin'].includes(role)) {
+        throw err('auth.forbidden', 'agent registration requires system/operator/admin role');
+      }
+      shortId(p.agentId, 'agentId');
+      shortText(String(p.role || ''), 'role', 32);
+      shortText(String(p.name || ''), 'name', 80);
+      if (p.empireId !== undefined && p.empireId !== null) shortId(p.empireId, 'empireId');
+      if (p.civilizationId !== undefined && p.civilizationId !== null) shortId(p.civilizationId, 'civilizationId');
       return;
     }
     if (op === 'scheduler_tick') {
@@ -117,6 +129,27 @@ function createDispatcher(bridge) {
         rec.status.actionsThisTick = 0;
         rec.status.messagesThisTick = 0;
       }
+    }
+
+    if (op === 'register') {
+      const agentId = shortId(p.agentId, 'agentId');
+      if (state.agents[agentId]) throw err('conflict.exists', 'base agent already registered');
+      const base = {
+        id: agentId,
+        role: shortText(String(p.role), 'role', 32),
+        name: shortText(String(p.name), 'name', 80),
+        empireId: p.empireId || null,
+        civilizationId: p.civilizationId || null,
+        status: 'registered',
+        registeredTick: tick,
+        source: 'domain4-agent-factory',
+      };
+      state.agents[agentId] = base;
+      bufferedEmit('agent.registered', {
+        agentId, role: base.role, empireId: base.empireId, civilizationId: base.civilizationId,
+      });
+      result = { agentId, registered: true };
+      return finish();
     }
 
     if (op === 'scheduler_tick') {
