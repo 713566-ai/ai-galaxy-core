@@ -116,7 +116,7 @@ async function main() {
   };
 
   await check('composition root routes committed trade events into business history and economic learning', async () => {
-    const { root, services, dataDir } = createRoot('downstream-economic-routes');
+    const { root, services, dataDir } = createRoot('downstream-economic-routes', { enableDownstreamEventRoutes: true });
     try {
       const event = createTrade(services.kernel, 'downstream_route', 7);
       const started = await root.start();
