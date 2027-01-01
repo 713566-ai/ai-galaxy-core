@@ -18,6 +18,8 @@ on:
       - "galaxy-vnext/tests/phase7-4-root-runtime.js"
       - "galaxy-vnext/tests/galaxy-network.js"
       - "galaxy-vnext/tests/network-loopback-discovery.js"
+      - "galaxy-vnext/tests/network-node-consent.js"
+      - "galaxy-vnext/tests/network-identity-lifecycle.js"
       - "galaxy-vnext/tests/network-runtime-registry.js"
       - "galaxy-vnext/tests/relay-forwarder.js"
       - "galaxy-vnext/tests/run-tests.js"
