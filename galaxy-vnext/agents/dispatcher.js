@@ -425,6 +425,8 @@ function createDispatcher(bridge) {
           result = allocateProjectBudget(ac, p.groupId, agentId, p.project || {}, tick);
         } else if (action === 'start_production') {
           result = startProductionProject(ac, state, p.groupId, agentId, p.project || {}, tick);
+          if (p.project && p.project.decisionId) result.decisionId = shortId(p.project.decisionId, 'decisionId');
+          if (p.project && p.project.jointProjectId) result.jointProjectId = shortId(p.project.jointProjectId, 'jointProjectId');
         } else if (action === 'create_alliance') {
           result = createOrgAlliance(ac, p.groupId, agentId, p.alliance || {}, tick);
         } else if (action === 'join_alliance') {
