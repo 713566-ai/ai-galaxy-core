@@ -62,7 +62,7 @@ function inferOrganizationSpecialization(ac, memberIds) {
     ['governance', 0], ['mutual_aid', 0],
   ]);
   for (const agentId of memberIds.slice().sort()) {
-    const agent = ac.agents[agentId];
+    const agent = ac[agentId];
     for (const [skillName, skill] of Object.entries((agent && agent.skills) || {}).sort(([a], [b]) => a.localeCompare(b))) {
       const specialization = aliases.get(skill && skill.specialization) || aliases.get(skillName);
       if (specialization) counts.set(specialization, counts.get(specialization) + Math.max(1, skill.level || 1));
