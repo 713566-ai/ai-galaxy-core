@@ -84,6 +84,9 @@ async function runTransportRecoveryTests() {
       source: 'test-known-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
     const connected = await a.connectSecure(b.identity.nodeId);
     assert.equal(connected.state, 'established');
+    assert.equal(await waitFor(() =>
+      b.secureChannels.get(a.identity.nodeId)?.localHelloAcknowledged === true, 1500), true,
+    'the responder receives the signed acknowledgement for its own hello');
     assert.equal(dropped, true, 'first real UDP handshake datagram was intentionally lost');
     assert.ok(attempts >= 2, 'bounded retry sent another real UDP handshake datagram');
     assert.equal(droppedResponse, true, 'first real UDP handshake response was intentionally lost');
