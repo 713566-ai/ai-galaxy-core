@@ -16,6 +16,7 @@ const { TechnologySubsystemIngress } = require('./ingress/technologySubsystemIng
 const { createPersistentCivilizationMemory } = require('./persistentMemory');
 const { createCollectiveDecisionEngine } = require('./collectiveDecision');
 const { createCollectiveKnowledge } = require('./collectiveKnowledge');
+const { createCollectiveActionExecutor } = require('./collectiveActionExecutor');
 const { createCivilizationLearningCycle } = require('./learningCycle');
 const { createCivilizationAgentDeployment } = require('./agentDeployment');
 const { createCivilizationNetworkBridge } = require('./networkBridge');
@@ -199,6 +200,7 @@ class CivilizationCompositionRoot {
       });
       const learningCycle = this._make('learningCycle', agentScheduler, civilizationMemory);
       const collectiveKnowledge = this._make('collectiveKnowledge', kernel, civilizationMemory);
+      const collectiveActionExecutor = this._make('collectiveActionExecutor', agentScheduler, collectiveDecisions);
       const networkBridge = this.options.galaxyNetwork
         ? this._make('networkBridge', {
           network: this.options.galaxyNetwork,
@@ -224,6 +226,7 @@ class CivilizationCompositionRoot {
         collectiveDecisions: { kernel, eventBus: this.eventBus },
         learningCycle: { agentScheduler, kernel, civilizationMemory },
         collectiveKnowledge: { kernel, civilizationMemory },
+        collectiveActionExecutor: { agentScheduler, collectiveDecisions },
         ...(networkBridge ? { networkBridge: { galaxyNetwork: this.options.galaxyNetwork } } : {}),
         ...(agentDeployment ? { agentDeployment: { agentFactory: this.options.agentFactory, agentScheduler, kernel, networkBridge } } : {}),
       };
