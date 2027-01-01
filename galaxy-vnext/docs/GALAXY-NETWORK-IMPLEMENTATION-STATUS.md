@@ -40,8 +40,12 @@ silently invalidate the protected architecture evidence.
   updates, hole-punch attempts and topology size.
 - Optional RFC 5389 IPv4 STUN Binding client using the same bound Galaxy UDP
   socket, with transaction-ID and response-source validation, bounded server
-  list/timeouts, mapped-address diagnostics and periodic refresh. STUN remains
-  opt-in and does not silently replace the configured public endpoint.
+  list/timeouts, mapped-address diagnostics and periodic refresh.
+- STUN-derived server-reflexive IPv4 endpoints are included in each node's signed
+  advertisement, accepted only with the node signature, carried in signed peer
+  referrals and inserted into bounded endpoint candidate sets. Connectivity
+  handshakes probe candidate endpoints concurrently; configured/public endpoints
+  remain distinct from the mapped candidate.
 
 ## Verification actually performed
 
@@ -67,11 +71,12 @@ silently invalidate the protected architecture evidence.
   protections.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
   kill-switch or leak qualification.
-- TURN interoperability, symmetric-NAT prediction, ICE candidate gathering,
-  authenticated server-reflexive candidate publication/nomination, multi-rendezvous
-  failover or public bootstrap infrastructure. STUN Binding discovery is now
-  implemented as a diagnostic only; it does not yet make the mapped endpoint
-  usable by remote peers. Android Wi-Fi
+- TURN interoperability, symmetric-NAT prediction, full ICE candidate-pair
+  prioritization/nomination, authenticated consent freshness, restart handling,
+  multi-rendezvous failover or public bootstrap infrastructure. STUN-derived
+  candidates are exchanged and probed by the existing simultaneous UDP handshake,
+  but this is not full ICE and does not guarantee traversal through symmetric or
+  restrictive NAT. Android Wi-Fi
   multicast delivery may also be filtered by the network/OS; use configured
   rendezvous seeds as the fallback. Current rendezvous-assisted UDP hole punching works only when the NAT mapping
   is peer-reachable; symmetric or restrictive NAT may require a separately
@@ -93,9 +98,10 @@ hide the origin from the destination.
 
 ## Next engineering boundary
 
-The next NAT step is to exchange signed STUN-derived server-reflexive candidates,
-add consent-checked candidate nomination and connectivity checks, and implement
-TURN-compatible relay allocation only if the full protocol is provided. Do not
+The next NAT step is to add explicit candidate-pair state, consent-checked
+connectivity checks/nomination, ICE restart and authenticated consent freshness;
+then add TURN-compatible relay allocation only if the complete protocol is
+implemented and tested. Do not
 label this as ICE until nomination, pair prioritization, consent freshness and
 restart behavior are implemented and tested.
 
