@@ -25,6 +25,7 @@ const { runNetworkLoopbackDiscoveryTests } = require('./network-loopback-discove
 const { runNetworkNodeConsentTests } = require('./network-node-consent');
 const { runNetworkIdentityLifecycleTests } = require('./network-identity-lifecycle');
 const { runNetworkRuntimeRegistryTests } = require('./network-runtime-registry');
+const { runInterNetworkDiscoveryTests } = require('./network-inter-network-discovery');
 
 function mkTmp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-vnext-'));
@@ -290,6 +291,7 @@ function sysAuth() { return { role: 'system', sourceKind: 'system', sourceId: 't
   results.push(await test('Domain 11 owner-signed node consent and revocation', runNetworkNodeConsentTests));
   results.push(await test('Domain 11 owner-authorized identity lifecycle', runNetworkIdentityLifecycleTests));
   results.push(await test('Domain 11 authenticated runtime peer registry integration', runNetworkRuntimeRegistryTests));
+  results.push(await test('Domain 11 inter-network discovery, dynamic topology and UDP hole-punch', runInterNetworkDiscoveryTests));
 
   console.log('--- Phase 4.1 suites ---');
   results.push(...await phase41RuntimeTests());
