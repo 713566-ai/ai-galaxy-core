@@ -32,6 +32,7 @@ const { createOpenCodeArchitecturePlanner } = require('./openCodeTeamAdapters');
 const { createMasterSpecIngestor } = require('./masterSpecIngestor');
 const { createRoadmapEngine } = require('./roadmapEngine');
 const { createRepositoryAnalyzer } = require('./repositoryAnalyzer');
+const { verifyDomain4TeamTaskEvidence } = require('./domain4TeamTaskBridge');
 const crypto = require('node:crypto');
 
 const OPENCODE_AGENT_ID = 'external-opencode-worker';
@@ -369,6 +370,35 @@ async function createEngineeringRuntime(options = {}) {
   let boundAgentFactory = null;
   let boundTeamTaskBridge = null;
   const localServices = [];
+  function validateDomain4TaskAdmission(task) {
+    const integrity = verifyDomain4TeamTaskEvidence(task);
+    if (!integrity.valid) return { valid: false, code: 'domain4.team_evidence_integrity', reason: integrity.reason };
+    if (!integrity.hasTeamPlan) return { valid: true };
+    if (!boundAgentFactory || !boundAgentFactory.registry ||
+        !boundAgentFactory.swarmIntelligence) {
+      return { valid: false, code: 'domain4.team_factory_unbound', reason: 'agent_factory_not_bound' };
+    }
+    const plan = integrity.evidence.teamPlan;
+    const validation = boundAgentFactory.swarmIntelligence.validateTeamPlan(plan);
+    if (!validation.valid || !validation.complete) {
+      return { valid: false, code: 'domain4.team_plan_stale', reason: validation.reasons.join(',') };
+    }
+    for (const assignment of plan.assignments) {
+      const entry = boundAgentFactory.registry.find(assignment.agentId);
+      const trust = entry && String(entry.trust || 'unverified').toLowerCase();
+      if (!entry || ['revoked', 'blocked', 'suspended'].includes(trust) ||
+          (entry.lifecycle && entry.lifecycle.state && entry.lifecycle.state !== 'active') ||
+          entry.role !== assignment.role ||
+          JSON.stringify((entry.capabilities || []).slice().sort()) !== JSON.stringify(assignment.capabilities)) {
+        return { valid: false, code: 'domain4.team_member_ineligible', reason: assignment.agentId };
+      }
+    }
+    const worker = plan.assignments.find((assignment) => assignment.role === 'worker');
+    if (!worker || task.assignedAgent !== worker.agentId) {
+      return { valid: false, code: 'domain4.team_lead_mismatch', reason: 'assigned_agent_differs_from_team_lead' };
+    }
+    return { valid: true };
+  }
   try {
     ledger = createPersistentTaskLedger(path.join(canonicalStateRoot, 'tasks.json'));
     accountManager = createOpenCodeAccountManager({
@@ -720,6 +750,7 @@ async function createEngineeringRuntime(options = {}) {
       verificationPipeline: resolvedVerification,
       integrationManager, providerRouter, selectExecution,
       reviewer,
+      validateTaskAdmission: validateDomain4TaskAdmission,
       verifyRepositoryState(taskId, checkpoint) {
         return createArtifactEvidenceVerifier(workspaceManager.workspacePath(taskId))
           .verifyCheckpoint(checkpoint);
