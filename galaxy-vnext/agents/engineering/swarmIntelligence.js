@@ -25,6 +25,7 @@ function createSwarmIntelligence(options = {}) {
     throw new TypeError('inferenceGateway must expose submitInference');
   }
   const members = new Map();
+  let rosterRevision = 0;
 
   function registerMember(member) {
     if (!member || typeof member !== 'object' || Array.isArray(member) ||
@@ -43,6 +44,8 @@ function createSwarmIntelligence(options = {}) {
       capabilities: Array.from(new Set(member.capabilities)).slice(0, 64),
       trust: typeof member.trust === 'string' ? member.trust.slice(0, 64) : 'unverified',
     });
+    const previous = members.get(entry.id);
+    if (!previous || JSON.stringify(previous) !== JSON.stringify(entry)) rosterRevision += 1;
     members.set(entry.id, entry);
     return entry;
   }
@@ -122,6 +125,7 @@ function createSwarmIntelligence(options = {}) {
     return deepFreeze({
       taskId,
       objective,
+      rosterRevision,
       memberIds: assignments.map((item) => item.agentId),
       assignments,
       requirements: { roles: requiredRoles, capabilities: requiredCapabilities },
@@ -132,6 +136,53 @@ function createSwarmIntelligence(options = {}) {
       complete: uncoveredRoles.size === 0 && uncoveredCapabilities.size === 0,
       distributedConsensus: false,
       dispatched: false,
+    });
+  }
+
+  // Revalidate a previously composed team against the current canonical roster.
+  // Any membership, trust, role, or capability change fences the old proposal.
+  function validateTeamPlan(plan) {
+    const reasons = [];
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan) ||
+        typeof plan.taskId !== 'string' || typeof plan.objective !== 'string' ||
+        !plan.requirements || !Array.isArray(plan.requirements.roles) ||
+        !Array.isArray(plan.requirements.capabilities) ||
+        !Number.isSafeInteger(plan.rosterRevision)) {
+      return deepFreeze({
+        taskId: null, valid: false, rosterRevision,
+        currentRosterRevision: rosterRevision,
+        reasons: ['invalid_team_plan'],
+        assignmentsMatch: false,
+        complete: false,
+      });
+    }
+    if (plan.rosterRevision !== rosterRevision) reasons.push('team_plan_stale');
+    let current;
+    try {
+      current = composeTeam({
+        taskId: plan.taskId,
+        objective: plan.objective,
+        requiredRoles: plan.requirements.roles,
+        requiredCapabilities: plan.requirements.capabilities,
+        maxMembers: Array.isArray(plan.assignments) ? Math.max(1, Math.min(32, plan.assignments.length || 1)) : 1,
+      });
+    } catch (_) {
+      reasons.push('invalid_team_plan');
+    }
+    const assignmentsMatch = Boolean(current) &&
+      JSON.stringify(current.assignments) === JSON.stringify(plan.assignments) &&
+      JSON.stringify(current.memberIds) === JSON.stringify(plan.memberIds);
+    if (current && !assignmentsMatch) reasons.push('team_assignments_changed');
+    if (current && !current.complete) reasons.push('team_requirements_unmet');
+    if (plan.complete !== true) reasons.push('original_plan_incomplete');
+    return deepFreeze({
+      taskId: plan.taskId,
+      valid: reasons.length === 0,
+      rosterRevision,
+      currentRosterRevision: rosterRevision,
+      reasons: Array.from(new Set(reasons)),
+      assignmentsMatch,
+      complete: current ? current.complete : false,
     });
   }
 
@@ -188,6 +239,7 @@ function createSwarmIntelligence(options = {}) {
     registerMember,
     listMembers,
     composeTeam,
+    validateTeamPlan,
     coordinate,
   });
 }
