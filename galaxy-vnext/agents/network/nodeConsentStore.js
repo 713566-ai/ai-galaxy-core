@@ -12,7 +12,8 @@ const MAX_ENTRIES = 100_000;
 const MAX_STORE_BYTES = 16 * 1024 * 1024;
 
 function fingerprint(publicKeyPem) {
-  const key = crypto.createPublicKey(publicKeyPem);
+  const key = publicKeyPem && publicKeyPem.type === 'public'
+    ? publicKeyPem : crypto.createPublicKey(publicKeyPem);
   return 'sha256:' + crypto.createHash('sha256')
     .update(key.export({ type: 'spki', format: 'der' })).digest('hex');
 }
