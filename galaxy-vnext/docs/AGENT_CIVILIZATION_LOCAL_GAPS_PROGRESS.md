@@ -428,3 +428,11 @@ originating decision on the target technology record, and is retry-safe. The
 integration path researches an actual technology through Kernel ticks, forms an
 alliance, shares it with the partner organization, and verifies the persisted
 shared-source provenance and duplicate-safe retry.
+
+Organization research initiation is now available through collective governance.
+An accepted decision launches a prerequisite-checked research project through the
+Kernel, with the decision ID stored on the project itself. When the autonomous
+organization cycle completes research, reconciliation publishes a distinct
+`organization_research` measured outcome (including the technology identifier)
+to civilization memory. Repeated execution reuses the original project; it does
+not launch duplicate research.
