@@ -53,14 +53,15 @@ class SwarmNodeBridge extends EventEmitter {
   refreshRoster() {
     const secure = new Set();
     for (const peer of this.network.topology()) {
-      if (!peer.secure || !peer.nodeId) continue;
+      if (!peer.nodeId) continue;
       const record = this.network.directory.get(peer.nodeId);
       if (!record) continue;
+      const revoked = Boolean(this.revocationLedger &&
+        (this.revocationLedger.isRevoked(peer.nodeId) || this.revocationLedger.isConflicted(peer.nodeId)));
+      if (!peer.secure && !revoked) continue;
       const memberId = 'node:' + peer.nodeId;
       secure.add(memberId);
       this.knownRemoteMembers.add(memberId);
-      const revoked = Boolean(this.revocationLedger &&
-        (this.revocationLedger.isRevoked(peer.nodeId) || this.revocationLedger.isConflicted(peer.nodeId)));
       if (revoked) this.network.blockPeer(peer.nodeId, 'persisted-owner-consent-revocation');
       this.swarm.registerMember({
         id: memberId,
