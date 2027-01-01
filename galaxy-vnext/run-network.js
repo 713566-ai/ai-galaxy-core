@@ -27,6 +27,7 @@ async function main() {
     path.join(os.homedir(), '.ai-galaxy', 'network'));
   const seedNodes = readJsonEnv('GALAXY_NET_SEEDS', []);
   const legacyPeers = readJsonEnv('GALAXY_NET_LEGACY_PEERS', []);
+  const stunServers = readJsonEnv('GALAXY_NET_STUN_SERVERS', []);
   const capabilities = readJsonEnv('GALAXY_NET_CAPABILITIES',
     ['galaxy-node', 'peer-discovery']);
 
@@ -42,6 +43,9 @@ async function main() {
       ? 45872 : Number(process.env.GALAXY_NET_LAN_MULTICAST_PORT),
     seedNodes,
     legacyPeers,
+    stunServers,
+    stunRefreshIntervalMs: process.env.GALAXY_NET_STUN_REFRESH_MS === undefined
+      ? 300000 : Number(process.env.GALAXY_NET_STUN_REFRESH_MS),
     capabilities,
     refreshIntervalMs: process.env.GALAXY_NET_REFRESH_MS === undefined
       ? 30_000
@@ -54,7 +58,7 @@ async function main() {
     event: 'galaxy_network.started',
     ...network.health(),
     dataDir,
-    note: 'Signed inter-network discovery, authenticated encrypted peer transport and rendezvous-assisted UDP hole punching are enabled; VPN and onion routing remain separate modes.',
+    note: 'Signed inter-network discovery, authenticated encrypted peer transport and rendezvous-assisted UDP hole punching are enabled; optional STUN reports the server-reflexive mapped endpoint but does not provide ICE nomination or guarantee NAT traversal. VPN and onion routing remain separate modes.',
   }) + '\n');
 
   let stopping = false;
