@@ -172,10 +172,14 @@ function createCivilizationNetworkBridge(options = {}) {
       .filter(peer => network.secureChannels &&
         network.secureChannels.get(peer.nodeId)?.state === 'established')
       .map(peer => peer.nodeId));
-    for (const nodeId of remotePresence.keys()) {
+    const trackedPeerIds = new Set([
+      ...remotePresence.keys(), ...remoteSequences.keys(), ...quarantinedPeers,
+    ]);
+    for (const nodeId of trackedPeerIds) {
       if (!activePeerIds.has(nodeId)) {
         remotePresence.delete(nodeId);
         remoteSequences.delete(nodeId);
+        quarantinedPeers.delete(nodeId);
       }
     }
   }
