@@ -1,6 +1,8 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { EventEmitter } = require('node:events');
+const { SecureChannel } = require('./secureChannel');
 const dgram = require('node:dgram');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -203,8 +205,9 @@ class PeerDirectory {
   }
 }
 
-class GalaxyNetwork {
+class GalaxyNetwork extends EventEmitter {
   constructor(options = {}) {
+    super();
     this.options = { ...options };
     this.identity = options.identity || NodeIdentity.loadOrCreate(options.identityPath);
     this.directory = options.directory || new PeerDirectory(options.directoryOptions);
@@ -223,6 +226,10 @@ class GalaxyNetwork {
       ? Math.max(5_000, Math.min(options.refreshIntervalMs, 5 * 60_000))
       : 30_000;
     this.refreshTimer = null;
+    this.secureChannels = new Map();
+    this.pendingHandshakes = new Map();
+    this.handshakeTimeoutMs = Number.isInteger(options.handshakeTimeoutMs)
+      ? Math.max(1000, Math.min(options.handshakeTimeoutMs, 15000)) : 5000;
   }
 
   importLegacyPeers(records) {
@@ -294,7 +301,16 @@ class GalaxyNetwork {
     if (message.length > 8192) return;
     let envelope;
     try { envelope = JSON.parse(message.toString('utf8')); } catch (_) { return; }
-    if (!envelope || envelope.type !== 'ANNOUNCE' || !envelope.advertisement) return;
+    if (!envelope || typeof envelope !== 'object') return;
+    if (envelope.type === 'SECURE_HELLO') {
+      this._handleSecureHello(envelope.hello, remote);
+      return;
+    }
+    if (envelope.type === 'SECURE_MESSAGE') {
+      this._handleSecureMessage(envelope.message, remote);
+      return;
+    }
+    if (envelope.type !== 'ANNOUNCE' || !envelope.advertisement) return;
     const result = this.directory.accept(envelope.advertisement);
     if (!result.accepted || !result.isNew || !this.socket) return;
     const response = Buffer.from(JSON.stringify({
@@ -302,6 +318,124 @@ class GalaxyNetwork {
       advertisement: this.advertisement(),
     }));
     this.socket.send(response, remote.port, remote.address, () => {});
+  }
+
+  _sendDatagram(payload, host, port) {
+    if (!this.socket) return Promise.reject(new Error('Galaxy Network is not started'));
+    const packet = Buffer.from(JSON.stringify(payload));
+    if (packet.length > 65507) return Promise.reject(new Error('Galaxy Network datagram exceeds UDP limit'));
+    return new Promise((resolve, reject) => {
+      this.socket.send(packet, port, host, (error) => error ? reject(error) : resolve());
+    });
+  }
+
+  _peerForRemote(nodeId, remote) {
+    const peer = this.directory.get(nodeId);
+    if (!peer) return null;
+    // The authenticated advertisement supplies the destination. The observed
+    // source endpoint is retained for diagnostics, not treated as identity.
+    return peer;
+  }
+
+  _handleSecureHello(hello, remote) {
+    if (!hello || typeof hello.nodeId !== 'string') return;
+    const peer = this._peerForRemote(hello.nodeId, remote);
+    if (!peer) return;
+    let channel = this.secureChannels.get(peer.nodeId);
+    const created = !channel;
+    if (!channel) {
+      channel = new SecureChannel(this.identity, peer);
+      this.secureChannels.set(peer.nodeId, channel);
+    }
+    const hadLocalHello = Boolean(channel.localHello);
+    const result = channel.acceptHello(hello);
+    if (!result.accepted) {
+      this.lastError = { code: 'galaxy_net.handshake_rejected', reason: result.reason };
+      return;
+    }
+    if (created || !hadLocalHello) {
+      this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, peer.host, peer.port)
+        .catch((error) => {
+          this.lastError = { code: 'galaxy_net.handshake_response_failed', message: error.message };
+        });
+    }
+    const pending = this.pendingHandshakes.get(peer.nodeId);
+    if (channel.state === 'established' && pending) {
+      clearTimeout(pending.timer);
+      this.pendingHandshakes.delete(peer.nodeId);
+      pending.resolve(channel);
+    }
+    this.emit('secure-peer-established', { nodeId: peer.nodeId, sessionId: channel.health().sessionId });
+  }
+
+  _handleSecureMessage(message, remote) {
+    if (!message || typeof message.sender !== 'string') return;
+    const peer = this.directory.get(message.sender);
+    const channel = this.secureChannels.get(message.sender);
+    if (!peer || !channel) return;
+    const result = channel.decrypt(message);
+    if (!result.accepted) {
+      this.lastError = { code: 'galaxy_net.secure_message_rejected', reason: result.reason };
+      return;
+    }
+    this.emit('secure-message', {
+      from: peer.nodeId,
+      value: result.value,
+      sequence: result.sequence,
+      remote: { address: remote.address, port: remote.port },
+    });
+  }
+
+  async connectSecure(peerNodeId) {
+    if (this.state !== 'started' || !this.socket) throw new Error('Galaxy Network is not started');
+    const peer = this.directory.get(peerNodeId);
+    if (!peer) throw new Error('peer is not present in the signed peer directory');
+    let channel = this.secureChannels.get(peerNodeId);
+    if (channel && channel.state === 'established') return channel.health();
+    if (this.pendingHandshakes.has(peerNodeId)) {
+      return this.pendingHandshakes.get(peerNodeId).promise.then((ready) => ready.health());
+    }
+    if (!channel) {
+      channel = new SecureChannel(this.identity, peer);
+      this.secureChannels.set(peerNodeId, channel);
+    }
+    const hello = channel.createHello();
+    let resolvePending;
+    let rejectPending;
+    const promise = new Promise((resolve, reject) => {
+      resolvePending = resolve;
+      rejectPending = reject;
+    });
+    const timer = setTimeout(() => {
+      this.pendingHandshakes.delete(peerNodeId);
+      rejectPending(new Error('secure peer handshake timed out'));
+    }, this.handshakeTimeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    this.pendingHandshakes.set(peerNodeId, { promise, resolve: resolvePending, reject: rejectPending, timer });
+    try {
+      await this._sendDatagram({ type: 'SECURE_HELLO', hello }, peer.host, peer.port);
+    } catch (error) {
+      clearTimeout(timer);
+      this.pendingHandshakes.delete(peerNodeId);
+      rejectPending(error);
+    }
+    return promise.then((ready) => ready.health());
+  }
+
+  async sendSecure(peerNodeId, value) {
+    if (this.state !== 'started') throw new Error('Galaxy Network is not started');
+    let channel = this.secureChannels.get(peerNodeId);
+    if (!channel || channel.state !== 'established') {
+      await this.connectSecure(peerNodeId);
+      channel = this.secureChannels.get(peerNodeId);
+    }
+    const peer = this.directory.get(peerNodeId);
+    if (!peer || !channel || channel.state !== 'established') {
+      throw new Error('secure peer channel was not established');
+    }
+    const message = channel.encrypt(value);
+    await this._sendDatagram({ type: 'SECURE_MESSAGE', message }, peer.host, peer.port);
+    return { sent: true, peerNodeId, sequence: message.sequence, sessionId: message.sessionId };
   }
 
   async announceToSeeds() {
@@ -332,6 +466,8 @@ class GalaxyNetwork {
       address: { host: this.host, port: this.port },
       peers: this.directory.stats(),
       legacyBootstrapCandidates: this.legacyPeerCandidates.size,
+      secureChannels: [...this.secureChannels.values()].filter((channel) => channel.state === 'established').length,
+      pendingHandshakes: this.pendingHandshakes.size,
       lastError: this.lastError,
     };
   }
@@ -343,6 +479,12 @@ class GalaxyNetwork {
     }
     const socket = this.socket;
     this.socket = null;
+    for (const pending of this.pendingHandshakes.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error('Galaxy Network stopped during handshake'));
+    }
+    this.pendingHandshakes.clear();
+    this.secureChannels.clear();
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
     await new Promise((resolve) => socket.close(() => resolve()));
