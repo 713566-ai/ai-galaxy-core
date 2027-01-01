@@ -3,6 +3,7 @@
 function createCivilizationLearningCycle(options = {}) {
   const scheduler = options.scheduler;
   const memory = options.memory;
+  const collectiveKnowledge = options.collectiveKnowledge || null;
   if (!scheduler || typeof scheduler.command !== 'function' || !scheduler.kernel ||
       typeof scheduler.kernel.getState !== 'function') {
     throw new TypeError('AgentScheduler with a readable kernel is required');
@@ -113,6 +114,12 @@ function createCivilizationLearningCycle(options = {}) {
           code: error.code || 'civ_learning.publish_failed',
           message: error.message,
         });
+      }
+    }
+    if (collectiveKnowledge && typeof collectiveKnowledge.consolidate === 'function') {
+      try { report.collectiveKnowledge = collectiveKnowledge.consolidate(); }
+      catch (error) {
+        report.collectiveKnowledgeError = { code: error.code || 'civ_learning.collective_consolidation_failed', message: error.message };
       }
     }
     return report;
