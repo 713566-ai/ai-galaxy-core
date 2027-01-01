@@ -743,7 +743,21 @@ class GalaxyNetwork extends EventEmitter {
     if (!peer) return;
     this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
     let channel = this.secureChannels.get(peer.nodeId);
-    const created = !channel;
+    let created = !channel;
+    if (channel && channel.state === 'established' && channel.remoteHello &&
+        channel.remoteHello.nonce !== hello.nonce) {
+      const previousIssuedAt = channel.remoteHello.issuedAt;
+      const lastRekeyAt = this.lastPeerRekeyAt.get(peer.nodeId) || 0;
+      if (!Number.isSafeInteger(hello.issuedAt) || hello.issuedAt < previousIssuedAt ||
+          Date.now() - lastRekeyAt < 1000) {
+        this.lastError = { code: 'galaxy_net.rekey_rejected', reason: 'stale_or_rate_limited_peer_hello' };
+        return;
+      }
+      channel = new SecureChannel(this.identity, peer);
+      this.secureChannels.set(peer.nodeId, channel);
+      this.lastPeerRekeyAt.set(peer.nodeId, Date.now());
+      created = true;
+    }
     if (!channel) {
       channel = new SecureChannel(this.identity, peer);
       this.secureChannels.set(peer.nodeId, channel);
@@ -780,6 +794,13 @@ class GalaxyNetwork extends EventEmitter {
       this.pendingHandshakes.delete(peer.nodeId);
       pending.resolve(channel);
     }
+    this.selectedPeerPaths.set(peer.nodeId, {
+      host: remote.address, port: remote.port, source: 'authenticated-handshake-source', selectedAt: Date.now(),
+    });
+    this.peerPathHealth.set(peer.nodeId, {
+      status: 'healthy', missedProbes: 0, lastAuthenticatedAt: Date.now(),
+      selectedEndpoint: { host: remote.address, port: remote.port },
+    });
     this.emit('secure-peer-established', { nodeId: peer.nodeId, sessionId: channel.health().sessionId });
   }
 
@@ -794,12 +815,90 @@ class GalaxyNetwork extends EventEmitter {
       return;
     }
     this._rememberEndpoint(peer.nodeId, remote, 'authenticated-message-source');
+    const pathState = this.peerPathHealth.get(peer.nodeId) || { status: 'healthy', missedProbes: 0 };
+    pathState.status = 'healthy';
+    pathState.missedProbes = 0;
+    pathState.lastAuthenticatedAt = Date.now();
+    pathState.selectedEndpoint = { host: remote.address, port: remote.port };
+    this.peerPathHealth.set(peer.nodeId, pathState);
+    if (result.value && result.value.protocol === PATH_CONTROL_PROTOCOL) {
+      if (result.value.type === 'ping' && typeof result.value.nonce === 'string' &&
+          /^[a-f0-9]{32}$/.test(result.value.nonce)) {
+        this.sendSecure(peer.nodeId, {
+          protocol: PATH_CONTROL_PROTOCOL, type: 'pong',
+          nonce: result.value.nonce, echoedAt: result.value.sentAt,
+        }).catch((error) => {
+          this.lastError = { code: 'galaxy_net.path_pong_failed', message: error.message };
+        });
+      } else if (result.value.type === 'pong' && typeof result.value.nonce === 'string') {
+        const pending = this.pendingPathProbes.get(peer.nodeId);
+        if (pending && pending.nonce === result.value.nonce) {
+          clearTimeout(pending.timer);
+          this.pendingPathProbes.delete(peer.nodeId);
+          pathState.lastPongAt = Date.now();
+          pathState.lastRttMs = Math.max(0, Date.now() - pending.sentAt);
+          pathState.missedProbes = 0;
+          pathState.status = 'healthy';
+          this.emit('peer-path-healthy', { nodeId: peer.nodeId, rttMs: pathState.lastRttMs });
+        }
+      }
+      return;
+    }
     this.emit('secure-message', {
       from: peer.nodeId,
       value: result.value,
       sequence: result.sequence,
       remote: { address: remote.address, port: remote.port },
     });
+  }
+
+  async _probeSecurePeers() {
+    if (this.state !== 'started') return;
+    for (const peer of this.directory.list()) {
+      if (this.blockedPeers.has(peer.nodeId)) continue;
+      const channel = this.secureChannels.get(peer.nodeId);
+      if (!channel || channel.state !== 'established') {
+        if (!this.pendingHandshakes.has(peer.nodeId) && this._peerEndpoints(peer).length) {
+          this.connectSecure(peer.nodeId).catch(() => {});
+        }
+        continue;
+      }
+      if (this.pendingPathProbes.has(peer.nodeId)) continue;
+      const nonce = crypto.randomBytes(16).toString('hex');
+      const sentAt = Date.now();
+      const timer = setTimeout(() => {
+        this.pendingPathProbes.delete(peer.nodeId);
+        const state = this.peerPathHealth.get(peer.nodeId) || { missedProbes: 0 };
+        state.missedProbes = (state.missedProbes || 0) + 1;
+        state.lastProbeTimeoutAt = Date.now();
+        if (state.missedProbes >= this.pathProbeMaxMisses) {
+          state.status = 'suspect';
+          this.secureChannels.delete(peer.nodeId);
+          this.selectedPeerPaths.delete(peer.nodeId);
+          this.emit('peer-path-suspect', { nodeId: peer.nodeId, missedProbes: state.missedProbes });
+          if (!this.pendingHandshakes.has(peer.nodeId)) this.connectSecure(peer.nodeId).catch(() => {});
+        } else {
+          state.status = 'degraded';
+        }
+        this.peerPathHealth.set(peer.nodeId, state);
+      }, this.pathProbeTimeoutMs);
+      if (typeof timer.unref === 'function') timer.unref();
+      this.pendingPathProbes.set(peer.nodeId, { nonce, sentAt, timer });
+      this.sendSecure(peer.nodeId, {
+        protocol: PATH_CONTROL_PROTOCOL, type: 'ping', nonce, sentAt,
+      }).catch((error) => {
+        const pending = this.pendingPathProbes.get(peer.nodeId);
+        if (pending && pending.nonce === nonce) {
+          clearTimeout(pending.timer);
+          this.pendingPathProbes.delete(peer.nodeId);
+          const state = this.peerPathHealth.get(peer.nodeId) || { missedProbes: 0 };
+          state.missedProbes = (state.missedProbes || 0) + 1;
+          state.status = state.missedProbes >= this.pathProbeMaxMisses ? 'suspect' : 'degraded';
+          this.peerPathHealth.set(peer.nodeId, state);
+        }
+        this.lastError = { code: 'galaxy_net.path_probe_send_failed', message: error.message };
+      });
+    }
   }
 
   async connectSecure(peerNodeId) {
