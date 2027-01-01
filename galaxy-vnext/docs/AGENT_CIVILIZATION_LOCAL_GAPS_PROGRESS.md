@@ -598,3 +598,20 @@ establishes a fresh secure channel, the bridge discards that peer's previous cac
 presence and sequence watermark before publishing current local presence. This
 allows a restarted peer to begin a new sequence without accepting replayed messages
 inside the prior session.
+
+### Galaxy Network path-suspicion quarantine
+
+A path-suspect or blocked peer is now quarantined at the civilization-presence
+integration boundary. Clearing the cached presence and replay watermark alone
+was insufficient: a delayed `secure-message` event could repopulate the cache
+while the old secure-channel object still reported `established`. The bridge
+now rejects all presence envelopes from quarantined peers until a new
+`secure-peer-established` event clears the quarantine and starts a fresh replay
+window. Quarantine entries are pruned after the peer leaves the discovery
+directory.
+
+The real two-node Galaxy Network integration test now exercises the delayed
+message after `peer-path-suspect`, confirms that it cannot restore presence,
+then verifies that a newly established secure session can publish presence
+again with a reset sequence. This extends the existing blocked/path-suspect
+coverage; it does not change GAL-NET transport routing or peer identity.
