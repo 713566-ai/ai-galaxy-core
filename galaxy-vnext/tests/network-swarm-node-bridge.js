@@ -209,13 +209,16 @@ async function runSwarmNodeBridgeTests() {
       }
       return originalAsendSecure(peerNodeId, value);
     };
-    const retryOfferResult = await bridgeA.offerTask(bIdentity.nodeId, {
+    const retryOfferResult = await bridgeA.dispatchTask({
       taskId: 'remote-task-offer-retry', kind: 'dev_test', agentId: 'node-worker-agent',
-      prompt: 'Verify recovery after one lost UDP task offer.', payload: { target: 'retry-fixture' },
-    });
+      prompt: 'Verify recovery after one lost UDP task offer.',
+      requiredCapabilities: ['remote-execution'], payload: { target: 'retry-fixture' },
+    }, { requiredCapabilities: ['remote-execution'], requiredRoles: ['worker'] });
     a.sendSecure = originalAsendSecure;
     assert.equal(retryOfferResult.status, 'completed',
       'a lost first task offer is delivered by a later bounded retry');
+    assert.equal(retryOfferResult.selectedNodeId, bIdentity.nodeId,
+      'canonical Swarm team selection chooses the authenticated remote worker');
     assert.equal(droppedFirstOffer, 1);
     assert.equal(inferenceCalls, 2, 'a retried offer is executed exactly once by the Agent Factory');
 
@@ -274,6 +277,12 @@ async function runSwarmNodeBridgeTests() {
     await assert.rejects(() => bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-2', kind: 'dev_test', payload: { target: 'revoked-worker' },
     }), (error) => error.code === 'galaxy_net.remote_node_revoked');
+    await assert.rejects(() => bridgeA.dispatchTask({
+      taskId: 'remote-task-3', kind: 'dev_test', prompt: 'Do not route to a revoked worker.',
+      requiredCapabilities: ['remote-execution'],
+    }, { requiredCapabilities: ['remote-execution'], requiredRoles: ['worker'] }),
+    (error) => error.code === 'galaxy_net.no_remote_worker',
+    'Swarm dispatch excludes a revoked remote worker instead of selecting it');
 
     await a.connectSecure(cIdentity.nodeId);
     await bridgeA.syncRevocations(cIdentity.nodeId);
