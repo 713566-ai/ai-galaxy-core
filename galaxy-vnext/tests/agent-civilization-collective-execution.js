@@ -10,11 +10,15 @@ const { buildMemoryContext, memoryScoreAdjustment } = require('../agents/decisio
 const { createPersistentCivilizationMemory } = require('../civilization/persistentMemory');
 const { createCollectiveKnowledge } = require('../civilization/collectiveKnowledge');
 const { createCollectiveDecisionEngine } = require('../civilization/collectiveDecision');
-const { createCollectiveActionExecutor, collectiveGoalSource } = require('../civilization/collectiveActionExecutor');
+const { createCollectiveActionExecutor, collectiveGoalSource, inferOrganizationSpecialization } = require('../civilization/collectiveActionExecutor');
 const { createCollectiveGovernance } = require('../civilization/collectiveGovernance');
 const { createCivilizationLearningCycle } = require('../civilization/learningCycle');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-collective-execution-'));
+assert.equal(inferOrganizationSpecialization({
+  'specialist-research-a': { skills: { module_research: { level: 3 } } },
+  'specialist-research-b': { skills: { research: { level: 2 } } },
+}, ['specialist-research-a', 'specialist-research-b']), 'research');
 let kernel;
 async function main() {
 try {
