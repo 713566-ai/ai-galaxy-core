@@ -99,6 +99,12 @@ class SwarmNodeBridge extends EventEmitter {
     }
     const taskId = typeof task.taskId === 'string' ? task.taskId : '';
     if (!TASK_ID.test(taskId)) throw new TypeError('task.taskId is invalid');
+    if (this.revocationLedger &&
+        (this.revocationLedger.isRevoked(peerNodeId) || this.revocationLedger.isConflicted(peerNodeId))) {
+      throw Object.assign(new Error('remote node is blocked by a verified owner revocation'), {
+        code: 'galaxy_net.remote_node_revoked',
+      });
+    }
     const dataClass = typeof options.dataClass === 'string' ? options.dataClass : 'task-metadata';
     const encoded = JSON.stringify(task);
     if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
@@ -107,12 +113,6 @@ class SwarmNodeBridge extends EventEmitter {
     const channel = this.network.secureChannels.get(peerNodeId);
     if (!channel || channel.state !== 'established' || !this.network.directory.get(peerNodeId)) {
       throw new Error('remote node does not have an authenticated secure channel');
-    }
-    if (this.revocationLedger &&
-        (this.revocationLedger.isRevoked(peerNodeId) || this.revocationLedger.isConflicted(peerNodeId))) {
-      throw Object.assign(new Error('remote node is blocked by a verified owner revocation'), {
-        code: 'galaxy_net.remote_node_revoked',
-      });
     }
     const authorization = this._authorize('task-dispatcher', peerNodeId, dataClass);
     if (!authorization.allowed) {
