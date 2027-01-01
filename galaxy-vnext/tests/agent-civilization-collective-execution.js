@@ -52,14 +52,14 @@ try {
   const collective = createCollectiveKnowledge({ kernel, memory });
   const decisionFile = path.join(root, 'decisions.json');
   const decisions = createCollectiveDecisionEngine({ statePath: decisionFile });
-  const decision = decisions.create({
+  const executor = createCollectiveActionExecutor({ scheduler, decisions });
+  const governance = createCollectiveGovernance({ decisions, executor });
+  const decision = governance.create({
     id: 'decision-execution-goal', civilizationId: 'execution-civ',
     topic: 'shared economic priority',
     options: ['goal:gather_resources', 'goal:research_technology'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-a', 'execution-agent-b']);
-  const executor = createCollectiveActionExecutor({ scheduler, decisions });
-  const governance = createCollectiveGovernance({ decisions, executor });
   const firstVote = governance.vote(decision.id, 'execution-agent-a', 'goal:gather_resources', 2);
   assert.equal(firstVote.execution, null);
   const finalVote = governance.vote(decision.id, 'execution-agent-b', 'goal:gather_resources', 2);
