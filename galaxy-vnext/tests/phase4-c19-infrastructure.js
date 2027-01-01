@@ -228,6 +228,7 @@ async function phase4C19InfrastructureTests() {
       }, 2);
       respondOrgTrade(ac, st, ag.id, org3.id, 'ag5', true, 2);
       executeTradeInstallment(ac, st, ag.id, org1.id, 'ag1', 3);
+      executeTradeInstallment(ac, st, ag.id, org3.id, 'ag5', 3);
 
       const dep1 = evaluateEconomicInterdependence(ac, st, org3, 4);
       assert.strictEqual(dep1.criticalDependencies.length, 1);
