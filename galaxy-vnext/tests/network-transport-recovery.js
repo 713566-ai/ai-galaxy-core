@@ -23,11 +23,20 @@ async function runTransportRecoveryTests() {
   let responseAttempts = 0;
   const send = a._sendDatagram.bind(a);
   const sendB = b._sendDatagram.bind(b);
+  let aAckSent = 0;
+  let bAckSent = 0;
+  let aAckReceived = 0;
+  let bAckReceived = 0;
+  const originalAHandleAck = a._handleSecureHelloAck.bind(a);
+  const originalBHandleAck = b._handleSecureHelloAck.bind(b);
+  a._handleSecureHelloAck = (ack, remote) => { aAckReceived += 1; return originalAHandleAck(ack, remote); };
+  b._handleSecureHelloAck = (ack, remote) => { bAckReceived += 1; return originalBHandleAck(ack, remote); };
   let aEstablishedEvents = 0;
   let bEstablishedEvents = 0;
   a.on('secure-peer-established', () => { aEstablishedEvents += 1; });
   b.on('secure-peer-established', () => { bEstablishedEvents += 1; });
   a._sendDatagram = async (packet, host, port) => {
+    if (packet && packet.type === 'SECURE_HELLO_ACK') aAckSent += 1;
     if (packet && packet.type === 'SECURE_HELLO' && !dropped) {
       dropped = true;
       attempts += 1;
@@ -37,6 +46,7 @@ async function runTransportRecoveryTests() {
     return send(packet, host, port);
   };
   b._sendDatagram = async (packet, host, port) => {
+    if (packet && packet.type === 'SECURE_HELLO_ACK') bAckSent += 1;
     if (packet && packet.type === 'SECURE_HELLO') {
       responseAttempts += 1;
       if (!droppedResponse) {
@@ -69,7 +79,7 @@ async function runTransportRecoveryTests() {
       aError: a.lastError, bError: b.lastError,
       aChannel: a.secureChannels.get(b.identity.nodeId)?.health(),
       bChannel: b.secureChannels.get(a.identity.nodeId)?.health(),
-      responseAttempts, droppedResponse,
+      responseAttempts, droppedResponse, aAckSent, bAckSent, aAckReceived, bAckReceived,
     }));
     assert.equal(aEstablishedEvents, 1, 'handshake retries emit one peer-established lifecycle event');
     assert.equal(bEstablishedEvents, 1, 'duplicate hellos do not repeat peer-established lifecycle events');
