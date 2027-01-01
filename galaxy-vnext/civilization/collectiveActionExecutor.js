@@ -230,6 +230,17 @@ function createCollectiveActionExecutor(options = {}) {
       if (!organization) throw Object.assign(new Error('no active organization led by an electorate member'), {
         code: 'civ_action.organization_not_found',
       });
+      const title = `Collective organizational project ${decision.id.slice(-8)}`;
+      const existingProject = Object.values(organization.org.projects || {})
+        .find(item => item && item.title === title);
+      if (existingProject) {
+        return Object.freeze({
+          decisionId, action: 'allocate_organization_project', organizationId: organization.id,
+          projectId: existingProject.id, assigneeId: existingProject.assigneeId,
+          coordinatorId: organization.leaderId, budget: existingProject.budget,
+          applied: 1, results: [{ applied: true, duplicate: true }],
+        });
+      }
       const availableBudget = Math.max(0, (organization.org.treasury || 0) - (organization.org.reservedBudget || 0));
       const budget = Math.min(10, Math.floor(availableBudget * 0.1));
       if (budget <= 0) throw Object.assign(new Error('organization has no unreserved treasury surplus for a project'), {
@@ -246,7 +257,6 @@ function createCollectiveActionExecutor(options = {}) {
         governance: 'group_coordination', mutual_aid: 'group_coordination',
         engineering: 'dev_analysis',
       })[organization.org.specialization] || 'dev_analysis';
-      const title = `Collective organizational project ${decision.id.slice(-8)}`;
       const allocated = scheduler.command(organization.leaderId,
         leader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
         {
