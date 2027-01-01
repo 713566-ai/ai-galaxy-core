@@ -10,6 +10,16 @@ function createCollectiveGovernance(options = {}) {
     throw new TypeError('collective action executor is required');
   }
 
+  function create(input, electorate) {
+    if (!input || !Array.isArray(input.options) || input.options.length < 2 ||
+        input.options.some(option => !/^goal:[a-z_]+$/.test(option) || !executor.isSupported(option))) {
+      throw Object.assign(new Error('collective governance accepts only supported organizational action options'), {
+        code: 'civ_governance.unsupported_option',
+      });
+    }
+    return decisions.create(input, electorate);
+  }
+
   function vote(decisionId, agentId, option, tick = 0) {
     const decision = decisions.vote(decisionId, agentId, option, tick);
     const execution = decision.status === 'accepted'
@@ -19,6 +29,7 @@ function createCollectiveGovernance(options = {}) {
   }
 
   return Object.freeze({
+    create,
     vote,
     executeAccepted: decisionId => executor.execute(decisionId),
     get: decisionId => decisions.get(decisionId),
