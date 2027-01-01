@@ -58,10 +58,18 @@ assert.equal(selfCycle.findings.filter((item) => item.id.startsWith('dependency.
 const canonicalGraph = require('node:fs').readFileSync(
   path.join(__dirname, '../docs/DEPENDENCY_GRAPH.md'), 'utf8');
 const canonicalParsed = parseDependencyGraph(canonicalGraph, EXPECTED_SUBSYSTEM_IDS, sourceRef);
+assert.ok(canonicalParsed.edges.some((edge) =>
+  edge.prerequisiteId === 'SHARED-INFRA' && edge.dependentId === 'GAL-CORE' &&
+  edge.relationshipType === 'VISUAL_HIERARCHY'),
+'canonical fenced dependency-tree hierarchy is ingested with source evidence');
+assert.ok(canonicalParsed.edges.some((edge) =>
+  edge.prerequisiteId === 'GAL-CORE' && edge.dependentId === 'UNIVERSE' &&
+  edge.relationshipType === 'VISUAL_HIERARCHY'),
+'nested tree relationships preserve their parent direction');
 assert.ok(!canonicalParsed.edges.some((edge) =>
   (edge.prerequisiteId === 'FIN-PLATFORM' && edge.dependentId === 'GALAXY-ECON-EXT') ||
   (edge.prerequisiteId === 'GALAXY-ECON-EXT' && edge.dependentId === 'FIN-PLATFORM')),
-'visual and prose declarations do not become edges absent typed declarations');
+'prose statements outside the fenced dependency tree do not become edges');
 assert.deepEqual(canonicalParsed,
   parseDependencyGraph(canonicalGraph, EXPECTED_SUBSYSTEM_IDS, sourceRef),
   'canonical parsing is deterministic');
