@@ -72,7 +72,14 @@ async function runNetworkLoopbackDiscoveryTests() {
     assert.equal(restoredLeft.find(rightIdentity.id).publicKeyPem, before.publicKeyPem);
     const temporaryIdentity = NodeIdentity.create({ profile: { capabilities: ['temporary'], roles: ['test'] } });
     const temporaryAdvertisement = temporaryIdentity.createAdvertisement({ host: '127.0.0.1', port: 45999 });
-    restoredLeft.register({ ...temporaryAdvertisement, id: temporaryIdentity.id, authenticated: true });
+    const temporaryRecord = { ...temporaryAdvertisement, id: temporaryIdentity.id, authenticated: true };
+    assert.equal(NodeIdentity.verifyIdentity(temporaryRecord), true, 'temporary registry identity key binding is valid');
+    assert.equal(typeof temporaryRecord.host, 'string');
+    assert.ok(Number.isInteger(temporaryRecord.port) && temporaryRecord.port > 0);
+    assert.ok(Number.isSafeInteger(temporaryRecord.expiresAt));
+    assert.ok(Array.isArray(temporaryRecord.capabilities));
+    assert.equal(temporaryRecord.authenticated, true);
+    restoredLeft.register(temporaryRecord);
     assert.equal(restoredLeft.find(temporaryIdentity.id).nodeId, temporaryIdentity.id);
     assert.equal(restoredLeft.remove(temporaryIdentity.id), true);
     assert.equal(restoredLeft.find(temporaryIdentity.id), null);
