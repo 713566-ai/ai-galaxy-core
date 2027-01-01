@@ -94,6 +94,11 @@ function createCivilizationNetworkBridge(options = {}) {
   }
 
   function onSecureMessage(message) {
+    try { assertIdentityActive(); }
+    catch (error) {
+      lastError = { code: error.code || 'civ_network.identity_not_active', message: error.message };
+      return;
+    }
     if (!message || typeof message.from !== 'string' || !message.value ||
         message.value.protocol !== PROTOCOL || message.value.type !== 'civilization_presence' ||
         message.value.senderNodeId !== message.from || !message.value.data ||
