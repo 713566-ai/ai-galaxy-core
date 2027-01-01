@@ -74,7 +74,7 @@ async function runNetworkTransportManagerTests() {
     seedNodes: [{ host: '127.0.0.1', port: right.port }],
     refreshIntervalMs: 60000, pathProbeIntervalMs: 60000 });
   const udpLeft = new UdpTransportAdapter(left);
-  const udpRight = new UdpTransportAdapter(right);
+  const udpRight = new UdpTransportAdapter(right, { maxQueue: 2 });
   const realManager = new TransportManager();
   realManager.register(udpLeft);
   try {
@@ -93,6 +93,20 @@ async function runNetworkTransportManagerTests() {
     assert.ok(received, 'real UDP secure message is received by the peer adapter');
     assert.equal(received.from, left.identity.nodeId);
     assert.deepEqual(received.value, payload);
+    for (let index = 0; index < 3; index += 1) {
+      await realManager.send(right.identity.nodeId, {
+        protocol: 'transport-manager-test/1', nonce: 'buffered-' + index,
+      });
+    }
+    await waitFor(() => udpRight.capabilities().receiveQueueDepth === 2 &&
+      udpRight.capabilities().droppedMessages === 1);
+    const bufferedFirst = await udpRight.receive({ timeoutMs: 1000 });
+    const bufferedSecond = await udpRight.receive({ timeoutMs: 1000 });
+    assert.equal(bufferedFirst.value.nonce, 'buffered-0');
+    assert.equal(bufferedSecond.value.nonce, 'buffered-1');
+    assert.equal(udpRight.capabilities().receiveQueueLimit, 2);
+    assert.equal(udpRight.capabilities().droppedMessages, 1,
+      'bounded receive queue drops newest overflow without reordering accepted messages');
     assert.equal(udpLeft.capabilities().kind, 'ip-udp');
     assert.equal(udpLeft.capabilities().secure, true);
     assert.equal(realManager.health().available, 1);
