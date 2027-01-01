@@ -277,6 +277,12 @@ class GalaxyNetwork extends EventEmitter {
         (this.identity.profile && this.identity.profile.capabilities.length
           ? this.identity.profile.capabilities : ['galaxy-node', 'peer-discovery']);
     this.socket = null;
+    this.lanDiscoveryEnabled = options.lanDiscovery === true;
+    this.lanMulticastAddress = options.lanMulticastAddress || '239.255.42.99';
+    this.lanMulticastPort = Number.isInteger(options.lanMulticastPort)
+      ? Math.max(1024, Math.min(options.lanMulticastPort, 65535)) : 45872;
+    this.lanSocket = null;
+    this.lanDiscoveryStats = { packetsSent: 0, packetsReceived: 0, peersAccepted: 0 };
     this.state = 'stopped';
     this.lastError = null;
     this.refreshIntervalMs = Number.isInteger(options.refreshIntervalMs)
@@ -361,6 +367,7 @@ class GalaxyNetwork extends EventEmitter {
         this.lastError = { code: 'galaxy_net.socket_error', message: error.message };
       });
       this.state = 'started';
+      if (this.lanDiscoveryEnabled) await this._startLanDiscovery();
       await this.announceToSeeds();
       this.refreshTimer = setInterval(() => {
         if (!this._identityActive()) {
@@ -369,6 +376,9 @@ class GalaxyNetwork extends EventEmitter {
           return;
         }
         this.directory.prune();
+        if (this.lanDiscoveryEnabled) this._announceLan().catch((error) => {
+          this.lastError = { code: 'galaxy_net.lan_announce_failed', message: error.message };
+        });
         this.announceToSeeds().catch((error) => {
           this.lastError = { code: 'galaxy_net.announce_failed', message: error.message };
         });
@@ -382,6 +392,67 @@ class GalaxyNetwork extends EventEmitter {
       this.state = 'stopped';
       throw error;
     }
+  }
+
+  async _startLanDiscovery() {
+    if (this.lanSocket) return;
+    const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+    this.lanSocket = socket;
+    try {
+      await new Promise((resolve, reject) => {
+        const onError = (error) => { socket.off('listening', onListening); reject(error); };
+        const onListening = () => { socket.off('error', onError); resolve(); };
+        socket.once('error', onError);
+        socket.once('listening', onListening);
+        socket.bind(this.lanMulticastPort, '0.0.0.0');
+      });
+      socket.addMembership(this.lanMulticastAddress);
+      socket.setMulticastTTL(1);
+      socket.setMulticastLoopback(true);
+      socket.on('message', (message, remote) => {
+        if (!this._identityActive() || message.length > 65507) return;
+        let packet;
+        try { packet = JSON.parse(message.toString('utf8')); } catch (_) { return; }
+        if (!packet || packet.type !== 'LAN_ANNOUNCE' ||
+            !NodeIdentity.verifyAdvertisement(packet.advertisement)) return;
+        const advertisement = packet.advertisement;
+        if (advertisement.nodeId === this.identity.nodeId) return;
+        this.lanDiscoveryStats.packetsReceived += 1;
+        const accepted = this.directory.accept(advertisement);
+        if (!accepted.accepted) return;
+        this.advertisementCache.set(accepted.peer.nodeId, advertisement);
+        // The signed advertisement authenticates identity and transport port;
+        // the datagram source supplies the local-interface address.
+        this.endpointCandidates.set(accepted.peer.nodeId, {
+          host: remote.address, port: advertisement.port, source: 'lan-multicast',
+          observedAt: Date.now(), expiresAt: Math.min(advertisement.expiresAt, Date.now() + this.endpointTtlMs),
+        });
+        this.lanDiscoveryStats.peersAccepted += 1;
+        this.connectSecure(accepted.peer.nodeId).catch((error) => {
+          this.lastError = { code: 'galaxy_net.lan_handshake_failed', message: error.message };
+        });
+      });
+      await this._announceLan();
+    } catch (error) {
+      try { socket.close(); } catch (_) {}
+      this.lanSocket = null;
+      throw error;
+    }
+  }
+
+  async _announceLan() {
+    if (!this.lanSocket || !this._identityActive()) return { sent: false };
+    const packet = Buffer.from(JSON.stringify({
+      type: 'LAN_ANNOUNCE',
+      advertisement: this.advertisement(),
+    }));
+    if (packet.length > 65507) throw new Error('LAN discovery datagram exceeds UDP limit');
+    await new Promise((resolve, reject) => {
+      this.lanSocket.send(packet, this.lanMulticastPort, this.lanMulticastAddress,
+        (error) => error ? reject(error) : resolve());
+    });
+    this.lanDiscoveryStats.packetsSent += 1;
+    return { sent: true };
   }
 
   async _onMessage(message, remote) {
@@ -730,6 +801,8 @@ class GalaxyNetwork extends EventEmitter {
       peers: this.directory.stats(),
       discovery: {
         ...this.discoveryStats,
+        lan: { enabled: this.lanDiscoveryEnabled, ...this.lanDiscoveryStats,
+          multicastAddress: this.lanMulticastAddress, multicastPort: this.lanMulticastPort },
         endpointCandidates: this.endpointCandidates.size,
         topologyNodes: this.topology().length,
         fanout: this.discoveryFanout,
@@ -763,6 +836,12 @@ class GalaxyNetwork extends EventEmitter {
     }
     const socket = this.socket;
     this.socket = null;
+    if (this.lanSocket) {
+      const lanSocket = this.lanSocket;
+      this.lanSocket = null;
+      try { lanSocket.dropMembership(this.lanMulticastAddress); } catch (_) {}
+      await new Promise((resolve) => lanSocket.close(() => resolve()));
+    }
     for (const pending of this.pendingHandshakes.values()) {
       clearTimeout(pending.timer);
       pending.reject(new Error('Galaxy Network stopped during handshake'));
