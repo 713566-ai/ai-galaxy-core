@@ -144,10 +144,41 @@ try {
     civilizationId: 'execution-civ', kind: 'measured_learning', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' })
     .filter(entry => entry.source === 'kernel_measured_collective_goal_outcome').length, 2);
+
+  const taskDecision = governance.create({
+    id: 'decision-collective-task', civilizationId: 'execution-civ',
+    topic: 'coordinate a shared research work package',
+    options: ['task:research_module', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(taskDecision.id, 'execution-agent-a', 'task:research_module', 4);
+  const delegated = governance.vote(taskDecision.id, 'execution-agent-b', 'task:research_module', 4);
+  assert.equal(delegated.decision.status, 'accepted');
+  assert.equal(delegated.execution.action, 'delegate_collective_tasks');
+  assert.equal(delegated.execution.applied, 2);
+  const taskState = kernel.getState().agentCivilization;
+  const coordinatorTasks = taskState.agents['execution-agent-a'].tasks
+    .map(id => taskState.tasks[id]).filter(task => task && task.payload.collectiveDecisionId === taskDecision.id);
+  const peerTasks = taskState.agents['execution-agent-b'].tasks
+    .map(id => taskState.tasks[id]).filter(task => task && task.payload.collectiveDecisionId === taskDecision.id);
+  assert.equal(coordinatorTasks.length, 1);
+  assert.equal(peerTasks.length, 1);
+  assert.equal(coordinatorTasks[0].status, 'assigned');
+  assert.equal(coordinatorTasks[0].assigneeId, 'execution-agent-a');
+  assert.equal(peerTasks[0].status, 'assigned');
+  assert.equal(peerTasks[0].assigneeId, 'execution-agent-b');
+  assert.equal(peerTasks[0].creatorId, 'execution-agent-a');
+  assert.equal(peerTasks[0].delegatedFrom, 'execution-agent-a');
+  assert.ok(peerTasks[0].payload.delegationMessageId);
+  const repeatedTasks = executor.execute(taskDecision.id);
+  assert.equal(repeatedTasks.applied, 2);
+  const afterRetry = kernel.getState().agentCivilization;
+  assert.equal(Object.values(afterRetry.tasks).filter(task =>
+    task && task.payload.collectiveDecisionId === taskDecision.id).length, 2);
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('6/6 collective execution integration groups passed\n');
+  process.stdout.write('7/7 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
