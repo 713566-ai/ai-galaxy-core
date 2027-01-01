@@ -368,6 +368,17 @@ function createAgentFactory(options = {}) {
     return createAgent(specification);
   }
 
+  function createInCivilization(template, configuration = {}, civilizationOptions = {}) {
+    if (!options.agentScheduler || typeof options.agentScheduler.spawnAgent !== 'function') {
+      throw Object.assign(new Error('AgentScheduler integration is required to spawn into the civilization'), {
+        code: 'agent.scheduler_unavailable',
+      });
+    }
+    const created = createFromTemplate(template, configuration);
+    const lifecycle = options.agentScheduler.spawnAgent(created.agent, civilizationOptions);
+    return Object.freeze({ ...created, civilizationLifecycle: Object.freeze(lifecycle) });
+  }
+
   function importLegacyAgents(records = []) {
     if (!Array.isArray(records)) {
       throw new TypeError('legacy agent records must be an array');
@@ -510,6 +521,7 @@ function createAgentFactory(options = {}) {
     buildSpecificationFromTemplate,
     createAgent,
     createFromTemplate,
+    createInCivilization,
     initializeAgent,
     registerAgent,
     importLegacyAgents,
