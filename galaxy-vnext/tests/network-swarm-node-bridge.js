@@ -117,9 +117,11 @@ async function runSwarmNodeBridgeTests() {
   assert.equal(factoryA.swarmIntelligence, swarmA, 'Agent Factory exposes the canonical Swarm instance used by the network bridge');
   assert.equal(factoryB.swarmIntelligence, swarmB, 'remote Agent Factory exposes its canonical Swarm instance');
   const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: factoryA.swarmIntelligence,
-    consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000, executeTask: async () => null });
+    consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000,
+    taskRetryIntervalMs: 100, taskMaxAttempts: 3, executeTask: async () => null });
   const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
     consentStore: consentB, revocationLedger: ledgerB, taskTimeoutMs: 4000,
+    taskRetryIntervalMs: 100, taskMaxAttempts: 3,
     executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
   const bridgeC = new SwarmNodeBridge({ network: c, swarmIntelligence: swarmC,
     consentStore: consentC, revocationLedger: ledgerC, executeTask: async () => null });
@@ -151,14 +153,35 @@ async function runSwarmNodeBridgeTests() {
     assert.ok(team.memberIds.includes('node:' + bIdentity.nodeId),
       'Swarm capability planning can select the authenticated remote node');
 
+    const originalBsendSecure = b.sendSecure.bind(b);
+    let droppedFirstResult = 0;
+    b.sendSecure = async (peerNodeId, value) => {
+      if (value && value.protocol === 'galaxy-swarm-task/1' && value.type === 'result' &&
+          value.taskId === 'remote-task-1' && droppedFirstResult === 0) {
+        droppedFirstResult += 1;
+        return { sent: true, simulatedLoss: true };
+      }
+      return originalBsendSecure(peerNodeId, value);
+    };
+    let taskAttempts = 0;
+    bridgeA.on('task-attempt', (event) => {
+      if (event.taskId === 'remote-task-1') taskAttempts += 1;
+    });
+    bridgeA.on('task-retry', (event) => {
+      if (event.taskId === 'remote-task-1') taskAttempts += 1;
+    });
     const result = await bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
       prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' },
     });
+    b.sendSecure = originalBsendSecure;
     assert.equal(result.status, 'completed');
     assert.equal(result.result.agentId, 'node-worker-agent');
     assert.equal(result.result.inference.status, 'SUCCEEDED');
     assert.equal(inferenceCalls, 1, 'remote task ran through the actual Agent Factory invokeAgent path');
+    assert.equal(droppedFirstResult, 1, 'the first real UDP task result was intentionally dropped');
+    assert.ok(taskAttempts >= 2, 'sender retries after a lost result');
+    assert.equal(inferenceCalls, 1, 'retry after result loss reuses the receiver idempotency cache');
     const duplicate = await bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
       prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' },
@@ -173,6 +196,25 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(conflict.result.code, 'remote_task_id_conflict',
       'reusing a task ID with a different payload is rejected');
     assert.equal(inferenceCalls, 1, 'conflicting task ID does not execute a second inference');
+    const originalAsendSecure = a.sendSecure.bind(a);
+    let droppedFirstOffer = 0;
+    a.sendSecure = async (peerNodeId, value) => {
+      if (value && value.protocol === 'galaxy-swarm-task/1' && value.type === 'offer' &&
+          value.taskId === 'remote-task-offer-retry' && droppedFirstOffer === 0) {
+        droppedFirstOffer += 1;
+        return { sent: true, simulatedLoss: true };
+      }
+      return originalAsendSecure(peerNodeId, value);
+    };
+    const retryOfferResult = await bridgeA.offerTask(bIdentity.nodeId, {
+      taskId: 'remote-task-offer-retry', kind: 'dev_test', agentId: 'node-worker-agent',
+      prompt: 'Verify recovery after one lost UDP task offer.', payload: { target: 'retry-fixture' },
+    });
+    a.sendSecure = originalAsendSecure;
+    assert.equal(retryOfferResult.status, 'completed',
+      'a lost first task offer is delivered by a later bounded retry');
+    assert.equal(droppedFirstOffer, 1);
+    assert.equal(inferenceCalls, 2, 'a retried offer is executed exactly once by the Agent Factory');
 
     const duplicateOffer = {
       protocol: 'galaxy-swarm-task/1', type: 'offer', taskId: 'remote-task-1',
