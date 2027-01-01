@@ -629,7 +629,7 @@ function createCollectiveActionExecutor(options = {}) {
     const state = scheduler.kernel.getState();
     const ac = state.agentCivilization && state.agentCivilization.agents || {};
     const tasks = state.agentCivilization && state.agentCivilization.tasks || {};
-    const report = { observed: 0, published: 0, skipped: 0 };
+    const report = { observed: 0, published: 0, skipped: 0, organizationProjects: { observed: 0, published: 0, skipped: 0 } };
     for (const decision of decisions.list()) {
       if (decision.status !== 'accepted' || !decision.result) continue;
       const goalMatch = /^goal:([a-z_]+)$/.exec(decision.result.option);
@@ -691,6 +691,68 @@ function createCollectiveActionExecutor(options = {}) {
           tags: [evidenceTag, actionType],
         }, { agentId, civilizationId: decision.civilizationId });
         report.published += 1;
+      }
+    }
+
+    // Organization outcomes are measured only from terminal Kernel-owned project
+    // records. Joint production emits one record per participating organization
+    // leader, allowing civilization-wide learning to compare independent outcomes.
+    const acceptedDecisions = new Map(decisions.list()
+      .filter(item => item.status === 'accepted' && item.result)
+      .map(item => [item.id, item]));
+    const organizationGroups = state.agentCivilization && state.agentCivilization.groups || {};
+    for (const group of Object.values(organizationGroups).sort((a, b) => a.id.localeCompare(b.id))) {
+      if (!group || group.kind !== 'organization' || !group.org) continue;
+      const projects = Object.values(group.org.projects || {}).sort((a, b) => a.id.localeCompare(b.id));
+      for (const project of projects) {
+        if (!project || !project.decisionId ||
+            !['completed', 'cancelled', 'failed'].includes(project.status)) continue;
+        const decision = acceptedDecisions.get(project.decisionId);
+        if (!decision) continue;
+        const option = decision.result.option;
+        const actionType = option === 'organization:allocate_project' ? 'organization_project' :
+          option === 'organization:launch_production' ? 'organization_production' :
+          option === 'organization:launch_joint_production' ? 'joint_organization_production' : null;
+        if (!actionType) continue;
+        const agentId = group.leaderId || project.assigneeId;
+        const agent = ac[agentId];
+        if (!agent || !agent.identity || !agent.identity.empireId) continue;
+        const empire = state.empires[agent.identity.empireId];
+        if (!empire || empire.civilizationId !== decision.civilizationId) continue;
+        const success = project.status === 'completed' &&
+          (!project.isProduction || project.outputIssued === true);
+        const measuredDelta = success
+          ? (Number.isFinite(project.outputAmount) ? project.outputAmount :
+            Number.isFinite(project.spent) ? project.spent : Number.isFinite(project.budget) ? project.budget : 1)
+          : 0;
+        report.organizationProjects.observed += 1;
+        const digest = crypto.createHash('sha256')
+          .update(`${decision.id}:${group.id}:${project.id}`)
+          .digest('hex').slice(0, 32);
+        const id = `collective_organization_project_outcome_${digest}`;
+        if (memory.get(id, { agentId, civilizationId: decision.civilizationId })) {
+          report.organizationProjects.skipped += 1;
+          continue;
+        }
+        memory.append({
+          id, civilizationId: decision.civilizationId, kind: 'measured_learning',
+          visibility: 'civilization',
+          content: [
+            `agent=${agentId}`, `decision=${decision.id}`,
+            `action=${actionType}`, `success=${success}`,
+            `measuredDelta=${measuredDelta}`, `organization=${group.id}`,
+            `specialization=${group.org.specialization || 'unknown'}`,
+            `outputKind=${project.outputKind || 'none'}`,
+            `outputAmount=${Number.isFinite(project.outputAmount) ? project.outputAmount : 0}`,
+            `budget=${Number.isFinite(project.budget) ? project.budget : 0}`,
+            `joint=${project.jointProjectId === decision.id}`,
+          ].join(' '),
+          source: 'kernel_measured_organization_project_outcome',
+          confidence: success ? 0.9 : 0.7,
+          tick: Number.isSafeInteger(project.updatedTick) ? project.updatedTick : state.meta.tick,
+          tags: ['organization-project-outcome', actionType, group.org.specialization || 'unknown'],
+        }, { agentId, civilizationId: decision.civilizationId });
+        report.organizationProjects.published += 1;
       }
     }
     return Object.freeze(report);
