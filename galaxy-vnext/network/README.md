@@ -90,11 +90,34 @@ STUN mapping discovery is not a guarantee of inbound reachability or NAT
 traversal. Existing signed referrals and UDP hole-punch attempts are
 best-effort and do not qualify symmetric-NAT traversal or multi-host reliability.
 
+## Offline owner-revocation synchronization
+
+When an authenticated peer reconnects, the Swarm bridge requests bounded pages
+from its persistent owner-revocation ledger. Each page contains the original
+owner-signed revocation statements; receivers independently resolve the
+owner public key and verify the Ed25519 signature before persisting or
+enforcing a revocation. The sender's local journal cursor is used only for
+paging and is not trusted as a remote audit-chain proof.
+
+Newly accepted statements are gossiped to other currently connected peers.
+Conflicting owner statements at the same owner sequence are retained as
+signed conflict evidence and fail closed. Reconnecting nodes therefore catch
+up on revocations held by a connected peer, including revocations for nodes
+other than the immediate sender.
+
+This is best-effort connected-peer anti-entropy, not a global revocation
+service: a node can only catch up from peers it can authenticate and reach.
+Offline peers, disconnected network partitions, expired owner-key trust
+bindings, and records older than a peer's retained ledger cannot be repaired
+without another reachable copy. Page transport is bounded to 12 journal
+entries per secure message; the ledger retains its existing size and entry
+limits.
+
 ## Scope boundary
 
 The local UDP prototype now includes multicast discovery, signed dynamic peer
 referrals, bounded handshake retry/reconnect, optional STUN mapping diagnostics,
-owner-signed revocation propagation and a secure node-to-node Swarm task bridge.
+owner-signed revocation propagation with reconnect catch-up/gossip and a secure node-to-node Swarm task bridge.
 It does not implement a complete VPN/TUN tunnel, Tor-like onion routing, a
 public rendezvous service, distributed consensus, or production-grade
 multi-host NAT traversal. The local STUN test uses an in-process UDP responder;
