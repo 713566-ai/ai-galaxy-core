@@ -456,6 +456,7 @@ class GalaxyNetwork extends EventEmitter {
           !Number.isSafeInteger(referral.expiresAt) || referral.expiresAt <= Date.now() ||
           !NodeIdentity.verifyAdvertisement(referral.advertisement) ||
           referral.advertisement.nodeId !== referral.nodeId ||
+          referral.nodeId === this.identity.nodeId ||
           typeof referral.signature !== 'string') continue;
       const { signature, advertisement, ...payload } = referral;
       try {
