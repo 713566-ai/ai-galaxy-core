@@ -211,8 +211,46 @@ class CivilizationCompositionRoot {
       const networkBridge = this.options.galaxyNetwork
         ? this._make('networkBridge', {
           network: this.options.galaxyNetwork,
-          civilizationProvider: this.options.civilizationProvider,
-          agentProvider: this.options.agentProvider,
+          civilizationProvider: this.options.civilizationProvider || (() => {
+            const state = kernel.getState();
+            const counts = new Map();
+            for (const agent of Object.values(
+              state.agentCivilization && state.agentCivilization.agents || {}
+            )) {
+              if (!agent || !agent.identity || !agent.identity.empireId ||
+                  !agent.lifecycle || agent.lifecycle.state !== 'active') continue;
+              const empire = state.empires[agent.identity.empireId];
+              if (!empire || !empire.civilizationId) continue;
+              counts.set(empire.civilizationId, (counts.get(empire.civilizationId) || 0) + 1);
+            }
+            return Object.keys(state.civilizations || {}).sort().map(civilizationId => ({
+              civilizationId,
+              name: state.civilizations[civilizationId].name || civilizationId,
+              agentCount: counts.get(civilizationId) || 0,
+            }));
+          }),
+          agentProvider: this.options.agentProvider || (() => {
+            if (!this.options.agentFactory ||
+                !this.options.agentFactory.registry ||
+                typeof this.options.agentFactory.registry.list !== 'function') return [];
+            const state = kernel.getState();
+            const agents = state.agentCivilization && state.agentCivilization.agents || {};
+            const result = [];
+            for (const entry of this.options.agentFactory.registry.list()) {
+              const worldAgent = agents[entry.id];
+              if (!worldAgent || !worldAgent.identity || !worldAgent.identity.empireId ||
+                  !worldAgent.lifecycle || worldAgent.lifecycle.state !== 'active') continue;
+              const empire = state.empires[worldAgent.identity.empireId];
+              if (!empire || !empire.civilizationId) continue;
+              result.push({
+                agentId: entry.id,
+                civilizationId: empire.civilizationId,
+                role: entry.role,
+                capabilities: Array.isArray(entry.capabilities) ? entry.capabilities : [],
+              });
+            }
+            return result.sort((a, b) => a.agentId.localeCompare(b.agentId));
+          }),
         })
         : null;
       const agentDeployment = this.options.agentFactory
