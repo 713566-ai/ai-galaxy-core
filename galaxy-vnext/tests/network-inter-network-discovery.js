@@ -72,8 +72,9 @@ async function runInterNetworkDiscoveryTests() {
       signature: right.identity.sign(invalidMappedPayload) };
     assert.equal(NodeIdentity.verifyAdvertisement(forgedHostnameMappedAdvertisement), false,
       'even a correctly signed server-reflexive candidate must be a literal IPv4 address');
-    await right._sendDatagram({ type: 'ANNOUNCE', advertisement: mappedAdvertisement },
-      '127.0.0.1', hub.port);
+    await hub._onMessage(Buffer.from(JSON.stringify({
+      type: 'ANNOUNCE', advertisement: mappedAdvertisement,
+    })), { address: '127.0.0.1', port: right.port });
     assert.equal(await waitFor(() => (hub.endpointCandidateSets.get(rightIdentity.nodeId) || []).some((candidate) =>
       candidate.host === '127.0.0.1' && candidate.port === right.port &&
       candidate.source === 'signed-stun-advertisement')), true,
