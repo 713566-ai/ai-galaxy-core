@@ -8,7 +8,8 @@ const ID_PATTERN = /^[a-f0-9]{64}$/;
 const MAX_PROFILE_ITEMS = 64;
 
 function publicKeyDer(key) {
-  return crypto.createPublicKey(key).export({ type: 'spki', format: 'der' });
+  const publicKey = key && key.type === 'public' ? key : crypto.createPublicKey(key);
+  return publicKey.export({ type: 'spki', format: 'der' });
 }
 function nodeIdFor(publicKey) {
   return crypto.createHash('sha256').update(publicKeyDer(publicKey)).digest('hex');
