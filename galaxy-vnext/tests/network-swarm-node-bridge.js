@@ -124,9 +124,9 @@ async function runSwarmNodeBridgeTests() {
   const transportManagerA = new TransportManager();
   const transportManagerB = new TransportManager();
   const transportManagerC = new TransportManager();
-  const udpAdapterA = new UdpTransportAdapter(a);
-  const udpAdapterB = new UdpTransportAdapter(b);
-  const udpAdapterC = new UdpTransportAdapter(c);
+  const udpAdapterA = new UdpTransportAdapter(a, { bufferIncoming: false });
+  const udpAdapterB = new UdpTransportAdapter(b, { bufferIncoming: false });
+  const udpAdapterC = new UdpTransportAdapter(c, { bufferIncoming: false });
   transportManagerA.register(udpAdapterA);
   transportManagerB.register(udpAdapterB);
   transportManagerC.register(udpAdapterC);
