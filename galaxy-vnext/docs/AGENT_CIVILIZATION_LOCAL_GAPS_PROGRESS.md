@@ -146,19 +146,26 @@ C2, … C16 because no authoritative source ties those numbers to these groups.
   Kernel agent under the configured empire, spawns it through AgentScheduler,
   retains the executable `agent.invoke` object in-process and exposes
   `agentDeployment.invoke()`.
-- If a registry entry exists after process restart but its executable object
-  has not been rehydrated, deployment fails closed with
-  `civ_deployment.factory_runtime_not_hydrated`. The protected Factory API
-  currently exposes persisted entries but no runtime hydration operation.
+- If a registry entry exists after process restart, deployment now calls
+  `factory.restoreAgent(agentId)` when that API exists. The current protected
+  Domain #4 factory exports only `createAgent`, `specialize`, `testAgent` and
+  `getAgent`; it does not export `restoreAgent`. The adapter therefore fails
+  closed with `civ_deployment.factory_restore_api_missing`, including the
+  exact required API and dependencies (validated persisted specification,
+  configured inferenceGateway and inferenceResultStore). Adding that method
+  inside `agents/engineering/agentFactory.js` would modify the explicitly
+  protected, CLOSED_WITHIN_MINIMAL_SCOPE Domain #4; it is intentionally not
+  changed in this workstream.
 - Actual inference execution additionally requires the injected Agent Factory
   to be configured with the real Domain #5 inference gateway; no live model
   execution is claimed by the registration-only test.
 - `tests/agent-civilization-agent-factory.js` exercises the real factory and
-  registry APIs, Kernel creation/spawn, executable object binding and
-  idempotent repeated deployment. It has not yet been executed in a full
-  repository checkout. Factory deployment is PARTIAL, not closed.
+  registry APIs, Kernel creation/spawn, executable object binding, idempotent
+  deployment, process reconstruction of the registry, and the explicit
+  missing-restore-API failure. It has not yet been executed in a full checkout.
+  Factory executable recovery is BLOCKED by the protected Factory API.
 
-## Galaxy Network integration — blocked by branch composition
+## Galaxy Network integration — selectively imported; runtime test pending
 
 The following Domain #11 runtime modules were selectively copied
 unchanged from `work/domain4-domain11-runtime-integration` into this branch:
@@ -223,9 +230,9 @@ verified until this real two-node test exits 0.
    unresolved statuses are intentional.
 3. Run `npm run test:agent-civilization-network` on a full checkout, fix any
    runtime/transport failures, then record the two-node secure-channel evidence.
-4. Restore Factory executable objects only after the protected Domain #4 API
-   supplies `restoreAgent(agentId)`; the deployment adapter now calls that
-   method when available and fails with an explicit missing-API contract
-   otherwise. Domain #4 must not be edited under the current scope boundary.
+4. Restore Factory executable objects only after a separately authorized
+   Domain #4 API change supplies `restoreAgent(agentId)`; the adapter now
+   invokes that API when available and reports the exact missing contract
+   otherwise. Domain #4 remains untouched.
 5. Run the complete local test suite and record exact exit codes and evidence.
 
