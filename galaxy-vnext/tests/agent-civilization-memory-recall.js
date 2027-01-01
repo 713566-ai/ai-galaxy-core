@@ -7,6 +7,7 @@ const path = require('node:path');
 const { SimulationKernel } = require('../kernel');
 const { AgentScheduler } = require('../agents/scheduler');
 const { createFunctionLlmProvider } = require('../agents/llmProvider');
+const { createCivilizationLearningCycle } = require('../civilization/learningCycle');
 const { createPersistentCivilizationMemory } = require('../civilization/persistentMemory');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-civ-memory-recall-'));
@@ -55,9 +56,24 @@ try {
   assert.ok(captured.memoryContext.every(entry => typeof entry.content === 'string' && entry.content.length <= 2000));
   assert.ok(captured.memoryContext.length <= 8);
 
+  const learning = createCivilizationLearningCycle({ scheduler, memory });
+  const published = await learning.runTick({ maxAgents: 0 });
+  assert.equal(published.learningPublished, 1);
+  assert.equal(published.learningPublicationSkipped, 0);
+  assert.equal(memory.query({ kind: 'measured_learning' }, {
+    agentId: 'memory-peer', civilizationId: 'memory-civ',
+  }).length, 1);
+  const repeated = await learning.runTick({ maxAgents: 0 });
+  assert.equal(repeated.learningPublished, 0);
+  assert.equal(repeated.learningPublicationSkipped, 1);
+  assert.equal(memory.query({ kind: 'measured_learning' }, {
+    agentId: 'memory-peer', civilizationId: 'memory-civ',
+  }).length, 1);
+
   process.stdout.write('PASS scheduler supplies bounded, identity-scoped civilization memory to the LLM decision context\n');
   process.stdout.write('PASS private peer memory and other-civilization memory are excluded\n');
-  process.stdout.write('2/2 memory recall integration groups passed\n');
+  process.stdout.write('PASS automatic learning publication is exactly-once from the memory reader perspective\n');
+  process.stdout.write('3/3 memory recall integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
