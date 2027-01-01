@@ -93,7 +93,15 @@ function createCivilizationNetworkBridge(options = {}) {
     });
   }
 
+  function pruneRemotePresence() {
+    const activePeerIds = new Set(network.directory.list().map(peer => peer.nodeId));
+    for (const nodeId of remotePresence.keys()) {
+      if (!activePeerIds.has(nodeId)) remotePresence.delete(nodeId);
+    }
+  }
+
   function onSecureMessage(message) {
+    pruneRemotePresence();
     try { assertIdentityActive(); }
     catch (error) {
       lastError = { code: error.code || 'civ_network.identity_not_active', message: error.message };
@@ -202,7 +210,10 @@ function createCivilizationNetworkBridge(options = {}) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    getPeerPresence(nodeId) { return remotePresence.get(nodeId) || null; },
+    getPeerPresence(nodeId) {
+      pruneRemotePresence();
+      return remotePresence.get(nodeId) || null;
+    },
     health,
     stop() {
       if (!started) return health();
@@ -214,6 +225,7 @@ function createCivilizationNetworkBridge(options = {}) {
   });
 
   function health() {
+    pruneRemotePresence();
     let identityStatus = null;
     try { identityStatus = assertIdentityActive().status; }
     catch (error) { identityStatus = error.code || 'inactive'; }
