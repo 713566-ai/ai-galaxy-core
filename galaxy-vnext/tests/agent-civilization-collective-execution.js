@@ -335,21 +335,6 @@ try {
   assert.ok(organizationState.groups[organizationId].org.reservedResources > 0);
   assert.equal(executor.execute(productionDecision.id).projectId, productionProject.id);
 
-  // Advance real Kernel simulation ticks and let the existing autonomous
-  // organization scheduler finish the queued budget project and production chain.
-  for (let tick = 0; tick < 4; tick += 1) {
-    const advanced = kernel.tick();
-    assert.equal(advanced.applied.status, 'applied', advanced.applied.code);
-    const orgCycle = submit(`organization-cycle-${tick}`, 'agent.command', { op: 'scheduler_tick' });
-    assert.equal(orgCycle.applied.status, 'applied', orgCycle.applied.code);
-  }
-  organizationState = kernel.getState().agentCivilization;
-  const completedProduction = organizationState.groups[organizationId].org.projects[productionProject.id];
-  assert.equal(completedProduction.status, 'completed');
-  assert.equal(completedProduction.outputIssued, true);
-  assert.ok(Number.isFinite(completedProduction.outputProduced));
-  assert.ok(completedProduction.outputProduced >= 0 && completedProduction.outputProduced <= completedProduction.outputAmount);
-  assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
   const researchTreasuryContribution = scheduler.command('execution-agent-c', 'agent.command', {
     op: 'organization', action: 'contribute_treasury', groupId: organizationId, amount: 20,
   });
@@ -363,13 +348,21 @@ try {
     project: { techId: 'tech_basic_tooling' },
   });
   assert.equal(researchStarted.applied.status, 'applied', JSON.stringify(researchStarted.applied));
-  for (let tick = 0; tick < 3; tick += 1) {
+  // Advance real Kernel ticks while the autonomous organization scheduler
+  // completes its funded project portfolio, production chain, and research.
+  for (let tick = 0; tick < 8; tick += 1) {
     const advanced = kernel.tick();
     assert.equal(advanced.applied.status, 'applied', advanced.applied.code);
-    const researchCycle = submit(`organization-research-cycle-${tick}`, 'agent.command', { op: 'scheduler_tick' });
-    assert.equal(researchCycle.applied.status, 'applied', researchCycle.applied.code);
+    const orgCycle = submit(`organization-cycle-${tick}`, 'agent.command', { op: 'scheduler_tick' });
+    assert.equal(orgCycle.applied.status, 'applied', orgCycle.applied.code);
   }
   organizationState = kernel.getState().agentCivilization;
+  const completedProduction = organizationState.groups[organizationId].org.projects[productionProject.id];
+  assert.equal(completedProduction.status, 'completed');
+  assert.equal(completedProduction.outputIssued, true);
+  assert.ok(Number.isFinite(completedProduction.outputProduced));
+  assert.ok(completedProduction.outputProduced >= 0 && completedProduction.outputProduced <= completedProduction.outputAmount);
+  assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
   assert.ok(organizationState.groups[organizationId].org.tech.unlocked.tech_basic_tooling);
   const budgetProjectOutcome = executor.reconcile();
   assert.ok(budgetProjectOutcome.organizationProjects.published >= 1);
