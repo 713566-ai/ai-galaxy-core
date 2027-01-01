@@ -329,6 +329,20 @@ try {
   assert.ok(organizationState.groups[organizationId].org.reservedResources > 0);
   assert.equal(executor.execute(productionDecision.id).projectId, productionProject.id);
 
+  // Advance real Kernel simulation ticks and let the existing autonomous
+  // organization scheduler finish the queued budget project and production chain.
+  for (let tick = 0; tick < 4; tick += 1) {
+    const advanced = kernel.tick();
+    assert.equal(advanced.applied.status, 'applied', advanced.applied.code);
+    const orgCycle = submit(`organization-cycle-${tick}`, 'agent.command', { op: 'scheduler_tick' });
+    assert.equal(orgCycle.applied.status, 'applied', orgCycle.applied.code);
+  }
+  organizationState = kernel.getState().agentCivilization;
+  const completedProduction = organizationState.groups[organizationId].org.projects[productionProject.id];
+  assert.equal(completedProduction.status, 'completed');
+  assert.equal(completedProduction.outputIssued, true);
+  assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
+
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
