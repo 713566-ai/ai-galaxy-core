@@ -66,6 +66,20 @@ try {
     assert.equal(directory.accept(b, { now: 7000 }).accepted, false);
   });
 
+  test('historical P2P peer records become untrusted bootstrap hints only', () => {
+    const network = new GalaxyNetwork({
+      legacyPeers: [
+        { nodeId: 'legacy-peer-1', address: '127.0.0.1', port: 4210, lastSeen: 1234, connected: true },
+        { nodeId: 'invalid-peer', address: ' ', port: 0 },
+      ],
+    });
+    assert.equal(network.legacyPeerCandidates.size, 1);
+    assert.equal(network.seedNodes.length, 1);
+    assert.equal(network.seedNodes[0].host, '127.0.0.1');
+    assert.equal(network.legacyPeerCandidates.get('127.0.0.1:4210').trust, 'unverified');
+    assert.equal(network.directory.list().length, 0, 'legacy records are never trusted as authenticated peers');
+  });
+
   test('network capability advertisement composes with Domain 4 factory metadata', () => {
     const network = new GalaxyNetwork({
       identity: NodeIdentity.loadOrCreate(),
