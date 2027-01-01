@@ -263,7 +263,9 @@ class GalaxyNetwork extends EventEmitter {
     this.importLegacyPeers(options.legacyPeers || []);
     this.capabilityProvider = typeof options.capabilityProvider === 'function'
       ? options.capabilityProvider
-      : () => options.capabilities || ['galaxy-node', 'peer-discovery'];
+      : () => options.capabilities ||
+        (this.identity.profile && this.identity.profile.capabilities.length
+          ? this.identity.profile.capabilities : ['galaxy-node', 'peer-discovery']);
     this.socket = null;
     this.state = 'stopped';
     this.lastError = null;
