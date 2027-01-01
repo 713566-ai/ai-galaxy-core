@@ -22,6 +22,7 @@ class LoopbackDiscovery extends EventEmitter {
       throw new TypeError('a persistent node registry is required');
     }
     this.identity = options.identity;
+    this.identityLifecycle = options.identityLifecycle || null;
     this.registry = options.registry;
     this.discoveryDirectory = path.resolve(options.discoveryDirectory ||
       path.join(os.tmpdir(), 'ai-galaxy-loopback-discovery'));
@@ -117,8 +118,19 @@ class LoopbackDiscovery extends EventEmitter {
     return [...discovered.values()];
   }
 
+  _identityActive() {
+    if (!this.identityLifecycle) return true;
+    if (typeof this.identityLifecycle.resolve !== 'function') return false;
+    return this.identityLifecycle.resolve(this.identity.id).status === 'active';
+  }
+
   async _scan() {
     if (!this.started || this.scanRunning) return [];
+    if (!this._identityActive()) {
+      this.emit('discovery-error', new Error('local node identity is not active; discovery is disabled'));
+      await this.stop();
+      return [];
+    }
     this.scanRunning = true;
     try {
       this._publishEndpoint();
@@ -130,6 +142,7 @@ class LoopbackDiscovery extends EventEmitter {
 
   async start() {
     if (this.started) return this.health();
+    if (!this._identityActive()) throw new Error('local node identity is not active; loopback discovery is denied');
     fs.mkdirSync(this.discoveryDirectory, { recursive: true, mode: 0o700 });
     const health = await this.network.start();
     if (health.address.host !== '127.0.0.1') {
