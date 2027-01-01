@@ -1,6 +1,6 @@
 # AI Galaxy Feature Registry
 
-**Registry version:** 1.2.0  
+**Registry version:** 1.3.0  
 **ID policy:** IDs are permanent; retired items remain in history and are never
 reused. Requirement status is not subsystem runtime status.
 
