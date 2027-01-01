@@ -127,7 +127,7 @@ public final class GalaxyRadioPlugin extends Plugin {
         }
         if (!hasRequiredScanPermission()) {
             call.reject("Bluetooth discovery permission is not granted",
-                "galaxy_radio.permission_required", permissionResult());
+                "galaxy_radio.permission_required");
             return;
         }
         if (!safeIsEnabled(adapter)) {
@@ -164,7 +164,7 @@ public final class GalaxyRadioPlugin extends Plugin {
 
             @Override
             public void onScanFailed(int errorCode) {
-                scanning = false;
+                stopScanInternal();
                 JSObject event = new JSObject();
                 event.put("code", errorCode);
                 notifyListeners("bleScanError", event);
