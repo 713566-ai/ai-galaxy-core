@@ -611,6 +611,31 @@ function createAgentFactory(options = {}) {
     });
   }
 
+  async function invokeAgent(agentId, input = {}) {
+    if (typeof agentId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(agentId)) {
+      throw new TypeError('agentId is invalid');
+    }
+    const entry = registry.find(agentId);
+    const agent = initializedAgents.get(agentId);
+    if (!entry || !agent || typeof agent.invoke !== 'function') {
+      throw Object.assign(new Error(`agent is not initialized for execution: ${agentId}`), {
+        code: 'agent.not_initialized',
+      });
+    }
+    const trust = String(entry.trust || 'unverified').toLowerCase();
+    if (['revoked', 'blocked', 'suspended'].includes(trust)) {
+      throw Object.assign(new Error(`agent execution is blocked by trust state: ${trust}`), {
+        code: 'agent.trust_blocked',
+      });
+    }
+    if (entry.lifecycle && entry.lifecycle.state && entry.lifecycle.state !== 'active') {
+      throw Object.assign(new Error('agent lifecycle is not active'), {
+        code: 'agent.lifecycle_inactive',
+      });
+    }
+    return agent.invoke(input);
+  }
+
   function restore() {
     return Object.freeze({
       restoredAt: new Date().toISOString(),
@@ -630,6 +655,7 @@ function createAgentFactory(options = {}) {
     importLegacyAgents,
     specialize,
     rollbackSpecialization,
+    invokeAgent,
     testAgent: core.testAgent,
     getAgent: core.getAgent,
     restore,
