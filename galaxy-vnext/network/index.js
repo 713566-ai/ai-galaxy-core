@@ -544,6 +544,7 @@ class GalaxyNetwork extends EventEmitter {
       ok: this.state === 'started',
       state: this.state,
       nodeId: this.identity.nodeId,
+      identityStatus: this.identityLifecycle ? this.identityLifecycle.resolve(this.identity.nodeId).status : 'unmanaged',
       address: { host: this.host, port: this.port },
       peers: this.directory.stats(),
       registry: this.registry
