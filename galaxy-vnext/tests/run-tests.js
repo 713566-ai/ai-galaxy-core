@@ -22,6 +22,7 @@ const { phase4AgentTests } = require('./phase4-agents');
 const { phase41RuntimeTests } = require('./phase4-1-runtime');
 const { runRelayForwarderTests } = require('./relay-forwarder');
 const { runNetworkLoopbackDiscoveryTests } = require('./network-loopback-discovery');
+const { runNetworkNodeConsentTests } = require('./network-node-consent');
 
 function mkTmp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-vnext-'));
@@ -284,6 +285,7 @@ function sysAuth() { return { role: 'system', sourceKind: 'system', sourceId: 't
   console.log('--- Galaxy Network relay suite ---');
   results.push(await test('Galaxy Network opaque relay forwarding security', runRelayForwarderTests));
   results.push(await test('Domain 11 loopback node identity, discovery and persistent registry', runNetworkLoopbackDiscoveryTests));
+  results.push(await test('Domain 11 owner-signed node consent and revocation', runNetworkNodeConsentTests));
 
   console.log('--- Phase 4.1 suites ---');
   results.push(...await phase41RuntimeTests());
