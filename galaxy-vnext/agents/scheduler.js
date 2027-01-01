@@ -49,6 +49,40 @@ class AgentScheduler {
     return ids.slice(start).concat(ids.slice(0, start)).slice(0, Math.max(0, Math.min(limit, CAPS.AGENT_COUNT)));
   }
 
+  _syncCollectiveKnowledge(agentId) {
+    if (!this.civilizationMemory || typeof this.civilizationMemory.query !== 'function') return 0;
+    const state = this.kernel.getState();
+    const ac = ensureAgentCivilizationState(state);
+    const record = ac.agents[agentId];
+    if (!record || record.lifecycle.state !== LIFECYCLE_STATE.ACTIVE) return 0;
+    const empire = record.identity.empireId ? state.empires[record.identity.empireId] : null;
+    const civilizationId = empire && empire.civilizationId;
+    if (!civilizationId) return 0;
+    const entries = this.civilizationMemory.query(
+      { civilizationId, kind: 'collective_knowledge', limit: 32 },
+      { agentId, civilizationId },
+    );
+    let imported = 0;
+    for (const entry of entries) {
+      const actionMatch = /action=([a-z0-9_]+)/.exec(entry.content);
+      if (!actionMatch) continue;
+      const topic = actionMatch[1];
+      const content = `Collective evidence from ${entry.content}`;
+      const current = record.memory.knowledge.find(item =>
+        item.topic === topic && item.originAgentId === `collective:${civilizationId}`);
+      if (current && current.content === content) continue;
+      const result = this.command(agentId, record.identity.kind === 'dev' ? 'dev.command' : 'agent.command', {
+        op: 'memory', action: 'add_knowledge', topic, content,
+        confidence: entry.confidence, originAgentId: `collective:${civilizationId}`,
+      });
+      if (result.applied && result.applied.status === 'applied') imported += 1;
+      else throw Object.assign(new Error('Kernel rejected collective knowledge import'), {
+        code: result.applied && result.applied.code || 'agent.collective_knowledge_import_failed',
+      });
+    }
+    return imported;
+  }
+
   _readAgentStatus(agentId) {
     if (typeof this.kernel.getAgentStatus === 'function') {
       return this.kernel.getAgentStatus(agentId);
@@ -100,7 +134,13 @@ class AgentScheduler {
     for (let i = 0; i < ids.length; i++) {
       const agentId = ids[i];
       try {
-        const record = ac.agents[agentId];
+        let record = ac.agents[agentId];
+        if (!record || record.lifecycle.state !== LIFECYCLE_STATE.ACTIVE) continue;
+        const collectiveKnowledgeImported = this._syncCollectiveKnowledge(agentId);
+        if (collectiveKnowledgeImported > 0) report.collectiveKnowledgeImported = (report.collectiveKnowledgeImported || 0) + collectiveKnowledgeImported;
+        const planningState = this.kernel.getState();
+        const planningAc = ensureAgentCivilizationState(planningState);
+        record = planningAc.agents[agentId];
         if (!record || record.lifecycle.state !== LIFECYCLE_STATE.ACTIVE) continue;
 
         let llmHint = null;
