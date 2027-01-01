@@ -148,6 +148,11 @@ class LoopbackDiscovery extends EventEmitter {
     if (this.started) return this.health();
     if (!this._identityActive()) throw new Error('local node identity is not active; loopback discovery is denied');
     fs.mkdirSync(this.discoveryDirectory, { recursive: true, mode: 0o700 });
+    const directoryStat = fs.lstatSync(this.discoveryDirectory);
+    if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) {
+      throw new Error('loopback discovery directory must be a real directory, not a symlink');
+    }
+    try { fs.chmodSync(this.discoveryDirectory, 0o700); } catch (_) {}
     const health = await this.network.start();
     if (health.address.host !== '127.0.0.1') {
       await this.network.stop();
