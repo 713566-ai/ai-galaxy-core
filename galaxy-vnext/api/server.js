@@ -106,6 +106,24 @@ function createServer(kernel, options = {}) {
       if (method === 'GET' && url.pathname === '/api/civilization/health' && compositionRoot) {
         return sendJson(res, 200, { ok: true, health: compositionRoot.health() });
       }
+      if (method === 'GET' && url.pathname === '/api/network/status' && compositionRoot) {
+        const network = compositionRoot.services && compositionRoot.services.galaxyNetwork;
+        if (!network) return sendJson(res, 503, { ok: false, error: { code: 'galaxy_net.unavailable' } });
+        return sendJson(res, 200, { ok: true, network: network.health(), peers: network.directory.list() });
+      }
+      if (method === 'GET' && url.pathname === '/api/agent-factory/status' && compositionRoot) {
+        const factory = compositionRoot.services && compositionRoot.services.agentFactory;
+        if (!factory) return sendJson(res, 503, { ok: false, error: { code: 'agent_factory.unavailable' } });
+        const agents = factory.registry.list();
+        return sendJson(res, 200, {
+          ok: true,
+          agentFactory: {
+            registeredCount: agents.length,
+            agents: agents.map((agent) => ({ id: agent.id, role: agent.role, status: agent.status })),
+            templates: Object.keys(factory.templates).sort(),
+          },
+        });
+      }
       if (method === 'GET' && url.pathname === '/api/state') {
         const meta = kernel.getStorageMeta();
         return sendJson(res, 200, {
