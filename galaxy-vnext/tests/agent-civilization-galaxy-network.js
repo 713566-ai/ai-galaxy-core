@@ -220,6 +220,7 @@ async function main() {
     a.network.emit('peer-blocked', { nodeId: b.identity.id, reason: 'test-block' });
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
+    assert.equal(bridgeA.health().quarantinedPeerCount, 1);
     a.network.emit('secure-message', {
       from: b.identity.id,
       value: {
@@ -233,6 +234,7 @@ async function main() {
     });
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-block-recovered' });
+    assert.equal(bridgeA.health().quarantinedPeerCount, 0);
     a.network.emit('secure-message', {
       from: b.identity.id,
       value: {
@@ -247,6 +249,7 @@ async function main() {
     assert.equal(bridgeA.getPeerPresence(b.identity.id).civilizations[0].civilizationId, 'civ-b-recovered');
     a.network.emit('peer-path-suspect', { nodeId: b.identity.id, missedProbes: 3 });
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
+    assert.equal(bridgeA.health().quarantinedPeerCount, 1);
     // A path-suspect peer stays quarantined even if a delayed secure-message
     // event arrives while the old channel object still reports established.
     a.network.emit('secure-message', {
@@ -263,6 +266,7 @@ async function main() {
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     // Only a newly established authenticated channel clears path quarantine.
     a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-path-recovered' });
+    assert.equal(bridgeA.health().quarantinedPeerCount, 0);
     a.network.emit('secure-message', {
       from: b.identity.id,
       value: {
@@ -295,8 +299,9 @@ async function main() {
     a.network.directory.prune(Date.now() + 10 * 60 * 1000);
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
+    assert.equal(bridgeA.health().quarantinedPeerCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (35 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (40 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
