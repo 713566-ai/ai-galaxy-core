@@ -405,3 +405,11 @@ also visited persistent organizations during scheduler maintenance. Organization
 now excluded from team-only expiry/conflict maintenance and remain governed by their
 own autonomous organization cycle. Integration coverage verifies that organizations
 survive repeated world ticks while joint production progresses.
+
+Governance-funded general organization projects now persist their originating decision
+ID directly in the Kernel-owned project record, not only in the command response. This
+closes the attribution gap in project learning: once the autonomous organization cycle
+finishes the project, reconciliation can associate the terminal result with the
+accepted collective decision and publish its measured success/failure and budget
+evidence exactly once. Integration coverage verifies the stored correlation and
+resulting civilization-memory record.
