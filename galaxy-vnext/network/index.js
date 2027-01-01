@@ -21,7 +21,10 @@ function canonical(value) {
 }
 
 function publicKeyDer(publicKey) {
-  return crypto.createPublicKey(publicKey).export({ type: 'spki', format: 'der' });
+  const key = publicKey && publicKey.type === 'public'
+    ? publicKey
+    : crypto.createPublicKey(publicKey);
+  return key.export({ type: 'spki', format: 'der' });
 }
 
 class NodeIdentity {
