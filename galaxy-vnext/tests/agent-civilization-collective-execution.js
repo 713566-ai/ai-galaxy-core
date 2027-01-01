@@ -450,6 +450,27 @@ try {
   assert.equal(allianceRetry.allianceId, alliance.id);
   assert.equal(kernel.getState().agentCivilization.orgAlliances[alliance.id].memberOrgIds.length, 2);
 
+  const technologyDecision = governance.create({
+    id: 'decision-share-allied-technology', civilizationId: 'execution-civ',
+    topic: 'share engineering technology with the allied research organization',
+    options: ['organization:share_technology', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, [tradeState.groups[organizationId].leaderId, tradeState.groups[secondOrganization.id].leaderId]);
+  governance.vote(technologyDecision.id, tradeState.groups[organizationId].leaderId,
+    'organization:share_technology', 12);
+  const technologyShared = governance.vote(technologyDecision.id,
+    tradeState.groups[secondOrganization.id].leaderId, 'organization:share_technology', 12);
+  assert.equal(technologyShared.execution.action, 'share_alliance_technology');
+  assert.equal(technologyShared.execution.techId, 'tech_basic_tooling');
+  const technologyState = kernel.getState().agentCivilization;
+  const sharedTech = technologyState.groups[secondOrganization.id].org.tech.unlocked.tech_basic_tooling;
+  assert.ok(sharedTech);
+  assert.equal(sharedTech.source, 'shared');
+  assert.equal(sharedTech.decisionId, technologyDecision.id);
+  const technologyRetry = executor.execute(technologyDecision.id);
+  assert.equal(technologyRetry.techId, 'tech_basic_tooling');
+  assert.equal(technologyRetry.results[0].duplicate, true);
+
   const tradeDecision = governance.create({
     id: 'decision-propose-interorganization-trade', civilizationId: 'execution-civ',
     topic: 'exchange treasury for research organization resources',
