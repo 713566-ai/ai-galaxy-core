@@ -65,9 +65,11 @@ cannot replace a valid `NodeConsentStore` grant. Consent revocation is enforced 
 peers as an owner-signed notice. Receivers verify the signature against an
 explicit node-to-owner-key trust resolver and persist a monotonic revocation
 ledger. Conflicting valid owner statements at one sequence quarantine the node
-rather than choosing one. This local propagation does not claim a global
-revocation service, guaranteed delivery while offline, or immediate teardown
-of every active transport path.
+rather than choosing one. A receiver that accepts a revocation blocks the peer in its local UDP
+transport and tears down its existing SecureChannel. This local propagation
+does not claim a global revocation service or guaranteed delivery while a
+peer is offline; disconnected peers must synchronize revocation state before
+being admitted for privileged work.
 
 ## Security and deployment boundary
 
