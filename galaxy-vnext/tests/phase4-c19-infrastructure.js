@@ -161,7 +161,7 @@ async function phase4C19InfrastructureTests() {
 
       // Multi-org chain: org1 trades extracted resources -> org2 manufactures finished goods
       createInfraAsset(ac, st, org2.id, 'ag3', 'manufacturing_facility', 2);
-      org2.org.tech.unlocked.industrial_tooling = 2;
+      org2.org.tech.unlocked.tech_industrial_assembly = { id: 'tech_industrial_assembly', level: 2 };
       const ag = proposeOrgTrade(ac, st, org1.id, org2.id, 'ag1', {
         offerKind: 'resources', offerAmount: 6, requestKind: 'treasury', requestAmount: 8, installments: 1,
       }, 6);
