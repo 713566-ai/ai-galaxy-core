@@ -1,7 +1,7 @@
 'use strict';
 
 const { assert, test } = require('./harness');
-const { adaptOrgSpecialization } = require('../agents/organizations');
+const { adaptOrgSpecialization, selectAutonomousProductionChain } = require('../agents/organizations');
 
 async function phase69OrganizationAdaptationTests() {
   const results = [];
@@ -62,6 +62,29 @@ async function phase69OrganizationAdaptationTests() {
     assert.equal(weakResult.changed, false);
     assert.equal(weakResult.reason, 'no_supported_advantage');
     assert.equal(weak.org.specialization, 'trade');
+  }));
+
+  results.push(await test('autonomous production chain selection respects needs, technology, infrastructure and available balances', async () => {
+    const organization = {
+      id: 'org-chain-select', leaderId: 'agent-lead',
+      org: {
+        specialization: 'engineering', treasury: 40, reservedBudget: 0,
+        resources: 20, reservedResources: 0,
+        tech: { unlocked: { tech_resource_efficiency: true, tech_industrial_tooling: true, tech_research_methodology: true } },
+        infrastructure: { assets: {
+          extraction: { id: 'extraction', type: 'extraction_facility', status: 'operational', level: 1, capacity: 10, efficiency: 1 },
+          manufacturing: { id: 'manufacturing', type: 'manufacturing_facility', status: 'operational', level: 1, capacity: 10, efficiency: 1 },
+          research: { id: 'research', type: 'research_center', status: 'operational', level: 1, capacity: 10, efficiency: 1 },
+        } },
+      },
+    };
+    assert.equal(selectAutonomousProductionChain(organization, { resourceShortage: true }), 'chain_extraction');
+    organization.org.specialization = 'trade';
+    assert.equal(selectAutonomousProductionChain(organization, { fundingShortage: true }), 'chain_finished');
+    organization.org.specialization = 'research';
+    assert.equal(selectAutonomousProductionChain(organization, { knowledgeNeed: true }), 'chain_services');
+    organization.org.infrastructure.assets.research.status = 'offline';
+    assert.notEqual(selectAutonomousProductionChain(organization, { knowledgeNeed: true }), 'chain_services');
   }));
 
   return results;
