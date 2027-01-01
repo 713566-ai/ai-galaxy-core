@@ -155,3 +155,47 @@ try {
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
+
+async function testEncryptedUdpTransport() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-secure-udp-'));
+  const left = new GalaxyNetwork({ host: '127.0.0.1', port: 0, identityPath: path.join(root, 'left.json') });
+  const right = new GalaxyNetwork({ host: '127.0.0.1', port: 0, identityPath: path.join(root, 'right.json') });
+  try {
+    await left.start();
+    right.seedNodes.push({ host: '127.0.0.1', port: left.port });
+    await right.start();
+    const deadline = Date.now() + 2000;
+    while (Date.now() < deadline &&
+      (!left.directory.get(right.identity.nodeId) || !right.directory.get(left.identity.nodeId))) {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    }
+    assert.ok(left.directory.get(right.identity.nodeId));
+    assert.ok(right.directory.get(left.identity.nodeId));
+    const received = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('encrypted UDP delivery timed out')), 3000);
+      right.once('secure-message', (message) => {
+        clearTimeout(timer);
+        resolve(message);
+      });
+    });
+    const sent = await left.sendSecure(right.identity.nodeId, { type: 'civilization.agent-event', payload: { agentId: 'agent-7' } });
+    assert.equal(sent.sent, true);
+    const message = await received;
+    assert.equal(message.from, left.identity.nodeId);
+    assert.deepEqual(message.value, {
+      type: 'civilization.agent-event',
+      payload: { agentId: 'agent-7' },
+    });
+    assert.equal(left.health().secureChannels, 1);
+    assert.equal(right.health().secureChannels, 1);
+    process.stdout.write('PASS live UDP peer handshake and encrypted message delivery\\n');
+  } finally {
+    await Promise.all([left.stop(), right.stop()]);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+testEncryptedUdpTransport().catch((error) => {
+  process.stderr.write((error.stack || String(error)) + '\\n');
+  process.exitCode = 1;
+});
