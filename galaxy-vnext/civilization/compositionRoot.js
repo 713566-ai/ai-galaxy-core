@@ -299,7 +299,10 @@ class CivilizationCompositionRoot {
         economicExpansion: false,
         technologyIntelligence: false,
       },
-      galaxyNetworkIntegration: this.services.networkBridge\n        ? statusMethod(this.services.networkBridge, ['health'])\n        : { ok: false, status: 'not_configured' },\n      agentFactoryIntegration: this.services.agentDeployment
+      galaxyNetworkIntegration: this.services.networkBridge
+        ? statusMethod(this.services.networkBridge, ['health'])
+        : { ok: false, status: 'not_configured' },
+      agentFactoryIntegration: this.services.agentDeployment
         ? { enabled: true, status: 'available', detail: statusMethod(this.services.agentDeployment, ['status']) }
         : { enabled: false, status: 'not_configured' },
       autonomousCyclesEnabled: false,
