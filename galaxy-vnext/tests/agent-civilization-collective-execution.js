@@ -61,7 +61,7 @@ try {
   const collective = createCollectiveKnowledge({ kernel, memory });
   const decisionFile = path.join(root, 'decisions.json');
   const decisions = createCollectiveDecisionEngine({ statePath: decisionFile });
-  const executor = createCollectiveActionExecutor({ scheduler, decisions });
+  const executor = createCollectiveActionExecutor({ scheduler, decisions, memory });
   const governance = createCollectiveGovernance({ decisions, executor });
   const decision = governance.create({
     id: 'decision-execution-goal', civilizationId: 'execution-civ',
