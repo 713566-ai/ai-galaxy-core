@@ -48,11 +48,13 @@ async function main() {
       kind: 'world',
     });
     assert.equal(deployed.factoryRegistered, true);
+    assert.equal(deployed.factoryRuntimeReady, true);
     assert.equal(deployed.worldCreated, true);
     assert.equal(deployed.lifecycle, 'active');
     assert.ok(registry.find(spec.id));
     assert.equal(services.kernel.getState().agentCivilization.agents[spec.id].lifecycle.state, 'active');
     assert.ok(services.agentDeployment.get(spec.id).factoryAgent);
+    assert.equal(typeof services.agentDeployment.get(spec.id).runtimeAgent.invoke, 'function');
     const repeated = await services.agentDeployment.deploy({
       civilizationId: 'factory-civ',
       empireId: 'factory-emp',
