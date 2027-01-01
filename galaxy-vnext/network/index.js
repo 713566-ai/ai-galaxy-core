@@ -257,6 +257,8 @@ class GalaxyNetwork extends EventEmitter {
       ? new NodeRegistry({ filePath: options.registryPath }) : null);
     this.ownsRegistry = !options.registry && Boolean(options.registryPath);
     this.host = options.host || '127.0.0.1';
+    this.publicHost = typeof options.publicHost === 'string' && options.publicHost.trim()
+      ? options.publicHost.trim() : this.host;
     this.port = Number.isInteger(options.port) ? options.port : 0;
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
     this.endpointCandidates = new Map();
@@ -332,7 +334,7 @@ class GalaxyNetwork extends EventEmitter {
       role !== 'mesh-relay' || relayAuthorized
     );
     return this.identity.createAdvertisement({
-      host: this.host,
+      host: this.publicHost,
       port: this.port,
       capabilities: filteredCapabilities,
       roles: advertisedRoles,
@@ -724,7 +726,7 @@ class GalaxyNetwork extends EventEmitter {
       state: this.state,
       nodeId: this.identity.nodeId,
       identityStatus: this.identityLifecycle ? this.identityLifecycle.resolve(this.identity.nodeId).status : 'unmanaged',
-      address: { host: this.host, port: this.port },
+      address: { host: this.host, publicHost: this.publicHost, port: this.port },
       peers: this.directory.stats(),
       discovery: { ...this.discoveryStats, endpointCandidates: this.endpointCandidates.size,
         topologyNodes: this.topology().length, fanout: this.discoveryFanout },
