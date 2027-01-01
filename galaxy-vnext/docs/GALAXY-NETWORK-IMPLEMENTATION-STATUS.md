@@ -25,6 +25,16 @@ silently invalidate the protected architecture evidence.
 - Relay capability advertisement, health reporting and shutdown cleanup.
 - Public `GalaxyNetwork.sendViaRelay(...)` API; relay remains disabled unless
   `network.relay.enabled === true` is configured.
+- Inter-network UDP discovery through configured seed/rendezvous nodes.
+- Dynamic peer topology with bounded signed peer referrals and gossip snapshots.
+- Referral signatures bind the issuer, peer identity, observed endpoint and expiry;
+  each referred peer still has to complete its own identity-authenticated
+  SecureChannel handshake.
+- Rendezvous-observed UDP endpoint candidates, simultaneous outbound hello
+  attempts (UDP hole punching), authenticated endpoint rebinding and a separate
+  `publicHost` setting for wildcard-bound sockets.
+- Discovery health metrics for announcements, accepted referrals, endpoint
+  updates, hole-punch attempts and topology size.
 
 ## Verification actually performed
 
@@ -35,8 +45,12 @@ silently invalidate the protected architecture evidence.
 - Localhost UDP integration with four independent GalaxyNetwork instances:
   origin, two relays and destination. The test verifies end-to-end payload
   delivery through both relay hops.
-- These are local loopback results. They do not establish cross-network reachability,
-  NAT traversal, Internet-scale operation, anonymity or production security.
+- A real three-node UDP integration test verifies inter-network discovery through
+  a separate rendezvous node, signed peer referrals, topology convergence and
+  authenticated peer-to-peer SecureChannel establishment.
+- The UDP integration ran on loopback in GitHub Actions. It verifies the
+  rendezvous/referral/hole-punch code path, but does not prove reachability across
+  arbitrary public networks or production NATs.
 
 ## Explicitly not implemented or not qualified
 
@@ -44,8 +58,11 @@ silently invalidate the protected architecture evidence.
   protections.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
   kill-switch or leak qualification.
-- NAT traversal, rendezvous alternatives, cross-network relay fallback or public
-  bootstrap infrastructure.
+- STUN/TURN interoperability, symmetric-NAT prediction, ICE candidate gathering,
+  multi-rendezvous failover or public bootstrap infrastructure. Current
+  rendezvous-assisted UDP hole punching works only when the NAT mapping is
+  peer-reachable; symmetric or restrictive NAT may require a separately
+  configured relay path.
 - Durable owner-consent grants, revocation and hash-chained consent audit. The
   relay callback is a local fail-closed policy hook, not a substitute for that store.
 - Multi-host adversarial/privacy qualification and independent cryptographic review.
