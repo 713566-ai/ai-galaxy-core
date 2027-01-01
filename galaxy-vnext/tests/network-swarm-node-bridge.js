@@ -137,6 +137,25 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(result.result.inference.status, 'SUCCEEDED');
     assert.equal(inferenceCalls, 1, 'remote task ran through the actual Agent Factory invokeAgent path');
 
+    const duplicateOffer = {
+      protocol: 'galaxy-swarm-task/1', type: 'offer', taskId: 'remote-task-1',
+      dataClass: 'task-metadata',
+      task: { taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
+        prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' } },
+    };
+    const deduplicated = new Promise((resolve) => bridgeB.once('task-deduplicated', resolve));
+    await a.sendSecure(bIdentity.nodeId, duplicateOffer);
+    const duplicateEvent = await deduplicated;
+    assert.equal(duplicateEvent.taskId, 'remote-task-1');
+    assert.equal(inferenceCalls, 1, 'replayed task ID reuses cached result and never invokes Agent Factory twice');
+
+    const conflictEventPromise = new Promise((resolve) => bridgeB.once('task-id-conflict', resolve));
+    await a.sendSecure(bIdentity.nodeId, { ...duplicateOffer,
+      task: { ...duplicateOffer.task, prompt: 'Different payload reusing an existing task ID' } });
+    const conflictEvent = await conflictEventPromise;
+    assert.equal(conflictEvent.taskId, 'remote-task-1');
+    assert.equal(inferenceCalls, 1, 'conflicting task ID payload is rejected without execution');
+
     const revocation = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId);
     assert.equal(consentB.revoke(revocation).accepted, true);
     const propagated = await bridgeB.broadcastConsentRevocation(revocation);
