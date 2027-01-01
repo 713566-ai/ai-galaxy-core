@@ -108,10 +108,15 @@ async function runInterNetworkDiscoveryTests() {
       );
       assert.equal(reflexivePathEstablished, true,
         'a fresh third node establishes an authenticated channel using the signed STUN candidate relayed by rendezvous');
-      assert.ok(observer.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
+      const observerCandidates = observer.endpointCandidateSets.get(rightIdentity.nodeId) || [];
+      assert.ok(observerCandidates.some((candidate) =>
         candidate.host === '127.0.0.2' && candidate.port === right.port &&
-        candidate.source === 'signed-stun-advertisement'),
-      'fresh peer retains the signed reflexive candidate in its bounded candidate set');
+        candidate.source === 'signed-stun-advertisement'), JSON.stringify({
+          peer: observer.directory.get(rightIdentity.nodeId),
+          candidates: observerCandidates,
+          hubCandidates: hub.endpointCandidateSets.get(rightIdentity.nodeId) || [],
+          hubReferral: hub._buildPeerReferrals().find((referral) => referral.nodeId === rightIdentity.nodeId),
+        }) + ' fresh peer retains the signed reflexive candidate in its bounded candidate set');
       const newerNoMapping = right.identity.createAdvertisement({
         now: mappedAdvertisement.issuedAt + 1, host: '127.0.0.1', port: right.port,
       });
