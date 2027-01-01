@@ -353,16 +353,24 @@ try {
   });
   const spawnedD = scheduler.command('execution-agent-d', 'agent.command', { op: 'spawn', kind: 'world' });
   assert.equal(spawnedD.applied.status, 'applied', spawnedD.applied.code);
-  const secondTeam = scheduler.command('execution-agent-c', 'agent.command', {
+  submit('create-empire-e', 'empire.create', {
+    empireId: 'execution-emp-e', name: 'Execution Empire E', civilizationId: 'execution-civ',
+  });
+  submit('create-execution-agent-e', 'agent.create', {
+    agentId: 'execution-agent-e', name: 'execution-agent-e', empireId: 'execution-emp-e',
+  });
+  const spawnedE = scheduler.command('execution-agent-e', 'agent.command', { op: 'spawn', kind: 'world' });
+  assert.equal(spawnedE.applied.status, 'applied', spawnedE.applied.code);
+  const secondTeam = scheduler.command('execution-agent-d', 'agent.command', {
     op: 'group', action: 'create',
     group: { id: 'execution-second-organization-team', kind: 'team', name: 'Second Organization Team' },
   });
   assert.equal(secondTeam.applied.status, 'applied', secondTeam.applied.code);
-  const joinedD = scheduler.command('execution-agent-d', 'agent.command', {
+  const joinedE = scheduler.command('execution-agent-e', 'agent.command', {
     op: 'group', action: 'join', groupId: 'execution-second-organization-team',
   });
-  assert.equal(joinedD.applied.status, 'applied', joinedD.applied.code);
-  const secondOrganizationFormed = scheduler.command('execution-agent-c', 'agent.command', {
+  assert.equal(joinedE.applied.status, 'applied', joinedE.applied.code);
+  const secondOrganizationFormed = scheduler.command('execution-agent-d', 'agent.command', {
     op: 'organization', action: 'form', groupId: 'execution-second-organization-team',
     name: 'Second Civilization Organization', specialization: 'research',
   });
