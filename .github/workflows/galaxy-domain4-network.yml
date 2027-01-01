@@ -1,0 +1,38 @@
+name: Galaxy Domain 4 + Network
+
+on:
+  push:
+    branches:
+      - work/domain4-domain11-runtime-integration
+    paths:
+      - "galaxy-vnext/agents/**"
+      - "galaxy-vnext/network/**"
+      - "galaxy-vnext/civilization/**"
+      - "galaxy-vnext/tests/galaxy-network.js"
+      - "galaxy-vnext/tests/phase7-4-domain4-galaxy-net-integration.js"
+      - "galaxy-vnext/package.json"
+      - ".github/workflows/galaxy-domain4-network.yml"
+  pull_request:
+    paths:
+      - "galaxy-vnext/agents/**"
+      - "galaxy-vnext/network/**"
+      - "galaxy-vnext/civilization/**"
+      - "galaxy-vnext/tests/galaxy-network.js"
+      - "galaxy-vnext/tests/phase7-4-domain4-galaxy-net-integration.js"
+      - "galaxy-vnext/package.json"
+      - ".github/workflows/galaxy-domain4-network.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  domain4-network:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run Domain 4 and Galaxy Network integration tests
+        working-directory: galaxy-vnext
+        run: npm run test:domain4-network
