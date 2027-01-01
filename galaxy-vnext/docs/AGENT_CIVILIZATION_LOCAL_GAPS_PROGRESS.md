@@ -94,6 +94,25 @@ checks that a manually closed goal without measured target attainment is not
 published as a successful outcome; its CI run is in progress.
 
 
+## Collective task delegation
+
+- Collective governance now accepts a bounded `task:<kind>` action contract in
+  addition to `goal:<type>`.
+- An accepted task decision deterministically selects the first active
+  electorate member as coordinator. Through Kernel commands it creates one
+  assigned task for the coordinator and delegates one task to each peer.
+- Delegated tasks retain creator, assignee, delegation provenance, decision
+  correlation, stable task IDs, and a delegation message in Kernel-owned
+  civilization state. Repeated execution reuses the same Kernel command IDs,
+  preventing duplicate tasks or messages.
+- Supported task kinds are the existing dispatcher task kinds:
+  `gather_resources`, `research_module`, `share_knowledge`,
+  `group_coordination`, `trade_execution`, `dev_analysis`, `dev_spec`,
+  `dev_test`, and `dev_review`.
+- The integration test exercises the governance quorum, coordinator task,
+  peer delegation, persisted assignment/provenance/message, and idempotent
+  re-execution. CI confirmation is pending for this addition.
+
 ## Implemented in this workstream
 
 ### Persistent civilization memory
