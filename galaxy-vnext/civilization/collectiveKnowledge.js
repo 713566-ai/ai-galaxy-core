@@ -29,7 +29,7 @@ function parseMeasuredEvidence(entry, agentId) {
     kernel_measured_collective_task_outcome: base,
     kernel_measured_organization_project_outcome: [
       ...base, 'organization', 'specialization', 'techId', 'outputKind',
-      'outputAmount', 'budget', 'joint',
+      'outputAmount', 'outputProduced', 'budget', 'joint',
     ],
   };
   const required = schemas[entry.source];
