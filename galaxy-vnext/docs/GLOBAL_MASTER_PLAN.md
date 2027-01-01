@@ -8,7 +8,8 @@ and release acceptance are separate
 **Traceability:** [`FEATURE_REGISTRY.md`](./FEATURE_REGISTRY.md),
 [`SUBSYSTEM_CATALOG.md`](./SUBSYSTEM_CATALOG.md),
 [`SUBSYSTEM_SPECIFICATIONS.md`](./SUBSYSTEM_SPECIFICATIONS.md),
-[`DEVELOPMENT_ROADMAP.md`](./DEVELOPMENT_ROADMAP.md)
+[`DEVELOPMENT_ROADMAP.md`](./DEVELOPMENT_ROADMAP.md),
+[`AI_GALAXY_CANONICAL_GOAL.md`](./AI_GALAXY_CANONICAL_GOAL.md) (Domain #11 § 4 addition)
 
 ## 1. Immutable primary objective
 
