@@ -133,13 +133,13 @@ claim discovery across routed subnets or the public Internet.
 ## Agent Factory and Swarm task bridge
 
 ```js
-const { SwarmNodeBridge } = require('./swarmNodeBridge');
+const { SwarmNodeBridge, createAgentFactoryTaskExecutor } = require('./swarmNodeBridge');
 
 const bridge = new SwarmNodeBridge({
   network,
   swarmIntelligence,
   consentStore,
-  executeTask: (task, context) => localAgentFactoryDispatcher(task, context),
+  executeTask: createAgentFactoryTaskExecutor(agentFactory, { defaultAgentId: 'node-worker-agent' }),
 });
 bridge.start();
 const result = await bridge.offerTask(remoteNodeId, task);
