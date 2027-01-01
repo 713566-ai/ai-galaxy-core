@@ -16,6 +16,7 @@ const { TechnologySubsystemIngress } = require('./ingress/technologySubsystemIng
 const { createPersistentCivilizationMemory } = require('./persistentMemory');
 const { createCollectiveDecisionEngine } = require('./collectiveDecision');
 const { createCivilizationLearningCycle } = require('./learningCycle');
+const { createCivilizationAgentDeployment } = require('./agentDeployment');
 
 const START_ORDER = Object.freeze([
   'kernel',
@@ -40,6 +41,7 @@ const DEFAULT_FACTORIES = Object.freeze({
   civilizationMemory: (config) => createPersistentCivilizationMemory(config),
   collectiveDecisions: (config) => createCollectiveDecisionEngine(config),
   learningCycle: (scheduler, memory) => createCivilizationLearningCycle({ scheduler, memory }),
+  agentDeployment: (config, deps) => createCivilizationAgentDeployment({ ...config, scheduler: deps.scheduler }),
 });
 
 function statusMethod(service, names) {
@@ -290,6 +292,9 @@ class CivilizationCompositionRoot {
         economicExpansion: false,
         technologyIntelligence: false,
       },
+      agentFactoryIntegration: this.services.agentDeployment
+        ? { enabled: true, status: 'available', detail: statusMethod(this.services.agentDeployment, ['status']) }
+        : { enabled: false, status: 'not_configured' },
       autonomousCyclesEnabled: false,
       civilizationLearningEnabled: Boolean(this.services.learningCycle),
       civilizationMemoryEnabled: Boolean(this.services.civilizationMemory),
