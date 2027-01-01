@@ -8,6 +8,7 @@ const MAX_TASK_BYTES = 65_536;
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const MAX_EXECUTED_TASKS = 2048;
 const EXECUTED_TASK_TTL_MS = 10 * 60_000;
+const REVOCATION_SYNC_PAGE_SIZE = 12;
 
 class SwarmNodeBridge extends EventEmitter {
   constructor(options = {}) {
@@ -37,7 +38,12 @@ class SwarmNodeBridge extends EventEmitter {
     this.remoteMembers = new Set();
     this.knownRemoteMembers = new Set();
     this.started = false;
-    this._onPeer = () => this.refreshRoster();
+    this._onPeer = (event) => {
+      this.refreshRoster();
+      if (event && typeof event.nodeId === 'string') {
+        this.syncRevocations(event.nodeId).catch((error) => this.emit('bridge-error', error));
+      }
+    };
     this._onPeerBlocked = () => this.refreshRoster();
     this._onMessage = (message) => this._handleMessage(message).catch((error) => {
       this.emit('bridge-error', error);
@@ -51,6 +57,9 @@ class SwarmNodeBridge extends EventEmitter {
     this.network.on('secure-message', this._onMessage);
     this.started = true;
     this.refreshRoster();
+    for (const peer of this.network.topology().filter((item) => item.secure)) {
+      this.syncRevocations(peer.nodeId).catch((error) => this.emit('bridge-error', error));
+    }
     return this.health();
   }
 
@@ -87,6 +96,35 @@ class SwarmNodeBridge extends EventEmitter {
     }
     this.remoteMembers = secure;
     return [...secure].sort();
+  }
+
+  async syncRevocations(peerNodeId) {
+    if (!this.started) throw new Error('SwarmNodeBridge must be started before revocation synchronization');
+    if (!this.revocationLedger) return { sent: false, reason: 'revocation_ledger_unavailable' };
+    if (typeof peerNodeId !== 'string' || !this.network.secureChannels.get(peerNodeId) ||
+        this.network.secureChannels.get(peerNodeId).state !== 'established') {
+      return { sent: false, reason: 'secure_peer_unavailable' };
+    }
+    await this.network.sendSecure(peerNodeId, {
+      protocol: PROTOCOL, type: 'consent-sync-request', cursor: 0,
+    });
+    this.emit('revocation-sync-started', { peerNodeId });
+    return { sent: true, peerNodeId };
+  }
+
+  async _sendRevocationSyncPage(peerNodeId, cursor) {
+    if (!this.revocationLedger || !Number.isSafeInteger(cursor) || cursor < 0) return;
+    const page = this.revocationLedger.exportSyncPage(cursor, REVOCATION_SYNC_PAGE_SIZE);
+    await this.network.sendSecure(peerNodeId, {
+      protocol: PROTOCOL, type: 'consent-sync-page', ...page,
+    });
+  }
+
+  async _gossipRevocationState(excludedPeerId) {
+    if (!this.revocationLedger) return;
+    const peers = this.network.topology().filter((peer) =>
+      peer.secure && peer.nodeId !== excludedPeerId);
+    await Promise.allSettled(peers.map((peer) => this._sendRevocationSyncPage(peer.nodeId, 0)));
   }
 
   _authorize(role, destination, dataClass) {
@@ -166,15 +204,52 @@ class SwarmNodeBridge extends EventEmitter {
     if (!message || typeof message.from !== 'string' || !message.value ||
         message.value.protocol !== PROTOCOL) return;
     const value = message.value;
+    if (value.type === 'consent-sync-request') {
+      if (!this.revocationLedger || !Number.isSafeInteger(value.cursor) || value.cursor < 0) return;
+      await this._sendRevocationSyncPage(message.from, value.cursor);
+      return;
+    }
+    if (value.type === 'consent-sync-page') {
+      if (!this.revocationLedger || !Number.isSafeInteger(value.cursor) ||
+          !Number.isSafeInteger(value.nextCursor) || value.cursor < 0 ||
+          value.nextCursor < value.cursor || !Array.isArray(value.records) ||
+          value.records.length > REVOCATION_SYNC_PAGE_SIZE ||
+          typeof value.done !== 'boolean') return;
+      let changed = false;
+      for (const record of value.records) {
+        if (!record || !['revocation', 'conflict'].includes(record.type) ||
+            !record.revocation || typeof record.revocation !== 'object') continue;
+        const result = this.revocationLedger.accept(record.revocation);
+        const subject = record.revocation.nodeId;
+        if (result.accepted && !result.duplicate) changed = true;
+        if (result.accepted || result.reason === 'owner_sequence_conflict') {
+          this.network.blockPeer(subject, 'verified-owner-consent-revocation-sync');
+        } else if (result.reason !== 'stale_owner_sequence') {
+          this.emit('revocation-sync-record-rejected', { from: message.from, result });
+        }
+      }
+      this.refreshRoster();
+      if (changed) await this._gossipRevocationState(message.from);
+      if (!value.done && value.nextCursor > value.cursor) {
+        await this.network.sendSecure(message.from, {
+          protocol: PROTOCOL, type: 'consent-sync-request', cursor: value.nextCursor,
+        });
+      } else if (value.done) {
+        this.emit('revocation-sync-complete', { peerNodeId: message.from, cursor: value.nextCursor });
+      }
+      return;
+    }
     if (value.type === 'consent-revocation') {
       if (!this.revocationLedger) {
         this.emit('revocation-rejected', { from: message.from, reason: 'revocation_ledger_unavailable' });
         return;
       }
       const result = this.revocationLedger.accept(value.revocation);
+      const subject = value.revocation && value.revocation.nodeId;
       if (result.accepted || result.reason === 'owner_sequence_conflict') {
-        this.network.blockPeer(message.from, 'verified-owner-consent-revocation');
+        if (typeof subject === 'string') this.network.blockPeer(subject, 'verified-owner-consent-revocation');
         this.refreshRoster();
+        if (result.accepted && !result.duplicate) await this._gossipRevocationState(message.from);
       }
       this.emit(result.accepted ? 'revocation-accepted' : 'revocation-rejected', { from: message.from, result });
       return;
@@ -289,6 +364,8 @@ class SwarmNodeBridge extends EventEmitter {
       cachedRemoteTasks: this.executedTasks.size,
       maxCachedRemoteTasks: MAX_EXECUTED_TASKS,
       maxTaskBytes: MAX_TASK_BYTES,
+      revocationSyncPageSize: REVOCATION_SYNC_PAGE_SIZE,
+      revocationLedger: this.revocationLedger ? this.revocationLedger.health() : null,
     };
   }
 
