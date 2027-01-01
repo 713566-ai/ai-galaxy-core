@@ -799,7 +799,9 @@ class GalaxyNetwork extends EventEmitter {
       status: 'healthy', missedProbes: 0, lastAuthenticatedAt: Date.now(),
       selectedEndpoint: { host: remote.address, port: remote.port },
     });
-    this.emit('secure-peer-established', { nodeId: peer.nodeId, sessionId: channel.health().sessionId });
+    if (!result.duplicate) {
+      this.emit('secure-peer-established', { nodeId: peer.nodeId, sessionId: channel.health().sessionId });
+    }
   }
 
   _handleSecureMessage(message, remote) {
