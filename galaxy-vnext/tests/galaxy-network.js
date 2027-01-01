@@ -33,7 +33,7 @@ try {
     assert.equal(exports.VpnModeService, undefined, 'VPN remains a separate unimplemented mode');
     assert.equal(exports.OnionModeService, undefined, 'onion remains a separate unimplemented mode');
     const source = fs.readFileSync(require.resolve('../network/index'), 'utf8');
-    assert.doesNotMatch(source, /require\\(['"][^'"]*kernel/i,
+    assert.doesNotMatch(source, /require\(['"][^'"]*kernel/i,
       'GAL-NET must not depend on SimulationKernel');
   });
 
