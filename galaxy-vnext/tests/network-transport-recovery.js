@@ -27,6 +27,8 @@ async function runTransportRecoveryTests() {
   let bAckSent = 0;
   let aAckReceived = 0;
   let bAckReceived = 0;
+  const aAckTargets = [];
+  const bRawAcks = [];
   const originalAHandleAck = a._handleSecureHelloAck.bind(a);
   const originalBHandleAck = b._handleSecureHelloAck.bind(b);
   a._handleSecureHelloAck = (ack, remote) => { aAckReceived += 1; return originalAHandleAck(ack, remote); };
@@ -36,7 +38,10 @@ async function runTransportRecoveryTests() {
   a.on('secure-peer-established', () => { aEstablishedEvents += 1; });
   b.on('secure-peer-established', () => { bEstablishedEvents += 1; });
   a._sendDatagram = async (packet, host, port) => {
-    if (packet && packet.type === 'SECURE_HELLO_ACK') aAckSent += 1;
+    if (packet && packet.type === 'SECURE_HELLO_ACK') {
+      aAckSent += 1;
+      aAckTargets.push({ host, port, ack: packet.ack });
+    }
     if (packet && packet.type === 'SECURE_HELLO' && !dropped) {
       dropped = true;
       attempts += 1;
@@ -58,6 +63,12 @@ async function runTransportRecoveryTests() {
   };
   try {
     await Promise.all([a.start(), b.start()]);
+    b.socket.on('message', (buffer, remote) => {
+      try {
+        const packet = JSON.parse(buffer.toString('utf8'));
+        if (packet.type === 'SECURE_HELLO_ACK') bRawAcks.push({ remote, ack: packet.ack });
+      } catch (_) {}
+    });
     const aPeer = a.directory.accept(b.advertisement());
     const bPeer = b.directory.accept(a.advertisement());
     assert.equal(aPeer.accepted, true);
@@ -80,6 +91,7 @@ async function runTransportRecoveryTests() {
       aChannel: a.secureChannels.get(b.identity.nodeId)?.health(),
       bChannel: b.secureChannels.get(a.identity.nodeId)?.health(),
       responseAttempts, droppedResponse, aAckSent, bAckSent, aAckReceived, bAckReceived,
+      aAckTargets, bRawAcks, bPort: b.port,
     }));
     assert.equal(aEstablishedEvents, 1, 'handshake retries emit one peer-established lifecycle event');
     assert.equal(bEstablishedEvents, 1, 'duplicate hellos do not repeat peer-established lifecycle events');
