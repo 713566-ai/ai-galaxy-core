@@ -41,6 +41,9 @@ function createCollectiveKnowledge(options = {}) {
           agentId, civilizationId,
         });
         for (const entry of entries) {
+          // Civilization-visible queries return peer entries too; only the
+          // authenticated owner is evaluated in this agent's evidence pass.
+          if (entry.ownerAgentId !== agentId) continue;
           const match = /^agent=([^ ]+) decision=([^ ]+) action=([a-zA-Z0-9_.:-]{1,96}) success=(true|false) measuredDelta=(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?) skill=([^ ]+)$/.exec(entry.content);
           if (!match || match[1] !== agentId || !Number.isSafeInteger(entry.tick) || entry.tick < 0 ||
               !Number.isFinite(Number(match[5]))) {
