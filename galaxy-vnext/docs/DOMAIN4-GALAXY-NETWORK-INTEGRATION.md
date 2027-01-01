@@ -77,3 +77,7 @@ same suite on Node.js 24.
 ## Factory-to-civilization lifecycle
 
 `agentFactory.createInCivilization(template, configuration, options)` is the canonical bridge from Domain 4 into the live civilization. It creates and persists the engineering agent specification, then asks `AgentScheduler.spawnAgent()` to register the base identity and spawn the autonomous lifecycle record using kernel commands. The factory does not write `WorldState` directly. The resulting agent appears in the kernel-owned `state.agents` and `state.agentCivilization.agents` collections and is eligible for scheduler rounds. Registration requires the scheduler's system/operator/admin authority; agent-originated commands cannot register arbitrary identities.
+
+## Runtime activation and compatibility
+
+The integrated Composition Root is enabled explicitly with `GALAXY_CIVILIZATION_ENABLED=1` (or `GALAXY_COMPOSITION_ROOT_ENABLED=1` / `GALAXY_NETWORK_ENABLED=1`). It defaults off to preserve the pre-existing kernel data directory and prevent a second, empty kernel from shadowing a world created by the legacy runtime layout. In integrated mode the root owns the kernel under its civilization data directory; use a consistent data directory for all restarts. Network binding remains loopback by default.
