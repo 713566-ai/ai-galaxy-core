@@ -25,6 +25,9 @@ function signedGrant(owner, nodeId, sequence = 1) {
       role: 'mesh-relay',
       mode: 'p2p/mesh',
       allowedDestinations: ['node:peer-1'],
+      allowedSegments: ['10.42.0.0/24'],
+      egressPolicy: 'deny-all-except-declared-segments',
+      dutyWindow: { timezone: 'UTC', hours: '00:00-24:00' },
       dataClasses: ['galaxy-internal'],
       quotas: { maxSessions: 2, maxBandwidthBps: 1000000, maxBytesPerDay: 5000000 },
     }],
@@ -84,22 +87,22 @@ async function runNetworkNodeConsentTests() {
     assert.equal(accepted.accepted, true, 'owner-signed grant is accepted');
     assert.equal(store.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
-      destination: 'node:peer-1', dataClass: 'galaxy-internal',
+      destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
       usage: { activeSessions: 1, bandwidthBps: 1000, bytesToday: 1000 },
     }).allowed, true, 'matching scoped request is authorized');
     assert.equal(store.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
-      destination: 'node:peer-2', dataClass: 'galaxy-internal',
+      destination: 'node:peer-2', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
       usage: { activeSessions: 1, bandwidthBps: 1000, bytesToday: 1000 },
     }).allowed, false, 'destination outside the owner grant is denied');
     assert.equal(store.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
-      destination: 'node:peer-1', dataClass: 'galaxy-internal',
+      destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
       usage: { activeSessions: 2, bandwidthBps: 1000, bytesToday: 1000 },
     }).allowed, false, 'session quota is enforced');
     assert.equal(store.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
-      destination: 'node:peer-1', dataClass: 'galaxy-internal',
+      destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
     }).allowed, false, 'missing quota telemetry fails closed');
 
     const forged = { ...grant, roles: [{ role: 'onion-exit', mode: 'onion' }] };
@@ -113,7 +116,7 @@ async function runNetworkNodeConsentTests() {
     assert.equal(restored.listGrants().length, 1, 'signed grant survives restart');
     assert.equal(restored.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
-      destination: 'node:peer-1', dataClass: 'galaxy-internal',
+      destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
       usage: { activeSessions: 0, bandwidthBps: 1000, bytesToday: 1000 },
     }).allowed, true);
 
@@ -121,7 +124,7 @@ async function runNetworkNodeConsentTests() {
     assert.equal(restored.revoke(revocation).accepted, true, 'owner-signed revocation is accepted');
     assert.equal(restored.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
-      destination: 'node:peer-1', dataClass: 'galaxy-internal',
+      destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
       usage: { activeSessions: 0, bandwidthBps: 1000, bytesToday: 1000 },
     }).allowed, false, 'revocation immediately overrides a previously valid grant');
 
