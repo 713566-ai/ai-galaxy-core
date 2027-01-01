@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
-const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'launch_production']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'launch_production']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -158,10 +158,45 @@ function createCollectiveActionExecutor(options = {}) {
       });
     }
 
+    if (isOrganization && actionType === 'pool_treasury') {
+      const organizations = Object.values(state.agentCivilization.groups || {})
+        .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+          group.members.filter(id => targets.includes(id)).length >= 2)
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const organization = organizations[0];
+      if (!organization) throw Object.assign(new Error('no active organization shared by at least two electorate members'), {
+        code: 'civ_action.organization_not_found',
+      });
+      for (const agentId of targets.filter(id => organization.members.includes(id))) {
+        const empire = state.empires[ac[agentId].identity.empireId];
+        const amount = Math.min(10, Math.floor(Math.max(0, empire.treasury || 0) * 0.1));
+        if (amount <= 0) { results.push({ agentId, amount: 0, applied: false, skipped: 'no_surplus_treasury' }); continue; }
+        const agent = ac[agentId];
+        const contributed = scheduler.command(agentId,
+          agent.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+          {
+            commandId: collectiveGroupCommandId(decision.id, agentId, 'pool_treasury'),
+            op: 'organization', action: 'contribute_treasury',
+            groupId: organization.id, amount,
+          });
+        const applied = contributed.applied && contributed.applied.status === 'applied';
+        results.push({ agentId, amount, applied, code: applied ? null : contributed.applied && contributed.applied.code });
+        if (!applied) throw Object.assign(new Error(`Kernel rejected treasury contribution for ${agentId}`), {
+          code: contributed.applied && contributed.applied.code || 'civ_action.kernel_rejected',
+          partialResults: results,
+        });
+      }
+      return Object.freeze({
+        decisionId, action: 'pool_organization_treasury', organizationId: organization.id,
+        civilizationId: decision.civilizationId, targeted: results.length,
+        applied: results.filter(item => item.applied).length, results,
+      });
+    }
+
     if (isOrganization && actionType === 'launch_production') {
       const organizations = Object.values(state.agentCivilization.groups || {})
         .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
-          group.members.includes(targets[0]) && group.leaderId === targets[0])
+          group.members.filter(id => targets.includes(id)).length >= 2 && targets.includes(group.leaderId))
         .sort((a, b) => a.id.localeCompare(b.id));
       const organization = organizations[0];
       if (!organization) throw Object.assign(new Error('an electorate coordinator must lead an active organization'), {
