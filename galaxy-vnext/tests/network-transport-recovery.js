@@ -19,7 +19,10 @@ async function runTransportRecoveryTests() {
     handshakeTimeoutMs: 4000, refreshIntervalMs: 30000 });
   let dropped = false;
   let attempts = 0;
+  let droppedResponse = false;
+  let responseAttempts = 0;
   const send = a._sendDatagram.bind(a);
+  const sendB = b._sendDatagram.bind(b);
   a._sendDatagram = async (packet, host, port) => {
     if (packet && packet.type === 'SECURE_HELLO' && !dropped) {
       dropped = true;
@@ -28,6 +31,16 @@ async function runTransportRecoveryTests() {
     }
     if (packet && packet.type === 'SECURE_HELLO') attempts += 1;
     return send(packet, host, port);
+  };
+  b._sendDatagram = async (packet, host, port) => {
+    if (packet && packet.type === 'SECURE_HELLO') {
+      responseAttempts += 1;
+      if (!droppedResponse) {
+        droppedResponse = true;
+        return;
+      }
+    }
+    return sendB(packet, host, port);
   };
   try {
     await Promise.all([a.start(), b.start()]);
@@ -43,6 +56,9 @@ async function runTransportRecoveryTests() {
     assert.equal(connected.state, 'established');
     assert.equal(dropped, true, 'first real UDP handshake datagram was intentionally lost');
     assert.ok(attempts >= 2, 'bounded retry sent another real UDP handshake datagram');
+    assert.equal(droppedResponse, true, 'first real UDP handshake response was intentionally lost');
+    assert.ok(responseAttempts >= 2,
+      'receiver replays its cached signed response when the exact same hello is retransmitted');
     assert.equal(b.secureChannels.get(a.identity.nodeId)?.state, 'established');
 
     await Promise.all([a.stop(), b.stop()]);
