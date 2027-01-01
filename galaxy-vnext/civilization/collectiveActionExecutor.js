@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
-const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -241,6 +241,65 @@ function createCollectiveActionExecutor(options = {}) {
         decisionId, action: 'pool_organization_treasury', organizationId: organization.id,
         civilizationId: decision.civilizationId, targeted: results.length,
         applied: results.filter(item => item.applied).length, results,
+      });
+    }
+
+    if (isOrganization && actionType === 'form_alliance') {
+      const organizations = Object.values(state.agentCivilization.groups || {})
+        .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+          group.members.length >= 2 && targets.includes(group.leaderId))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      if (organizations.length < 2) {
+        throw Object.assign(new Error('two active organizations with consenting leaders are required'), {
+          code: 'civ_action.insufficient_organizations',
+        });
+      }
+      const [founder, partner] = organizations;
+      const founderLeader = ac[founder.leaderId];
+      const partnerLeader = ac[partner.leaderId];
+      const allianceName = `Civilization alliance ${decision.id.slice(-8)}`;
+      let alliance = Object.values(state.agentCivilization.orgAlliances || {})
+        .find(item => item && item.founderOrgId === founder.id && item.name === allianceName);
+      if (!alliance) {
+        const created = scheduler.command(founder.leaderId,
+          founderLeader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+          {
+            commandId: collectiveGroupCommandId(decision.id, founder.leaderId, 'create_alliance'),
+            op: 'organization', action: 'create_alliance', groupId: founder.id,
+            alliance: { name: allianceName, sharedGoalKind: 'economic_growth', minReputation: 0.4 },
+          });
+        if (!created.applied || created.applied.status !== 'applied') {
+          throw Object.assign(new Error('Kernel rejected organization alliance creation'), {
+            code: created.applied && created.applied.code || 'civ_action.kernel_rejected',
+          });
+        }
+        alliance = Object.values(scheduler.kernel.getState().agentCivilization.orgAlliances || {})
+          .find(item => item && item.founderOrgId === founder.id && item.name === allianceName);
+      }
+      if (!alliance) throw Object.assign(new Error('created alliance is missing from Kernel state'), {
+        code: 'civ_action.alliance_not_persisted',
+      });
+      const refreshedPartner = scheduler.kernel.getState().agentCivilization.groups[partner.id];
+      if (!alliance.memberOrgIds.includes(partner.id)) {
+        const joined = scheduler.command(partner.leaderId,
+          partnerLeader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+          {
+            commandId: collectiveGroupCommandId(decision.id, partner.leaderId, 'join_alliance'),
+            op: 'organization', action: 'join_alliance',
+            groupId: partner.id, allianceId: alliance.id,
+          });
+        if (!joined.applied || joined.applied.status !== 'applied') {
+          throw Object.assign(new Error('Kernel rejected partner organization alliance membership'), {
+            code: joined.applied && joined.applied.code || 'civ_action.kernel_rejected',
+          });
+        }
+      }
+      const finalAlliance = scheduler.kernel.getState().agentCivilization.orgAlliances[alliance.id];
+      return Object.freeze({
+        decisionId, action: 'form_interorganization_alliance', allianceId: alliance.id,
+        organizationIds: [founder.id, partner.id], leaders: [founder.leaderId, partner.leaderId],
+        sharedGoalKind: finalAlliance.sharedGoalKind, applied: 2,
+        results: [{ organizationId: founder.id, applied: true }, { organizationId: partner.id, applied: true }],
       });
     }
 
