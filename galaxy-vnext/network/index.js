@@ -137,6 +137,11 @@ class NodeIdentity {
       publicKeyPem: this.publicKeyPem,
       host: typeof options.host === 'string' ? options.host : '127.0.0.1',
       port: Number.isInteger(options.port) && options.port >= 0 && options.port <= 65535 ? options.port : 0,
+      mappedEndpoint: options.mappedEndpoint && typeof options.mappedEndpoint.host === 'string' &&
+        options.mappedEndpoint.host.length <= 255 &&
+        Number.isInteger(options.mappedEndpoint.port) && options.mappedEndpoint.port >= 1 &&
+        options.mappedEndpoint.port <= 65535
+        ? { host: options.mappedEndpoint.host, port: options.mappedEndpoint.port } : null,
       capabilities,
       roles,
       profile,
@@ -156,6 +161,11 @@ class NodeIdentity {
         typeof signature !== 'string' ||
         typeof payload.host !== 'string' ||
         !Number.isInteger(payload.port) || payload.port < 1 || payload.port > 65535 ||
+        (payload.mappedEndpoint !== undefined && payload.mappedEndpoint !== null &&
+          (typeof payload.mappedEndpoint !== 'object' || Array.isArray(payload.mappedEndpoint) ||
+           typeof payload.mappedEndpoint.host !== 'string' || !payload.mappedEndpoint.host ||
+           payload.mappedEndpoint.host.length > 255 || !Number.isInteger(payload.mappedEndpoint.port) ||
+           payload.mappedEndpoint.port < 1 || payload.mappedEndpoint.port > 65535)) ||
         !Array.isArray(payload.capabilities) || payload.capabilities.length > MAX_CAPABILITIES ||
         !Number.isSafeInteger(payload.issuedAt) || !Number.isSafeInteger(payload.expiresAt) ||
         typeof payload.nonce !== 'string' || !/^[a-f0-9]{32}$/.test(payload.nonce)) return false;
@@ -350,6 +360,9 @@ class GalaxyNetwork extends EventEmitter {
     return this.identity.createAdvertisement({
       host: this.publicHost,
       port: this.port,
+      mappedEndpoint: this.stunClient && this.stunClient.lastResult
+        ? { host: this.stunClient.lastResult.mappedAddress, port: this.stunClient.lastResult.mappedPort }
+        : null,
       capabilities: filteredCapabilities,
       roles: advertisedRoles,
     });
@@ -379,11 +392,17 @@ class GalaxyNetwork extends EventEmitter {
       if (this.lanDiscoveryEnabled) await this._startLanDiscovery();
       await this.announceToSeeds();
       if (this.stunServers.length) {
-        this.stunClient.discoverFirst().catch((error) => {
+        this.stunClient.discoverFirst().then((result) => {
+          if (result) return this.announceToSeeds();
+          return null;
+        }).catch((error) => {
           this.lastError = { code: 'galaxy_net.stun_discovery_failed', message: error.message };
         });
         this.stunRefreshTimer = setInterval(() => {
-          this.stunClient.discoverFirst().catch((error) => {
+          this.stunClient.discoverFirst().then((result) => {
+            if (result) return this.announceToSeeds();
+            return null;
+          }).catch((error) => {
             this.lastError = { code: 'galaxy_net.stun_discovery_failed', message: error.message };
           });
         }, this.stunRefreshIntervalMs);
@@ -441,6 +460,11 @@ class GalaxyNetwork extends EventEmitter {
         const accepted = this.directory.accept(advertisement);
         if (!accepted.accepted) return;
         this.advertisementCache.set(accepted.peer.nodeId, advertisement);
+        if (advertisement.mappedEndpoint) {
+          this._addEndpointCandidate(accepted.peer.nodeId, advertisement.mappedEndpoint.host,
+            advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
+            Math.min(accepted.peer.expiresAt, Date.now() + this.endpointTtlMs));
+        }
         // The signed advertisement authenticates identity and transport port;
         // the datagram source supplies the local-interface address.
         this._addEndpointCandidate(accepted.peer.nodeId, remote.address, advertisement.port,
@@ -497,6 +521,11 @@ class GalaxyNetwork extends EventEmitter {
     if (!result.accepted || !this.socket) return;
     this.discoveryStats.announcementsReceived += 1;
     this.advertisementCache.set(result.peer.nodeId, envelope.advertisement);
+    if (envelope.advertisement.mappedEndpoint) {
+      this._addEndpointCandidate(result.peer.nodeId, envelope.advertisement.mappedEndpoint.host,
+        envelope.advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
+        Math.min(result.peer.expiresAt, Date.now() + this.endpointTtlMs));
+    }
     const endpointChanged = this._rememberEndpoint(result.peer.nodeId, remote, 'observed');
     if (endpointChanged) this.discoveryStats.endpointUpdates += 1;
     if (Array.isArray(envelope.knownPeers)) {
@@ -560,6 +589,11 @@ class GalaxyNetwork extends EventEmitter {
       const result = this.directory.accept(advertisement);
       if (!result.accepted) continue;
       this.advertisementCache.set(result.peer.nodeId, advertisement);
+      if (advertisement.mappedEndpoint) {
+        this._addEndpointCandidate(result.peer.nodeId, advertisement.mappedEndpoint.host,
+          advertisement.mappedEndpoint.port, 'signed-stun-advertisement',
+          Math.min(result.peer.expiresAt, referral.expiresAt));
+      }
       this._addEndpointCandidate(result.peer.nodeId, referral.host, referral.port,
         'signed-peer-referral', referral.expiresAt);
       accepted += 1;
@@ -598,10 +632,12 @@ class GalaxyNetwork extends EventEmitter {
     const candidate = { host, port, source, observedAt: Date.now(), expiresAt };
     const next = candidates.filter((item) => item.host + ':' + item.port !== key && item.expiresAt > Date.now());
     next.push(candidate);
-    const priority = (item) => item.source === 'authenticated-handshake-source' ? 0
-      : item.source === 'signed-peer-referral' ? 1
-      : item.source === 'lan-multicast' ? 2
-      : item.source === 'observed' ? 3 : 4;
+    const priority = (item) => item.source === 'authenticated-handshake-source' ||
+      item.source === 'authenticated-message-source' ? 0
+      : item.source === 'signed-stun-advertisement' ? 1
+      : item.source === 'signed-peer-referral' ? 2
+      : item.source === 'lan-multicast' ? 3
+      : item.source === 'observed' ? 4 : 5;
     next.sort((a, b) => priority(a) - priority(b) || b.observedAt - a.observedAt);
     if (next.length > 8) next.length = 8;
     this.endpointCandidateSets.set(nodeId, next);
