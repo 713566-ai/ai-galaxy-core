@@ -84,10 +84,11 @@ UDP handshake retries are bounded by the existing handshake timeout. A lost
 initial datagram is retried, and nodes can establish a fresh secure channel
 after a local runtime restart. The optional RFC 5389 STUN client is configured
 with `stunServers: [{ host, port }]`; its mapped endpoint is exposed as
-diagnostic state through `network.health().stun`. STUN mapping discovery is
-not a guarantee of inbound reachability or NAT traversal. Existing signed
-referrals and UDP hole-punch attempts are best-effort and do not qualify
-symmetric-NAT traversal or multi-host reliability.
+diagnostic state through `network.health().stun`. A discovered mapped endpoint is included in the node's signed advertisement
+and becomes a lower-priority endpoint candidate after signature verification.
+STUN mapping discovery is not a guarantee of inbound reachability or NAT
+traversal. Existing signed referrals and UDP hole-punch attempts are
+best-effort and do not qualify symmetric-NAT traversal or multi-host reliability.
 
 ## Scope boundary
 
