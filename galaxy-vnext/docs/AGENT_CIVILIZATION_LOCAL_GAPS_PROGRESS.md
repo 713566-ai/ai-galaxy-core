@@ -43,12 +43,14 @@ Recovery result:
 - C17–C20 current test labels are not treated as canonical historical
   specifications.
 
-The latest CI evidence is run #8 (`53194109356`, commit
-`cba1d74b7a3e31e3a460b14032925585e9ae4e98`): 121/121 aggregate tests,
-C17 5/5, C18 5/5, C19 6/6, C20 6/6, memory/decisions 11/11, learning recovery
-2/2, Composition 2/2, Factory deployment 3/3 and two-node local Galaxy Network
-20 assertions. This does not close C1–C20. The traceability validator is now
-part of `test:agent-civilization-complete`.
+Latest CI evidence: [run #31 / 53196697385](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53196697385), commit
+`a3c6ca17bad968278d194c039a524b2f83efc86f`, completed successfully.
+The complete suite reports 121/121 core tests; C17 5/5, C18 5/5, C19 6/6,
+C20 6/6; memory/decisions 11/11; learning recovery 2/2; Composition 2/2;
+Factory deployment 3/3; Galaxy Network two-node loopback 20 assertions;
+traceability 6/6; and the new memory recall/publication integration 3/3.
+This does not close C1–C20. The traceability validator and memory integration
+test are part of `test:agent-civilization-complete`.
 
 ## Implemented in this workstream
 
