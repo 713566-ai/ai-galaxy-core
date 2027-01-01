@@ -124,7 +124,12 @@ class SecureChannel {
   _deriveSession(sharedSecret) {
     const lower = [this.identity.nodeId, this.peer.nodeId].sort()[0];
     const higher = lower === this.identity.nodeId ? this.peer.nodeId : this.identity.nodeId;
-    const context = Buffer.from(PROTOCOL + '|' + lower + '|' + higher, 'utf8');
+    const transcript = [this.localHello, this.remoteHello]
+      .sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+    const transcriptHash = crypto.createHash('sha256')
+      .update(canonical(transcript))
+      .digest('hex');
+    const context = Buffer.from(PROTOCOL + '|' + lower + '|' + higher + '|' + transcriptHash, 'utf8');
     const material = Buffer.from(crypto.hkdfSync('sha256', sharedSecret, Buffer.alloc(32), context, 72));
     const firstKey = material.subarray(0, 32);
     const firstPrefix = material.subarray(32, 36);
