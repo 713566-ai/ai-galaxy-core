@@ -144,9 +144,17 @@ class NodeIdentity {
   static verifyAdvertisement(advertisement, options = {}) {
     if (!advertisement || typeof advertisement !== 'object' || Array.isArray(advertisement)) return false;
     const { signature, ...payload } = advertisement;
-    if (typeof signature !== 'string' || !NodeIdentity.verifyIdentity({
-      id: payload.nodeId, publicKeyPem: payload.publicKeyPem,
-    })) return false;
+    if (payload.protocol !== 'galaxy-net/1' ||
+        typeof signature !== 'string' ||
+        typeof payload.host !== 'string' ||
+        !Number.isInteger(payload.port) || payload.port < 0 || payload.port > 65535 ||
+        !Array.isArray(payload.capabilities) || payload.capabilities.length > MAX_PROFILE_ITEMS ||
+        !Array.isArray(payload.roles) || payload.roles.length > MAX_PROFILE_ITEMS ||
+        !payload.profile || typeof payload.profile !== 'object' || Array.isArray(payload.profile) ||
+        typeof payload.nonce !== 'string' || !/^[a-f0-9]{32}$/.test(payload.nonce) ||
+        !NodeIdentity.verifyIdentity({
+          id: payload.nodeId, publicKeyPem: payload.publicKeyPem,
+        })) return false;
     if (!Number.isSafeInteger(payload.issuedAt) || !Number.isSafeInteger(payload.expiresAt) ||
         payload.expiresAt <= payload.issuedAt) return false;
     const now = Number.isSafeInteger(options.now) ? options.now : Date.now();
