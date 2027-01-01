@@ -48,6 +48,7 @@ class NodeConsentStore {
     this.grants = new Map();
     this.revoked = new Set();
     this.sequence = 0;
+    this.ownerSequence = 0;
     this.headHash = '0'.repeat(64);
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
     this._load();
@@ -90,10 +91,14 @@ class NodeConsentStore {
     const data = entry.data;
     if (!plainObject(data)) throw new Error('invalid consent audit entry data');
     if (entry.type === 'grant.accepted') {
-      if (this.ownerPublicKeyPem && !this._verifyGrant(data)) throw new Error('persisted consent grant signature is invalid');
+      if (!Number.isSafeInteger(data.sequence) || data.sequence <= this.ownerSequence ||
+          (this.ownerPublicKeyPem && !this._verifyGrant(data))) throw new Error('persisted consent grant sequence/signature is invalid');
+      this.ownerSequence = data.sequence;
       this.grants.set(data.grantId, data);
     } else if (entry.type === 'grant.revoked') {
-      if (this.ownerPublicKeyPem && !this._verifyRevocation(data)) throw new Error('persisted consent revocation signature is invalid');
+      if (!Number.isSafeInteger(data.sequence) || data.sequence <= this.ownerSequence ||
+          (this.ownerPublicKeyPem && !this._verifyRevocation(data))) throw new Error('persisted consent revocation sequence/signature is invalid');
+      this.ownerSequence = data.sequence;
       this.revoked.add(data.grantId);
     }
   }
@@ -158,7 +163,7 @@ class NodeConsentStore {
   applyGrant(grant) {
     if (!this._verifyGrant(grant)) return { accepted: false, reason: 'owner_signature_or_binding_invalid' };
     if (typeof grant.grantId !== 'string' || !/^cg-[a-f0-9]{32,64}$/i.test(grant.grantId) ||
-        !Number.isSafeInteger(grant.sequence) || grant.sequence <= this.sequence ||
+        !Number.isSafeInteger(grant.sequence) || grant.sequence <= this.ownerSequence ||
         !Array.isArray(grant.roles) || grant.roles.length < 1 || grant.roles.length > 32 ||
         !validNonce(grant.nonce) || typeof grant.policyVersion !== 'string' ||
         typeof grant.validFrom !== 'string' || typeof grant.expiresAt !== 'string') {
@@ -186,6 +191,7 @@ class NodeConsentStore {
       }
     }
     this._append('grant.accepted', grant);
+    this.ownerSequence = grant.sequence;
     this.grants.set(grant.grantId, grant);
     return { accepted: true, grantId: grant.grantId, sequence: grant.sequence };
   }
@@ -194,12 +200,13 @@ class NodeConsentStore {
     if (!this._verifyRevocation(revocation)) return { accepted: false, reason: 'owner_signature_or_binding_invalid' };
     if (typeof revocation.revocationId !== 'string' || !/^cr-[a-f0-9]{32,64}$/i.test(revocation.revocationId) ||
         typeof revocation.grantId !== 'string' || !this.grants.has(revocation.grantId) ||
-        !Number.isSafeInteger(revocation.sequence) || revocation.sequence <= this.sequence ||
+        !Number.isSafeInteger(revocation.sequence) || revocation.sequence <= this.ownerSequence ||
         !validNonce(revocation.nonce) || typeof revocation.reason !== 'string' ||
         !revocation.reason.trim() || !Number.isFinite(Date.parse(revocation.effectiveAt))) {
       return { accepted: false, reason: 'revocation_schema_invalid' };
     }
     this._append('grant.revoked', revocation);
+    this.ownerSequence = revocation.sequence;
     this.revoked.add(revocation.grantId);
     return { accepted: true, grantId: revocation.grantId, sequence: revocation.sequence };
   }
@@ -254,6 +261,7 @@ class NodeConsentStore {
       grantCount: this.grants.size,
       revokedCount: this.revoked.size,
       sequence: this.sequence,
+      ownerSequence: this.ownerSequence,
       headHash: this.headHash,
     };
   }
