@@ -65,6 +65,7 @@ async function runNetworkIdentityLifecycleTests() {
     });
     await activeNetwork.start();
     assert.equal(activeNetwork.state, 'started', 'active identity may start network transport');
+    assert.equal(activeNetwork.health().identityStatus, 'active', 'network health exposes current identity status');
     await activeNetwork.stop();
     assert.equal(lifecycle.enroll({
       ...enrollment,
