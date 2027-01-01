@@ -18,6 +18,7 @@
     "test:agent-civilization-learning": "node tests/agent-civilization-learning-cycle.js",
     "test:agent-civilization-learning-recovery": "node tests/agent-civilization-learning-recovery.js",
     "test:agent-civilization-composition": "node tests/agent-civilization-composition-runtime.js",
+    "test:agent-civilization-agent-factory": "node tests/agent-civilization-agent-factory.js",
     "test:engineering-ledger": "node tests/engineering-persistent-task-ledger.js",
     "test:engineering-checkpoints": "node tests/engineering-checkpoint-manager.js",
     "test:engineering-recovery": "node tests/engineering-runtime-checkpoint-recovery.js",
