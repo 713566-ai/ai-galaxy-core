@@ -35,6 +35,28 @@ function plainObject(value) {
 function validNonce(value) {
   return typeof value === 'string' && /^[a-f0-9]{32,128}$/i.test(value);
 }
+function withinDutyWindow(window, now) {
+  if (window === undefined || window === null) return true;
+  if (!plainObject(window) || typeof window.timezone !== 'string' ||
+      typeof window.hours !== 'string' || !/^([01]\\d|2[0-3]):[0-5]\\d-(?:([01]\\d|2[0-3]):[0-5]\\d|24:00)$/.test(window.hours)) return false;
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: window.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(now));
+    const hour = Number(parts.find((part) => part.type === 'hour')?.value);
+    const minute = Number(parts.find((part) => part.type === 'minute')?.value);
+    if (!Number.isInteger(hour) || !Number.isInteger(minute)) return false;
+    const [startText, endText] = window.hours.split('-');
+    const toMinutes = (value) => value === '24:00' ? 1440 :
+      Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+    const start = toMinutes(startText);
+    const end = toMinutes(endText);
+    const current = hour * 60 + minute;
+    return start === end ? false : start < end
+      ? current >= start && current < end
+      : current >= start || current < end;
+  } catch (_) { return false; }
+}
 
 class NodeConsentStore {
   constructor(options = {}) {
@@ -185,8 +207,12 @@ class NodeConsentStore {
           !['p2p/mesh', 'vpn', 'onion'].includes(role.mode) ||
           (role.allowedDestinations !== undefined && (!Array.isArray(role.allowedDestinations) ||
             role.allowedDestinations.some((item) => typeof item !== 'string' || !item.trim()))) ||
+          (role.allowedSegments !== undefined && (!Array.isArray(role.allowedSegments) ||
+            role.allowedSegments.some((item) => typeof item !== 'string' || !item.trim()))) ||
           (role.dataClasses !== undefined && (!Array.isArray(role.dataClasses) ||
             role.dataClasses.some((item) => typeof item !== 'string' || !item.trim()))) ||
+          (role.egressPolicy !== undefined && (typeof role.egressPolicy !== 'string' || role.egressPolicy.length > 128)) ||
+          (role.dutyWindow !== undefined && !withinDutyWindow(role.dutyWindow, Date.now())) ||
           (role.quotas !== undefined && !plainObject(role.quotas))) {
         return { accepted: false, reason: 'role_scope_invalid' };
       }
@@ -232,7 +258,12 @@ class NodeConsentStore {
       if (!role) continue;
       if (Array.isArray(role.allowedDestinations) &&
           !role.allowedDestinations.includes(request.destination)) continue;
+      if (Array.isArray(role.allowedSegments) &&
+          !role.allowedSegments.includes(request.segment)) continue;
+      if (role.egressPolicy === 'deny-all-except-declared-segments' &&
+          (!Array.isArray(role.allowedSegments) || !role.allowedSegments.includes(request.segment))) continue;
       if (Array.isArray(role.dataClasses) && !role.dataClasses.includes(request.dataClass)) continue;
+      if (!withinDutyWindow(role.dutyWindow, now)) continue;
       if (role.quotas) {
         const usage = request.usage;
         if (!plainObject(usage)) return deny('quota_usage_unavailable');
