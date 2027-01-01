@@ -101,7 +101,7 @@ async function main() {
 
     assert.equal(bridgeA.health().ok, true);
     assert.equal(bridgeB.health().ok, true);
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (18 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (14 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
