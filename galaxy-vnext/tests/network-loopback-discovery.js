@@ -41,6 +41,17 @@ async function runNetworkLoopbackDiscoveryTests() {
     assert.equal(reloadedLeftIdentity.id, leftIdentity.id, 'identity survives process restart');
     assert.equal(reloadedRightIdentity.id, rightIdentity.id, 'second identity survives process restart');
     assert.deepEqual(reloadedLeftIdentity.profile, leftIdentity.profile, 'identity profile persists');
+    const symlinkTarget = path.join(root, 'symlink-target');
+    fs.mkdirSync(symlinkTarget);
+    const symlinkDirectory = path.join(root, 'symlink-discovery');
+    fs.symlinkSync(symlinkTarget, symlinkDirectory, 'dir');
+    const symlinkDiscovery = new LoopbackDiscovery({
+      identity: NodeIdentity.create(), registry: new NodeRegistry({ filePath: path.join(root, 'symlink-registry.json') }),
+      discoveryDirectory: symlinkDirectory,
+    });
+    await assert.rejects(symlinkDiscovery.start(), /must be a real directory/i,
+      'discovery refuses symlinked shared directories');
+    assert.equal(symlinkDiscovery.network.state, 'stopped');
     await Promise.all([left.start(), right.start()]);
     const discoveryDeadline = Date.now() + 3000;
     while (Date.now() < discoveryDeadline &&
