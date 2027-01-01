@@ -96,7 +96,7 @@ function createCivilizationAgentDeployment(options = {}) {
       factoryRegistered: true,
       factoryCreated,
       worldCreated,
-      networkPublished: Boolean(networkPublication),
+      networkPublished: Boolean(networkPublication && networkPublication.sent > 0),
       networkPublication,
       lifecycle: scheduler.kernel.getState().agentCivilization.agents[agentId].lifecycle.state,
       factoryEntry: factory.getAgent(agentId),
