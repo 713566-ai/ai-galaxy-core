@@ -42,6 +42,9 @@ async function runNetworkCompositionBridgeTests() {
     const services = root.initialize();
     assert.ok(services.galaxyNetwork, 'composition root owns the canonical Galaxy Network');
     assert.ok(services.swarmNodeBridge, 'opt-in bridge is constructed as a composition service');
+    assert.strictEqual(services.swarmNodeBridge.transportManager, root.transportManager,
+      'Swarm bridge sends through the root-owned Transport Manager');
+    assert.strictEqual(root.dependencies.swarmNodeBridge.transportManager, root.transportManager);
     assert.strictEqual(services.swarmNodeBridge.network, services.galaxyNetwork,
       'bridge uses the exact Galaxy Network instance owned by the root');
     assert.strictEqual(services.swarmNodeBridge.swarm, services.agentFactory.swarmIntelligence,
@@ -73,6 +76,8 @@ async function runNetworkCompositionBridgeTests() {
     await root.start();
     assert.equal(services.galaxyNetwork.health().state, 'started');
     assert.equal(services.swarmNodeBridge.health().started, true);
+    assert.equal(services.swarmNodeBridge.health().transportManager.available, 1,
+      'the bridge sees the live authenticated IP/UDP transport');
     const startOrder = root.lifecycle.filter((entry) => entry.action === 'start').map((entry) => entry.service);
     assert.deepEqual(startOrder, ['galaxyNetwork', 'swarmNodeBridge'],
       'network starts before the bridge attaches its listeners');
