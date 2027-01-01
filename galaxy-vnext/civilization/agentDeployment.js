@@ -16,6 +16,12 @@ function createCivilizationAgentDeployment(options = {}) {
 
   const liveRuntimeAgents = new Map();
 
+  function discardNewFactoryAgent(agentId, factoryCreated) {
+    if (!factoryCreated) return;
+    factory.registry.remove(agentId);
+    liveRuntimeAgents.delete(agentId);
+  }
+
   async function restoreRuntimeAgent(agentId) {
     if (liveRuntimeAgents.has(agentId)) return liveRuntimeAgents.get(agentId);
     if (typeof factory.restoreAgent !== 'function') {
@@ -85,13 +91,14 @@ function createCivilizationAgentDeployment(options = {}) {
         },
       }, scheduler.auth);
       if (!createResult.applied || createResult.applied.status !== 'applied') {
-        if (factoryCreated) factory.registry.remove(agentId);
+        discardNewFactoryAgent(agentId, factoryCreated);
         throw Object.assign(new Error(`Kernel rejected civilization agent creation: ${createResult.applied && createResult.applied.code}`), {
           code: createResult.applied && createResult.applied.code || 'civ_deployment.kernel_create_failed',
         });
       }
       worldCreated = true;
     } else if (existingWorldAgent.identity.empireId !== input.empireId) {
+      discardNewFactoryAgent(agentId, factoryCreated);
       throw Object.assign(new Error('existing Kernel agent belongs to a different empire'), {
         code: 'civ_deployment.identity_conflict',
       });
