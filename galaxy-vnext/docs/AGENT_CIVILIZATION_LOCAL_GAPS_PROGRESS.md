@@ -122,6 +122,19 @@ published as a successful outcome; its CI run is in progress.
   coordinator selection is also covered by the updated integration test; its
   The complete end-to-end suite passed in [CI run #111](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53203036058), including the workload-aware coordinator and automatic measured-task feedback assertions.
 
+## Collective team formation
+
+- Governance additionally accepts the bounded `group:form_team` action.
+  Once the proposal reaches quorum and threshold, the executor creates a
+  persistent Kernel-owned team and enrolls the accepted electorate.
+- The least-loaded active member becomes the team leader; task load is
+  measured from non-terminal Kernel-owned tasks, with a stable agent-ID
+  tie-break. Team creation and each membership change use stable command IDs.
+- Re-executing an accepted decision is idempotent: it cannot create a second
+  team or duplicate membership.
+- The integration test verifies the accepted vote, workload-aware leadership,
+  team membership, and repeat-safe execution. CI confirmation is pending.
+
 ## Implemented in this workstream
 
 ### Persistent civilization memory
