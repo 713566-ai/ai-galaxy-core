@@ -87,6 +87,8 @@ async function main() {
     assert.equal(root.dependencies.learningCycle.agentScheduler, services.agentScheduler);
     assert.equal(root.dependencies.learningCycle.civilizationMemory, services.civilizationMemory);
     assert.equal(root.dependencies.learningCycle.collectiveKnowledge, services.collectiveKnowledge);
+    assert.equal(root.dependencies.learningCycle.collectiveActionExecutor, services.collectiveActionExecutor);
+    assert.equal(services.collectiveActionExecutor.reconcile instanceof Function, true);
     assert.equal(root.dependencies.collectiveGovernance.collectiveActionExecutor, services.collectiveActionExecutor);
     root.start();
     assert.equal(root.health().galaxyNetworkIntegration.ok, true);
