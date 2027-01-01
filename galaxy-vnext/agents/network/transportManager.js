@@ -117,11 +117,12 @@ class TransportManager {
     if (!adapters.length) return null;
     const timeoutMs = Number.isInteger(options.timeoutMs)
       ? Math.max(0, Math.min(options.timeoutMs, 300000)) : 30000;
-    const receives = adapters.map(async (adapter) => ({
-      transportId: adapter.id, message: await adapter.receive({ ...options, timeoutMs }),
-    }));
-    const ready = await Promise.race(receives);
-    return ready && ready.message !== null && ready.message !== undefined ? ready : null;
+    const receives = adapters.map(async (adapter) => {
+      const message = await adapter.receive({ ...options, timeoutMs });
+      if (message === null || message === undefined) throw new Error('transport receive timed out');
+      return { transportId: adapter.id, message };
+    });
+    try { return await Promise.any(receives); } catch (_) { return null; }
   }
 
   health() {
