@@ -72,8 +72,11 @@ function createPersistentCivilizationMemory(options = {}) {
 
   try {
     const loaded = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    if (!loaded || typeof loaded !== 'object' || Array.isArray(loaded)) {
+      throw Object.assign(new Error('civilization memory document is not an object'), { code: 'civ_memory.corrupt' });
+    }
     const body = { version: loaded.version, revision: loaded.revision, entries: loaded.entries };
-    if (!loaded || loaded.version !== VERSION || !Number.isSafeInteger(loaded.revision) || loaded.revision < 0 ||
+    if ( loaded.version !== VERSION || !Number.isSafeInteger(loaded.revision) || loaded.revision < 0 ||
         !loaded.entries || typeof loaded.entries !== 'object' || Array.isArray(loaded.entries) ||
         Object.keys(loaded.entries).length > maxEntries || loaded.checksum !== digest(body)) {
       throw Object.assign(new Error('civilization memory schema/checksum invalid'), { code: 'civ_memory.corrupt' });
