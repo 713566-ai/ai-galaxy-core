@@ -1,8 +1,9 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { ORG_TECH_TREE } = require('../agents/organizations');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
-const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance', 'propose_trade', 'launch_joint_production']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'pool_treasury', 'allocate_project', 'launch_production', 'form_alliance', 'propose_trade', 'launch_joint_production', 'share_technology']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -241,6 +242,76 @@ function createCollectiveActionExecutor(options = {}) {
         decisionId, action: 'pool_organization_treasury', organizationId: organization.id,
         civilizationId: decision.civilizationId, targeted: results.length,
         applied: results.filter(item => item.applied).length, results,
+      });
+    }
+
+    if (isOrganization && actionType === 'share_technology') {
+      const alliances = Object.values(state.agentCivilization.orgAlliances || {})
+        .filter(item => item && item.status === 'active')
+        .sort((a, b) => a.id.localeCompare(b.id));
+      let transfer = null;
+      for (const alliance of alliances) {
+        const organizations = alliance.memberOrgIds
+          .map(id => state.agentCivilization.groups[id])
+          .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+            targets.includes(group.leaderId))
+          .sort((a, b) => a.id.localeCompare(b.id));
+        for (let i = 0; i < organizations.length && !transfer; i += 1) {
+          for (let j = 0; j < organizations.length; j += 1) {
+            if (i === j) continue;
+            const from = organizations[i], to = organizations[j];
+            const availableTech = Object.keys(from.org.tech.unlocked || {})
+              .filter(techId => ORG_TECH_TREE[techId] &&
+                !to.org.tech.unlocked[techId] &&
+                ORG_TECH_TREE[techId].requires.every(req => !!to.org.tech.unlocked[req]))
+              .sort((a, b) => ORG_TECH_TREE[a].level - ORG_TECH_TREE[b].level || a.localeCompare(b));
+            if (availableTech.length) { transfer = { alliance, from, to, techId: availableTech[0] }; break; }
+          }
+        }
+        if (transfer) break;
+      }
+      if (!transfer) {
+        const repeated = alliances.flatMap(alliance => alliance.memberOrgIds)
+          .map(id => state.agentCivilization.groups[id])
+          .filter(group => group && group.kind === 'organization')
+          .flatMap(group => Object.entries(group.org.tech.unlocked || {})
+            .filter(([, item]) => item && item.decisionId === decision.id)
+            .map(([techId]) => ({ group, techId })));
+        if (repeated.length) return Object.freeze({
+          decisionId, action: 'share_alliance_technology',
+          organizationId: repeated[0].group.id, techId: repeated[0].techId,
+          applied: 1, results: [{ applied: true, duplicate: true }],
+        });
+        throw Object.assign(new Error('allied organizations have no transferable technology with satisfied prerequisites'), {
+          code: 'civ_action.no_transferable_technology',
+        });
+      }
+      const leader = ac[transfer.from.leaderId];
+      const result = scheduler.command(transfer.from.leaderId,
+        leader.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+        {
+          commandId: collectiveGroupCommandId(decision.id, transfer.from.leaderId, 'share_technology'),
+          op: 'organization', action: 'share_technology',
+          groupId: transfer.from.id, toOrgId: transfer.to.id,
+          techId: transfer.techId, decisionId: decision.id,
+        });
+      if (!result.applied || result.applied.status !== 'applied') {
+        throw Object.assign(new Error('Kernel rejected allied technology transfer'), {
+          code: result.applied && result.applied.code || 'civ_action.kernel_rejected',
+        });
+      }
+      const updatedTarget = scheduler.kernel.getState().agentCivilization.groups[transfer.to.id];
+      const unlocked = updatedTarget.org.tech.unlocked[transfer.techId];
+      if (!unlocked || unlocked.decisionId !== decision.id) {
+        throw Object.assign(new Error('technology transfer is missing decision-correlated Kernel evidence'), {
+          code: 'civ_action.technology_not_persisted',
+        });
+      }
+      return Object.freeze({
+        decisionId, action: 'share_alliance_technology',
+        allianceId: transfer.alliance.id, fromOrgId: transfer.from.id,
+        toOrgId: transfer.to.id, techId: transfer.techId,
+        applied: 1, results: [{ applied: true }],
       });
     }
 
