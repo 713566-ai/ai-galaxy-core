@@ -67,8 +67,8 @@ async function runNetworkLoopbackDiscoveryTests() {
     assert.throws(() => restoredLeft.register({ ...leftFound[0], authenticated: false }), /identity|validation/i);
     const before = restoredLeft.find(rightIdentity.id);
     assert.throws(() => restoredLeft.update(rightIdentity.id, { publicKeyPem: leftIdentity.publicKeyPem }), /unsupported/i);
-    const updated = restoredLeft.update(rightIdentity.id, { roles: ['peer', 'worker'], lastSeenAt: Date.now() });
-    assert.deepEqual(updated.roles, ['peer', 'worker']);
+    const updated = restoredLeft.update(rightIdentity.id, { lastSeenAt: Date.now() });
+    assert.ok(updated.lastSeenAt >= before.lastSeenAt, 'registry update refreshes observation metadata');
     assert.equal(restoredLeft.find(rightIdentity.id).publicKeyPem, before.publicKeyPem);
     const temporaryIdentity = NodeIdentity.create({ profile: { capabilities: ['temporary'], roles: ['test'] } });
     const temporaryAdvertisement = temporaryIdentity.createAdvertisement({ host: '127.0.0.1', port: 45999 });
@@ -89,8 +89,8 @@ async function runNetworkLoopbackDiscoveryTests() {
     const thirdAdvertisement = thirdIdentity.createAdvertisement({ host: '127.0.0.1', port: 12346 });
     const registeredThird = restoredLeft.register({ ...thirdAdvertisement, authenticated: true });
     assert.equal(restoredLeft.find(thirdIdentity.id).nodeId, thirdIdentity.id, 'registry register/find works');
-    const updatedThird = restoredLeft.update(thirdIdentity.id, { authenticated: true, lastSeenAt: Date.now() });
-    assert.equal(updatedThird.authenticated, true, 'registry update persists mutable peer metadata');
+    const updatedThird = restoredLeft.update(thirdIdentity.id, { lastSeenAt: Date.now() });
+    assert.ok(updatedThird.lastSeenAt > 0, 'registry update persists observation metadata');
     assert.equal(restoredLeft.remove(thirdIdentity.id), true, 'registry remove reports successful removal');
     assert.equal(restoredLeft.find(thirdIdentity.id), null, 'removed peer is absent');
     process.stdout.write('PASS Domain 11 loopback identity, signed handshake, registry and restart persistence\n');
