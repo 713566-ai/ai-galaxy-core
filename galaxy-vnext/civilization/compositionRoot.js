@@ -34,8 +34,8 @@ const START_ORDER = Object.freeze([
   'agentScheduler',
   'agentFactory',
   'galaxyNetwork',
-  'swarmNodeBridge',
 ]);
+const SERVICE_ORDER = Object.freeze([...START_ORDER, 'swarmNodeBridge']);
 
 const DEFAULT_FACTORIES = Object.freeze({
   kernel: (options) => new SimulationKernel(options),
@@ -64,13 +64,13 @@ class CivilizationCompositionRoot {
   constructor(options = {}) {
     this.options = { ...options };
     if (options.startServices !== undefined && (!Array.isArray(options.startServices) ||
-        options.startServices.some((name) => !START_ORDER.includes(name)))) {
+        options.startServices.some((name) => !SERVICE_ORDER.includes(name)))) {
       throw new TypeError('startServices must be an array of known composition-root service names');
     }
     this.dataDir = path.resolve(options.dataDir || path.join(__dirname, '..', 'data', 'civilization'));
     this.factories = { ...DEFAULT_FACTORIES, ...(options.factories || {}) };
     this.services = { ...(options.services || {}) };
-    for (const name of START_ORDER) {
+    for (const name of SERVICE_ORDER) {
       if (this.services[name] && typeof this.services[name] !== 'object') {
         throw new TypeError(`services.${name} must be an object`);
       }
@@ -490,7 +490,7 @@ class CivilizationCompositionRoot {
     }
 
     const failures = [];
-    for (const name of [...START_ORDER].reverse()) {
+    for (const name of [...SERVICE_ORDER].reverse()) {
       const service = this.services[name];
       if (this.stoppedServices.has(name) ||
           (!this.owned.has(name) && !this.startedServices.has(name)) || !service) continue;
