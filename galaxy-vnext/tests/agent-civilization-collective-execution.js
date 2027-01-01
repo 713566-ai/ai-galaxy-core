@@ -10,7 +10,7 @@ const { buildMemoryContext, memoryScoreAdjustment } = require('../agents/decisio
 const { createPersistentCivilizationMemory } = require('../civilization/persistentMemory');
 const { createCollectiveKnowledge } = require('../civilization/collectiveKnowledge');
 const { createCollectiveDecisionEngine } = require('../civilization/collectiveDecision');
-const { createCollectiveActionExecutor } = require('../civilization/collectiveActionExecutor');
+const { createCollectiveActionExecutor, collectiveGoalSource } = require('../civilization/collectiveActionExecutor');
 const { createCollectiveGovernance } = require('../civilization/collectiveGovernance');
 const { createCivilizationLearningCycle } = require('../civilization/learningCycle');
 
@@ -77,7 +77,7 @@ try {
   assert.equal(executed.applied, 2);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const agent = kernel.getState().agentCivilization.agents[agentId];
-    assert.ok(agent.goals.some(goal => goal.type === 'gather_resources' && goal.source === 'collective:decision-execution-goal'));
+    assert.ok(agent.goals.some(goal => goal.type === 'gather_resources' && goal.source === collectiveGoalSource('decision-execution-goal')));
   }
   const repeated = executor.execute(decision.id);
   assert.equal(repeated.applied, 2);
