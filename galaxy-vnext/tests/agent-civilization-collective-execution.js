@@ -121,10 +121,33 @@ try {
     buildMemoryContext(refreshedAgent, 'research technology'));
   assert.ok(refreshedScore.delta > 0);
   assert.match(refreshedScore.reason, /collective:2@1.00/);
+
+  const unmeasuredDecision = governance.create({
+    id: 'decision-unmeasured-goal', civilizationId: 'execution-civ',
+    topic: 'unmeasured completion guard',
+    options: ['goal:research_technology', 'goal:gather_resources'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(unmeasuredDecision.id, 'execution-agent-a', 'goal:research_technology', 3);
+  governance.vote(unmeasuredDecision.id, 'execution-agent-b', 'goal:research_technology', 3);
+  for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
+    const goal = kernel.getState().agentCivilization.agents[agentId].goals
+      .find(item => item.source === collectiveGoalSource(unmeasuredDecision.id));
+    const manuallyClosed = scheduler.command(agentId, 'agent.command', {
+      op: 'goal', action: 'complete', goalId: goal.id,
+    });
+    assert.equal(manuallyClosed.applied.status, 'applied');
+  }
+  const unmeasured = executor.reconcile();
+  assert.equal(unmeasured.published, 0);
+  assert.equal(memory.query({
+    civilizationId: 'execution-civ', kind: 'measured_learning', limit: 100,
+  }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' })
+    .filter(entry => entry.source === 'kernel_measured_collective_goal_outcome').length, 2);
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('5/5 collective execution integration groups passed\n');
+  process.stdout.write('6/6 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
