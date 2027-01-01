@@ -31,8 +31,8 @@ const {
 
 function createTechnologyIntelligence(configOverrides = {}, deps = {}) {
   const config = createConfig(configOverrides);
-  const inferenceGateway = deps.inferenceGateway || null;
-  const inferenceResultStore = deps.inferenceResultStore || null;
+  let inferenceGateway = deps.inferenceGateway || null;
+  let inferenceResultStore = deps.inferenceResultStore || null;
   if (inferenceGateway && typeof inferenceGateway.submitInference !== 'function') {
     throw new TypeError('inferenceGateway must expose submitInference');
   }
@@ -103,9 +103,31 @@ function createTechnologyIntelligence(configOverrides = {}, deps = {}) {
     operatorAuthAdapter: deps.operatorAuthAdapter || null,
   });
 
+  function setInferenceGateway(gateway, resultStore = null) {
+    if (!gateway || typeof gateway.submitInference !== 'function') {
+      throw new TypeError('inferenceGateway must expose submitInference');
+    }
+    if (resultStore !== null && (!resultStore || typeof resultStore.get !== 'function')) {
+      throw new TypeError('inferenceResultStore must expose get');
+    }
+    inferenceGateway = gateway;
+    inferenceResultStore = resultStore;
+    return getInferenceIntegrationStatus();
+  }
+
+  function getInferenceIntegrationStatus() {
+    return {
+      attached: Boolean(inferenceGateway),
+      resultStoreAttached: Boolean(inferenceResultStore),
+      execution: 'request-scoped',
+    };
+  }
+
   return {
     config,
     planner,
+    setInferenceGateway,
+    getInferenceIntegrationStatus,
     registry,
     store,
     knowledgeStore,
