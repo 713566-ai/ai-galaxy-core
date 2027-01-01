@@ -7,7 +7,6 @@ const path = require('node:path');
 const { createCivilizationCompositionRoot } = require('../civilization/compositionRoot');
 const { NodeIdentity } = require('../network');
 const { createPersistentTaskLedger } = require('../agents/engineering/persistentTaskLedger');
-const { createDomain4TeamTaskBridge } = require('../agents/engineering/domain4TeamTaskBridge');
 
 async function main() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-domain4-net-'));
@@ -175,10 +174,7 @@ async function main() {
     const ledgerPath = path.join(dataDir, 'engineering-tasks.json');
     const taskLedger = createPersistentTaskLedger(ledgerPath);
     try {
-      const teamTaskBridge = createDomain4TeamTaskBridge({
-        agentFactory: services.agentFactory,
-        ledger: taskLedger,
-      });
+      const teamTaskBridge = services.agentFactory.createTeamTaskBridge({ ledger: taskLedger });
       const taskContract = {
         taskId: 'domain4-durable-team-task',
         title: 'Persist Domain 4 team assignment',
@@ -217,8 +213,7 @@ async function main() {
       }), (error) => error.code === 'domain4.controller_unavailable');
       let controllerAssignmentCalls = 0;
       services.agentFactory.registry.update('integration-worker-001', { trust: 'revoked' });
-      const trustGuardBridge = createDomain4TeamTaskBridge({
-        agentFactory: services.agentFactory,
+      const trustGuardBridge = services.agentFactory.createTeamTaskBridge({
         ledger: taskLedger,
         controller: {
           assignTask() {
@@ -231,8 +226,7 @@ async function main() {
         providerId: 'domain4-test-provider',
       }), (error) => error.code === 'domain4.team_member_ineligible');
       services.agentFactory.registry.update('integration-worker-001', { trust: 'unverified' });
-      const controllerBridge = createDomain4TeamTaskBridge({
-        agentFactory: services.agentFactory,
+      const controllerBridge = services.agentFactory.createTeamTaskBridge({
         ledger: taskLedger,
         controller: {
           assignTask(taskId, assignment) {
