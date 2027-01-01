@@ -40,7 +40,12 @@ try {
     op: 'spawn', kind: 'world',
   }).applied.status, 'applied');
   assert.equal(scheduler.command('recovery-agent', 'agent.command', {
-    op: 'act', action: { type: 'research' },
+    op: 'cycle',
+  }).applied.status, 'applied');
+  const proposal = kernel.getState().agentCivilization.agents['recovery-agent'].status.pendingProposal;
+  assert.ok(proposal && proposal.payload && proposal.payload.action);
+  assert.equal(scheduler.command('recovery-agent', 'agent.command', {
+    op: 'act', action: proposal.payload.action,
   }).applied.status, 'applied');
   const outcome = kernel.getState().agentCivilization.agents['recovery-agent'].status.lastActionResult;
   assert.ok(outcome && outcome.decisionId);
