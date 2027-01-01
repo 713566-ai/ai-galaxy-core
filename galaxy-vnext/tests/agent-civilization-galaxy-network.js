@@ -1,14 +1,58 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { NodeIdentity } = require('../agents/network/nodeIdentity');
+const {
+  NodeIdentityLifecycle,
+  IDENTITY_ENROLL_CONTEXT,
+  IDENTITY_NODE_PROOF_CONTEXT,
+  identityKeyFingerprint,
+  signIdentityLifecyclePayload,
+} = require('../agents/network/nodeIdentityLifecycle');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 const { GalaxyNetwork } = require('../network');
 const { LoopbackDiscovery } = require('../agents/network/loopbackDiscovery');
 const { createCivilizationNetworkBridge } = require('../civilization/networkBridge');
+
+
+function createOwnerEnrolledLifecycle(base, identity) {
+  const owner = crypto.generateKeyPairSync('ed25519');
+  const ownerPublicKeyPem = owner.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const lifecycle = new NodeIdentityLifecycle({
+    filePath: path.join(base, 'identity-lifecycle.json'),
+    identity,
+    ownerPublicKeyPem,
+  });
+  const issuedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const payload = {
+    schemaVersion: 'galnet-identity-enroll-v1',
+    nodeId: identity.id,
+    publicKeyPem: identity.publicKeyPem,
+    profile: identity.profile,
+    ownerKeyFingerprint: identityKeyFingerprint(ownerPublicKeyPem),
+    sequence: 1,
+    issuedAt,
+    expiresAt,
+    nonce,
+  };
+  const result = lifecycle.enroll({
+    sequence: 1,
+    issuedAt,
+    expiresAt,
+    nonce,
+    ownerSignature: signIdentityLifecyclePayload(owner.privateKey, IDENTITY_ENROLL_CONTEXT, payload),
+    nodeSignature: signIdentityLifecyclePayload(identity.privateKey, IDENTITY_NODE_PROOF_CONTEXT, payload),
+  });
+  assert.equal(result.accepted, true, 'node identity must be owner-authorized before network start');
+  assert.equal(lifecycle.resolve(identity.id).status, 'active');
+  return lifecycle;
+}
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -35,8 +79,10 @@ async function main() {
         profile: { capabilities: ['civilization-presence'], roles: ['civilization-node'] },
       });
       const registry = new NodeRegistry({ filePath: path.join(base, 'registry.json') });
+      const identityLifecycle = createOwnerEnrolledLifecycle(base, identity);
       const network = new GalaxyNetwork({
         identity,
+        identityLifecycle,
         registry,
         host: '127.0.0.1',
         port: 0,
@@ -46,13 +92,14 @@ async function main() {
       });
       const discovery = new LoopbackDiscovery({
         identity,
+        identityLifecycle,
         registry,
         network,
         discoveryDirectory,
         intervalMs: 150,
         timeoutMs: 1200,
       });
-      const node = { identity, registry, network, discovery };
+      const node = { identity, identityLifecycle, registry, network, discovery };
       nodes.push(node);
       return node;
     }
@@ -71,6 +118,8 @@ async function main() {
       b.network.secureChannels.get(a.identity.id)?.localHelloAcknowledged === true
     );
 
+    assert.equal(a.identityLifecycle.resolve(a.identity.id).status, 'active');
+    assert.equal(b.identityLifecycle.resolve(b.identity.id).status, 'active');
     assert.equal(a.registry.find(b.identity.id).authenticated, true);
     assert.equal(b.registry.find(a.identity.id).authenticated, true);
 
