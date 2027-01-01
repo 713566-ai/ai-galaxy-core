@@ -32,8 +32,10 @@ async function main() {
 
   const network = new GalaxyNetwork({
     host: process.env.GALAXY_NET_HOST || '127.0.0.1',
+    publicHost: process.env.GALAXY_NET_PUBLIC_HOST || process.env.GALAXY_NET_HOST || '127.0.0.1',
     port,
     identityPath: path.join(dataDir, 'node-identity.json'),
+    registryPath: path.join(dataDir, 'node-registry.json'),
     seedNodes,
     legacyPeers,
     capabilities,
@@ -48,7 +50,7 @@ async function main() {
     event: 'galaxy_network.started',
     ...network.health(),
     dataDir,
-    note: 'Discovery announcements are signed; this service does not yet provide encrypted transport, VPN or onion routing.',
+    note: 'Signed inter-network discovery, authenticated encrypted peer transport and rendezvous-assisted UDP hole punching are enabled; VPN and onion routing remain separate modes.',
   }) + '\n');
 
   let stopping = false;
