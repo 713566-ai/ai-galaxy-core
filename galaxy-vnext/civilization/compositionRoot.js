@@ -54,6 +54,10 @@ class CivilizationCompositionRoot {
 
   constructor(options = {}) {
     this.options = { ...options };
+    if (options.startServices !== undefined && (!Array.isArray(options.startServices) ||
+        options.startServices.some((name) => !START_ORDER.includes(name)))) {
+      throw new TypeError('startServices must be an array of known composition-root service names');
+    }
     this.dataDir = path.resolve(options.dataDir || path.join(__dirname, '..', 'data', 'civilization'));
     this.factories = { ...DEFAULT_FACTORIES, ...(options.factories || {}) };
     this.services = { ...(options.services || {}) };
@@ -223,8 +227,12 @@ class CivilizationCompositionRoot {
       this._startEventIntegration();
       // Existing subsystem factories expose no start lifecycle, and autonomous
       // work remains opt-in even for an injected service that does expose one.
-      if (this.options.startLifecycleServices === true) {
+      const selectedServices = Array.isArray(this.options.startServices)
+        ? new Set(this.options.startServices)
+        : null;
+      if (this.options.startLifecycleServices === true || selectedServices) {
         for (const name of START_ORDER) {
+          if (selectedServices && !selectedServices.has(name)) continue;
           const service = this.services[name];
           if (service && typeof service.start === 'function') {
             service.start();
