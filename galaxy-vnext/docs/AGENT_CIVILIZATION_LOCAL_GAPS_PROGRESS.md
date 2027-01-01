@@ -419,3 +419,12 @@ issued output separately from its planned output. Civilization learning uses the
 measured amount (including capacity/world-pool shortfalls) rather than the template
 target, so collective success evidence cannot overstate production. The integration
 suite checks actual output is finite and bounded by the planned amount.
+
+Allied organizations can now transfer unlocked technology through a collective
+decision. Both organization leaders must affirm; the source must own the technology,
+the target must not already have it, and all technology prerequisites must be met.
+The transfer uses the existing organization technology-unlock path, records the
+originating decision on the target technology record, and is retry-safe. The
+integration path researches an actual technology through Kernel ticks, forms an
+alliance, shares it with the partner organization, and verifies the persisted
+shared-source provenance and duplicate-safe retry.
