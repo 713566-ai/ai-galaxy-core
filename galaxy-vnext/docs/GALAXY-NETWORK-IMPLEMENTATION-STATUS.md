@@ -27,6 +27,10 @@ silently invalidate the protected architecture evidence.
   `network.relay.enabled === true` is configured.
 - Inter-network UDP discovery through configured seed/rendezvous nodes.
 - Dynamic peer topology with bounded signed peer referrals and gossip snapshots.
+- Encrypted peer-path ping/pong, RTT and missed-probe health, authenticated
+  endpoint selection, suspect-path detection, endpoint fanout during recovery,
+  and automatic SecureChannel handshake retry after path loss. A fresh signed
+  peer hello can replace an older session under a per-peer rekey rate limit.
 - Referral signatures bind the issuer, peer identity, observed endpoint and expiry;
   each referred peer still has to complete its own identity-authenticated
   SecureChannel handshake.
@@ -93,7 +97,9 @@ silently invalidate the protected architecture evidence.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
   kill-switch or leak qualification.
 - TURN interoperability, symmetric-NAT prediction, full ICE candidate-pair
-  prioritization/nomination, authenticated consent freshness, restart handling,
+  prioritization/nomination and RFC 7675 STUN consent freshness. The encrypted
+  Galaxy path-liveness ping/pong is transport health/recovery, not ICE consent
+  freshness. ICE restart handling and
   multi-rendezvous failover or public bootstrap infrastructure. STUN-derived
   candidates are exchanged and probed by the existing simultaneous UDP handshake,
   but this is not full ICE and does not guarantee traversal through symmetric or
@@ -122,10 +128,9 @@ hide the origin from the destination.
 
 ## Next engineering boundary
 
-The next NAT step is to add explicit candidate-pair state, consent-checked
-connectivity checks/nomination, ICE restart and authenticated consent freshness;
-then add TURN-compatible relay allocation only if the complete protocol is
-implemented and tested. Do not
+The next NAT step is to add explicit ICE candidate-pair state, STUN connectivity
+checks, nomination and RFC 7675 consent freshness; then add TURN-compatible
+relay allocation only if the complete protocol is implemented and tested. Do not
 label this as ICE until nomination, pair prioritization, consent freshness and
 restart behavior are implemented and tested.
 
