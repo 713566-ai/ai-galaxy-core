@@ -1,10 +1,13 @@
 'use strict';
 
+const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 
 const PROTOCOL = 'galaxy-swarm-task/1';
 const MAX_TASK_BYTES = 65_536;
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const MAX_EXECUTED_TASKS = 2048;
+const EXECUTED_TASK_TTL_MS = 10 * 60_000;
 
 class SwarmNodeBridge extends EventEmitter {
   constructor(options = {}) {
@@ -30,6 +33,7 @@ class SwarmNodeBridge extends EventEmitter {
     this.taskTimeoutMs = Number.isInteger(options.taskTimeoutMs)
       ? Math.max(1000, Math.min(options.taskTimeoutMs, 120_000)) : 30_000;
     this.pending = new Map();
+    this.executedTasks = new Map();
     this.remoteMembers = new Set();
     this.knownRemoteMembers = new Set();
     this.started = false;
@@ -89,6 +93,17 @@ class SwarmNodeBridge extends EventEmitter {
     return this.consentStore.authorize({
       role, mode: 'p2p/mesh', destination, dataClass,
     });
+  }
+
+  _pruneExecutedTasks(now = Date.now()) {
+    for (const [key, entry] of this.executedTasks) {
+      if (!entry.promise && entry.expiresAt <= now) this.executedTasks.delete(key);
+    }
+    while (this.executedTasks.size >= MAX_EXECUTED_TASKS) {
+      const oldestCompleted = [...this.executedTasks].find(([, entry]) => !entry.promise);
+      if (!oldestCompleted) break;
+      this.executedTasks.delete(oldestCompleted[0]);
+    }
   }
 
   async offerTask(peerNodeId, task, options = {}) {
@@ -190,23 +205,57 @@ class SwarmNodeBridge extends EventEmitter {
       });
       return;
     }
-    let status = 'completed';
-    let result;
-    try {
-      const output = await this.executeTask(value.task, {
-        taskId: value.taskId, fromNodeId: message.from, dataClass: value.dataClass,
+    const taskKey = message.from + ':' + value.taskId;
+    const fingerprint = crypto.createHash('sha256')
+      .update(JSON.stringify({ task: value.task, dataClass: value.dataClass }))
+      .digest('hex');
+    this._pruneExecutedTasks();
+    let cached = this.executedTasks.get(taskKey);
+    if (cached && cached.fingerprint !== fingerprint) {
+      await this.network.sendSecure(message.from, {
+        protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'failed',
+        result: { code: 'remote_task_id_conflict', message: 'taskId was already used for a different task payload' },
       });
-      const encoded = JSON.stringify(output === undefined ? null : output);
-      if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
-        throw Object.assign(new Error('remote task result exceeds 64 KiB'), { code: 'remote_result_too_large' });
-      }
-      result = JSON.parse(encoded);
-    } catch (error) {
-      status = 'failed';
-      result = { code: error.code || 'remote_task_failed', message: String(error.message || error).slice(0, 512) };
+      return;
     }
+    if (!cached) {
+      if (this.executedTasks.size >= MAX_EXECUTED_TASKS) {
+        await this.network.sendSecure(message.from, {
+          protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'denied',
+          result: { code: 'remote_task_capacity', message: 'remote task idempotency cache is at capacity' },
+        });
+        return;
+      }
+      cached = { fingerprint, expiresAt: Date.now() + EXECUTED_TASK_TTL_MS,
+        promise: null, status: null, result: null };
+      this.executedTasks.set(taskKey, cached);
+      cached.promise = (async () => {
+        let status = 'completed';
+        let result;
+        try {
+          const output = await this.executeTask(value.task, {
+            taskId: value.taskId, fromNodeId: message.from, dataClass: value.dataClass,
+          });
+          const encoded = JSON.stringify(output === undefined ? null : output);
+          if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
+            throw Object.assign(new Error('remote task result exceeds 64 KiB'), { code: 'remote_result_too_large' });
+          }
+          result = JSON.parse(encoded);
+        } catch (error) {
+          status = 'failed';
+          result = { code: error.code || 'remote_task_failed', message: String(error.message || error).slice(0, 512) };
+        }
+        cached.status = status;
+        cached.result = result || null;
+        cached.expiresAt = Date.now() + EXECUTED_TASK_TTL_MS;
+        cached.promise = null;
+        return { status: cached.status, result: cached.result };
+      })();
+    }
+    const outcome = cached.promise ? await cached.promise : { status: cached.status, result: cached.result };
     await this.network.sendSecure(message.from, {
-      protocol: PROTOCOL, type: 'result', taskId: value.taskId, status, result: result || null,
+      protocol: PROTOCOL, type: 'result', taskId: value.taskId,
+      status: outcome.status, result: outcome.result,
     });
     this.emit('task-executed', { taskId: value.taskId, fromNodeId: message.from, status });
   }
@@ -235,6 +284,8 @@ class SwarmNodeBridge extends EventEmitter {
       localNodeId: this.network.identity.nodeId,
       remoteMembers: [...this.remoteMembers].sort(),
       pendingTasks: this.pending.size,
+      cachedRemoteTasks: this.executedTasks.size,
+      maxCachedRemoteTasks: MAX_EXECUTED_TASKS,
       maxTaskBytes: MAX_TASK_BYTES,
     };
   }
