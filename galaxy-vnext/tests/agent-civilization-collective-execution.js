@@ -93,8 +93,9 @@ try {
       op: 'act', action: { type: 'research', decisionId: `collective-research-${agentId}` },
     });
     assert.equal(acted.applied.status, 'applied', acted.applied.code);
-    assert.equal(acted.applied.result.success, true);
-    const goal = kernel.getState().agentCivilization.agents[agentId].goals
+    const afterResearch = kernel.getState().agentCivilization.agents[agentId];
+    assert.equal(afterResearch.status.lastActionResult.success, true);
+    const goal = afterResearch.goals
       .find(item => item.source === collectiveGoalSource('decision-execution-goal'));
     assert.equal(goal.status, 'completed');
     assert.ok(goal.progress >= goal.target);
