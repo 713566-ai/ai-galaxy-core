@@ -166,7 +166,10 @@ C2, … C16 because no authoritative source ties those numbers to these groups.
   Civilization script now includes this Domain #4 restore test.
 - `tests/agent-civilization-agent-factory.js` separately exercises Factory
   deployment, Kernel creation/spawn, executable binding and idempotent
-  deployment. Full test execution remains pending.
+  deployment, then closes the first Composition Root, reconstructs the
+  persistent registry and Composition Root, and asserts that redeployment
+  restores an executable Factory agent without duplicating the Kernel agent.
+  Full test execution remains pending.
 
 ## Galaxy Network integration — selectively imported; runtime test pending
 
