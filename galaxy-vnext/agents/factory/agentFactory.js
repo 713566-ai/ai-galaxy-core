@@ -11,6 +11,7 @@
 const engineeringFactory = require('../engineering/agentFactory');
 const { createAgentRegistry } = require('./agentRegistry');
 const { createMinimalAgentDispatcher } = require('../engineering/agentDispatcher');
+const { fromLegacyAgent } = require('../../adapters/legacyAdapters');
 
 const {
   createAgentFactory: createEngineeringAgentFactory,
@@ -367,6 +368,69 @@ function createAgentFactory(options = {}) {
     return createAgent(specification);
   }
 
+  function importLegacyAgents(records = []) {
+    if (!Array.isArray(records)) {
+      throw new TypeError('legacy agent records must be an array');
+    }
+    const imported = [];
+    const skipped = [];
+    const rejected = [];
+    const roleMap = Object.freeze({
+      scout: 'analyst',
+      researcher: 'analyst',
+      analyst: 'analyst',
+      builder: 'worker',
+      worker: 'worker',
+      tester: 'tester',
+      guardian: 'reviewer',
+      reviewer: 'reviewer',
+      architect: 'architect',
+      planner: 'planner',
+    });
+    for (const raw of records.slice(0, 10000)) {
+      try {
+        const legacy = fromLegacyAgent(raw);
+        if (!legacy.agentId || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(legacy.agentId)) {
+          rejected.push({ id: legacy.agentId || null, reason: 'invalid_legacy_agent_id' });
+          continue;
+        }
+        if (registry.find(legacy.agentId)) {
+          skipped.push({ id: legacy.agentId, reason: 'already_registered' });
+          continue;
+        }
+        const role = roleMap[legacy.legacyRole.toLowerCase()] || 'worker';
+        const result = createFromTemplate(role, {
+          id: legacy.agentId,
+          name: legacy.name,
+          description: 'Imported from a historical AI Galaxy agent record.',
+          creationMetadata: {
+            sourceTemplate: 'legacy-agent-import',
+            legacyRole: legacy.legacyRole,
+            legacyEmpireId: legacy.empireId,
+          },
+          configuration: {
+            legacy: {
+              source: 'ai-galaxy-legacy',
+              empireId: legacy.empireId,
+              power: legacy.legacyPower,
+              experience: legacy.legacyExperience,
+              loyalty: legacy.legacyLoyalty,
+            },
+          },
+        });
+        imported.push({ id: result.agent.id, role, legacyRole: legacy.legacyRole });
+      } catch (error) {
+        rejected.push({ id: raw && (raw.id || raw.agentId) || null, reason: error.code || 'legacy_import_failed' });
+      }
+    }
+    return Object.freeze({
+      imported: Object.freeze(imported),
+      skipped: Object.freeze(skipped),
+      rejected: Object.freeze(rejected),
+      truncated: records.length > 10000,
+    });
+  }
+
   function specialize(agentId, patch = {}) {
     const before = registry.find(agentId);
     if (!before) {
@@ -448,6 +512,7 @@ function createAgentFactory(options = {}) {
     createFromTemplate,
     initializeAgent,
     registerAgent,
+    importLegacyAgents,
     specialize,
     testAgent: core.testAgent,
     getAgent: core.getAgent,
