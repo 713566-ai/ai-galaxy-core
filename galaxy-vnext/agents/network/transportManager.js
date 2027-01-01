@@ -115,11 +115,13 @@ class TransportManager {
   async receive(options = {}) {
     const adapters = this.selectTransports(options);
     if (!adapters.length) return null;
-    const results = await Promise.all(adapters.map(async (adapter) => ({
-      transportId: adapter.id, message: await adapter.receive(options),
-    })));
-    const ready = results.find((item) => item.message !== null && item.message !== undefined);
-    return ready || null;
+    const timeoutMs = Number.isInteger(options.timeoutMs)
+      ? Math.max(0, Math.min(options.timeoutMs, 300000)) : 30000;
+    const receives = adapters.map(async (adapter) => ({
+      transportId: adapter.id, message: await adapter.receive({ ...options, timeoutMs }),
+    }));
+    const ready = await Promise.race(receives);
+    return ready && ready.message !== null && ready.message !== undefined ? ready : null;
   }
 
   health() {
