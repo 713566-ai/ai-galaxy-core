@@ -60,6 +60,27 @@ function createCivilizationNetworkBridge(options = {}) {
     })).filter(item => item.civilizationId);
   }
 
+  function localPresence(extraAgent = null) {
+    const agents = agentProvider();
+    if (!Array.isArray(agents)) throw new TypeError('agentProvider must return an array');
+    const uniqueAgents = new Map();
+    for (const item of agents.concat(extraAgent ? [extraAgent] : [])) {
+      if (!item || typeof item.agentId !== 'string' ||
+          typeof item.civilizationId !== 'string') continue;
+      uniqueAgents.set(item.agentId, item);
+    }
+    return {
+      civilizations: boundedPresence(),
+      agents: [...uniqueAgents.values()].slice(0, MAX_AGENTS).map(item => ({
+        agentId: item.agentId.slice(0, 128),
+        civilizationId: item.civilizationId.slice(0, 128),
+        role: typeof item.role === 'string' ? item.role.slice(0, 64) : '',
+        capabilities: Array.isArray(item.capabilities)
+          ? item.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
+      })).filter(item => item.agentId && item.civilizationId),
+    };
+  }
+
   async function sendToPeer(nodeId, type, data) {
     if (!started) throw new Error('civilization network bridge is not started');
     assertIdentityActive();
@@ -75,18 +96,7 @@ function createCivilizationNetworkBridge(options = {}) {
   }
 
   async function publishPresence(nodeId) {
-    const agents = agentProvider();
-    if (!Array.isArray(agents)) throw new TypeError('agentProvider must return an array');
-    return sendToPeer(nodeId, 'civilization_presence', {
-      civilizations: boundedPresence(),
-      agents: agents.slice(0, MAX_AGENTS).map((item) => ({
-        agentId: String(item.agentId || '').slice(0, 128),
-        civilizationId: String(item.civilizationId || '').slice(0, 128),
-        role: String(item.role || '').slice(0, 64),
-        capabilities: Array.isArray(item.capabilities)
-          ? item.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
-      })).filter(item => item.agentId && item.civilizationId),
-    });
+    return sendToPeer(nodeId, 'civilization_presence', localPresence());
   }
 
   function onSecurePeerEstablished(event) {
@@ -196,22 +206,7 @@ function createCivilizationNetworkBridge(options = {}) {
       assertIdentityActive();
       if (!agent || typeof agent.agentId !== 'string' ||
           typeof agent.civilizationId !== 'string') throw new TypeError('agent identity is required');
-      const current = agentProvider();
-      if (!Array.isArray(current)) throw new TypeError('agentProvider must return an array');
-      const uniqueAgents = new Map();
-      for (const item of current.concat([agent])) {
-        if (!item || typeof item.agentId !== 'string' ||
-            typeof item.civilizationId !== 'string') continue;
-        uniqueAgents.set(item.agentId, item);
-      }
-      const agents = [...uniqueAgents.values()].slice(0, MAX_AGENTS).map((item) => ({
-        agentId: String(item.agentId || '').slice(0, 128),
-        civilizationId: String(item.civilizationId || '').slice(0, 128),
-        role: String(item.role || '').slice(0, 64),
-        capabilities: Array.isArray(item.capabilities)
-          ? item.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
-      })).filter(item => item.agentId && item.civilizationId);
-      const data = { civilizations: boundedPresence(), agents };
+      const data = localPresence(agent);
       const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
       const results = await Promise.allSettled(
         peers.map(peer => sendToPeer(peer.nodeId, 'civilization_presence', data))
@@ -221,6 +216,10 @@ function createCivilizationNetworkBridge(options = {}) {
         sent: results.filter(result => result.status === 'fulfilled').length,
         failed: results.filter(result => result.status === 'rejected').length,
       };
+    },
+    getLocalPresence() {
+      assertIdentityActive();
+      return { nodeId: network.identity.nodeId, ...localPresence() };
     },
     subscribe(listener) {
       if (typeof listener !== 'function') throw new TypeError('listener must be a function');
