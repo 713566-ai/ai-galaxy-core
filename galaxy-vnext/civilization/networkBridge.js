@@ -53,6 +53,8 @@ function createCivilizationNetworkBridge(options = {}) {
   let outboundSequence = 0;
   let started = false;
   let unsubscribeKernelEvents = null;
+  let refreshPromise = null;
+  let refreshRequested = false;
   let lastError = null;
 
   function boundedPresence() {
@@ -133,18 +135,32 @@ function createCivilizationNetworkBridge(options = {}) {
     };
   }
 
+  function requestPresenceRefresh() {
+    if (!started) return;
+    refreshRequested = true;
+    if (refreshPromise) return;
+    refreshPromise = (async () => {
+      while (refreshRequested && started) {
+        refreshRequested = false;
+        const report = await publishAllPeers();
+        lastError = report.failed > 0
+          ? { code: 'civ_network.partial_refresh', message: `presence refresh failed for ${report.failed} of ${report.peers} peers` }
+          : null;
+      }
+    })().catch(error => {
+      lastError = { code: error.code || 'civ_network.refresh_failed', message: error.message };
+    }).finally(() => {
+      refreshPromise = null;
+      if (refreshRequested && started) requestPresenceRefresh();
+    });
+  }
+
   function onKernelEvent(event) {
-    if (!started || !event || ![
+    if (!event || ![
       'agent.spawned', 'agent.lifecycle_transition', 'agent.deleted',
       'civilization.created', 'empire.created',
     ].includes(event.type)) return;
-    publishAllPeers().then(report => {
-      lastError = report.failed > 0
-        ? { code: 'civ_network.partial_refresh', message: `presence refresh failed for ${report.failed} of ${report.peers} peers` }
-        : null;
-    }).catch(error => {
-      lastError = { code: error.code || 'civ_network.refresh_failed', message: error.message };
-    });
+    requestPresenceRefresh();
   }
 
   function pruneRemotePresence() {
