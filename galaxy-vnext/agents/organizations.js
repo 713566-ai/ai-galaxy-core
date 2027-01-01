@@ -3689,6 +3689,28 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
         return { action: 'alternative_supplier_proposed', agreementId: ag.id, toOrgId: alts[0].partner.id };
       }
     }
+    const concentrated = (group.org.supplyMetrics.criticalDependencies || [])
+      .filter(dependency => !dependency.disrupted && dependency.share >= 0.65)
+      .sort((a, b) => b.share - a.share || a.supplierOrgId.localeCompare(b.supplierOrgId))[0];
+    if (concentrated && availableTreasury(group) >= 6) {
+      const currentSuppliers = new Set(Object.keys(group.org.supplyMetrics.suppliers || {}));
+      const alternatives = findSupplyPartners(ac, state, group, 'resources', tick)
+        .filter(candidate => !currentSuppliers.has(candidate.partner.id) &&
+          candidate.available >= 4 && !_hasTradeBlock(ac, group.id, candidate.partner.id, tick));
+      if (alternatives.length) {
+        const alternative = alternatives[0].partner;
+        const ag = proposeOrgTrade(ac, state, group.id, alternative.id, group.leaderId, {
+          offerKind: 'treasury', offerAmount: 6, requestKind: 'resources', requestAmount: 4, installments: 2,
+        }, tick);
+        return {
+          action: 'supply_diversification_proposed',
+          agreementId: ag.id,
+          fromSupplierId: concentrated.supplierOrgId,
+          toOrgId: alternative.id,
+          dependencyShare: concentrated.share,
+        };
+      }
+    }
     const infraCount = Object.keys(group.org.infrastructure.assets).length;
     const preferredInfra = group.org.specialization === 'research' ? 'research_center'
       : group.org.specialization === 'trade' ? 'logistics_hub'
