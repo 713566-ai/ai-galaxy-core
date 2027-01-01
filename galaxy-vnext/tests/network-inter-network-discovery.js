@@ -46,7 +46,12 @@ async function runInterNetworkDiscoveryTests() {
       'left stores the endpoint introduced by the signed rendezvous referral');
     assert.ok(left.discoveryStats.referralsAccepted >= 1,
       'left accepts the hub-signed referral for the right node before direct authentication');
-    right.stunClient = { lastResult: { mappedAddress: '127.0.0.1', mappedPort: right.port } };
+    right.stunClient = {
+      lastResult: { mappedAddress: '127.0.0.1', mappedPort: right.port },
+      health() { return { mappedEndpoint: this.lastResult }; },
+      handleDatagram() { return false; },
+      close() {},
+    };
     const mappedAdvertisement = right.advertisement();
     assert.equal(NodeIdentity.verifyAdvertisement(mappedAdvertisement), true,
       'STUN reflexive endpoint is covered by the node identity signature');
@@ -64,8 +69,8 @@ async function runInterNetworkDiscoveryTests() {
     const observerIdentity = NodeIdentity.loadOrCreate();
     const observer = new GalaxyNetwork({ identity: observerIdentity, host: '127.0.0.1', port: 0,
       seedNodes: [seed], refreshIntervalMs: 5000, discoveryFanout: 8 });
-    await observer.start();
     try {
+      await observer.start();
       const reflexivePathEstablished = await waitFor(() =>
         observer.secureChannels.get(rightIdentity.nodeId)?.state === 'established' &&
         right.secureChannels.get(observerIdentity.nodeId)?.state === 'established'
