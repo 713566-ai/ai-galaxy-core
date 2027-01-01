@@ -133,8 +133,9 @@ C2, … C16 because no authoritative source ties those numbers to these groups.
 - `tests/agent-civilization-learning-recovery.js` models the crash boundary
   after Kernel learning commit and before memory publication, closes and
   reopens the Kernel, then retries publication from committed history.
-- This recovery test has been added but has not yet been executed in a full
-  repository checkout.
+- Verified in GitHub Actions run #7: Kernel commit survives the simulated
+  interruption, a fresh Kernel/memory instance recovers, and retry publishes
+  the durable lesson exactly once.
 
 ### Agent Factory deployment
 
@@ -169,9 +170,9 @@ C2, … C16 because no authoritative source ties those numbers to these groups.
   deployment, then closes the first Composition Root, reconstructs the
   persistent registry and Composition Root, and asserts that redeployment
   restores an executable Factory agent without duplicating the Kernel agent.
-  Full test execution remains pending.
+  Verified by GitHub Actions run #7 (3/3 integration groups passed).
 
-## Galaxy Network integration — selectively imported; runtime test pending
+## Galaxy Network integration — selectively imported and runtime verified
 
 The following Domain #11 runtime modules were selectively copied
 unchanged from `work/domain4-domain11-runtime-integration` into this branch:
@@ -213,54 +214,49 @@ process or physical-node qualification.
 `tests/agent-civilization-composition-runtime.js` also injects an owner-enrolled
 real GalaxyNetwork into Composition Root and verifies bridge lifecycle health.
 
-The test is added but has not yet been executed in a full checkout. Therefore
-the source integration is now present, but runtime integration is not marked
-verified until this real two-node test exits 0.
+GitHub Actions run #7 executed this test successfully: two actual local
+GalaxyNetwork instances exchanged authenticated secure presence over real
+loopback UDP; all 20 assertions passed. This verifies the two-node local
+runtime path, not separate-process or physical-node qualification.
 
 ## Tests added / execution status
 
 - `tests/agent-civilization-local-gaps.js`: 11/11 assertion groups passed in
   the earlier isolated implementation workspace; not a full checkout run.
-- `tests/agent-civilization-learning-cycle.js`: added; full-checkout execution
-  not yet evidenced.
-- `tests/agent-civilization-learning-recovery.js`: added; not yet executed.
-- `tests/agent-civilization-composition-runtime.js`: added; not yet executed.
-- `tests/agent-civilization-agent-factory.js`: added; full-checkout execution
-  not yet evidenced.
-- `tests/agent-factory-minimal-scope.js`: extended with executable restore
-  after restart and after specialization, including real Gateway invocation
-  and persisted inference result; execution not yet evidenced.
-- `tests/agent-civilization-galaxy-network.js`: added; exercises real
-  two-node GalaxyNetwork + LoopbackDiscovery + secure bridge; execution not
-  yet evidenced.
+- `tests/agent-civilization-learning-cycle.js`: PASS in run #7.
+- `tests/agent-civilization-learning-recovery.js`: PASS in run #7 (2/2 groups).
+- `tests/agent-civilization-composition-runtime.js`: PASS in run #7 (2/2
+  groups), including a real GalaxyNetwork instance injected into Composition
+  Root and restart recovery of civilization memory/decisions/learning.
+- `tests/agent-civilization-agent-factory.js`: PASS in run #7 (3/3 groups),
+  including a reconstructed Composition Root restoring the executable agent.
+- `tests/agent-factory-minimal-scope.js`: PASS in run #7; restore after process
+  reconstruction and after specialization, real Gateway invocation and
+  persisted inference result are asserted. The test provider is deterministic;
+  this does not claim live external OAuth access.
+- `tests/agent-civilization-galaxy-network.js`: PASS in run #7; real two-node
+  GalaxyNetwork + LoopbackDiscovery + secure bridge, 20 assertions.
 - Package scripts registered for the new focused suites. The
   `npm run test:agent-civilization-complete` script includes the C1–C16
   aggregate suite, C17–C20, memory/decision, learning, restart recovery,
   Composition Runtime, Factory deployment, Domain #4 executable restore
   (including specialization), and the real two-node owner-authorized Galaxy
   Network test.
-- The branch currently has no GitHub Actions workflow run associated with the
-  latest commit. No claim is made that the complete suite or two-node test has
-  passed.
+- Workflow: `.github/workflows/agent-civilization-tests.yml`.
+- GitHub Actions run #7: `53193887460`, commit
+  `adfc00518763e5f35730fdc14d463ee02da53be3`, conclusion `success`.
+- `npm run test:agent-civilization-complete`: process exited 0. The aggregate
+  `tests/run-tests.js` reports 121/121; C17 5/5; C18 5/5; C19 6/6; C20 6/6;
+  Memory/Collective Decisions 11/11; learning, learning recovery, composition,
+  Factory deployment, Factory restore and the real two-node network test all
+  passed. The workflow job completed successfully.
 
 ## Remaining work
 
-1. Execute the Composition Runtime, learning-recovery and Agent Factory
-   integration tests on a full checkout; fix failures and run the existing
-   C1–C20 test files.
-2. Recover the original individual C1–C8 contract names/acceptance criteria,
+1. Recover the original individual C1–C8 contract names/acceptance criteria,
    exact C9–C16 acceptance documents and the approved C17–C20 canonical
-   specifications. The historical C1–C16 grouping/titles are now restored;
-   missing per-contract acceptance text remains explicitly unresolved.
-3. Run `npm run test:agent-civilization-network` on a full checkout, fix any
-   runtime/transport failures, then record the two-node secure-channel evidence.
-4. Run the complete suite on a Node.js checkout and fix any actual failures.
-   The current GitHub integration can write branch files but no executable
-   runner or Actions workflow is available in this session; latest commit has
-   no associated workflow run.
-5. Run the real two-node Galaxy Network test and record its exit code and
-   authenticated secure-presence evidence.
-6. Recover missing canonical C1–C8 individual contracts, C9–C16 acceptance
-   criteria and approved C17–C20 specifications. Until source contracts are
-   recovered, the unresolved matrix statuses above remain open.
+   specifications. Historical C1–C16 statuses are preserved; missing
+   per-contract acceptance text remains explicitly unresolved.
+2. Continue only after obtaining the authoritative source contracts. Do not
+   infer or mark the unresolved matrix rows closed without them.
 
