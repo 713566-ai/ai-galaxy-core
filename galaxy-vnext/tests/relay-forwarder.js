@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { RelayForwarder, RELAY_PROTOCOL } = require('../network/relayForwarder');
-const { NodeIdentity } = require('../network');
+const { NodeIdentity, GalaxyNetwork } = require('../network');
 
 function unsignedPacket(packet) { const { originSignature, hopProof, routeIndex, ...payload } = packet; return payload; }
 function hopPayload(packet, routeIndex, signerNodeId, nextNodeId) { return { protocol: RELAY_PROTOCOL, routeId: packet.routeId, routeIndex, signerNodeId, nextNodeId, expiresAt: packet.expiresAt }; }
@@ -61,6 +61,12 @@ async function runRelayForwarderTests() {
   relay.close();
   denied.close();
   assert.equal(relay.health().enabled, false);
+
+  const composedNetwork = new GalaxyNetwork({ relay: { enabled: true, authorizeForward: () => true } });
+  assert.equal(composedNetwork.health().relay.enabled, true);
+  assert.ok(composedNetwork.advertisement().capabilities.includes('relay-forwarding'));
+  await composedNetwork.stop();
+  assert.equal(composedNetwork.health().relay.enabled, false, 'stop closes relay listener even before UDP start');
   process.stdout.write('PASS relay forwarder: route binding, replay protection, default-deny\n');
 }
 
