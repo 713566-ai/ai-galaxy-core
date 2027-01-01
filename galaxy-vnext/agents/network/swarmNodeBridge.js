@@ -35,6 +35,10 @@ class SwarmNodeBridge extends EventEmitter {
       ? Math.max(1000, Math.min(options.taskTimeoutMs, 120_000)) : 30_000;
     this.pending = new Map();
     this.executedTasks = new Map();
+    this.revocationSyncInFlight = new Set();
+    this.revocationSyncTimers = new Map();
+    this.revocationSyncTimeoutMs = Number.isInteger(options.revocationSyncTimeoutMs)
+      ? Math.max(3000, Math.min(options.revocationSyncTimeoutMs, 60000)) : 15000;
     this.remoteMembers = new Set();
     this.knownRemoteMembers = new Set();
     this.started = false;
@@ -98,6 +102,26 @@ class SwarmNodeBridge extends EventEmitter {
     return [...secure].sort();
   }
 
+  _touchRevocationSync(peerNodeId) {
+    const previous = this.revocationSyncTimers.get(peerNodeId);
+    if (previous) clearTimeout(previous);
+    const timer = setTimeout(() => {
+      this.revocationSyncTimers.delete(peerNodeId);
+      this.revocationSyncInFlight.delete(peerNodeId);
+      this.emit('revocation-sync-timeout', { peerNodeId });
+    }, this.revocationSyncTimeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+    this.revocationSyncTimers.set(peerNodeId, timer);
+    this.revocationSyncInFlight.add(peerNodeId);
+  }
+
+  _completeRevocationSync(peerNodeId) {
+    const timer = this.revocationSyncTimers.get(peerNodeId);
+    if (timer) clearTimeout(timer);
+    this.revocationSyncTimers.delete(peerNodeId);
+    this.revocationSyncInFlight.delete(peerNodeId);
+  }
+
   async syncRevocations(peerNodeId) {
     if (!this.started) throw new Error('SwarmNodeBridge must be started before revocation synchronization');
     if (!this.revocationLedger) return { sent: false, reason: 'revocation_ledger_unavailable' };
@@ -105,9 +129,18 @@ class SwarmNodeBridge extends EventEmitter {
         this.network.secureChannels.get(peerNodeId).state !== 'established') {
       return { sent: false, reason: 'secure_peer_unavailable' };
     }
-    await this.network.sendSecure(peerNodeId, {
-      protocol: PROTOCOL, type: 'consent-sync-request', cursor: 0,
-    });
+    if (this.revocationSyncInFlight.has(peerNodeId)) {
+      return { sent: false, reason: 'already_in_progress' };
+    }
+    this._touchRevocationSync(peerNodeId);
+    try {
+      await this.network.sendSecure(peerNodeId, {
+        protocol: PROTOCOL, type: 'consent-sync-request', cursor: 0,
+      });
+    } catch (error) {
+      this._completeRevocationSync(peerNodeId);
+      throw error;
+    }
     this.emit('revocation-sync-started', { peerNodeId });
     return { sent: true, peerNodeId };
   }
@@ -219,11 +252,13 @@ class SwarmNodeBridge extends EventEmitter {
       for (const record of value.records) {
         if (!record || !['revocation', 'conflict'].includes(record.type) ||
             !record.revocation || typeof record.revocation !== 'object') continue;
-        const result = this.revocationLedger.accept(record.revocation);
         const subject = record.revocation.nodeId;
-        if (result.accepted && !result.duplicate) changed = true;
+        const wasConflicted = typeof subject === 'string' && this.revocationLedger.isConflicted(subject);
+        const result = this.revocationLedger.accept(record.revocation);
+        if ((result.accepted && !result.duplicate) ||
+            (result.reason === 'owner_sequence_conflict' && !wasConflicted)) changed = true;
         if (result.accepted || result.reason === 'owner_sequence_conflict') {
-          this.network.blockPeer(subject, 'verified-owner-consent-revocation-sync');
+          if (typeof subject === 'string') this.network.blockPeer(subject, 'verified-owner-consent-revocation-sync');
         } else if (result.reason !== 'stale_owner_sequence') {
           this.emit('revocation-sync-record-rejected', { from: message.from, result });
         }
@@ -231,10 +266,12 @@ class SwarmNodeBridge extends EventEmitter {
       this.refreshRoster();
       if (changed) await this._gossipRevocationState(message.from);
       if (!value.done && value.nextCursor > value.cursor) {
+        this._touchRevocationSync(message.from);
         await this.network.sendSecure(message.from, {
           protocol: PROTOCOL, type: 'consent-sync-request', cursor: value.nextCursor,
         });
       } else if (value.done) {
+        this._completeRevocationSync(message.from);
         this.emit('revocation-sync-complete', { peerNodeId: message.from, cursor: value.nextCursor });
       }
       return;
@@ -244,12 +281,16 @@ class SwarmNodeBridge extends EventEmitter {
         this.emit('revocation-rejected', { from: message.from, reason: 'revocation_ledger_unavailable' });
         return;
       }
-      const result = this.revocationLedger.accept(value.revocation);
       const subject = value.revocation && value.revocation.nodeId;
+      const wasConflicted = typeof subject === 'string' && this.revocationLedger.isConflicted(subject);
+      const result = this.revocationLedger.accept(value.revocation);
       if (result.accepted || result.reason === 'owner_sequence_conflict') {
         if (typeof subject === 'string') this.network.blockPeer(subject, 'verified-owner-consent-revocation');
         this.refreshRoster();
-        if (result.accepted && !result.duplicate) await this._gossipRevocationState(message.from);
+        if ((result.accepted && !result.duplicate) ||
+            (result.reason === 'owner_sequence_conflict' && !wasConflicted)) {
+          await this._gossipRevocationState(message.from);
+        }
       }
       this.emit(result.accepted ? 'revocation-accepted' : 'revocation-rejected', { from: message.from, result });
       return;
@@ -379,6 +420,9 @@ class SwarmNodeBridge extends EventEmitter {
       pending.reject(new Error('SwarmNodeBridge stopped'));
     }
     this.pending.clear();
+    for (const timer of this.revocationSyncTimers.values()) clearTimeout(timer);
+    this.revocationSyncTimers.clear();
+    this.revocationSyncInFlight.clear();
     this.started = false;
     return this.health();
   }
