@@ -69,7 +69,7 @@ async function main() {
       maxStepsPerBatch: Number(process.env.GALAXY_ENGINEERING_MAX_STEPS || 8),
     });
   }
-  const civilizationFlag = process.env.GALAXY_CIVILIZATION_ENABLED || '1';
+  const civilizationFlag = process.env.GALAXY_CIVILIZATION_ENABLED || '0';
   const compositionFlag = process.env.GALAXY_COMPOSITION_ROOT_ENABLED || '0';
   const networkFlag = process.env.GALAXY_NETWORK_ENABLED || '0';
   if (![civilizationFlag, compositionFlag, networkFlag].every((value) => ['0', '1'].includes(value))) {
