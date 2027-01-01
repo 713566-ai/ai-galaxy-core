@@ -78,7 +78,7 @@ async function runNetworkIdentityLifecycleTests() {
       grantId: 'cg-' + crypto.randomBytes(16).toString('hex'),
       sequence: 1, nodeId: identityA.id,
       ownerKeyFingerprint: consentKeyFingerprint(ownerPublicKeyPem),
-      roles: [{ role: 'mesh-relay', mode: 'p2p/mesh' }],
+      roles: [{ role: 'mesh-relay', mode: 'p2p/mesh', allowedDestinations: ['peer:1'], dataClasses: ['galaxy-internal'] }],
       validFrom: new Date(Date.now() - 1000).toISOString(),
       expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
       nonce: crypto.randomBytes(16).toString('hex'), policyVersion: 'lifecycle-test-v1',
