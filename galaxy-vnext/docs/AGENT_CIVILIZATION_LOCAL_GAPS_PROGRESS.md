@@ -72,10 +72,13 @@ test are part of `test:agent-civilization-complete`.
   corresponding measurable shared goal for every active electorate member in
   the same civilization. Stable Kernel command IDs make retries idempotent.
 - The collective execution integration test verifies knowledge import,
-  accepted-vote dispatch, goal creation for all active voters and repeat-safe
-  execution. It does not claim every possible organizational action is
-  implemented; the current executable action contract is the bounded
-  `goal:<goal_type>` set.
+  deterministic planner score adjustment, accepted-vote dispatch, shared goal
+  creation, repeat-safe execution, and feedback of terminal Kernel-owned goal
+  outcomes into per-agent measured-learning records followed by a new
+  multi-agent collective consolidation. The current executable action
+  contract remains the bounded `goal:<goal_type>` set; goal completion is
+  recorded only from the persisted goal status/progress, never inferred from
+  the vote or command acceptance.
 
 Latest complete Agent Civilization CI evidence for the collective import,
 consolidation and governance wiring:
@@ -83,7 +86,7 @@ consolidation and governance wiring:
 completed successfully. The subsequent planner-scoring integration now reads
 collective success-rate and measured-delta evidence directly from the imported
 Kernel-owned agent knowledge and has an explicit score-adjustment assertion;
-that final extension is awaiting its own workflow confirmation.
+the measured-outcome feedback extension and bounded identifier hardening are now included in the current branch; their latest workflow run is being checked.
 
 ## Implemented in this workstream
 
