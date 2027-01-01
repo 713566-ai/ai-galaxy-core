@@ -41,12 +41,14 @@ function createCollectiveKnowledge(options = {}) {
           agentId, civilizationId,
         });
         for (const entry of entries) {
-          const match = /agent=([^ ]+) .*action=([^ ]+) success=(true|false) measuredDelta=(-?[0-9.]+)/.exec(entry.content);
-          if (!match || match[1] !== agentId) continue;
-          const key = match[2];
+          const match = /^agent=([^ ]+) decision=([^ ]+) action=([a-zA-Z0-9_.:-]{1,96}) success=(true|false) measuredDelta=(-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?) skill=([^ ]+)$/.exec(entry.content);
+          if (!match || match[1] !== agentId || entry.source !== 'kernel_committed_learning' ||
+              !Number.isSafeInteger(entry.tick) || entry.tick < 0 ||
+              !Number.isFinite(Number(match[5]))) continue;
+          const key = match[3];
           const group = evidence.get(key) || new Map();
           if (!group.has(agentId)) {
-            group.set(agentId, { success: match[3] === 'true', delta: Number(match[4]), tick: entry.tick });
+            group.set(agentId, { success: match[4] === 'true', delta: Number(match[5]), tick: entry.tick });
           }
           evidence.set(key, group);
         }
@@ -54,6 +56,10 @@ function createCollectiveKnowledge(options = {}) {
       const publisherId = memberIds[0];
       for (const [actionType, byAgent] of [...evidence.entries()].sort((a,b)=>a[0].localeCompare(b[0]))) {
         if (byAgent.size < 2) { report.skippedInsufficientEvidence += 1; continue; }
+        if (!actionType || !/^[a-zA-Z0-9_.:-]{1,96}$/.test(actionType)) {
+          report.skippedInvalidEvidence = (report.skippedInvalidEvidence || 0) + 1;
+          continue;
+        }
         const observations = [...byAgent.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
         const successes = observations.filter(([,x])=>x.success).length;
         const successRate = successes / observations.length;
