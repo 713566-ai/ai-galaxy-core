@@ -266,7 +266,8 @@ class GalaxyNetwork extends EventEmitter {
   advertisement() {
     const capabilities = this.capabilityProvider();
     const advertisedCapabilities = Array.isArray(capabilities) ? capabilities.slice() : [];
-    if (this.relayForwarder && !advertisedCapabilities.includes('relay-forwarding')) {
+    if (this.relayForwarder && this.relayForwarder.canAdvertise() &&
+        !advertisedCapabilities.includes('relay-forwarding')) {
       advertisedCapabilities.push('relay-forwarding');
     }
     return this.identity.createAdvertisement({
