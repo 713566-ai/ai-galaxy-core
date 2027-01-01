@@ -325,7 +325,7 @@ class CivilizationCompositionRoot {
         ? new Set(this.options.startServices)
         : null;
       if (this.options.startLifecycleServices === true || selectedServices) {
-        for (const name of START_ORDER) {
+        for (const name of SERVICE_ORDER) {
           if (selectedServices && !selectedServices.has(name)) continue;
           const service = this.services[name];
           if (service && typeof service.start === 'function') {
@@ -379,7 +379,7 @@ class CivilizationCompositionRoot {
       galaxyNetwork: ['health'],
       swarmNodeBridge: ['health'],
     };
-    for (const name of START_ORDER) {
+    for (const name of SERVICE_ORDER) {
       const service = this.services[name];
       if (!service) {
         checks[name] = OPTIONAL_SERVICES.has(name)
@@ -604,7 +604,7 @@ class CivilizationCompositionRoot {
   }
 
   _cleanupOwned() {
-    for (const name of [...START_ORDER].reverse()) {
+    for (const name of [...SERVICE_ORDER].reverse()) {
       const service = this.services[name];
       if (!this.owned.has(name) || !service) continue;
       const cleanup = typeof service.stop === 'function'
