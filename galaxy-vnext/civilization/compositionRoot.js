@@ -211,6 +211,7 @@ class CivilizationCompositionRoot {
       const networkBridge = this.options.galaxyNetwork
         ? this._make('networkBridge', {
           network: this.options.galaxyNetwork,
+          eventBus: kernel.eventBus,
           civilizationProvider: this.options.civilizationProvider || (() => {
             const state = kernel.getState();
             const counts = new Map();
