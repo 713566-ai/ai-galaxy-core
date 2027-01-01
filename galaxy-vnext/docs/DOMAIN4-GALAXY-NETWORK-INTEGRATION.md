@@ -30,6 +30,7 @@ Runtime environment:
 - `GALAXY_NETWORK_SEEDS` — JSON array of `{ "host": "...", "port": 1234 }`.
 - `GALAXY_NETWORK_REFRESH_MS` — signed seed refresh interval, default 30000.
 - `GALAXY_CIVILIZATION_ENABLED` — default enabled; set to `0` for kernel-only mode.
+- `GALAXY_LEGACY_AGENTS_FILE` — optional absolute path to a JSON array of old agent records, or an object containing an `agents` array. Files over 8 MiB are rejected. The import report appears in civilization health.
 
 ## Historical AI Galaxy compatibility
 
@@ -40,8 +41,9 @@ possession of its Ed25519 private key by presenting a valid signed advertisement
 The Agent Factory exposes `importLegacyAgents(records)`. It converts historical agent
 records into canonical Domain 4 agents, maps known historical roles to supported
 contracts, retains legacy role/empire/progression fields in the agent configuration,
-and reports imported, skipped and rejected records. It does not execute legacy scripts
-or modify legacy source files.
+and reports imported, skipped and rejected records. Supply a snapshot through
+`GALAXY_LEGACY_AGENTS_FILE` to import it at runtime startup. It does not execute legacy
+scripts or modify legacy source files.
 
 ## Runtime observability
 
