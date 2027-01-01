@@ -261,7 +261,8 @@ class GalaxyNetwork extends EventEmitter {
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
     this.endpointCandidates = new Map();
     this.advertisementCache = new Map();
-    this.discoveryStats = { announcementsSent: 0, announcementsReceived: 0, endpointUpdates: 0, holePunchAttempts: 0 };
+    this.discoveryStats = { announcementsSent: 0, announcementsReceived: 0, referralsAccepted: 0,
+      endpointUpdates: 0, holePunchAttempts: 0 };
     this.discoveryFanout = Number.isInteger(options.discoveryFanout)
       ? Math.max(1, Math.min(options.discoveryFanout, 64)) : 16;
     this.endpointTtlMs = Number.isInteger(options.endpointTtlMs)
@@ -472,6 +473,7 @@ class GalaxyNetwork extends EventEmitter {
         observedAt: Date.now(), expiresAt: referral.expiresAt,
       });
       accepted += 1;
+      this.discoveryStats.referralsAccepted += 1;
       this.connectSecure(result.peer.nodeId).catch((error) => {
         this.lastError = { code: 'galaxy_net.referral_handshake_failed', message: error.message };
       });
