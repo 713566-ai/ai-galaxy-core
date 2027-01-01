@@ -10,6 +10,8 @@ const { NodeConsentStore } = require('../agents/network/nodeConsentStore');
 const { ConsentRevocationLedger } = require('../agents/network/consentRevocationLedger');
 const { SwarmNodeBridge, createAgentFactoryTaskExecutor } = require('../agents/network/swarmNodeBridge');
 const { SwarmTaskReceiptStore } = require('../agents/network/swarmTaskReceiptStore');
+const { TransportManager } = require('../agents/network/transportManager');
+const { UdpTransportAdapter } = require('../agents/network/udpTransportAdapter');
 const { createRealEconomy } = require('../economy/real-economy');
 const { createBusinessBrain } = require('../economy/real-economy/business-brain');
 const { createEconomicExpansion } = require('../economy/real-economy/economic-expansion');
@@ -123,6 +125,8 @@ class CivilizationCompositionRoot {
     this.lastIngressReplay = null;
     this.recoveryBlockedIngresses = new Map();
     this.downstreamRoutes = null;
+    this.transportManager = null;
+    this.udpTransportAdapter = null;
   }
 
   _record(action, service) {
@@ -227,6 +231,16 @@ class CivilizationCompositionRoot {
         ],
       });
 
+      this.transportManager = new TransportManager(this.options.transportManagerOptions || {});
+      if (galaxyNetwork && typeof galaxyNetwork.sendSecure === 'function' &&
+          typeof galaxyNetwork.discoverPeers === 'function' &&
+          typeof galaxyNetwork.on === 'function' && typeof galaxyNetwork.off === 'function') {
+        this.udpTransportAdapter = new UdpTransportAdapter(
+          galaxyNetwork, this.options.udpTransportOptions || {}
+        );
+        this.transportManager.register(this.udpTransportAdapter);
+      }
+
       const bridgeOptions = this.options.swarmBridge || {};
       if (bridgeOptions.enabled === true && !this.services.swarmNodeBridge) {
         const localNodeId = galaxyNetwork.identity.nodeId;
@@ -302,7 +316,7 @@ class CivilizationCompositionRoot {
         economicExpansion: { businessBrain, financialAutonomy, economicLearning },
         agentScheduler: { kernel },
         agentFactory: { agentScheduler, kernel, swarmIntelligence },
-        galaxyNetwork: { agentFactory, agentScheduler },
+        galaxyNetwork: { agentFactory, agentScheduler, transportManager: this.transportManager },
         ...(this.services.swarmNodeBridge
           ? { swarmNodeBridge: { galaxyNetwork, agentFactory, swarmIntelligence } } : {}),
       };
@@ -424,6 +438,9 @@ class CivilizationCompositionRoot {
       recoveryBlockedIngresses: [...this.recoveryBlockedIngresses.entries()].map(
         ([domain, details]) => ({ domain, ...details })
       ),
+      networkTransportManager: this.transportManager
+        ? this.transportManager.health()
+        : { registered: 0, available: 0, transports: [] },
       modelInference: {
         technologyIntelligence: statusMethod(this.services.technologyIntelligence, ['getInferenceIntegrationStatus']),
       },
@@ -515,6 +532,10 @@ class CivilizationCompositionRoot {
       } catch (error) {
         failures.push({ service: name, message: error.message });
       }
+    }
+    if (this.udpTransportAdapter) {
+      this.udpTransportAdapter.close();
+      this.udpTransportAdapter = null;
     }
     if (failures.length) {
       this.state = 'degraded';
@@ -610,6 +631,10 @@ class CivilizationCompositionRoot {
   }
 
   _cleanupOwned() {
+    if (this.udpTransportAdapter) {
+      this.udpTransportAdapter.close();
+      this.udpTransportAdapter = null;
+    }
     for (const name of [...SERVICE_ORDER].reverse()) {
       const service = this.services[name];
       if (!this.owned.has(name) || !service) continue;
