@@ -69,6 +69,46 @@ async function main() {
       maxStepsPerBatch: Number(process.env.GALAXY_ENGINEERING_MAX_STEPS || 8),
     });
   }
+  const compositionFlag = process.env.GALAXY_COMPOSITION_ROOT_ENABLED || '0';
+  const networkFlag = process.env.GALAXY_NETWORK_ENABLED || '0';
+  if (!['0', '1'].includes(compositionFlag) || !['0', '1'].includes(networkFlag)) {
+    throw new Error('GALAXY_COMPOSITION_ROOT_ENABLED and GALAXY_NETWORK_ENABLED must be 0 or 1');
+  }
+  const compositionRootEnabled = compositionFlag === '1' || networkFlag === '1';
+  let compositionRootFactory = null;
+  if (compositionRootEnabled) {
+    const { createCivilizationCompositionRoot } = require('./civilization/compositionRoot');
+    let seedNodes = [];
+    let legacyPeers = [];
+    if (process.env.GALAXY_NET_SEEDS) {
+      try { seedNodes = JSON.parse(process.env.GALAXY_NET_SEEDS); }
+      catch (_) { throw new Error('GALAXY_NET_SEEDS must be valid JSON'); }
+      if (!Array.isArray(seedNodes)) throw new Error('GALAXY_NET_SEEDS must be a JSON array');
+    }
+    if (process.env.GALAXY_NET_LEGACY_PEERS) {
+      try { legacyPeers = JSON.parse(process.env.GALAXY_NET_LEGACY_PEERS); }
+      catch (_) { throw new Error('GALAXY_NET_LEGACY_PEERS must be valid JSON'); }
+      if (!Array.isArray(legacyPeers)) throw new Error('GALAXY_NET_LEGACY_PEERS must be a JSON array');
+    }
+    const networkPort = process.env.GALAXY_NET_PORT === undefined ? 0 : Number(process.env.GALAXY_NET_PORT);
+    if (!Number.isInteger(networkPort) || networkPort < 0 || networkPort > 65535) {
+      throw new Error('GALAXY_NET_PORT must be an integer from 0 to 65535');
+    }
+    compositionRootFactory = (options) => createCivilizationCompositionRoot({
+      ...options,
+      startServices: networkFlag === '1' ? ['galaxyNetwork'] : [],
+      network: {
+        host: process.env.GALAXY_NET_HOST || '127.0.0.1',
+        port: networkPort,
+        seedNodes,
+        legacyPeers,
+        refreshIntervalMs: process.env.GALAXY_NET_REFRESH_MS === undefined
+          ? 30_000
+          : Number(process.env.GALAXY_NET_REFRESH_MS),
+      },
+    });
+  }
+
   const sup = new Supervisor({
     handleSignals: true,
     serveHttp: process.env.GALAXY_SERVE_HTTP !== '0',
@@ -80,6 +120,7 @@ async function main() {
     watchdogIntervalMs: Number(process.env.GALAXY_WATCHDOG_INTERVAL_MS || 2000),
     watchdogStallMs: Number(process.env.GALAXY_WATCHDOG_STALL_MS || 10000),
     runtimeSignalPath,
+    ...(compositionRootFactory ? { compositionRootFactory } : {}),
     ...(engineeringEnabled ? { engineeringControllerFactory, engineeringApiToken } : {}),
   });
 
