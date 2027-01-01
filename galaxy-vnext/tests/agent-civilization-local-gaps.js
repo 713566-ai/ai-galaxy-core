@@ -56,17 +56,26 @@ try {
     decisions.vote('d-2', 'agent-alice', 'energy');
     assert.throws(() => decisions.vote('d-2', 'agent-alice', 'agriculture'), e => e.code === 'civ_decision.vote_conflict');
   });
-  test('tie is explicitly recorded as conflict, not silently broken', () => {
+  test('tie is recorded and can be reopened for bounded re-deliberation', () => {
     decisions.create({ id: 'd-3', civilizationId: 'civ-alpha', topic: 'tie case', options: ['a','b'], quorum: 2, threshold: 0.6 }, ['agent-alice','agent-bob']);
     decisions.vote('d-3', 'agent-alice', 'a', 3);
-    const result = decisions.vote('d-3', 'agent-bob', 'b', 3);
-    assert.equal(result.status, 'conflicted');
-    assert.equal(result.conflict.reason, 'tie');
+    const tied = decisions.vote('d-3', 'agent-bob', 'b', 3);
+    assert.equal(tied.status, 'conflicted');
+    assert.equal(tied.conflict.reason, 'tie');
+    const reopened = decisions.reopenConflict('d-3', 'agent-alice', 4, 're-deliberate after tied vote');
+    assert.equal(reopened.status, 'open');
+    assert.equal(reopened.round, 2);
+    decisions.vote('d-3', 'agent-alice', 'a', 5);
+    const resolved = decisions.vote('d-3', 'agent-bob', 'a', 5);
+    assert.equal(resolved.status, 'accepted');
+    assert.equal(resolved.result.option, 'a');
+    assert.equal(resolved.conflictHistory.length, 1);
   });
-  test('decisions survive reconstruction with votes and outcome', () => {
+  test('decisions survive reconstruction with votes, conflict history and outcome', () => {
     decisions = createCollectiveDecisionEngine({ statePath: decisionsPath });
     assert.equal(decisions.get('d-1').result.option, 'north');
-    assert.equal(decisions.get('d-3').status, 'conflicted');
+    assert.equal(decisions.get('d-3').status, 'accepted');
+    assert.equal(decisions.get('d-3').conflictHistory.length, 1);
     assert.equal(decisions.status().decisions, 3);
   });
   test('stale memory writers cannot overwrite a newer committed revision', () => {
