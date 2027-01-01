@@ -234,12 +234,27 @@ async function main() {
     a.network.emit('peer-path-suspect', { nodeId: b.identity.id, missedProbes: 3 });
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
 
+    // A message event without a currently established secure channel is not
+    // sufficient evidence of an authenticated peer.
+    const savedChannel = a.network.secureChannels.get(b.identity.id);
+    a.network.secureChannels.delete(b.identity.id);
+    a.network.emit('secure-message', {
+      from: b.identity.id,
+      value: {
+        protocol: 'galaxy-civilization/1', type: 'civilization_presence',
+        senderNodeId: b.identity.id, sentAt: Date.now(), sequence: 1,
+        data: { civilizations: [{ civilizationId: 'civ-unsecured' }], agents: [] },
+      },
+    });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
+    a.network.secureChannels.set(b.identity.id, savedChannel);
+
     // Expired peers must not leave stale civilization/agent presence retained.
     a.network.directory.prune(Date.now() + 10 * 60 * 1000);
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (30 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (31 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
