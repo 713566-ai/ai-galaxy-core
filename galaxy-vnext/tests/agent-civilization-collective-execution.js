@@ -263,6 +263,38 @@ try {
     pooledOrganization.members.filter(id => organizationState.agents[id].identity.empireId &&
       Math.floor((kernel.getState().empires[organizationState.agents[id].identity.empireId].resources || 0) * 0.1) > 0).length);
 
+  const treasuryDecision = governance.create({
+    id: 'decision-pool-organization-treasury', civilizationId: 'execution-civ',
+    topic: 'fund a shared production budget',
+    options: ['organization:pool_treasury', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(treasuryDecision.id, 'execution-agent-a', 'organization:pool_treasury', 8);
+  const treasuryPooled = governance.vote(treasuryDecision.id, 'execution-agent-b', 'organization:pool_treasury', 8);
+  assert.equal(treasuryPooled.execution.action, 'pool_organization_treasury');
+  organizationState = kernel.getState().agentCivilization;
+  const fundedOrganization = organizationState.groups[organizationId];
+  assert.ok(fundedOrganization.org.treasury >= 8);
+  assert.ok(fundedOrganization.org.ledger.some(entry => entry.kind === 'contribution'));
+
+  const productionDecision = governance.create({
+    id: 'decision-launch-joint-production', civilizationId: 'execution-civ',
+    topic: 'launch the first joint production project',
+    options: ['organization:launch_production', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(productionDecision.id, 'execution-agent-a', 'organization:launch_production', 9);
+  const production = governance.vote(productionDecision.id, 'execution-agent-b', 'organization:launch_production', 9);
+  assert.equal(production.execution.action, 'launch_organization_production');
+  organizationState = kernel.getState().agentCivilization;
+  const productionProject = organizationState.groups[organizationId].org.projects[production.execution.projectId];
+  assert.ok(productionProject);
+  assert.equal(productionProject.status, 'active');
+  assert.equal(productionProject.isProduction, true);
+  assert.ok(organizationState.groups[organizationId].org.reservedBudget > 0);
+  assert.ok(organizationState.groups[organizationId].org.reservedResources > 0);
+  assert.equal(executor.execute(productionDecision.id).projectId, productionProject.id);
+
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
