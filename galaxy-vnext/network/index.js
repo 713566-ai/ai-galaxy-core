@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { fromLegacyPeerCandidate } = require('../adapters/legacyAdapters');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
+const { normalizeProfile } = require('../agents/network/nodeIdentity');
 
 const DEFAULT_TTL_MS = 60_000;
 const MAX_CLOCK_SKEW_MS = 30_000;
@@ -33,18 +34,19 @@ function publicKeyDer(publicKey) {
 }
 
 class NodeIdentity {
-  constructor(privateKey, publicKey) {
+  constructor(privateKey, publicKey, profile = {}) {
     this.privateKey = privateKey;
     this.publicKey = publicKey;
     this.publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
     this.nodeId = crypto.createHash('sha256').update(publicKeyDer(publicKey)).digest('hex');
+    this.profile = normalizeProfile(profile);
     Object.freeze(this);
   }
 
-  static loadOrCreate(filePath) {
+  static loadOrCreate(filePath, options = {}) {
     if (!filePath) {
       const pair = crypto.generateKeyPairSync('ed25519');
-      return new NodeIdentity(pair.privateKey, pair.publicKey);
+      return new NodeIdentity(pair.privateKey, pair.publicKey, options.profile || {});
     }
     const target = path.resolve(filePath);
     fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
@@ -59,14 +61,35 @@ class NodeIdentity {
       if (!publicKeyDer(derived).equals(publicKeyDer(publicKey))) {
         throw new Error('persisted Galaxy Network keypair mismatch');
       }
-      return new NodeIdentity(privateKey, publicKey);
+      const profile = stored.profile || options.profile || {};
+      const identity = new NodeIdentity(privateKey, publicKey, profile);
+      if (stored.id && stored.id !== identity.nodeId) {
+        throw new Error('persisted Galaxy Network identity ID mismatch');
+      }
+      if (!stored.id || !stored.profile) {
+        const upgraded = JSON.stringify({
+          version: 1, algorithm: 'Ed25519', id: identity.nodeId,
+          privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+          publicKeyPem: identity.publicKeyPem, profile: identity.profile,
+        }, null, 2);
+        const upgradePath = target + '.' + process.pid + '.upgrade.tmp';
+        const upgradeFd = fs.openSync(upgradePath, 'wx', 0o600);
+        try { fs.writeFileSync(upgradeFd, upgraded, 'utf8'); fs.fsyncSync(upgradeFd); }
+        finally { fs.closeSync(upgradeFd); }
+        try { fs.renameSync(upgradePath, target); }
+        catch (error) { try { fs.unlinkSync(upgradePath); } catch (_) {} throw error; }
+        try { fs.chmodSync(target, 0o600); } catch (_) {}
+      }
+      return identity;
     }
     const pair = crypto.generateKeyPairSync('ed25519');
     const document = JSON.stringify({
       version: 1,
       algorithm: 'Ed25519',
+      id: crypto.createHash('sha256').update(publicKeyDer(pair.publicKey)).digest('hex'),
       privateKeyPem: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
       publicKeyPem: pair.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+      profile: normalizeProfile(options.profile || {}),
     }, null, 2);
     const temporary = target + '.' + process.pid + '.tmp';
     const fd = fs.openSync(temporary, 'wx', 0o600);
@@ -84,7 +107,7 @@ class NodeIdentity {
       return NodeIdentity.loadOrCreate(target);
     }
     try { fs.chmodSync(target, 0o600); } catch (_) {}
-    return new NodeIdentity(pair.privateKey, pair.publicKey);
+    return new NodeIdentity(pair.privateKey, pair.publicKey, options.profile || {});
   }
 
   sign(value) {
@@ -98,7 +121,7 @@ class NodeIdentity {
       : DEFAULT_TTL_MS;
     const capabilities = Array.isArray(options.capabilities)
       ? [...new Set(options.capabilities.filter((x) => typeof x === 'string' && x.length > 0))].slice(0, MAX_CAPABILITIES)
-      : [];
+      : this.profile.capabilities.slice();
     const payload = {
       protocol: 'galaxy-net/1',
       nodeId: this.nodeId,
@@ -106,6 +129,8 @@ class NodeIdentity {
       host: typeof options.host === 'string' ? options.host : '127.0.0.1',
       port: Number.isInteger(options.port) && options.port >= 0 && options.port <= 65535 ? options.port : 0,
       capabilities,
+      roles: this.profile.roles.slice(),
+      profile: this.profile,
       issuedAt: now,
       expiresAt: now + ttlMs,
       nonce: crypto.randomBytes(16).toString('hex'),
@@ -215,7 +240,9 @@ class GalaxyNetwork extends EventEmitter {
   constructor(options = {}) {
     super();
     this.options = { ...options };
-    this.identity = options.identity || NodeIdentity.loadOrCreate(options.identityPath);
+    this.identity = options.identity || NodeIdentity.loadOrCreate(options.identityPath, {
+      profile: options.identityProfile || {},
+    });
     this.identityLifecycle = options.identityLifecycle || null;
     this.directory = options.directory || new PeerDirectory(options.directoryOptions);
     this.registry = options.registry || (options.registryPath
