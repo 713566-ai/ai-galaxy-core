@@ -1,0 +1,351 @@
+{
+  "schemaVersion": "1.0.0",
+  "scope": "AGENT-CIV C1-C20 historical traceability; this registry separates recovered labels from canonical acceptance criteria.",
+  "rules": [
+    "A test label is not an authoritative contract.",
+    "A source file is implementation evidence, not proof that every historical acceptance criterion is met.",
+    "UNKNOWN historical names and acceptance criteria remain explicit; do not infer them from module names or test names.",
+    "Only C1 retains its historical accepted status, exactly as recorded; this registry does not upgrade or downgrade it."
+  ],
+  "contracts": [
+    {
+      "id": "C1",
+      "historicalTitle": null,
+      "contractSource": "Historical status only; original individual contract text/title not recovered in repository sources inspected.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js"
+      ],
+      "status": "HISTORICAL_STATUS_PRESERVED_TRACE_UNRESOLVED",
+      "historicalStatus": "IMPLEMENTED, MECHANICS VERIFIED, NOT LIVE VERIFIED",
+      "gap": "No authoritative C1-only requirements, module allocation or isolated test mapping."
+    },
+    {
+      "id": "C2",
+      "historicalTitle": null,
+      "contractSource": "Only C1-C8 aggregate historical group scope is recoverable: reliability, lifecycle, limits, memory, scheduler and storage. Individual numbering/title is not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/",
+        "galaxy-vnext/runtime/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/run-tests.js"
+      ],
+      "status": "UNRESOLVED",
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+    },
+    {
+      "id": "C3",
+      "historicalTitle": null,
+      "contractSource": "Only C1-C8 aggregate historical group scope is recoverable: reliability, lifecycle, limits, memory, scheduler and storage. Individual numbering/title is not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/",
+        "galaxy-vnext/runtime/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/run-tests.js"
+      ],
+      "status": "UNRESOLVED",
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+    },
+    {
+      "id": "C4",
+      "historicalTitle": null,
+      "contractSource": "Only C1-C8 aggregate historical group scope is recoverable: reliability, lifecycle, limits, memory, scheduler and storage. Individual numbering/title is not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/",
+        "galaxy-vnext/runtime/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/run-tests.js"
+      ],
+      "status": "UNRESOLVED",
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+    },
+    {
+      "id": "C5",
+      "historicalTitle": null,
+      "contractSource": "Only C1-C8 aggregate historical group scope is recoverable: reliability, lifecycle, limits, memory, scheduler and storage. Individual numbering/title is not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/",
+        "galaxy-vnext/runtime/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/run-tests.js"
+      ],
+      "status": "UNRESOLVED",
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+    },
+    {
+      "id": "C6",
+      "historicalTitle": null,
+      "contractSource": "Only C1-C8 aggregate historical group scope is recoverable: reliability, lifecycle, limits, memory, scheduler and storage. Individual numbering/title is not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/",
+        "galaxy-vnext/runtime/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/run-tests.js"
+      ],
+      "status": "UNRESOLVED",
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+    },
+    {
+      "id": "C7",
+      "historicalTitle": null,
+      "contractSource": "Only C1-C8 aggregate historical group scope is recoverable: reliability, lifecycle, limits, memory, scheduler and storage. Individual numbering/title is not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/",
+        "galaxy-vnext/runtime/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/run-tests.js"
+      ],
+      "status": "UNRESOLVED",
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+    },
+    {
+      "id": "C8",
+      "historicalTitle": null,
+      "contractSource": "Only C1-C8 aggregate historical group scope is recoverable: reliability, lifecycle, limits, memory, scheduler and storage. Individual numbering/title is not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/",
+        "galaxy-vnext/kernel/",
+        "galaxy-vnext/runtime/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/run-tests.js"
+      ],
+      "status": "UNRESOLVED",
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+    },
+    {
+      "id": "C9",
+      "historicalTitle": "Performance",
+      "contractSource": "Historical title recovered in the existing traceability record; original acceptance document and thresholds not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/scheduler.js",
+        "galaxy-vnext/kernel/limits.js",
+        "galaxy-vnext/kernel/"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "Phase4 test explicitly exercises 64 agents, caps, snapshot budget, restart and determinism; this is bounded local performance evidence, not a recovered full C9 acceptance suite.",
+      "gap": "Original thresholds, workload profile and C9-specific test identity are missing."
+    },
+    {
+      "id": "C10",
+      "historicalTitle": "Autonomous intelligence",
+      "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/goals.js",
+        "galaxy-vnext/agents/tasks.js",
+        "galaxy-vnext/agents/scheduler.js",
+        "galaxy-vnext/agents/evolution.js",
+        "galaxy-vnext/agents/world.js",
+        "galaxy-vnext/runtime/supervisor.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/agent-civilization-learning-cycle.js",
+        "galaxy-vnext/tests/agent-civilization-learning-recovery.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "Named assertions cover goals/tasks, measured completion, deterministic scheduler cycles, WorldAgent/DevAgent behavior, learning and restart recovery. They are not proven to be the original C10 acceptance set.",
+      "gap": "Original C10 acceptance criteria and dedicated contract-to-assertion allocation are missing."
+    },
+    {
+      "id": "C11",
+      "historicalTitle": "Teams and cooperation",
+      "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/communication.js",
+        "galaxy-vnext/agents/tasks.js",
+        "galaxy-vnext/agents/world.js",
+        "galaxy-vnext/agents/scheduler.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-agents.js",
+        "galaxy-vnext/tests/agent-civilization-composition-runtime.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "Phase4 named assertions cover group membership, messaging, delegation and collaboration; composition suite covers integrated runtime wiring.",
+      "gap": "No original C11 acceptance list or dedicated C11 suite identity."
+    },
+    {
+      "id": "C12",
+      "historicalTitle": "Organizations and governance",
+      "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js",
+        "galaxy-vnext/civilization/collectiveDecision.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c17-strategy.js",
+        "galaxy-vnext/tests/phase4-c18-dynamics.js",
+        "galaxy-vnext/tests/agent-civilization-local-gaps.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "Organization decisions/relations and durable collective decision behavior have current test coverage, but no test proves the historical C12 acceptance contract.",
+      "gap": "Original C12 governance rules, authority model and acceptance mapping are missing."
+    },
+    {
+      "id": "C13",
+      "historicalTitle": "Autonomous organizations",
+      "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c17-strategy.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "C17 strategy suite exercises reachable goals, prerequisites, budgets, execution, revision, determinism and multi-organization coordination. It is not evidence that C17 equals C13.",
+      "gap": "Original C13 acceptance criteria and any mapping between historical C13 and current C17 are missing."
+    },
+    {
+      "id": "C14",
+      "historicalTitle": "Inter-organizational trade",
+      "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria and original targeted test identity not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c18-dynamics.js",
+        "galaxy-vnext/tests/phase4-c19-infrastructure.js",
+        "galaxy-vnext/tests/phase4-c20-emergence.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "Current suites cover trade shifts, mutual aid, trade installments and conservation involving C14-C19 balances. The original C14 targeted suite is not identified.",
+      "gap": "Historical test identity, original acceptance thresholds and full C14 trace remain unavailable."
+    },
+    {
+      "id": "C15",
+      "historicalTitle": "Production and resources",
+      "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria and original targeted test identity not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c19-infrastructure.js",
+        "galaxy-vnext/tests/phase4-c20-emergence.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "Current tests exercise infrastructure assets/investment, production impact, supplier/logistics capacity, dependency disruption/recovery and conservation.",
+      "gap": "Cannot prove current infrastructure tests are identical to the historical C15 acceptance suite."
+    },
+    {
+      "id": "C16",
+      "historicalTitle": "Technology and industrial evolution",
+      "contractSource": "Historical title recovered in the existing traceability record; historical targeted report says five checks passed, but original acceptance criteria and test identity are not recovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c19-infrastructure.js",
+        "galaxy-vnext/tests/phase4-c20-emergence.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "Organization source contains technology unlock/prerequisite/research/diffusion paths (availableTechsForOrg, startResearchProject, stepResearchProject, shareTechBetweenOrgs); current C19/C20 suites do not prove the original five C16 checks.",
+      "gap": "Need recover the original five test names/assertions and map each to exact implementation behavior."
+    },
+    {
+      "id": "C17",
+      "historicalTitle": null,
+      "contractSource": "No authoritative canonical C17 specification recovered. Current C17-x labels are test sub-contract labels only.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c17-strategy.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "GitHub Actions run 53194109356: 5/5 C17 strategy groups passed, covering C17-1..C17-9.",
+      "gap": "Canonical title, source specification and acceptance authority remain absent; do not treat proposed C17 titles as approved."
+    },
+    {
+      "id": "C18",
+      "historicalTitle": "Civilization dynamics (test label only; not confirmed as canonical historical title)",
+      "contractSource": "HISTORICAL_SPECIFICATION_RECONCILIATION.md explicitly says original C18-C20 specifications were not discovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c18-dynamics.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "GitHub Actions run 53194109356: 5/5 C18 dynamics groups passed; tests cover relations, aid, alliances, reputation, competition, diplomacy and determinism.",
+      "gap": "Original C18 contract/acceptance criteria absent; current test title does not establish canonical historical title."
+    },
+    {
+      "id": "C19",
+      "historicalTitle": "Infrastructure and interdependence (test label only; not confirmed as canonical historical title)",
+      "contractSource": "HISTORICAL_SPECIFICATION_RECONCILIATION.md explicitly says original C18-C20 specifications were not discovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c19-infrastructure.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "GitHub Actions run 53194109356: 6/6 C19 groups passed; covers assets, investment/refunds, production impact, suppliers, logistics, disruption/recovery, conservation and determinism.",
+      "gap": "Original C19 contract/acceptance criteria absent; tests demonstrate bounded local simulation only."
+    },
+    {
+      "id": "C20",
+      "historicalTitle": "Emergent civilization (test label only; not confirmed as canonical historical title)",
+      "contractSource": "HISTORICAL_SPECIFICATION_RECONCILIATION.md explicitly says original C18-C20 specifications were not discovered.",
+      "implementation": [
+        "galaxy-vnext/agents/organizations.js"
+      ],
+      "verification": [
+        "galaxy-vnext/tests/phase4-c20-emergence.js"
+      ],
+      "status": "PARTIAL",
+      "evidence": "GitHub Actions run 53194109356: 6/6 C20 groups passed; covers metrics, clusters, shocks/repair, strategy adaptation, bounded history, determinism and conservation.",
+      "gap": "Original C20 contract absent; equivalence to the separately proposed self-evolution/DevAgent scope is not established."
+    }
+  ],
+  "ciEvidence": {
+    "workflow": ".github/workflows/agent-civilization-tests.yml",
+    "runId": 53194109356,
+    "commit": "cba1d74b7a3e31e3a460b14032925585e9ae4e98",
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53194109356",
+    "result": "success",
+    "aggregate": "121/121",
+    "c17": "5/5",
+    "c18": "5/5",
+    "c19": "6/6",
+    "c20": "6/6",
+    "memoryCollectiveDecision": "11/11",
+    "learningRecovery": "2/2",
+    "composition": "2/2",
+    "factoryDeployment": "3/3",
+    "galaxyNetwork": "20 assertions"
+  },
+  "limitations": [
+    "C1-C8 individual numbered source contracts were not recovered; do not infer numbering.",
+    "C9-C16 labels are retained from the existing historical trace record, but their original acceptance documents and dedicated test identities are incomplete.",
+    "C17-C20 test suites are bounded in-process simulation evidence; they do not supply missing canonical historical specifications.",
+    "The two-node Galaxy Network test uses two real instances and loopback UDP in one process; it is not separate-process or physical-node qualification.",
+    "The aggregate suite passing does not establish C1-C20 closure."
+  ]
+}
