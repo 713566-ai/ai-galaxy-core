@@ -259,6 +259,12 @@ class GalaxyNetwork extends EventEmitter {
     this.host = options.host || '127.0.0.1';
     this.port = Number.isInteger(options.port) ? options.port : 0;
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
+    this.endpointCandidates = new Map();
+    this.discoveryStats = { announcementsSent: 0, announcementsReceived: 0, endpointUpdates: 0, holePunchAttempts: 0 };
+    this.discoveryFanout = Number.isInteger(options.discoveryFanout)
+      ? Math.max(1, Math.min(options.discoveryFanout, 64)) : 16;
+    this.endpointTtlMs = Number.isInteger(options.endpointTtlMs)
+      ? Math.max(10_000, Math.min(options.endpointTtlMs, 10 * 60_000)) : 120_000;
     this.legacyPeerCandidates = new Map();
     this.importLegacyPeers(options.legacyPeers || []);
     this.capabilityProvider = typeof options.capabilityProvider === 'function'
@@ -394,12 +400,44 @@ class GalaxyNetwork extends EventEmitter {
     }
     if (envelope.type !== 'ANNOUNCE' || !envelope.advertisement) return;
     const result = this.directory.accept(envelope.advertisement);
-    if (!result.accepted || !result.isNew || !this.socket) return;
-    const response = Buffer.from(JSON.stringify({
-      type: 'ANNOUNCE',
-      advertisement: this.advertisement(),
-    }));
-    this.socket.send(response, remote.port, remote.address, () => {});
+    if (!result.accepted || !this.socket) return;
+    this.discoveryStats.announcementsReceived += 1;
+    const endpointChanged = this._rememberEndpoint(result.peer.nodeId, remote, 'observed');
+    if (endpointChanged) this.discoveryStats.endpointUpdates += 1;
+    if (envelope.response !== true) {
+      const response = Buffer.from(JSON.stringify({
+        type: 'ANNOUNCE', response: true, advertisement: this.advertisement(),
+      }));
+      this.socket.send(response, remote.port, remote.address, () => {});
+    }
+    // Simultaneous authenticated hellos open outbound UDP mappings on both
+    // sides. The signed identity, not the observed IP/port, authenticates peer.
+    this.connectSecure(result.peer.nodeId).catch((error) => {
+      this.lastError = { code: 'galaxy_net.discovery_handshake_failed', message: error.message };
+    });
+  }
+
+  _rememberEndpoint(nodeId, remote, source) {
+    if (!remote || typeof remote.address !== 'string' ||
+        !Number.isInteger(remote.port) || remote.port < 1 || remote.port > 65535) return false;
+    const previous = this.endpointCandidates.get(nodeId);
+    const changed = !previous || previous.host !== remote.address || previous.port !== remote.port;
+    this.endpointCandidates.set(nodeId, {
+      host: remote.address, port: remote.port, source,
+      observedAt: Date.now(), expiresAt: Date.now() + this.endpointTtlMs,
+    });
+    return changed;
+  }
+
+  _peerEndpoints(peer) {
+    const endpoints = [];
+    const observed = this.endpointCandidates.get(peer.nodeId);
+    if (observed && observed.expiresAt > Date.now()) endpoints.push(observed);
+    if (peer.host && peer.port > 0 &&
+        !endpoints.some((item) => item.host === peer.host && item.port === peer.port)) {
+      endpoints.push({ host: peer.host, port: peer.port, source: 'signed-advertisement' });
+    }
+    return endpoints;
   }
 
   _sendDatagram(payload, host, port) {
@@ -424,6 +462,7 @@ class GalaxyNetwork extends EventEmitter {
     if (!hello || typeof hello.nodeId !== 'string') return;
     const peer = this._peerForRemote(hello.nodeId, remote);
     if (!peer) return;
+    this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
     let channel = this.secureChannels.get(peer.nodeId);
     const created = !channel;
     if (!channel) {
@@ -437,7 +476,7 @@ class GalaxyNetwork extends EventEmitter {
       return;
     }
     if (created || !hadLocalHello) {
-      this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, peer.host, peer.port)
+      this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, remote.address, remote.port)
         .catch((error) => {
           this.lastError = { code: 'galaxy_net.handshake_response_failed', message: error.message };
         });
@@ -509,7 +548,15 @@ class GalaxyNetwork extends EventEmitter {
     if (typeof timer.unref === 'function') timer.unref();
     this.pendingHandshakes.set(peerNodeId, { promise, resolve: resolvePending, reject: rejectPending, timer });
     try {
-      await this._sendDatagram({ type: 'SECURE_HELLO', hello }, peer.host, peer.port);
+      const endpoints = this._peerEndpoints(peer);
+      if (!endpoints.length) throw new Error('peer has no usable network endpoint');
+      this.discoveryStats.holePunchAttempts += endpoints.length;
+      const results = await Promise.allSettled(endpoints.map((endpoint) =>
+        this._sendDatagram({ type: 'SECURE_HELLO', hello }, endpoint.host, endpoint.port)
+      ));
+      if (results.every((result) => result.status === 'rejected')) {
+        throw results[0].reason || new Error('all UDP hole-punch attempts failed');
+      }
     } catch (error) {
       clearTimeout(timer);
       this.pendingHandshakes.delete(peerNodeId);
@@ -530,7 +577,9 @@ class GalaxyNetwork extends EventEmitter {
       throw new Error('secure peer channel was not established');
     }
     const message = channel.encrypt(value);
-    await this._sendDatagram({ type: 'SECURE_MESSAGE', message }, peer.host, peer.port);
+    const endpoint = this._peerEndpoints(peer)[0];
+    if (!endpoint) throw new Error('peer has no usable network endpoint');
+    await this._sendDatagram({ type: 'SECURE_MESSAGE', message }, endpoint.host, endpoint.port);
     return { sent: true, peerNodeId, sequence: message.sequence, sessionId: message.sessionId };
   }
 
@@ -540,22 +589,53 @@ class GalaxyNetwork extends EventEmitter {
 
   async announceToSeeds() {
     if (!this.socket) return { sent: 0 };
-    const message = Buffer.from(JSON.stringify({
-      type: 'ANNOUNCE',
-      advertisement: this.advertisement(),
-    }));
-    let sent = 0;
+    const targets = new Map();
     for (const seed of this.seedNodes) {
-      if (!seed || typeof seed.host !== 'string' ||
-          !Number.isInteger(seed.port) || seed.port < 1 || seed.port > 65535) continue;
-      await new Promise((resolve) => {
-        this.socket.send(message, seed.port, seed.host, (error) => {
-          if (!error) sent += 1;
-          resolve();
-        });
-      });
+      if (seed && typeof seed.host === 'string' &&
+          Number.isInteger(seed.port) && seed.port > 0 && seed.port <= 65535) {
+        targets.set(seed.host + ':' + seed.port, seed);
+      }
     }
-    return { sent };
+    // Dynamic topology: periodically refresh already-known peers as well as seeds.
+    for (const peer of this.directory.list().slice(0, this.discoveryFanout)) {
+      const endpoint = this._peerEndpoints(peer)[0];
+      if (endpoint) targets.set(endpoint.host + ':' + endpoint.port, endpoint);
+    }
+    const advertisement = this.advertisement();
+    let sent = 0;
+    for (const target of targets.values()) {
+      if (target.host === this.host && target.port === this.port) continue;
+      try {
+        await this._sendDatagram({ type: 'ANNOUNCE', advertisement }, target.host, target.port);
+        sent += 1;
+      } catch (_) {}
+    }
+    this.discoveryStats.announcementsSent += sent;
+    return { sent, targets: targets.size };
+  }
+
+  async discoverPeers() {
+    if (this.state !== 'started') throw new Error('Galaxy Network is not started');
+    const result = await this.announceToSeeds();
+    return { ...result, peers: this.directory.stats(), topology: this.topology() };
+  }
+
+  topology() {
+    const now = Date.now();
+    const peers = this.directory.list().map((peer) => {
+      const endpoint = this._peerEndpoints(peer)[0] || null;
+      return {
+        nodeId: peer.nodeId,
+        endpoint: endpoint ? { host: endpoint.host, port: endpoint.port, source: endpoint.source } : null,
+        secure: Boolean(this.secureChannels.get(peer.nodeId) &&
+          this.secureChannels.get(peer.nodeId).state === 'established'),
+        expiresAt: peer.expiresAt,
+      };
+    });
+    for (const [id, endpoint] of this.endpointCandidates) {
+      if (endpoint.expiresAt <= now) this.endpointCandidates.delete(id);
+    }
+    return peers;
   }
 
   health() {
@@ -566,6 +646,8 @@ class GalaxyNetwork extends EventEmitter {
       identityStatus: this.identityLifecycle ? this.identityLifecycle.resolve(this.identity.nodeId).status : 'unmanaged',
       address: { host: this.host, port: this.port },
       peers: this.directory.stats(),
+      discovery: { ...this.discoveryStats, endpointCandidates: this.endpointCandidates.size,
+        topologyNodes: this.topology().length, fanout: this.discoveryFanout },
       registry: this.registry
         ? { enabled: true, persistent: Boolean(this.registry.filePath), nodeCount: this.registry.list().length }
         : { enabled: false, persistent: false, nodeCount: 0 },
