@@ -839,6 +839,7 @@ function createCollectiveActionExecutor(options = {}) {
         const option = decision.result.option;
         const actionType = option === 'organization:allocate_project' ? 'organization_project' :
           option === 'organization:launch_production' ? 'organization_production' :
+          option === 'organization:launch_research' ? 'organization_research' :
           option === 'organization:launch_joint_production' ? 'joint_organization_production' : null;
         if (!actionType) continue;
         const agentId = group.leaderId || project.assigneeId;
@@ -849,7 +850,7 @@ function createCollectiveActionExecutor(options = {}) {
         const success = project.status === 'completed' &&
           (!project.isProduction || project.outputIssued === true);
         const measuredDelta = success
-          ? (Number.isFinite(project.outputProduced) ? project.outputProduced :
+          ? (project.isResearch ? 1 : Number.isFinite(project.outputProduced) ? project.outputProduced :
             Number.isFinite(project.spent) ? project.spent : Number.isFinite(project.budget) ? project.budget : 1)
           : 0;
         report.organizationProjects.observed += 1;
@@ -869,6 +870,7 @@ function createCollectiveActionExecutor(options = {}) {
             `action=${actionType}`, `success=${success}`,
             `measuredDelta=${measuredDelta}`, `organization=${group.id}`,
             `specialization=${group.org.specialization || 'unknown'}`,
+            `techId=${project.techId || 'none'}`,
             `outputKind=${project.outputKind || 'none'}`,
             `outputAmount=${Number.isFinite(project.outputAmount) ? project.outputAmount : 0}`,
             `outputProduced=${Number.isFinite(project.outputProduced) ? project.outputProduced : 0}`,
