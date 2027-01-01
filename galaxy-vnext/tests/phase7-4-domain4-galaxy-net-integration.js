@@ -49,6 +49,22 @@ async function main() {
     assert.strictEqual(created.registered, true);
     assert.strictEqual(created.civilizationLifecycle.spawned, true);
     assert.strictEqual(services.agentFactory.registry.find('integration-worker-001').id, 'integration-worker-001');
+    const factoryInvocation = await services.agentFactory.invokeAgent('integration-worker-001', {
+      taskId: 'domain4-factory-invocation',
+      title: 'Bounded Factory invocation integration test',
+      prompt: 'Return a short confirmation that the bounded agent invocation reached the configured inference gateway.',
+    });
+    assert.equal(factoryInvocation.agentId, 'integration-worker-001');
+    assert.equal(factoryInvocation.taskId, 'domain4-factory-invocation');
+    assert.equal(factoryInvocation.inference.status, 'SUCCEEDED',
+      'Factory invocation must use the configured shared Inference Gateway');
+    await assert.rejects(
+      services.agentFactory.invokeAgent('missing-agent-001', {
+        taskId: 'domain4-missing-agent',
+        prompt: 'This invocation must not be routed.',
+      }),
+      (error) => error.code === 'agent.not_initialized',
+    );
     const worldAfterSpawn = services.kernel.getState();
     assert.strictEqual(worldAfterSpawn.agents['integration-worker-001'].role, 'worker');
     assert.strictEqual(worldAfterSpawn.agentCivilization.agents['integration-worker-001'].lifecycle.state, 'active');
