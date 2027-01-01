@@ -19,12 +19,12 @@ try {
     const result = kernel.submitCommand({ commandId, type, payload }, auth);
     assert.equal(result.applied.status, 'applied', result.applied.code);
   }
-  submit('ck-civ', 'civilization.create', { civilizationId: 'ck-civ', name: 'Collective Knowledge' });
-  submit('ck-emp', 'empire.create', { empireId: 'ck-emp', name: 'Collective Empire', civilizationId: 'ck-civ' });
+  submit('cmd-ck-civilization', 'civilization.create', { civilizationId: 'ck-civ', name: 'Collective Knowledge' });
+  submit('cmd-ck-empire', 'empire.create', { empireId: 'ck-emp', name: 'Collective Empire', civilizationId: 'ck-civ' });
   for (const agentId of ['ck-agent-a', 'ck-agent-b']) {
-    submit('create-' + agentId, 'agent.create', { agentId, name: agentId, empireId: 'ck-emp' });
+    submit('command-create-' + agentId, 'agent.create', { agentId, name: agentId, empireId: 'ck-emp' });
     const spawned = kernel.submitCommand({
-      commandId: 'spawn-' + agentId, type: 'agent.command',
+      commandId: 'command-spawn-' + agentId, type: 'agent.command',
       payload: { agentId, op: 'spawn', kind: 'world' },
     }, { role: 'agent', sourceKind: 'agent', sourceId: agentId, tokenId: 'agent:' + agentId, scopes: [] });
     assert.equal(spawned.applied.status, 'applied', spawned.applied.code);
