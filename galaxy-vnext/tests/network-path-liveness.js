@@ -55,10 +55,21 @@ async function runNetworkPathLivenessTests() {
     await a._onMessage(Buffer.from(JSON.stringify({
       type: 'ANNOUNCE', advertisement: bRestarted.advertisement(),
     })), { address: '127.0.0.1', port: bRestarted.port });
-    assert.equal(await waitFor(() =>
+    const recovered = await waitFor(() =>
       a.secureChannels.get(identityB.nodeId)?.state === 'established' &&
-      bRestarted.secureChannels.get(identityA.nodeId)?.state === 'established', 5000), true,
-    'pending handshake retries use the refreshed endpoint and recover the authenticated channel after node restart');
+      bRestarted.secureChannels.get(identityA.nodeId)?.state === 'established', 5000);
+    assert.equal(recovered, true, JSON.stringify({
+      aChannel: a.secureChannels.get(identityB.nodeId)?.health() || null,
+      bChannel: bRestarted.secureChannels.get(identityA.nodeId)?.health() || null,
+      aPath: a.peerPathHealth.get(identityB.nodeId) || null,
+      bPath: bRestarted.peerPathHealth.get(identityA.nodeId) || null,
+      aPending: a.pendingHandshakes.has(identityB.nodeId),
+      bPending: bRestarted.pendingHandshakes.has(identityA.nodeId),
+      aEndpoints: a._peerEndpoints(a.directory.get(identityB.nodeId)),
+      bEndpoints: bRestarted._peerEndpoints(bRestarted.directory.get(identityA.nodeId)),
+      aError: a.lastError, bError: bRestarted.lastError,
+      aPeer: a.directory.get(identityB.nodeId),
+    }));
     assert.equal(await waitFor(() => a.peerPathHealth.get(identityB.nodeId)?.status === 'healthy'), true,
       'recovered channel restores healthy path state');
     process.stdout.write('PASS Domain 11 authenticated peer path liveness, failure detection and restart recovery\n');
