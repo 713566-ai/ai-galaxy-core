@@ -45,15 +45,34 @@ class UdpTransportAdapter extends TransportAbstraction {
     if (this.closed) return null;
     const timeoutMs = Number.isInteger(options.timeoutMs)
       ? Math.max(0, Math.min(options.timeoutMs, 300000)) : 0;
-    return new Promise((resolve, reject) => {
-      const waiter = { resolve: (value) => { if (timer) clearTimeout(timer); resolve(value); },
-        reject };
-      const timer = timeoutMs ? setTimeout(() => {
+    return new Promise((resolve) => {
+      const signal = options.signal;
+      let timer = null;
+      let settled = false;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
         const index = this.waiters.indexOf(waiter);
         if (index >= 0) this.waiters.splice(index, 1);
+      };
+      const waiter = {
+        resolve: (value) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(value);
+        },
+      };
+      const onAbort = () => waiter.resolve(null);
+      if (signal && signal.aborted) {
         resolve(null);
-      }, timeoutMs) : null;
-      if (timer && typeof timer.unref === 'function') timer.unref();
+        return;
+      }
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      if (timeoutMs) {
+        timer = setTimeout(() => waiter.resolve(null), timeoutMs);
+        if (typeof timer.unref === 'function') timer.unref();
+      }
       this.waiters.push(waiter);
     });
   }
