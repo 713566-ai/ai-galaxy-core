@@ -491,3 +491,12 @@ entry, applies negative organizational feedback, and is published as a failed
 measured outcome to collective learning. Partial positive output remains measurable
 as a completed result. A C19 regression test empties the world output pool and checks
 the terminal status, metrics, ledger and reputation change.
+
+Autonomous treasury decisions now protect a minimum operating reserve equal to two
+maintenance cycles for non-offline infrastructure, with a small base reserve when
+there is no upkeep. Autonomous research, production-chain selection, infrastructure
+investment, project budgets, supply-recovery/diversification proposals, and treasury-
+backed trade terms use discretionary funds after this reserve. Direct member
+contributions and existing Kernel accounting are unchanged. The reserve falls
+automatically when assets go offline, so it does not permanently lock unavailable
+maintenance funds. Phase 6.9 verifies the reserve calculation and available balance.
