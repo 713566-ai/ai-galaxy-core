@@ -293,6 +293,7 @@ class GalaxyNetwork extends EventEmitter {
     this.refreshTimer = null;
     this.secureChannels = new Map();
     this.pendingHandshakes = new Map();
+    this.blockedPeers = new Map();
     this.relayForwarder = options.relay && options.relay.enabled === true
       ? new RelayForwarder(this, options.relay)
       : null;
@@ -648,7 +649,7 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   _handleSecureHello(hello, remote) {
-    if (!hello || typeof hello.nodeId !== 'string') return;
+    if (!hello || typeof hello.nodeId !== 'string' || this.blockedPeers.has(hello.nodeId)) return;
     const peer = this._peerForRemote(hello.nodeId, remote);
     if (!peer) return;
     this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
@@ -694,7 +695,7 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   _handleSecureMessage(message, remote) {
-    if (!message || typeof message.sender !== 'string') return;
+    if (!message || typeof message.sender !== 'string' || this.blockedPeers.has(message.sender)) return;
     const peer = this.directory.get(message.sender);
     const channel = this.secureChannels.get(message.sender);
     if (!peer || !channel) return;
@@ -713,6 +714,9 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   async connectSecure(peerNodeId) {
+    if (this.blockedPeers.has(peerNodeId)) {
+      throw Object.assign(new Error('peer is blocked by a verified owner revocation'), { code: 'galaxy_net.peer_revoked' });
+    }
     if (this.state !== 'started' || !this.socket) throw new Error('Galaxy Network is not started');
     const peer = this.directory.get(peerNodeId);
     if (!peer) throw new Error('peer is not present in the signed peer directory');
@@ -773,6 +777,9 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   async sendSecure(peerNodeId, value) {
+    if (this.blockedPeers.has(peerNodeId)) {
+      throw Object.assign(new Error('peer is blocked by a verified owner revocation'), { code: 'galaxy_net.peer_revoked' });
+    }
     if (this.state !== 'started') throw new Error('Galaxy Network is not started');
     let channel = this.secureChannels.get(peerNodeId);
     if (!channel || channel.state !== 'established') {
@@ -788,6 +795,25 @@ class GalaxyNetwork extends EventEmitter {
     if (!endpoint) throw new Error('peer has no usable network endpoint');
     await this._sendDatagram({ type: 'SECURE_MESSAGE', message }, endpoint.host, endpoint.port);
     return { sent: true, peerNodeId, sequence: message.sequence, sessionId: message.sessionId };
+  }
+
+  blockPeer(peerNodeId, reason = 'owner-revocation') {
+    if (typeof peerNodeId !== 'string' || !/^[a-f0-9]{64}$/.test(peerNodeId)) {
+      throw new TypeError('valid peer node identity is required');
+    }
+    this.blockedPeers.set(peerNodeId, String(reason).slice(0, 128));
+    this.secureChannels.delete(peerNodeId);
+    const pending = this.pendingHandshakes.get(peerNodeId);
+    if (pending) {
+      clearTimeout(pending.timer);
+      if (pending.retryTimer) clearInterval(pending.retryTimer);
+      this.pendingHandshakes.delete(peerNodeId);
+      pending.reject(Object.assign(new Error('peer blocked by owner revocation'), {
+        code: 'galaxy_net.peer_revoked',
+      }));
+    }
+    this.emit('peer-blocked', { nodeId: peerNodeId, reason: this.blockedPeers.get(peerNodeId) });
+    return { blocked: true, nodeId: peerNodeId };
   }
 
   async sendViaRelay(route, destinationNodeId, value, options = {}) {
@@ -881,6 +907,7 @@ class GalaxyNetwork extends EventEmitter {
         : { enabled: false, persistent: false, nodeCount: 0 },
       legacyBootstrapCandidates: this.legacyPeerCandidates.size,
       secureChannels: [...this.secureChannels.values()].filter((channel) => channel.state === 'established').length,
+      blockedPeers: this.blockedPeers.size,
       pendingHandshakes: this.pendingHandshakes.size,
       relay: this.relayForwarder ? this.relayForwarder.health() : { enabled: false },
       lastError: this.lastError,
