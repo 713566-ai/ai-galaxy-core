@@ -343,6 +343,53 @@ try {
   assert.equal(completedProduction.outputIssued, true);
   assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
 
+  // Establish a second autonomous organization and form an inter-organization
+  // alliance only after both organization leaders affirm the collective decision.
+  submit('create-empire-d', 'empire.create', {
+    empireId: 'execution-emp-d', name: 'Execution Empire D', civilizationId: 'execution-civ',
+  });
+  submit('create-execution-agent-d', 'agent.create', {
+    agentId: 'execution-agent-d', name: 'execution-agent-d', empireId: 'execution-emp-d',
+  });
+  const spawnedD = scheduler.command('execution-agent-d', 'agent.command', { op: 'spawn', kind: 'world' });
+  assert.equal(spawnedD.applied.status, 'applied', spawnedD.applied.code);
+  const secondTeam = scheduler.command('execution-agent-c', 'agent.command', {
+    op: 'group', action: 'create',
+    group: { id: 'execution-second-organization-team', kind: 'team', name: 'Second Organization Team' },
+  });
+  assert.equal(secondTeam.applied.status, 'applied', secondTeam.applied.code);
+  const joinedD = scheduler.command('execution-agent-d', 'agent.command', {
+    op: 'group', action: 'join', groupId: 'execution-second-organization-team',
+  });
+  assert.equal(joinedD.applied.status, 'applied', joinedD.applied.code);
+  const secondOrganizationFormed = scheduler.command('execution-agent-c', 'agent.command', {
+    op: 'organization', action: 'form', groupId: 'execution-second-organization-team',
+    name: 'Second Civilization Organization', specialization: 'research',
+  });
+  assert.equal(secondOrganizationFormed.applied.status, 'applied', secondOrganizationFormed.applied.code);
+  organizationState = kernel.getState().agentCivilization;
+  const secondOrganization = organizationState.groups['execution-second-organization-team'];
+  assert.equal(secondOrganization.kind, 'organization');
+  assert.equal(secondOrganization.org.specialization, 'research');
+
+  const allianceDecision = governance.create({
+    id: 'decision-form-interorganization-alliance', civilizationId: 'execution-civ',
+    topic: 'form a cooperative inter-organization alliance',
+    options: ['organization:form_alliance', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, [organizationState.groups[organizationId].leaderId, secondOrganization.leaderId]);
+  governance.vote(allianceDecision.id, organizationState.groups[organizationId].leaderId, 'organization:form_alliance', 12);
+  const allied = governance.vote(allianceDecision.id, secondOrganization.leaderId, 'organization:form_alliance', 12);
+  assert.equal(allied.decision.status, 'accepted');
+  assert.equal(allied.execution.action, 'form_interorganization_alliance');
+  const alliance = kernel.getState().agentCivilization.orgAlliances[allied.execution.allianceId];
+  assert.ok(alliance);
+  assert.equal(alliance.status, 'active');
+  assert.deepEqual(alliance.memberOrgIds.slice().sort(), [organizationId, secondOrganization.id].sort());
+  const allianceRetry = executor.execute(allianceDecision.id);
+  assert.equal(allianceRetry.allianceId, alliance.id);
+  assert.equal(kernel.getState().agentCivilization.orgAlliances[alliance.id].memberOrgIds.length, 2);
+
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
