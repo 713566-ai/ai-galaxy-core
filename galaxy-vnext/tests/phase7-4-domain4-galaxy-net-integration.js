@@ -44,6 +44,19 @@ async function main() {
       ['historical-scout-001', 'integration-worker-001'],
       'factory-created and imported agents are registered in the shared Swarm roster',
     );
+    const specialized = services.agentFactory.specialize('integration-worker-001', {
+      role: 'tester',
+      capabilities: ['completion', 'testing', 'verification', 'tools'],
+      modelRequirements: { requiredCapabilities: ['completion', 'verification'] },
+      tools: ['inference-gateway', 'verification', 'test-execution', 'workspace-read'],
+    });
+    assert.equal(specialized.role, 'tester');
+    assert.equal(
+      services.agentFactory.swarmIntelligence.listMembers()
+        .find((member) => member.id === 'integration-worker-001').role,
+      'tester',
+      'specialization updates the shared Swarm roster from the canonical factory registry',
+    );
     const schedulerRound = await services.agentScheduler.runTick({ maxAgents: 1 });
     assert.strictEqual(schedulerRound.scheduled, 1);
     assert.strictEqual(schedulerRound.cycles, 1, 'factory-created agent participates in canonical scheduler rounds');
