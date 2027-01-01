@@ -38,8 +38,13 @@ class RelayForwarder {
       throw new TypeError('RelayForwarder requires a GalaxyNetwork');
     }
     this.network = network;
+    this.consentStore = options.consentStore && typeof options.consentStore.authorize === 'function'
+      ? options.consentStore : null;
+    this.consentUsageProvider = typeof options.consentUsageProvider === 'function'
+      ? options.consentUsageProvider : null;
+    // This callback is an additional local policy gate. Owner consent is always mandatory.
     this.authorizeForward = typeof options.authorizeForward === 'function'
-      ? options.authorizeForward : () => false;
+      ? options.authorizeForward : () => true;
     this.maxRouteHops = Number.isInteger(options.maxRouteHops)
       ? Math.max(1, Math.min(options.maxRouteHops, MAX_ROUTE_HOPS)) : MAX_ROUTE_HOPS;
     this.maxPerPeerPerMinute = Number.isInteger(options.maxPerPeerPerMinute)
@@ -74,6 +79,9 @@ class RelayForwarder {
     await network.connectSecure(destinationNodeId);
     const channel = network.secureChannels.get(destinationNodeId);
     if (!channel || channel.state !== 'established') throw new Error('end-to-end channel unavailable');
+    const dataClass = typeof options.dataClass === 'string' && options.dataClass.trim()
+      ? options.dataClass.trim() : 'galaxy-internal';
+    if (dataClass.length > 96) throw new TypeError('relay dataClass exceeds 96 characters');
     const now = Date.now();
     const ttlMs = Number.isInteger(options.ttlMs)
       ? Math.max(1000, Math.min(options.ttlMs, MAX_TTL_MS)) : MAX_TTL_MS;
@@ -81,7 +89,7 @@ class RelayForwarder {
     const packet = {
       protocol: PROTOCOL, action: 'forward',
       routeId: crypto.randomBytes(16).toString('hex'),
-      originNodeId: network.identity.nodeId, destinationNodeId,
+      originNodeId: network.identity.nodeId, destinationNodeId, dataClass,
       route: route.slice(), routeIndex: 0,
       issuedAt: now, expiresAt: now + ttlMs, envelope,
     };
@@ -124,6 +132,7 @@ class RelayForwarder {
     if (!packet || packet.protocol !== PROTOCOL || packet.action !== 'forward' ||
         typeof packet.routeId !== 'string' || !/^[a-f0-9]{32}$/.test(packet.routeId) ||
         typeof packet.originNodeId !== 'string' || typeof packet.destinationNodeId !== 'string' ||
+        typeof packet.dataClass !== 'string' || !packet.dataClass.trim() || packet.dataClass.length > 96 ||
         !Array.isArray(packet.route) || packet.route.length < 1 ||
         packet.route.length > this.maxRouteHops || new Set(packet.route).size !== packet.route.length ||
         packet.route.includes(packet.originNodeId) || packet.route.includes(packet.destinationNodeId) ||
@@ -175,9 +184,25 @@ class RelayForwarder {
     if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
     this.processing.add(packet.routeId);
     try {
+      if (!this.consentStore) return this._reject('owner_consent_store_missing');
+      const consentUsage = this.consentUsageProvider
+        ? this.consentUsageProvider({
+            from: event.from, originNodeId: packet.originNodeId,
+            destinationNodeId: packet.destinationNodeId, dataClass: packet.dataClass,
+            routeIndex: packet.routeIndex,
+          })
+        : undefined;
+      const consent = this.consentStore.authorize({
+        role: 'mesh-relay', mode: 'p2p/mesh',
+        destination: packet.destinationNodeId, dataClass: packet.dataClass,
+        usage: consentUsage,
+      });
+      if (!consent || consent.allowed !== true) {
+        return this._reject('owner_consent_denied:' + (consent && consent.reason || 'invalid_decision'));
+      }
       const authorization = await this.authorizeForward({
         from: event.from, originNodeId: packet.originNodeId,
-        destinationNodeId: packet.destinationNodeId,
+        destinationNodeId: packet.destinationNodeId, dataClass: packet.dataClass,
         routeId: packet.routeId, route: packet.route.slice(),
         routeIndex: packet.routeIndex, expiresAt: packet.expiresAt,
       });
@@ -214,6 +239,8 @@ class RelayForwarder {
       lastError: this.lastError,
       mode: 'opaque-relay-only',
       privacy: 'payload-is-end-to-end-encrypted; route metadata is visible to relays',
+      consentRequired: true,
+      consentConfigured: Boolean(this.consentStore),
     };
   }
 
