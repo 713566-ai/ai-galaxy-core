@@ -254,7 +254,7 @@ function createCollectiveActionExecutor(options = {}) {
       let pair = null;
       for (let i = 0; i < organizations.length && !pair; i += 1) {
         for (let j = i + 1; j < organizations.length; j += 1) {
-          const from = organizations[i], to = organizations[j];
+          const from = organizations[j], to = organizations[i];
           const allied = alliances.some(item =>
             item.memberOrgIds.includes(from.id) && item.memberOrgIds.includes(to.id));
           const treasury = (from.org.treasury || 0) - (from.org.reservedBudget || 0);
