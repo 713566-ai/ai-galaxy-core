@@ -211,6 +211,39 @@ async function main() {
       assert.equal(idempotentTeamTask.planDigest, persistedTeamTask.planDigest);
       assert.equal(taskLedger.get(taskContract.taskId).status, 'READY',
         'team persistence must not bypass Controller-authorized assignment');
+      assert.throws(() => teamTaskBridge.assignTeamTask({
+        taskId: taskContract.taskId,
+        providerId: 'domain4-test-provider',
+      }), (error) => error.code === 'domain4.controller_unavailable');
+      let controllerAssignmentCalls = 0;
+      const controllerBridge = createDomain4TeamTaskBridge({
+        agentFactory: services.agentFactory,
+        ledger: taskLedger,
+        controller: {
+          assignTask(taskId, assignment) {
+            controllerAssignmentCalls += 1;
+            return taskLedger.transition(taskId, 'ASSIGNED', {
+              assignedAgent: assignment.agentId,
+              executionProvider: assignment.providerId,
+            });
+          },
+        },
+      });
+      const authorizedAssignment = controllerBridge.assignTeamTask({
+        taskId: taskContract.taskId,
+        providerId: 'domain4-test-provider',
+      });
+      assert.equal(authorizedAssignment.task.status, 'ASSIGNED');
+      assert.equal(authorizedAssignment.assignedAgentId, 'integration-worker-001');
+      assert.equal(authorizedAssignment.providerId, 'domain4-test-provider');
+      assert.equal(controllerAssignmentCalls, 1);
+      const idempotentAssignment = controllerBridge.assignTeamTask({
+        taskId: taskContract.taskId,
+        providerId: 'domain4-test-provider',
+      });
+      assert.equal(idempotentAssignment.created, false);
+      assert.equal(controllerAssignmentCalls, 1,
+        'idempotent controller assignment must not issue a second transition');
       assert.throws(() => teamTaskBridge.persistTeamTask({
         plan: teamA,
         task: { ...taskContract, taskId: 'domain4-stale-team-task' },
@@ -223,8 +256,8 @@ async function main() {
       const reopenedTaskLedger = createPersistentTaskLedger(ledgerPath);
       try {
         const reopenedTeamTask = reopenedTaskLedger.get(taskContract.taskId);
-        assert.equal(reopenedTeamTask.status, 'READY');
-        assert.equal(reopenedTeamTask.assignedAgent, null);
+        assert.equal(reopenedTeamTask.status, 'ASSIGNED');
+        assert.equal(reopenedTeamTask.assignedAgent, 'integration-worker-001');
         assert.equal(reopenedTeamTask.featureEvidence[0].teamPlan.planDigest, persistedTeamTask.planDigest);
       } finally {
         reopenedTaskLedger.close();
