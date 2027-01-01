@@ -8,6 +8,7 @@ const path = require('node:path');
 const { GalaxyNetwork, NodeIdentity } = require('../network');
 const { createSwarmIntelligence } = require('../agents/engineering/swarmIntelligence');
 const { SwarmNodeBridge } = require('../agents/network/swarmNodeBridge');
+const { ConsentRevocationLedger } = require('../agents/network/consentRevocationLedger');
 const {
   NodeConsentStore, CONSENT_GRANT_CONTEXT, CONSENT_REVOKE_CONTEXT,
   consentKeyFingerprint, signConsentPayload,
@@ -28,12 +29,12 @@ function grant(owner, nodeId, destination, role, sequence = 1) {
     value: signConsentPayload(owner.privateKey, CONSENT_GRANT_CONTEXT, payload) } };
 }
 
-function revoke(owner, nodeId, grantId) {
+function revoke(owner, nodeId, grantId, sequence = 2) {
   const payload = {
     schemaVersion: 'galnet-consent-revoke-v1',
     revocationId: 'cr-' + crypto.randomBytes(16).toString('hex'),
     grantId, nodeId, ownerKeyFingerprint: consentKeyFingerprint(owner.publicKey),
-    sequence: 2, reason: 'worker permission withdrawn',
+    sequence, reason: 'worker permission withdrawn',
     effectiveAt: new Date().toISOString(), nonce: crypto.randomBytes(16).toString('hex'),
   };
   return { ...payload, signature: { alg: 'Ed25519', context: CONSENT_REVOKE_CONTEXT,
@@ -56,11 +57,16 @@ async function runSwarmNodeBridgeTests() {
   const workerGrant = grant(ownerB, bIdentity.nodeId, bIdentity.nodeId, 'task-worker');
   assert.equal(consentA.applyGrant(dispatchGrant).accepted, true);
   assert.equal(consentB.applyGrant(workerGrant).accepted, true);
+  const ownerBPublicKeyPem = ownerB.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const ledgerA = new ConsentRevocationLedger({
+    filePath: path.join(root, 'peer-revocations.json'),
+    ownerKeyResolver: (nodeId) => nodeId === bIdentity.nodeId ? ownerBPublicKeyPem : null,
+  });
   const swarmA = createSwarmIntelligence();
   const swarmB = createSwarmIntelligence();
   let executed = 0;
   const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: swarmA,
-    consentStore: consentA, taskTimeoutMs: 4000, executeTask: async () => null });
+    consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000, executeTask: async () => null });
   const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: swarmB,
     consentStore: consentB, taskTimeoutMs: 4000, executeTask: async (task, context) => {
       executed += 1;
@@ -94,12 +100,30 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(result.result.output, 'worker-completed');
     assert.equal(executed, 1, 'remote task callback executed exactly once');
 
-    assert.equal(consentB.revoke(revoke(ownerB, bIdentity.nodeId, workerGrant.grantId)).accepted, true);
-    const denied = await bridgeA.offerTask(bIdentity.nodeId, {
+    const revocation = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId);
+    assert.equal(consentB.revoke(revocation).accepted, true);
+    const propagated = await bridgeB.broadcastConsentRevocation(revocation);
+    assert.equal(propagated.sent, 1, 'owner revocation is propagated over the established secure node link');
+    assert.equal(ledgerA.isRevoked(bIdentity.nodeId), true, 'receiver verifies and persists remote owner revocation');
+    assert.equal(swarmA.listMembers().find((member) => member.id === 'node:' + bIdentity.nodeId).trust,
+      'revoked', 'revocation updates the canonical Swarm roster trust state');
+    await assert.rejects(() => bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-2', kind: 'dev_test', payload: { target: 'revoked-worker' },
-    });
-    assert.equal(denied.status, 'denied', 'remote owner revocation blocks subsequent task execution');
+    }), (error) => error.code === 'galaxy_net.remote_node_revoked');
     assert.equal(executed, 1, 'revoked node did not execute the second task');
+
+    const conflicting = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId, 2);
+    const conflictResult = ledgerA.accept(conflicting);
+    assert.equal(conflictResult.reason, 'owner_sequence_conflict',
+      'two distinct valid owner revocations at one sequence are treated as equivocation');
+    assert.equal(ledgerA.status(bIdentity.nodeId).status, 'conflicted',
+      'owner sequence conflict fails closed');
+    const restoredLedger = new ConsentRevocationLedger({
+      filePath: path.join(root, 'peer-revocations.json'),
+      ownerKeyResolver: (nodeId) => nodeId === bIdentity.nodeId ? ownerBPublicKeyPem : null,
+    });
+    assert.equal(restoredLedger.status(bIdentity.nodeId).status, 'conflicted',
+      'revocation and conflict state survive ledger restart');
     process.stdout.write('PASS Domain 11 authenticated node-to-node Agent Factory/Swarm task bridge and owner consent\\n');
   } finally {
     bridgeA.stop();
