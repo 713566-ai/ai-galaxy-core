@@ -63,8 +63,15 @@ async function runInterNetworkDiscoveryTests() {
       host: '127.0.0.1', port: right.port,
       mappedEndpoint: { host: 'stun-attacker.example', port: right.port },
     });
-    assert.equal(NodeIdentity.verifyAdvertisement(hostnameMappedAdvertisement), false,
-      'server-reflexive candidates must be literal IPv4 addresses, not attacker-controlled hostnames');
+    assert.equal(hostnameMappedAdvertisement.mappedEndpoint, null,
+      'local advertisement creation strips non-IPv4 server-reflexive candidates');
+    const invalidMappedPayload = { ...hostnameMappedAdvertisement,
+      mappedEndpoint: { host: 'stun-attacker.example', port: right.port } };
+    delete invalidMappedPayload.signature;
+    const forgedHostnameMappedAdvertisement = { ...invalidMappedPayload,
+      signature: right.identity.sign(invalidMappedPayload) };
+    assert.equal(NodeIdentity.verifyAdvertisement(forgedHostnameMappedAdvertisement), false,
+      'even a correctly signed server-reflexive candidate must be a literal IPv4 address');
     await right._sendDatagram({ type: 'ANNOUNCE', advertisement: mappedAdvertisement },
       '127.0.0.1', hub.port);
     assert.equal(await waitFor(() => (hub.endpointCandidateSets.get(rightIdentity.nodeId) || []).some((candidate) =>
