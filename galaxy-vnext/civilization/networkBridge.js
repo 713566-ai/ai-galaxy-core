@@ -44,7 +44,9 @@ function createCivilizationNetworkBridge(options = {}) {
   const agentProvider = typeof options.agentProvider === 'function'
     ? options.agentProvider : () => [];
   const remotePresence = new Map();
+  const remoteSequences = new Map();
   const listeners = new Set();
+  let outboundSequence = 0;
   let started = false;
   let lastError = null;
 
@@ -67,6 +69,7 @@ function createCivilizationNetworkBridge(options = {}) {
       type,
       senderNodeId: network.identity.nodeId,
       sentAt: Date.now(),
+      sequence: ++outboundSequence,
       data,
     });
   }
@@ -96,7 +99,10 @@ function createCivilizationNetworkBridge(options = {}) {
   function pruneRemotePresence() {
     const activePeerIds = new Set(network.directory.list().map(peer => peer.nodeId));
     for (const nodeId of remotePresence.keys()) {
-      if (!activePeerIds.has(nodeId)) remotePresence.delete(nodeId);
+      if (!activePeerIds.has(nodeId)) {
+        remotePresence.delete(nodeId);
+        remoteSequences.delete(nodeId);
+      }
     }
   }
 
@@ -109,11 +115,17 @@ function createCivilizationNetworkBridge(options = {}) {
     }
     if (!message || typeof message.from !== 'string' || !message.value ||
         message.value.protocol !== PROTOCOL || message.value.type !== 'civilization_presence' ||
-        message.value.senderNodeId !== message.from || !message.value.data ||
+        message.value.senderNodeId !== message.from ||
+        !Number.isSafeInteger(message.value.sequence) || message.value.sequence < 1 ||
+        !Number.isSafeInteger(message.value.sentAt) ||
+        Math.abs(Date.now() - message.value.sentAt) > 5 * 60 * 1000 ||
+        !message.value.data ||
         !Array.isArray(message.value.data.civilizations) ||
         !Array.isArray(message.value.data.agents)) return;
     const peer = network.directory.list().find(item => item.nodeId === message.from);
     if (!peer) return;
+    const previousSequence = remoteSequences.get(message.from) || 0;
+    if (message.value.sequence <= previousSequence) return;
     const civilizations = message.value.data.civilizations.slice(0, MAX_CIVILIZATIONS)
       .filter(item => item && typeof item.civilizationId === 'string')
       .map(item => ({
@@ -137,6 +149,7 @@ function createCivilizationNetworkBridge(options = {}) {
       civilizations,
       agents,
     });
+    remoteSequences.set(message.from, message.value.sequence);
     remotePresence.set(message.from, record);
     for (const listener of listeners) {
       try { listener(record); } catch (_) {}
