@@ -86,6 +86,10 @@ async function main() {
     assert.deepEqual(teamA.unmet.roles, []);
     assert.equal(teamA.dispatched, false, 'composition does not imply task execution');
     assert.equal(teamA.distributedConsensus, false);
+    const teamValidation = services.agentFactory.swarmIntelligence.validateTeamPlan(teamA);
+    assert.equal(teamValidation.valid, false,
+      'an incomplete team plan cannot be promoted to executable work');
+    assert.ok(teamValidation.reasons.includes('team_requirements_unmet'));
     assert.ok(Object.isFrozen(teamA.assignments));
     assert.ok(Object.isFrozen(teamA.assignments[0]));
     assert.ok(Object.isFrozen(teamA.assignments[0].capabilities));
@@ -106,6 +110,10 @@ async function main() {
       tools: ['inference-gateway', 'verification', 'test-execution', 'workspace-read'],
     });
     assert.equal(specialized.role, 'tester');
+    const staleTeamValidation = services.agentFactory.swarmIntelligence.validateTeamPlan(teamA);
+    assert.equal(staleTeamValidation.valid, false);
+    assert.ok(staleTeamValidation.reasons.includes('team_plan_stale'),
+      'specialization invalidates team proposals made against the previous roster revision');
     assert.equal(
       services.agentFactory.swarmIntelligence.listMembers()
         .find((member) => member.id === 'integration-worker-001').role,
@@ -129,6 +137,9 @@ async function main() {
       maxMembers: 2,
     });
     assert.equal(completeTeam.complete, true);
+    const completeTeamValidation = services.agentFactory.swarmIntelligence.validateTeamPlan(completeTeam);
+    assert.equal(completeTeamValidation.valid, true,
+      'a complete team proposal is valid only against its current canonical roster revision');
     assert.deepEqual(completeTeam.memberIds, ['integration-worker-001']);
     const schedulerRound = await services.agentScheduler.runTick({ maxAgents: 1 });
     assert.strictEqual(schedulerRound.scheduled, 1);
