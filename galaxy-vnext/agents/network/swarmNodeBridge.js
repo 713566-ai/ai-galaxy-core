@@ -99,16 +99,16 @@ class SwarmNodeBridge extends EventEmitter {
     }
     const taskId = typeof task.taskId === 'string' ? task.taskId : '';
     if (!TASK_ID.test(taskId)) throw new TypeError('task.taskId is invalid');
+    const dataClass = typeof options.dataClass === 'string' ? options.dataClass : 'task-metadata';
+    const encoded = JSON.stringify(task);
+    if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
+      throw new RangeError('distributed task exceeds 64 KiB');
+    }
     if (this.revocationLedger &&
         (this.revocationLedger.isRevoked(peerNodeId) || this.revocationLedger.isConflicted(peerNodeId))) {
       throw Object.assign(new Error('remote node is blocked by a verified owner revocation'), {
         code: 'galaxy_net.remote_node_revoked',
       });
-    }
-    const dataClass = typeof options.dataClass === 'string' ? options.dataClass : 'task-metadata';
-    const encoded = JSON.stringify(task);
-    if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
-      throw new RangeError('distributed task exceeds 64 KiB');
     }
     const channel = this.network.secureChannels.get(peerNodeId);
     if (!channel || channel.state !== 'established' || !this.network.directory.get(peerNodeId)) {
