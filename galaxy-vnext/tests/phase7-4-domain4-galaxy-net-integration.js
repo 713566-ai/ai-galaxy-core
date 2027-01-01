@@ -6,6 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { createCivilizationCompositionRoot } = require('../civilization/compositionRoot');
 const { NodeIdentity } = require('../network');
+const { createPersistentTaskLedger } = require('../agents/engineering/persistentTaskLedger');
+const { createDomain4TeamTaskBridge } = require('../agents/engineering/domain4TeamTaskBridge');
 
 async function main() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-domain4-net-'));
@@ -166,6 +168,69 @@ async function main() {
     assert.equal(completeTeamValidation.valid, true,
       'a complete team proposal is valid only against its current canonical roster revision');
     assert.deepEqual(completeTeam.memberIds, ['integration-worker-001']);
+
+    // A complete, current team proposal becomes a durable ledger assignment.
+    // This records the worker lead and the complete roster, but does not launch
+    // execution: the canonical Engineering Controller retains that authority.
+    const ledgerPath = path.join(dataDir, 'engineering-tasks.json');
+    const taskLedger = createPersistentTaskLedger(ledgerPath);
+    try {
+      const teamTaskBridge = createDomain4TeamTaskBridge({
+        agentFactory: services.agentFactory,
+        ledger: taskLedger,
+      });
+      const taskContract = {
+        taskId: 'domain4-durable-team-task',
+        title: 'Persist Domain 4 team assignment',
+        description: 'Create an auditable, bounded team task from the current Swarm proposal.',
+        priority: 20,
+        allowedFileScope: ['galaxy-vnext/agents/engineering/'],
+        prohibitedOperations: ['commit', 'push', 'public-deploy'],
+        acceptanceCriteria: ['Task and complete team assignment survive ledger reopen.'],
+        requiredTests: ['node tests/phase7-4-domain4-galaxy-net-integration.js'],
+      };
+      const persistedTeamTask = teamTaskBridge.persistTeamTask({
+        plan: completeTeam,
+        task: taskContract,
+      });
+      assert.equal(persistedTeamTask.created, true);
+      assert.equal(persistedTeamTask.dispatched, false);
+      assert.equal(persistedTeamTask.task.status, 'ASSIGNED');
+      assert.equal(persistedTeamTask.task.assignedAgent, 'integration-worker-001');
+      const teamEvidence = persistedTeamTask.task.featureEvidence.find((item) =>
+        item.type === 'domain4.team-assignment');
+      assert.ok(teamEvidence);
+      assert.equal(teamEvidence.teamPlan.planDigest, persistedTeamTask.planDigest);
+      assert.deepEqual(teamEvidence.teamPlan.memberIds, ['integration-worker-001']);
+      const idempotentTeamTask = teamTaskBridge.persistTeamTask({
+        plan: completeTeam,
+        task: taskContract,
+      });
+      assert.equal(idempotentTeamTask.created, false);
+      assert.equal(idempotentTeamTask.planDigest, persistedTeamTask.planDigest);
+      assert.equal(taskLedger.get(taskContract.taskId).status, 'ASSIGNED');
+      assert.throws(() => teamTaskBridge.persistTeamTask({
+        plan: teamA,
+        task: { ...taskContract, taskId: 'domain4-stale-team-task' },
+      }), (error) => error.code === 'domain4.team_plan_rejected');
+      assert.throws(() => teamTaskBridge.persistTeamTask({
+        plan: completeTeam,
+        task: { ...taskContract, title: 'Conflicting task identity' },
+      }), (error) => error.code === 'domain4.task_id_conflict');
+      taskLedger.close();
+      const reopenedTaskLedger = createPersistentTaskLedger(ledgerPath);
+      try {
+        const reopenedTeamTask = reopenedTaskLedger.get(taskContract.taskId);
+        assert.equal(reopenedTeamTask.status, 'ASSIGNED');
+        assert.equal(reopenedTeamTask.assignedAgent, 'integration-worker-001');
+        assert.equal(reopenedTeamTask.featureEvidence[0].teamPlan.planDigest, persistedTeamTask.planDigest);
+      } finally {
+        reopenedTaskLedger.close();
+      }
+    } finally {
+      try { taskLedger.close(); } catch (_) {}
+    }
+
     const schedulerRound = await services.agentScheduler.runTick({ maxAgents: 1 });
     assert.strictEqual(schedulerRound.scheduled, 1);
     assert.strictEqual(schedulerRound.cycles, 1, 'factory-created agent participates in canonical scheduler rounds');
