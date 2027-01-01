@@ -85,6 +85,7 @@ async function runNetworkNodeConsentTests() {
     const grant = signedGrant(owner, identity.id);
     const accepted = store.applyGrant(grant);
     assert.equal(accepted.accepted, true, 'owner-signed grant is accepted');
+    assert.equal(store.hasValidRole('mesh-relay', 'p2p/mesh'), true, 'valid grant enables role advertisement');
     grant.roles[0].allowedDestinations.push('node:peer-2');
     const exposedGrant = store.listGrants()[0];
     exposedGrant.roles[0].allowedDestinations.push('node:peer-3');
@@ -125,6 +126,7 @@ async function runNetworkNodeConsentTests() {
 
     const revocation = signedRevocation(owner, identity.id, grant.grantId, 2);
     assert.equal(restored.revoke(revocation).accepted, true, 'owner-signed revocation is accepted');
+    assert.equal(restored.hasValidRole('mesh-relay', 'p2p/mesh'), false, 'revocation withdraws role advertisement');
     assert.equal(restored.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
       destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
