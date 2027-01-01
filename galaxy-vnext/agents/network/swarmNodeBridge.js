@@ -259,7 +259,7 @@ class SwarmNodeBridge extends EventEmitter {
       protocol: PROTOCOL, type: 'result', taskId: value.taskId,
       status: outcome.status, result: outcome.result,
     });
-    this.emit('task-executed', { taskId: value.taskId, fromNodeId: message.from, status });
+    this.emit('task-executed', { taskId: value.taskId, fromNodeId: message.from, status: outcome.status });
   }
 
   async broadcastConsentRevocation(revocation) {
