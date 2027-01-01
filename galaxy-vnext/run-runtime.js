@@ -10,6 +10,61 @@ function writeJsonAtomic(filePath, obj) {
   fs.renameSync(tmp, filePath);
 }
 
+function readBoundedRegularFile(filePath, maxBytes, label) {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) {
+    throw new Error(label + ' must be an absolute file path');
+  }
+  const resolved = path.resolve(filePath);
+  const stat = fs.lstatSync(resolved);
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > maxBytes) {
+    throw new Error(label + ' must be a bounded regular file');
+  }
+  return fs.readFileSync(resolved, 'utf8');
+}
+
+function readSwarmBridgeConfig() {
+  const enabled = process.env.GALAXY_SWARM_BRIDGE_ENABLED || '0';
+  if (!['0', '1'].includes(enabled)) {
+    throw new Error('GALAXY_SWARM_BRIDGE_ENABLED must be 0 or 1');
+  }
+  if (enabled !== '1') return null;
+  const ownerPublicKeyFile = process.env.GALAXY_SWARM_OWNER_PUBLIC_KEY_FILE;
+  if (!ownerPublicKeyFile) {
+    throw new Error('GALAXY_SWARM_BRIDGE_ENABLED=1 requires GALAXY_SWARM_OWNER_PUBLIC_KEY_FILE');
+  }
+  const ownerPublicKeyPem = readBoundedRegularFile(
+    ownerPublicKeyFile, 16 * 1024, 'GALAXY_SWARM_OWNER_PUBLIC_KEY_FILE'
+  );
+  let ownerKeys = {};
+  if (process.env.GALAXY_SWARM_OWNER_KEYS_FILE) {
+    const raw = readBoundedRegularFile(
+      process.env.GALAXY_SWARM_OWNER_KEYS_FILE, 1024 * 1024, 'GALAXY_SWARM_OWNER_KEYS_FILE'
+    );
+    try { ownerKeys = JSON.parse(raw); }
+    catch (_) { throw new Error('GALAXY_SWARM_OWNER_KEYS_FILE must contain valid JSON'); }
+    if (!ownerKeys || typeof ownerKeys !== 'object' || Array.isArray(ownerKeys)) {
+      throw new Error('GALAXY_SWARM_OWNER_KEYS_FILE must contain a nodeId-to-PEM JSON object');
+    }
+  }
+  return {
+    enabled: true,
+    ownerPublicKeyPem,
+    ownerKeys,
+    ...(process.env.GALAXY_SWARM_CONSENT_FILE
+      ? { consentFilePath: path.resolve(process.env.GALAXY_SWARM_CONSENT_FILE) } : {}),
+    ...(process.env.GALAXY_SWARM_REVOCATION_LEDGER_FILE
+      ? { revocationLedgerPath: path.resolve(process.env.GALAXY_SWARM_REVOCATION_LEDGER_FILE) } : {}),
+    ...(process.env.GALAXY_SWARM_DEFAULT_AGENT_ID
+      ? { defaultAgentId: process.env.GALAXY_SWARM_DEFAULT_AGENT_ID } : {}),
+    ...(process.env.GALAXY_SWARM_TASK_TIMEOUT_MS
+      ? { taskTimeoutMs: Number(process.env.GALAXY_SWARM_TASK_TIMEOUT_MS) } : {}),
+    ...(process.env.GALAXY_SWARM_TASK_RETRY_MS
+      ? { taskRetryIntervalMs: Number(process.env.GALAXY_SWARM_TASK_RETRY_MS) } : {}),
+    ...(process.env.GALAXY_SWARM_TASK_MAX_ATTEMPTS
+      ? { taskMaxAttempts: Number(process.env.GALAXY_SWARM_TASK_MAX_ATTEMPTS) } : {}),
+  };
+}
+
 async function main() {
   const dataDir = process.env.GALAXY_DATA_DIR || undefined;
   const runtimeSignalPath = process.env.GALAXY_RUNTIME_SIGNAL_PATH || (dataDir ? path.join(dataDir, 'runtime.signals.jsonl') : undefined);
@@ -72,11 +127,12 @@ async function main() {
   const civilizationFlag = process.env.GALAXY_CIVILIZATION_ENABLED || '0';
   const compositionFlag = process.env.GALAXY_COMPOSITION_ROOT_ENABLED || '0';
   const networkFlag = process.env.GALAXY_NETWORK_ENABLED || '0';
+  const swarmBridge = readSwarmBridgeConfig();
   if (![civilizationFlag, compositionFlag, networkFlag].every((value) => ['0', '1'].includes(value))) {
     throw new Error('GALAXY_CIVILIZATION_ENABLED, GALAXY_COMPOSITION_ROOT_ENABLED and GALAXY_NETWORK_ENABLED must be 0 or 1');
   }
   const compositionRootEnabled = civilizationFlag === '1' ||
-    compositionFlag === '1' || networkFlag === '1';
+    compositionFlag === '1' || networkFlag === '1' || Boolean(swarmBridge);
   let compositionRootFactory = null;
   if (compositionRootEnabled) {
     const { createCivilizationCompositionRoot } = require('./civilization/compositionRoot');
@@ -121,7 +177,8 @@ async function main() {
       ...rootOptions,
       legacyAgents,
       enableDownstreamEventRoutes: true,
-      startServices: ['galaxyNetwork'],
+      startServices: ['galaxyNetwork', 'swarmNodeBridge'],
+      ...(swarmBridge ? { swarmBridge } : {}),
       network: {
         host: process.env.GALAXY_NETWORK_HOST || process.env.GALAXY_NET_HOST || '127.0.0.1',
         port: networkPort,
