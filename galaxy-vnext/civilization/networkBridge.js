@@ -147,14 +147,18 @@ function createCivilizationNetworkBridge(options = {}) {
     publishAgent(agent) {
       if (!agent || typeof agent.agentId !== 'string' ||
           typeof agent.civilizationId !== 'string') throw new TypeError('agent identity is required');
+      const current = agentProvider();
+      if (!Array.isArray(current)) throw new TypeError('agentProvider must return an array');
+      const agents = current.concat([agent]).slice(0, MAX_AGENTS).map((item) => ({
+        agentId: String(item.agentId || '').slice(0, 128),
+        civilizationId: String(item.civilizationId || '').slice(0, 128),
+        role: String(item.role || '').slice(0, 64),
+        capabilities: Array.isArray(item.capabilities)
+          ? item.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
+      })).filter(item => item.agentId && item.civilizationId);
+      const data = { civilizations: boundedPresence(), agents };
       const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
-      return Promise.all(peers.map(peer => sendToPeer(peer.nodeId, 'agent_presence', {
-        agentId: agent.agentId,
-        civilizationId: agent.civilizationId,
-        role: String(agent.role || '').slice(0, 64),
-        capabilities: Array.isArray(agent.capabilities)
-          ? agent.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
-      })));
+      return Promise.all(peers.map(peer => sendToPeer(peer.nodeId, 'civilization_presence', data)));
     },
     subscribe(listener) {
       if (typeof listener !== 'function') throw new TypeError('listener must be a function');
