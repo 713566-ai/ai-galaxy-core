@@ -1,0 +1,64 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { NodeIdentity } = require('../network');
+const { GalaxyNetwork } = require('../network');
+
+async function waitFor(predicate, timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
+  return predicate();
+}
+
+async function runInterNetworkDiscoveryTests() {
+  const hubIdentity = NodeIdentity.loadOrCreate();
+  const leftIdentity = NodeIdentity.loadOrCreate();
+  const rightIdentity = NodeIdentity.loadOrCreate();
+  const hub = new GalaxyNetwork({ identity: hubIdentity, host: '127.0.0.1', port: 0,
+    refreshIntervalMs: 5000, discoveryFanout: 8 });
+  await hub.start();
+  const seed = { host: '127.0.0.1', port: hub.port };
+  const left = new GalaxyNetwork({ identity: leftIdentity, host: '127.0.0.1', port: 0,
+    seedNodes: [seed], refreshIntervalMs: 5000, discoveryFanout: 8 });
+  const right = new GalaxyNetwork({ identity: rightIdentity, host: '127.0.0.1', port: 0,
+    seedNodes: [seed], refreshIntervalMs: 5000, discoveryFanout: 8 });
+  try {
+    await Promise.all([left.start(), right.start()]);
+    const converged = await waitFor(() =>
+      left.secureChannels.get(rightIdentity.nodeId)?.state === 'established' &&
+      right.secureChannels.get(leftIdentity.nodeId)?.state === 'established' &&
+      hub.secureChannels.get(leftIdentity.nodeId)?.state === 'established' &&
+      hub.secureChannels.get(rightIdentity.nodeId)?.state === 'established'
+    );
+    assert.equal(converged, true,
+      'two edge nodes discover each other through a separate inter-network rendezvous node');
+    assert.ok(left.directory.get(rightIdentity.nodeId), 'left topology includes right peer');
+    assert.ok(right.directory.get(leftIdentity.nodeId), 'right topology includes left peer');
+    assert.ok(left.endpointCandidates.get(rightIdentity.nodeId),
+      'left stores the endpoint introduced by the signed rendezvous referral');
+    assert.equal(left.endpointCandidates.get(rightIdentity.nodeId).source, 'signed-peer-referral');
+    assert.ok(left.discoveryStats.holePunchAttempts > 0,
+      'real UDP secure handshakes attempted endpoint hole punching');
+    assert.ok(hub.discoveryStats.endpointUpdates >= 2,
+      'rendezvous observes independent UDP source endpoints');
+    assert.ok(left.topology().some((peer) => peer.nodeId === rightIdentity.nodeId && peer.secure),
+      'dynamic topology marks the discovered edge as secure');
+    const sent = await left.discoverPeers();
+    assert.ok(sent.sent >= 1, 'manual discovery refresh announces to configured and known peers');
+    process.stdout.write('PASS Domain 11 inter-network discovery, signed referrals, dynamic topology and UDP hole-punch\n');
+  } finally {
+    await Promise.all([left.stop(), right.stop(), hub.stop()]);
+  }
+}
+
+if (require.main === module) {
+  runInterNetworkDiscoveryTests().catch((error) => {
+    process.stderr.write((error.stack || String(error)) + '\n');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { runInterNetworkDiscoveryTests };
