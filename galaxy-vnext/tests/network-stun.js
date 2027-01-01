@@ -26,6 +26,7 @@ async function runStunTests() {
   const serverPort = server.address().port;
   const client = new StunBindingClient(clientSocket, { servers: [{ host: '127.0.0.1', port: serverPort }], timeoutMs: 1000 });
   try {
+    clientSocket.on('message', (message, remote) => client.handleDatagram(message, remote));
     server.on('message', (request, remote) => {
       server.send(responseFor(request, '198.51.100.27', 45678), remote.port, remote.address);
     });
