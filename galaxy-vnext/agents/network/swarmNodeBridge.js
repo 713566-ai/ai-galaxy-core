@@ -58,8 +58,6 @@ class SwarmNodeBridge extends EventEmitter {
     this.remoteMembers = new Set();
     this.knownRemoteMembers = new Set();
     this.started = false;
-    this.transportReceiveAbort = null;
-    this.transportReceivePromise = null;
     this._onPeer = (event) => {
       this.refreshRoster();
       if (event && typeof event.nodeId === 'string') {
@@ -77,36 +75,12 @@ class SwarmNodeBridge extends EventEmitter {
     return this.network.sendSecure(peerNodeId, value);
   }
 
-  async _runTransportReceiveLoop(signal) {
-    while (this.started && !signal.aborted) {
-      const item = await this.transportManager.receive({ timeoutMs: 1000, signal });
-      if (signal.aborted || !this.started) break;
-      if (!item || !item.message) {
-        if (!this.transportManager.selectTransports().length) {
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-        continue;
-      }
-      try {
-        await this._handleMessage(item.message);
-      } catch (error) {
-        this.emit('bridge-error', error);
-      }
-    }
-  }
-
   start() {
     if (this.started) return this.health();
     this.network.on('secure-peer-established', this._onPeer);
     this.network.on('peer-blocked', this._onPeerBlocked);
+    this.network.on('secure-message', this._onMessage);
     this.started = true;
-    if (this.transportManager) {
-      this.transportReceiveAbort = new AbortController();
-      this.transportReceivePromise = this._runTransportReceiveLoop(this.transportReceiveAbort.signal)
-        .catch((error) => this.emit('bridge-error', error));
-    } else {
-      this.network.on('secure-message', this._onMessage);
-    }
     this.refreshRoster();
     for (const peer of this.network.topology().filter((item) => item.secure)) {
       this.syncRevocations(peer.nodeId).catch((error) => this.emit('bridge-error', error));
@@ -645,10 +619,7 @@ class SwarmNodeBridge extends EventEmitter {
     if (!this.started) return this.health();
     this.network.off('secure-peer-established', this._onPeer);
     this.network.off('peer-blocked', this._onPeerBlocked);
-    if (this.transportReceiveAbort) this.transportReceiveAbort.abort();
-    this.transportReceiveAbort = null;
-    this.transportReceivePromise = null;
-    if (!this.transportManager) this.network.off('secure-message', this._onMessage);
+    this.network.off('secure-message', this._onMessage);
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer);
       if (pending.retryTimer) clearTimeout(pending.retryTimer);
