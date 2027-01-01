@@ -366,6 +366,8 @@ async function createEngineeringRuntime(options = {}) {
   let architectureModel;
   let accountManager;
   let projectControlPlane;
+  let boundAgentFactory = null;
+  let boundTeamTaskBridge = null;
   const localServices = [];
   try {
     ledger = createPersistentTaskLedger(path.join(canonicalStateRoot, 'tasks.json'));
@@ -919,9 +921,26 @@ async function createEngineeringRuntime(options = {}) {
         return projectControlPlane.generateNextTask();
       },
     });
+    function bindAgentFactory(agentFactory) {
+      if (!agentFactory || typeof agentFactory.createTeamTaskBridge !== 'function') {
+        throw new TypeError('Agent Factory with createTeamTaskBridge is required');
+      }
+      if (boundAgentFactory && boundAgentFactory !== agentFactory) {
+        throw Object.assign(new Error('Engineering Runtime is already bound to another Agent Factory'), {
+          code: 'engineering.agent_factory_binding_conflict',
+        });
+      }
+      if (!boundTeamTaskBridge) {
+        boundAgentFactory = agentFactory;
+        boundTeamTaskBridge = agentFactory.createTeamTaskBridge({ ledger, controller });
+      }
+      return boundTeamTaskBridge;
+    }
+
     return Object.freeze({
       controller,
       executionService,
+      bindAgentFactory,
       autoStart: options.autonomousEngineering !== false &&
         typeof options.taskGenerationPolicy === 'function',
       projectControlPlane,
