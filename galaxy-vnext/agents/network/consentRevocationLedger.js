@@ -99,7 +99,8 @@ class ConsentRevocationLedger {
     } else if (entry.type === 'revocation.conflict') {
       const current = this.latest.get(revocation.nodeId);
       if (!current || current.sequence !== revocation.sequence ||
-          !Array.isArray(revocation.revocationIds) || revocation.revocationIds.length < 2) {
+          !Array.isArray(revocation.revocationIds) || revocation.revocationIds.length < 2 ||
+          !revocation.revocationIds.includes(current.revocationId)) {
         throw new Error('revocation conflict has no matching accepted sequence');
       }
       if (revocation.candidate) {
