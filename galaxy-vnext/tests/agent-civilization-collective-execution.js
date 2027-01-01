@@ -330,6 +330,7 @@ try {
   assert.ok(productionProject);
   assert.equal(productionProject.status, 'active');
   assert.equal(productionProject.isProduction, true);
+  assert.equal(productionProject.decisionId, productionDecision.id);
   assert.ok(organizationState.groups[organizationId].org.reservedBudget > 0);
   assert.ok(organizationState.groups[organizationId].org.reservedResources > 0);
   assert.equal(executor.execute(productionDecision.id).projectId, productionProject.id);
@@ -493,6 +494,7 @@ try {
     assert.ok(project);
     assert.equal(project.isProduction, true);
     assert.equal(project.jointProjectId, jointProductionDecision.id);
+    assert.equal(project.decisionId, jointProductionDecision.id);
     return project.id;
   });
   const jointRetry = executor.execute(jointProductionDecision.id);
