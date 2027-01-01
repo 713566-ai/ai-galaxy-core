@@ -73,6 +73,9 @@ async function runTransportRecoveryTests() {
     });
     const aPeer = a.directory.accept(b.advertisement());
     const bPeer = b.directory.accept(a.advertisement());
+    await a._sendDatagram({ type: 'RAW_PROBE' }, '127.0.0.1', b.port);
+    assert.equal(await waitFor(() => bRawPackets.some((packet) => packet.type === 'RAW_PROBE')), true,
+      'test harness confirms A-to-B UDP delivery to the same socket and port used by hello ACKs');
     assert.equal(aPeer.accepted, true);
     assert.equal(bPeer.accepted, true);
     a.endpointCandidates.set(b.identity.nodeId, { host: '127.0.0.1', port: b.port,
