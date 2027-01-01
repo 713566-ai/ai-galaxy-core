@@ -8,7 +8,7 @@ const { NodeIdentity } = require('../agents/network/nodeIdentity');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 const { LoopbackDiscovery } = require('../agents/network/loopbackDiscovery');
 
-async function main() {
+async function runNetworkLoopbackDiscoveryTests() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-loopback-discovery-'));
   const leftDir = path.join(root, 'left');
   const rightDir = path.join(root, 'right');
@@ -65,7 +65,11 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  process.stderr.write((error.stack || String(error)) + '\n');
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  runNetworkLoopbackDiscoveryTests().catch((error) => {
+    process.stderr.write((error.stack || String(error)) + '\n');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { runNetworkLoopbackDiscoveryTests };
