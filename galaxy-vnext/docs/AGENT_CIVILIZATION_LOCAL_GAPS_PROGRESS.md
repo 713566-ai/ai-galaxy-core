@@ -57,9 +57,11 @@ test are part of `test:agent-civilization-complete`.
 ## Collective learning, deterministic planning and organizational execution
 
 - `civilization/collectiveKnowledge.js` consolidates the latest measured outcome
-  for each action type from distinct active agents in one civilization. A
-  collective fact requires at least two contributors; deterministic IDs make
-  repeated consolidation idempotent.
+  for each action type from distinct active agents in one civilization. It
+  accepts the explicit Kernel-backed provenance contracts for individual
+  learning, terminal collective goals/tasks, and terminal organization projects;
+  each source has a strict content schema. A collective fact requires at least
+  two contributors; deterministic IDs make repeated consolidation idempotent.
 - `learningCycle.runTick()` now publishes Kernel-committed individual learning
   and then invokes collective consolidation when the Composition Root injects
   the service. This connects measured outcomes to durable shared knowledge.
@@ -97,6 +99,14 @@ published as a successful outcome; its CI run is in progress.
 
 
 ## Galaxy Network civilization presence hardening
+
+- The Composition Root's default provider enumerates every active Kernel-owned
+  civilization agent, not only agents registered in the optional Agent Factory.
+  Factory metadata enriches role/capabilities when available; non-Factory
+  agents remain discoverable from their Kernel identity and skills.
+- The bridge exposes a read-only local presence snapshot so composition tests
+  can verify the exact data that is advertised.
+
 
 - The civilization bridge accepts presence only from authenticated Galaxy
   Network peers and an owner-authorized active local node identity.
