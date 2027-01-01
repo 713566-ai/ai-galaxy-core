@@ -108,6 +108,7 @@ async function runNetworkRuntimeSwarmBridgeTests() {
       assert.equal(runtime.startup.rootHealth.checks.swarmNodeBridge.detail.taskRetryIntervalMs, 100);
       assert.equal(runtime.startup.rootHealth.checks.swarmNodeBridge.detail.taskMaxAttempts, 3);
       assert.equal(runtime.startup.rootHealth.checks.swarmNodeBridge.detail.revocationLedger.revokedNodes, 0);
+      assert.equal(runtime.startup.rootHealth.checks.swarmNodeBridge.detail.taskReceipts.receipts, 0);
     } finally {
       const code = await runtime.stop();
       assert.equal(code, 0, 'runtime exits cleanly after stopping the bridge before the network');
