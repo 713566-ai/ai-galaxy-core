@@ -84,3 +84,35 @@ curl -X POST http://127.0.0.1:8787/api/command \
 - Нет LLM-интеграции и внешней мультипроцессной оркестрации; авторизация локальная по токенам окружения.
 - `WorldState` хранится целиком в JSON-снапшоте; при дальнейшем росте мира потребуется инкрементальное хранение.
 - `fsync` каталога выполняется best-effort (на Android/Termux может не поддерживаться).
+
+
+## Galaxy Network (GAL-NET)
+
+Standalone network runtime (independent of `SimulationKernel`):
+
+```bash
+# Local discovery / encrypted peer transport
+node run-network.js
+
+# Bind all local interfaces and advertise a reachable public endpoint.
+# Seed nodes are JSON objects with host and UDP port.
+GALAXY_NET_HOST=0.0.0.0 \
+GALAXY_NET_PUBLIC_HOST=<public-ip-or-dns> \
+GALAXY_NET_PORT=4100 \
+GALAXY_NET_SEEDS='[{"host":"seed.example.net","port":4100}]' \
+node run-network.js
+```
+
+Network data is stored under `~/.ai-galaxy/network/` by default:
+`node-identity.json` and `node-registry.json`. Override the directory with
+`GALAXY_NET_DATA_DIR`. `GALAXY_NET_REFRESH_MS` controls periodic discovery;
+`GALAXY_NET_CAPABILITIES` and `GALAXY_NET_LEGACY_PEERS` accept JSON arrays.
+
+Discovery uses signed advertisements, configured rendezvous/seed nodes, bounded
+signed peer referrals and dynamic topology gossip. Peers perform an authenticated
+SecureChannel handshake before they are admitted to the persistent registry.
+Rendezvous-observed UDP endpoints are used for simultaneous UDP hole-punch
+attempts; set `GALAXY_NET_PUBLIC_HOST` when the node has a stable reachable
+public address. Symmetric or restrictive NAT may still require a relay and is
+not claimed as universally traversable. VPN/TUN and Tor-like onion routing are
+separate network modes and are not implemented by this discovery runtime.
