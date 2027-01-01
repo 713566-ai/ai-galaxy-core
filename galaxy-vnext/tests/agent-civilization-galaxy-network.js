@@ -153,6 +153,7 @@ async function main() {
     const presenceAtB = await waitFor(() => bridgeB.getPeerPresence(a.identity.id));
     assert.equal(presenceAtA.civilizations[0].civilizationId, 'civ-b');
     assert.equal(presenceAtA.agents[0].agentId, 'agent-b');
+    assert.throws(() => { presenceAtA.agents[0].agentId = 'agent-forged'; }, TypeError);
     assert.equal(presenceAtB.civilizations[0].civilizationId, 'civ-a');
     assert.equal(presenceAtB.agents[0].agentId, 'agent-a');
 
