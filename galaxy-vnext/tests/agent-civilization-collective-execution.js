@@ -1,0 +1,83 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { SimulationKernel } = require('../kernel');
+const { AgentScheduler } = require('../agents/scheduler');
+const { createPersistentCivilizationMemory } = require('../civilization/persistentMemory');
+const { createCollectiveKnowledge } = require('../civilization/collectiveKnowledge');
+const { createCollectiveDecisionEngine } = require('../civilization/collectiveDecision');
+const { createCollectiveActionExecutor } = require('../civilization/collectiveActionExecutor');
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-collective-execution-'));
+let kernel;
+try {
+  kernel = new SimulationKernel({ dataDir: path.join(root, 'kernel') }).init({
+    seed: 'collective-execution-test', worldId: 'collective-execution-world',
+  });
+  const operator = { role: 'operator', sourceKind: 'api', sourceId: 'test', tokenId: 'collective-execution-test', scopes: [] };
+  function submit(commandId, type, payload) {
+    const result = kernel.submitCommand({ commandId, type, payload }, operator);
+    assert.equal(result.applied.status, 'applied', result.applied.code);
+    return result;
+  }
+  submit('create-civilization', 'civilization.create', { civilizationId: 'execution-civ', name: 'Execution Civilization' });
+  submit('create-empire', 'empire.create', { empireId: 'execution-emp', name: 'Execution Empire', civilizationId: 'execution-civ' });
+  const scheduler = new AgentScheduler(kernel);
+  for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
+    submit('create-' + agentId, 'agent.create', { agentId, name: agentId, empireId: 'execution-emp' });
+    const spawned = scheduler.command(agentId, 'agent.command', { op: 'spawn', kind: 'world' });
+    assert.equal(spawned.applied.status, 'applied', spawned.applied.code);
+  }
+
+  const memory = createPersistentCivilizationMemory({ statePath: path.join(root, 'memory.json') });
+  memory.append({
+    id: 'collective-trade-evidence', civilizationId: 'execution-civ',
+    kind: 'collective_knowledge', visibility: 'civilization',
+    content: 'action=trade samples=4 success_rate=0.7500 mean_delta=0.3000 contributors=execution-agent-a,execution-agent-b',
+    source: 'test', confidence: 0.85, tick: 1, tags: ['collective-learning', 'trade'],
+  }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
+  scheduler.civilizationMemory = memory;
+  const report = await scheduler.runTick({ maxAgents: 1 });
+  assert.equal(report.collectiveKnowledgeImported, 1);
+  const importedState = kernel.getState();
+  const importedAgent = importedState.agentCivilization.agents[report.scheduled ? 'execution-agent-b' : 'execution-agent-a'];
+  const allKnowledge = Object.values(importedState.agentCivilization.agents).flatMap(a => a.memory.knowledge);
+  assert.ok(allKnowledge.some(item => item.topic === 'trade' && item.content.includes('success_rate=0.7500')));
+
+  const collective = createCollectiveKnowledge({ kernel, memory });
+  const decisionFile = path.join(root, 'decisions.json');
+  const decisions = createCollectiveDecisionEngine({ statePath: decisionFile });
+  const decision = decisions.create({
+    id: 'decision-execution-goal', civilizationId: 'execution-civ',
+    topic: 'shared economic priority',
+    options: ['goal:gather_resources', 'goal:research_technology'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  decisions.vote(decision.id, 'execution-agent-a', 'goal:gather_resources', 2);
+  decisions.vote(decision.id, 'execution-agent-b', 'goal:gather_resources', 2);
+  assert.equal(decisions.get(decision.id).status, 'accepted');
+
+  const executor = createCollectiveActionExecutor({ scheduler, decisions });
+  const executed = executor.execute(decision.id);
+  assert.equal(executed.applied, 2);
+  for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
+    const agent = kernel.getState().agentCivilization.agents[agentId];
+    assert.ok(agent.goals.some(goal => goal.type === 'gather_resources' && goal.source === 'collective_decision:decision-execution-goal'));
+  }
+  const repeated = executor.execute(decision.id);
+  assert.equal(repeated.applied, 2);
+  for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
+    const agent = kernel.getState().agentCivilization.agents[agentId];
+    assert.equal(agent.goals.filter(goal => goal.source === 'collective_decision:decision-execution-goal').length, 1);
+  }
+  process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
+  process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
+  process.stdout.write('PASS repeated collective action execution is idempotent\n');
+  process.stdout.write('3/3 collective execution integration groups passed\n');
+} finally {
+  if (kernel) { try { kernel.close(); } catch (_) {} }
+  fs.rmSync(root, { recursive: true, force: true });
+}
