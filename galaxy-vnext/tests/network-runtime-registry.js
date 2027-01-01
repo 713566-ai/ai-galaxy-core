@@ -57,6 +57,11 @@ async function runNetworkRuntimeRegistryTests() {
     assert.ok(left.directory.get(rightIdentity.id), 'left network learns the right signed advertisement');
     assert.ok(right.directory.get(leftIdentity.id), 'right network learns the left signed advertisement');
     await right.connectSecure(leftIdentity.id);
+    const handshakeDeadline = Date.now() + 2000;
+    while (Date.now() < handshakeDeadline &&
+      (!left.registry.find(rightIdentity.id) || !right.registry.find(leftIdentity.id))) {
+      await sleep(10);
+    }
     assert.equal(left.registry.find(rightIdentity.id).authenticated, true);
     assert.equal(right.registry.find(leftIdentity.id).authenticated, true);
     assert.deepEqual(left.registry.find(rightIdentity.id).roles, ['provider']);
