@@ -112,3 +112,13 @@ Health exposes route activation and bounded counters. Economic Expansion,
 Technology Intelligence knowledge adoption, autonomous cycles, external
 network operation, and financial execution remain separate capabilities and
 are not marked integrated by this route.
+
+## Shared AI Provider gateway integration
+
+When the engineering runtime is enabled, its existing `GalaxyInferenceGateway`
+and `InferenceResultStore` are attached to the Composition Root's
+Technology Intelligence service. This reuses the same provider router,
+credential/account policy, checkpointing and persisted inference results;
+Technology Intelligence does not create a parallel provider or credential
+path. The attachment is request-scoped and does not start autonomous inference.
+Composition health reports whether the gateway and result store are attached.
