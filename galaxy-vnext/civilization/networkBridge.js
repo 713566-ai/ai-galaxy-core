@@ -1,0 +1,186 @@
+'use strict';
+
+const PROTOCOL = 'galaxy-civilization/1';
+const MAX_CIVILIZATIONS = 128;
+const MAX_AGENTS = 512;
+
+function createCivilizationNetworkBridge(options = {}) {
+  // Resolve the concrete GAL-NET implementation lazily. This bridge accepts
+  // only the real GalaxyNetwork class; it deliberately has no mock transport.
+  let GalaxyNetwork;
+  try {
+    ({ GalaxyNetwork } = require('../network'));
+  } catch (error) {
+    throw Object.assign(new Error(
+      'the real Galaxy Network runtime is not present in this branch; supply the protected GAL-NET runtime before enabling this bridge',
+    ), { code: 'civ_network.runtime_missing', cause: error });
+  }
+  const network = options.network;
+  if (!(network instanceof GalaxyNetwork)) {
+    throw new TypeError('network must be an instance of the real GalaxyNetwork runtime');
+  }
+  if (typeof network.sendSecure !== 'function' ||
+      typeof network.on !== 'function' || typeof network.off !== 'function' ||
+      !network.directory || typeof network.directory.list !== 'function' ||
+      typeof network.health !== 'function') {
+    throw new TypeError('GalaxyNetwork runtime does not expose the required secure peer APIs');
+  }
+  const civilizationProvider = typeof options.civilizationProvider === 'function'
+    ? options.civilizationProvider : () => [];
+  const agentProvider = typeof options.agentProvider === 'function'
+    ? options.agentProvider : () => [];
+  const remotePresence = new Map();
+  const listeners = new Set();
+  let started = false;
+  let lastError = null;
+
+  function boundedPresence() {
+    const civilizations = civilizationProvider();
+    if (!Array.isArray(civilizations)) throw new TypeError('civilizationProvider must return an array');
+    return civilizations.slice(0, MAX_CIVILIZATIONS).map((item) => ({
+      civilizationId: String(item.civilizationId || '').slice(0, 128),
+      name: String(item.name || '').slice(0, 160),
+      agentCount: Number.isSafeInteger(item.agentCount) ? Math.max(0, item.agentCount) : 0,
+    })).filter(item => item.civilizationId);
+  }
+
+  async function sendToPeer(nodeId, type, data) {
+    if (!started) throw new Error('civilization network bridge is not started');
+    if (network.state !== 'started') throw new Error('Galaxy Network runtime is not started');
+    return network.sendSecure(nodeId, {
+      protocol: PROTOCOL,
+      type,
+      senderNodeId: network.identity.nodeId,
+      sentAt: Date.now(),
+      data,
+    });
+  }
+
+  async function publishPresence(nodeId) {
+    const agents = agentProvider();
+    if (!Array.isArray(agents)) throw new TypeError('agentProvider must return an array');
+    return sendToPeer(nodeId, 'civilization_presence', {
+      civilizations: boundedPresence(),
+      agents: agents.slice(0, MAX_AGENTS).map((item) => ({
+        agentId: String(item.agentId || '').slice(0, 128),
+        civilizationId: String(item.civilizationId || '').slice(0, 128),
+        role: String(item.role || '').slice(0, 64),
+        capabilities: Array.isArray(item.capabilities)
+          ? item.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
+      })).filter(item => item.agentId && item.civilizationId),
+    });
+  }
+
+  function onSecurePeerEstablished(event) {
+    if (!event || typeof event.nodeId !== 'string') return;
+    publishPresence(event.nodeId).catch((error) => {
+      lastError = { code: error.code || 'civ_network.publish_failed', message: error.message };
+    });
+  }
+
+  function onSecureMessage(message) {
+    if (!message || typeof message.from !== 'string' || !message.value ||
+        message.value.protocol !== PROTOCOL || message.value.type !== 'civilization_presence' ||
+        message.value.senderNodeId !== message.from || !message.value.data ||
+        !Array.isArray(message.value.data.civilizations) ||
+        !Array.isArray(message.value.data.agents)) return;
+    const peer = network.directory.list().find(item => item.nodeId === message.from);
+    if (!peer) return;
+    const civilizations = message.value.data.civilizations.slice(0, MAX_CIVILIZATIONS)
+      .filter(item => item && typeof item.civilizationId === 'string')
+      .map(item => ({
+        civilizationId: item.civilizationId.slice(0, 128),
+        name: typeof item.name === 'string' ? item.name.slice(0, 160) : '',
+        agentCount: Number.isSafeInteger(item.agentCount) ? Math.max(0, item.agentCount) : 0,
+      }));
+    const agents = message.value.data.agents.slice(0, MAX_AGENTS)
+      .filter(item => item && typeof item.agentId === 'string' &&
+        typeof item.civilizationId === 'string')
+      .map(item => ({
+        agentId: item.agentId.slice(0, 128),
+        civilizationId: item.civilizationId.slice(0, 128),
+        role: typeof item.role === 'string' ? item.role.slice(0, 64) : '',
+        capabilities: Array.isArray(item.capabilities)
+          ? item.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
+      }));
+    const record = Object.freeze({
+      nodeId: message.from,
+      receivedAt: Date.now(),
+      civilizations,
+      agents,
+    });
+    remotePresence.set(message.from, record);
+    for (const listener of listeners) {
+      try { listener(record); } catch (_) {}
+    }
+  }
+
+  return Object.freeze({
+    start() {
+      if (started) return health();
+      if (network.state !== 'started') {
+        throw Object.assign(new Error('start the actual GalaxyNetwork runtime before its civilization bridge'), {
+          code: 'civ_network.transport_not_started',
+        });
+      }
+      network.on('secure-peer-established', onSecurePeerEstablished);
+      network.on('secure-message', onSecureMessage);
+      started = true;
+      for (const peer of network.directory.list()) {
+        if (peer.nodeId === network.identity.nodeId) continue;
+        publishPresence(peer.nodeId).catch(error => {
+          lastError = { code: error.code || 'civ_network.publish_failed', message: error.message };
+        });
+      }
+      return health();
+    },
+    async publishAll() {
+      if (!started) throw new Error('civilization network bridge is not started');
+      const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
+      const results = await Promise.allSettled(peers.map(peer => publishPresence(peer.nodeId)));
+      return {
+        peers: peers.length,
+        sent: results.filter(result => result.status === 'fulfilled').length,
+        failed: results.filter(result => result.status === 'rejected').length,
+      };
+    },
+    publishAgent(agent) {
+      if (!agent || typeof agent.agentId !== 'string' ||
+          typeof agent.civilizationId !== 'string') throw new TypeError('agent identity is required');
+      const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
+      return Promise.all(peers.map(peer => sendToPeer(peer.nodeId, 'agent_presence', {
+        agentId: agent.agentId,
+        civilizationId: agent.civilizationId,
+        role: String(agent.role || '').slice(0, 64),
+        capabilities: Array.isArray(agent.capabilities)
+          ? agent.capabilities.filter(x => typeof x === 'string').slice(0, 32) : [],
+      })));
+    },
+    subscribe(listener) {
+      if (typeof listener !== 'function') throw new TypeError('listener must be a function');
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    getPeerPresence(nodeId) { return remotePresence.get(nodeId) || null; },
+    health,
+    stop() {
+      if (!started) return health();
+      network.off('secure-peer-established', onSecurePeerEstablished);
+      network.off('secure-message', onSecureMessage);
+      started = false;
+      return health();
+    },
+  });
+
+  function health() {
+    return {
+      ok: started && network.state === 'started',
+      started,
+      transport: network.health(),
+      peerPresenceCount: remotePresence.size,
+      lastError,
+    };
+  }
+}
+
+module.exports = { createCivilizationNetworkBridge, CIVILIZATION_NETWORK_PROTOCOL: PROTOCOL };
