@@ -38,6 +38,15 @@ silently invalidate the protected architecture evidence.
   wildcard-bound sockets.
 - Discovery health metrics for announcements, accepted referrals, endpoint
   updates, hole-punch attempts and topology size.
+- Peer directory rejects older signed advertisements; only a newer owner-signed
+  advertisement can replace or withdraw a STUN mapping. Duplicate endpoint
+  observations preserve the strongest available provenance (authenticated
+  handshake, signed STUN advertisement, signed referral, LAN or observed).
+- Paged owner-revocation synchronization over authenticated SecureChannels,
+  reconnect-triggered catch-up, bounded sync timeouts and connected-peer gossip.
+  Remote statements are independently verified against the subject node's owner
+  key before persistence or transport blocking; conflicting owner statements
+  are retained and propagated as fail-closed trust state.
 - SwarmNodeBridge integration with the canonical Swarm roster and Agent Factory
   `invokeAgent` execution path, guarded by owner-signed task-dispatch/worker
   consent grants and a persisted, hash-chained remote revocation ledger.
@@ -50,7 +59,8 @@ silently invalidate the protected architecture evidence.
   `mesh-relay` grant, it remains default-deny and is not advertised.
 - Optional RFC 5389 IPv4 STUN Binding client using the same bound Galaxy UDP
   socket, with transaction-ID and response-source validation, bounded server
-  list/timeouts, mapped-address diagnostics, expiry and periodic refresh.
+  list/timeouts, mapped-address diagnostics, expiry and periodic refresh. Fresh
+  mappings are signed into advertisements and exchanged through signed referrals.
 - STUN-derived server-reflexive IPv4 endpoints are included in each node's signed
   advertisement, accepted only with the node signature, carried in signed peer
   referrals and inserted into bounded endpoint candidate sets. Connectivity
@@ -72,8 +82,9 @@ silently invalidate the protected architecture evidence.
 - A separate two-node UDP multicast test verifies local-network discovery,
   signed identity checks and authenticated dynamic topology.
 - The UDP integration ran on loopback in GitHub Actions. It verifies the
-  rendezvous/referral/hole-punch code path, but does not prove reachability across
-  arbitrary public networks or production NATs.
+  rendezvous/referral/hole-punch code path, including a third node learning and
+  probing a distinct server-reflexive candidate, but does not prove reachability
+  across arbitrary public networks or production NATs.
 
 ## Explicitly not implemented or not qualified
 
