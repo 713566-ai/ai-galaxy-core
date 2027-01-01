@@ -3719,11 +3719,15 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
       return { action: 'research_started', projectId: rproj.id, techId: rproj.techId };
     }
   }
-  if (activeProjects.length === 0 && needs.canProduce && (stratGoal === 'production_independence' || needs.preferredAction === 'produce') && group.leaderId) {
+  if (activeProjects.length === 0 && group.leaderId) {
     const chainId = selectAutonomousProductionChain(group, needs);
-    const prod = startProductionProject(ac, state, group.id, group.leaderId, chainId ? { chainId } : {}, tick);
-    group.org.strategy.lastDecisionTick = tick;
-    return { action: 'production_started', projectId: prod.id, budget: prod.budget, inputResources: prod.inputResources };
+    const shouldProduce = !!chainId ||
+      (needs.canProduce && (stratGoal === 'production_independence' || needs.preferredAction === 'produce'));
+    if (shouldProduce) {
+      const prod = startProductionProject(ac, state, group.id, group.leaderId, chainId ? { chainId } : {}, tick);
+      group.org.strategy.lastDecisionTick = tick;
+      return { action: 'production_started', projectId: prod.id, budget: prod.budget, inputResources: prod.inputResources, chainId: prod.chainId };
+    }
   }
   const tpl = SPEC_PROJECT_TEMPLATES[group.org.specialization] || SPEC_PROJECT_TEMPLATES.trade;
   if (activeProjects.length === 0 && needs.preferredAction !== 'sell_surplus' && needs.preferredAction !== 'buy_resources' && availableTreasury(group) >= tpl.budget && group.leaderId) {
