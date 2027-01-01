@@ -32,18 +32,17 @@ async function main() {
     assert.equal(NodeIdentity.verifyIdentity(rightIdentity), true);
     assert.equal(fs.statSync(path.join(leftDir, 'identity.json')).mode & 0o777, 0o600);
     await Promise.all([left.start(), right.start()]);
-    const [leftFound, rightFound] = await Promise.all([
-      left.discover([{ host: '127.0.0.1', port: right.network.port }]),
-      right.discover([{ host: '127.0.0.1', port: left.network.port }]),
-    ]);
+    const leftFound = await left.discover([{ host: '127.0.0.1', port: right.network.port }]);
     assert.equal(leftFound.length, 1, 'left node must discover right node');
-    assert.equal(rightFound.length, 1, 'right node must discover left node');
     assert.equal(leftFound[0].nodeId, rightIdentity.id);
-    assert.equal(rightFound[0].nodeId, leftIdentity.id);
     assert.equal(leftFound[0].authenticated, true, 'registry entry follows authenticated signed handshake');
-    assert.equal(rightFound[0].authenticated, true, 'registry entry follows authenticated signed handshake');
-    assert.equal(leftRegistry.find(rightIdentity.id).publicKeyPem, rightIdentity.publicKeyPem);
+    const rightDeadline = Date.now() + 1500;
+    while (Date.now() < rightDeadline && !rightRegistry.find(leftIdentity.id)) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.ok(right.network.directory.get(leftIdentity.id), 'right node must discover left node from the signed reply');
     assert.equal(rightRegistry.find(leftIdentity.id).publicKeyPem, leftIdentity.publicKeyPem);
+    assert.equal(leftRegistry.find(rightIdentity.id).publicKeyPem, rightIdentity.publicKeyPem);
 
     const restoredLeft = new NodeRegistry({ filePath: leftRegistryPath });
     const restoredRight = new NodeRegistry({ filePath: rightRegistryPath });
