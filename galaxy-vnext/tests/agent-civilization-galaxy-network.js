@@ -177,6 +177,22 @@ async function main() {
     });
     assert.equal(bridgeA.getPeerPresence(b.identity.id).civilizations[0].civilizationId, 'civ-b');
 
+    // A newly authenticated peer session starts a fresh replay window. A peer
+    // process may legitimately restart its outbound sequence at one.
+    a.network.emit('secure-peer-established', { nodeId: b.identity.id, sessionId: 'test-new-session' });
+    a.network.emit('secure-message', {
+      from: b.identity.id,
+      value: {
+        protocol: 'galaxy-civilization/1', type: 'civilization_presence',
+        senderNodeId: b.identity.id, sentAt: Date.now(), sequence: 1,
+        data: {
+          civilizations: [{ civilizationId: 'civ-b-reconnected', name: 'B Reconnected', agentCount: 1 }],
+          agents: [{ agentId: 'agent-b', civilizationId: 'civ-b-reconnected' }],
+        },
+      },
+    });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id).civilizations[0].civilizationId, 'civ-b-reconnected');
+
     assert.equal(bridgeA.health().ok, true);
     assert.equal(bridgeB.health().ok, true);
 
@@ -185,7 +201,7 @@ async function main() {
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (24 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (25 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
