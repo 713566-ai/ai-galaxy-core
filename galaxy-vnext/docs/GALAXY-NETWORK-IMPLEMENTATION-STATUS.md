@@ -45,6 +45,9 @@ silently invalidate the protected architecture evidence.
   reuse the prior result; a reused task ID with a different payload is rejected.
   Cache capacity is bounded and entries expire; this cache is process-local, not
   a durable exactly-once execution guarantee.
+- Standalone `run-network.js` can load an owner public key and persisted consent
+  ledger to configure relay mode. Relay mode is opt-in; without a valid owner
+  `mesh-relay` grant, it remains default-deny and is not advertised.
 - Optional RFC 5389 IPv4 STUN Binding client using the same bound Galaxy UDP
   socket, with transaction-ID and response-source validation, bounded server
   list/timeouts, mapped-address diagnostics, expiry and periodic refresh.
@@ -88,10 +91,11 @@ silently invalidate the protected architecture evidence.
   rendezvous seeds as the fallback. Current rendezvous-assisted UDP hole punching works only when the NAT mapping
   is peer-reachable; symmetric or restrictive NAT may require a separately
   configured relay path.
-- Relay forwarding is not yet governed by the same persisted owner-consent
-  grants/revocation ledger as Agent Factory task dispatch; relay authorization
-  remains a local fail-closed callback and must be wired to canonical policy
-  before public relay operation.
+- Relay forwarding now consumes the persisted owner-signed NodeConsentStore in
+  both the library and standalone runtime; runtime startup requires the owner's
+  public key file and relay advertisement is withheld without a valid
+  `mesh-relay` grant. Additional deployment-level abuse policy, quotas and
+  operational controls still require production qualification.
 - Multi-host adversarial/privacy qualification and independent cryptographic review.
 - Public relay/exit operation. Bind remains loopback by default; do not expose a
   node publicly based only on localhost tests.
