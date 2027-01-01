@@ -848,7 +848,8 @@ function createCollectiveActionExecutor(options = {}) {
         const empire = state.empires[agent.identity.empireId];
         if (!empire || empire.civilizationId !== decision.civilizationId) continue;
         const success = project.status === 'completed' &&
-          (!project.isProduction || project.outputIssued === true);
+          (!project.isProduction || (project.outputIssued === true &&
+            Number.isFinite(project.outputProduced) && project.outputProduced > 0));
         const measuredDelta = success
           ? (project.isResearch ? 1 : Number.isFinite(project.outputProduced) ? project.outputProduced :
             Number.isFinite(project.spent) ? project.spent : Number.isFinite(project.budget) ? project.budget : 1)
