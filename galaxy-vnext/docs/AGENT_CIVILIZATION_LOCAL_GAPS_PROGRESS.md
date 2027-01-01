@@ -49,7 +49,7 @@ unresolved. No requirement text has been reconstructed from test names.
 | C8 | C1–C8 group; exact C8 title unavailable | Exact C8 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C8-only mapping | UNRESOLVED — historical group known, individual contract trace missing |
 | C9 | Performance | Performance-sensitive scheduling, bounded queues, state and storage paths; exact dedicated C9 module mapping not proven | `tests/phase4-agents.js` includes 64-agent load, queue/population caps, snapshot budget and determinism checks; no isolated C9 suite | PARTIAL — historical title recovered, dedicated trace and rerun absent |
 | C10 | Autonomous intelligence | Goals/tasks, agent scheduler, learning/evolution and DevAgent modules | `tests/phase4-agents.js` includes autonomous goals/tasks, measured learning, DevAgent lifecycle; no isolated C10 suite | PARTIAL — historical title recovered, exact acceptance criteria and dedicated trace absent |
-| C11 | Teams and cooperation | `agents/communication.js`, `agents/groups.js`, task delegation and scheduler coordination (module-level mapping to be verified against current checkout) | `tests/phase4-agents.js` includes group membership, messaging, delegation and collaboration assertions | PARTIAL — historical title recovered, C11-only trace absent |
+| C11 | Teams and cooperation | `agents/communication.js`, `agents/world.js` (`joinGroup` and group actions), `agents/tasks.js`, and `agents/scheduler.js` | `tests/phase4-agents.js` includes group membership, messaging, delegation and collaboration assertions | PARTIAL — historical title recovered, C11-only trace absent |
 | C12 | Organizations and governance | `agents/organizations.js` and civilization collective decision service | C17–C20 suites and new collective-decision tests provide overlapping evidence, not a dedicated C12 acceptance suite | PARTIAL — historical title recovered, C12 acceptance/test mapping absent |
 | C13 | Autonomous organizations | `agents/organizations.js` strategy/evolution and organization cycle APIs | `tests/phase4-c17-strategy.js` plus aggregate `phase4-agents.js`; C13-specific assertions not established | PARTIAL — historical title recovered, exact C13 trace absent |
 | C14 | Inter-organizational trade | `agents/organizations.js` trade agreements, installments, reserves, reputation, breach/termination and fair rotation | Historical C14 targeted suite reported passed; current `phase4-c19-infrastructure.js` has trade/installment coverage but is not proven to be the original C14 suite | HISTORICAL: targeted tests passed; CURRENT: PARTIAL pending exact test identity and rerun |
@@ -59,6 +59,15 @@ unresolved. No requirement text has been reconstructed from test names.
 | C18 | Civilization Dynamics & Geopolitical Relations; test sub-contracts C18-1..C18-9 | `agents/organizations.js`: dynamic relations, mutual aid, trade, alliances, diplomatic stance, competition and influence | `tests/phase4-c18-dynamics.js` (5 groups covering C18-1..9); current branch rerun not performed | PARTIAL — test-to-code trace mapped; original spec and rerun missing |
 | C19 | Civilization Infrastructure & Economic Interdependence; test sub-contracts C19-1..C19-12 | `agents/organizations.js`: infrastructure assets/investment, production, logistics capacity, suppliers, trade installments, maintenance/repair and economic interdependence | `tests/phase4-c19-infrastructure.js` (6 groups covering C19-1..12); current branch rerun not performed | PARTIAL — test-to-code trace mapped; original spec and rerun missing |
 | C20 | Emergent Civilization & Autonomous World Evolution; test sub-contracts C20-1..C20-10 | `agents/organizations.js`: `computeCivilizationMetrics`, `runCivilizationEmergence`, `getCivilizationEvolutionSummary`, strategy adaptation, emergent clusters and shock handling | `tests/phase4-c20-emergence.js` (6 groups covering C20-1..10); current branch rerun not performed | PARTIAL — test-to-code trace mapped; original spec and rerun missing |
+
+The C17–C20 labels in the current tests are not proof of the original
+canonical domain titles. A prior historical discussion proposed C17
+Industrial Ecosystems, C18 Advanced Governance & Institutions, C19
+Civilization Dynamics, and C20 Self-Evolution & DevAgent Evolution, but
+explicitly treated that sequence as proposed rather than approved. No
+authoritative C20 acceptance specification was recovered. The current C20
+emergence tests cover C20-1..C20-10; equivalence to the proposed self-evolution
+scope is not established. C20 remains PARTIAL.
 
 Historical C1–C15 completion reports are preserved separately from current
 verification. C1's explicit accepted status remains IMPLEMENTED, MECHANICS
@@ -89,9 +98,11 @@ branch tests are verified.
 - 64-agent load, caps, snapshot budget, restart and determinism;
 - optional supervisor autonomy through Kernel commands.
 
-These groups map to modules under `agents/` (notably `world.js`, `goals.js`,
-`tasks.js`, `memory.js`, `communication.js`, `evolution.js`,
-`scheduler.js`) and Kernel command ownership. They are not assigned to C1,
+These groups map to modules directly imported by `tests/phase4-agents.js`:
+`agents/scheduler.js`, `agents/communication.js`, `agents/goals.js`,
+`agents/tasks.js`, `agents/world.js`, `agents/evolution.js`,
+`agents/memory.js`, `agents/identity.js`, `agents/lifecycle.js`, plus Kernel
+command ownership and `runtime/supervisor.js`. They are not assigned to C1,
 C2, … C16 because no authoritative source ties those numbers to these groups.
 
 ## Implemented in this workstream
