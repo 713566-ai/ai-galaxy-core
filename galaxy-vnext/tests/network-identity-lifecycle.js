@@ -194,4 +194,11 @@ async function runNetworkIdentityLifecycleTests() {
   }
 }
 
+if (require.main === module) {
+  runNetworkIdentityLifecycleTests().catch((error) => {
+    process.stderr.write((error.stack || String(error)) + '\n');
+    process.exitCode = 1;
+  });
+}
+
 module.exports = { runNetworkIdentityLifecycleTests };
