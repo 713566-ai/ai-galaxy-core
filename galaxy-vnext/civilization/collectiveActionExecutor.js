@@ -1,10 +1,20 @@
 'use strict';
 
+const crypto = require('node:crypto');
 const ALLOWED_GOALS = new Set([
   'gather_resources', 'research_technology', 'build_knowledge',
   'cooperate_with_peers', 'strengthen_group', 'improve_specialization',
   'analyze_galaxy', 'propose_improvement',
 ]);
+
+function collectiveGoalSource(decisionId) {
+  return `collective:${crypto.createHash('sha256').update(String(decisionId)).digest('hex').slice(0, 24)}`;
+}
+
+function collectiveGoalCommandId(decisionId, agentId) {
+  const digest = crypto.createHash('sha256').update(`${decisionId}:${agentId}`).digest('hex').slice(0, 32);
+  return `cmd_collective_goal_${digest}`;
+}
 
 function createCollectiveActionExecutor(options = {}) {
   const scheduler = options.scheduler;
@@ -45,9 +55,9 @@ function createCollectiveActionExecutor(options = {}) {
       const result = scheduler.command(agentId,
         agent.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
         {
-          commandId: `collective_goal_${decision.id}_${agentId}`,
+          commandId: collectiveGoalCommandId(decision.id, agentId),
           op: 'goal', action: 'create', type: match[1],
-          priority: 0.9, source: `collective:${decision.id}`,
+          priority: 0.9, source: collectiveGoalSource(decision.id),
         });
       const applied = result.applied && result.applied.status === 'applied';
       results.push({ agentId, applied, code: applied ? null : result.applied && result.applied.code });
@@ -81,7 +91,7 @@ function createCollectiveActionExecutor(options = {}) {
         if (!agent || !agent.identity.empireId) continue;
         const empire = state.empires[agent.identity.empireId];
         if (!empire || empire.civilizationId !== decision.civilizationId) continue;
-        const goal = (agent.goals || []).find(item => item.source === `collective:${decision.id}`);
+        const goal = (agent.goals || []).find(item => item.source === collectiveGoalSource(decision.id));
         if (!goal || goal.status === 'active') continue;
         report.observed += 1;
         const completed = goal.status === 'completed';
