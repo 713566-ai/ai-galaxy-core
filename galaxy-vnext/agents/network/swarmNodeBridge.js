@@ -385,6 +385,13 @@ class SwarmNodeBridge extends EventEmitter {
           grant.grantId === revocation.grantId && grant.revoked === true)) {
       throw new Error('only a locally applied owner revocation for this node can be propagated');
     }
+    if (!this.revocationLedger) {
+      throw new Error('a persistent owner-verifying revocation ledger is required for reliable propagation');
+    }
+    const retained = this.revocationLedger.accept(revocation);
+    if (!retained.accepted) {
+      throw new Error('owner revocation could not be retained locally: ' + retained.reason);
+    }
     const peers = this.network.topology().filter((peer) => peer.secure);
     const results = await Promise.allSettled(peers.map((peer) =>
       this.network.sendSecure(peer.nodeId, {
