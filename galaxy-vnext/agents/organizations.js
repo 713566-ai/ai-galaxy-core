@@ -1791,7 +1791,7 @@ function startProductionProject(ac, state, orgIdRaw, actorIdRaw, input = {}, tic
   const infraMult = outputKind === 'knowledge' ? infraMods.researchMultiplier : infraMods.productionMultiplier;
   const outputAmount = Math.max(1, Math.round((baseOut + bonusOut) * infraMult));
 
-  if (availableTreasury(group) < budget) throw err('limit.exceeded', 'insufficient available organization treasury');
+  if (availableDiscretionaryTreasury(group) < budget) throw err('limit.exceeded', 'insufficient discretionary organization treasury');
   if (availableResources(group) < inputResources) throw err('limit.exceeded', 'insufficient available organization resources');
 
   const id = deterministicId('prod', group.id, actorId, tick, Object.keys(projects).length);
@@ -2063,7 +2063,7 @@ function startResearchProject(ac, state, orgIdRaw, actorIdRaw, input = {}, tick 
   const mods = getOrgTechModifiers(group);
   const budget = Math.max(4, def.costBudget - mods.researchCostDiscount);
   const inputResources = Math.max(0, def.costResources);
-  if (availableTreasury(group) < budget) throw err('limit.exceeded', 'insufficient available organization treasury');
+  if (availableDiscretionaryTreasury(group) < budget) throw err('limit.exceeded', 'insufficient discretionary organization treasury');
   if (availableResources(group) < inputResources) throw err('limit.exceeded', 'insufficient available organization resources');
 
   const assigneeId = group.members
@@ -2818,7 +2818,7 @@ function startInfraInvestment(ac, state, orgIdRaw, actorIdRaw, input = {}, tick 
   const spec = INFRA_SPECS[assetType];
   const budget = mode === 'upgrade' ? spec.upgradeCost : spec.buildCost;
   const inputResources = mode === 'upgrade' ? 1 : spec.buildRes;
-  if (availableTreasury(group) < budget) throw err('limit.exceeded', 'insufficient available organization treasury');
+  if (availableDiscretionaryTreasury(group) < budget) throw err('limit.exceeded', 'insufficient discretionary organization treasury');
   if (availableResources(group) < inputResources) throw err('limit.exceeded', 'insufficient available organization resources');
 
   const id = deterministicId('inv', group.id, assetType, mode, tick, Object.keys(projects).length);
