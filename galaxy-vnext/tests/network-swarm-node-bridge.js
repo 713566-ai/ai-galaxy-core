@@ -73,6 +73,16 @@ async function runSwarmNodeBridgeTests() {
     filePath: path.join(root, 'peer-revocations.json'),
     ownerKeyResolver: (nodeId) => nodeId === bIdentity.nodeId ? ownerBPublicKeyPem : null,
   });
+  const cIdentity = NodeIdentity.loadOrCreate(undefined, { profile: { capabilities: ['verification'] } });
+  const c = new GalaxyNetwork({ identity: cIdentity, host: '127.0.0.1', port: 0, refreshIntervalMs: 30000 });
+  const ownerC = crypto.generateKeyPairSync('ed25519');
+  const consentC = new NodeConsentStore({ filePath: path.join(root, 'c-consent.json'),
+    nodeId: cIdentity.nodeId, ownerPublicKeyPem: ownerC.publicKey.export({ type: 'spki', format: 'pem' }).toString() });
+  const ledgerC = new ConsentRevocationLedger({
+    filePath: path.join(root, 'c-peer-revocations.json'),
+    ownerKeyResolver: (nodeId) => nodeId === bIdentity.nodeId ? ownerBPublicKeyPem : null,
+  });
+  const swarmC = createSwarmIntelligence();
   const swarmA = createSwarmIntelligence();
   const swarmB = createSwarmIntelligence();
   const factoryA = createAgentFactory({
@@ -107,10 +117,19 @@ async function runSwarmNodeBridgeTests() {
   const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
     consentStore: consentB, taskTimeoutMs: 4000,
     executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
+  const bridgeC = new SwarmNodeBridge({ network: c, swarmIntelligence: swarmC,
+    consentStore: consentC, revocationLedger: ledgerC, executeTask: async () => null });
   try {
-    await Promise.all([a.start(), b.start()]);
+    await Promise.all([a.start(), b.start(), c.start()]);
     a.directory.accept(b.advertisement());
     b.directory.accept(a.advertisement());
+    a.directory.accept(c.advertisement());
+    c.directory.accept(a.advertisement());
+    c.directory.accept(b.advertisement());
+    a.endpointCandidates.set(cIdentity.nodeId, { host: '127.0.0.1', port: c.port,
+      source: 'test-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
+    c.endpointCandidates.set(aIdentity.nodeId, { host: '127.0.0.1', port: a.port,
+      source: 'test-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
     a.endpointCandidates.set(bIdentity.nodeId, { host: '127.0.0.1', port: b.port,
       source: 'test-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
     b.endpointCandidates.set(aIdentity.nodeId, { host: '127.0.0.1', port: a.port,
@@ -118,6 +137,7 @@ async function runSwarmNodeBridgeTests() {
     await a.connectSecure(bIdentity.nodeId);
     bridgeA.start();
     bridgeB.start();
+    bridgeC.start();
     bridgeA.refreshRoster();
     bridgeB.refreshRoster();
     assert.ok(swarmA.listMembers().some((member) => member.id === 'node:' + bIdentity.nodeId &&
@@ -186,6 +206,16 @@ async function runSwarmNodeBridgeTests() {
       taskId: 'remote-task-2', kind: 'dev_test', payload: { target: 'revoked-worker' },
     }), (error) => error.code === 'galaxy_net.remote_node_revoked');
 
+    await a.connectSecure(cIdentity.nodeId);
+    await bridgeA.syncRevocations(cIdentity.nodeId);
+    assert.equal(await waitFor(() => ledgerC.isRevoked(bIdentity.nodeId)), true,
+      'a node reconnecting after being offline catches up the signed revocation ledger');
+    assert.equal(c.blockedPeers.has(bIdentity.nodeId), true,
+      'offline node applies the caught-up revocation to its transport admission control');
+    assert.equal(await waitFor(() => swarmC.listMembers().find((member) =>
+      member.id === 'node:' + bIdentity.nodeId)?.trust === 'revoked'), true,
+      'offline node applies the caught-up revocation to its canonical Swarm roster');
+
 
     const conflicting = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId, 2);
     const conflictResult = ledgerA.accept(conflicting);
@@ -199,6 +229,18 @@ async function runSwarmNodeBridgeTests() {
     });
     assert.equal(restoredLedger.status(bIdentity.nodeId).status, 'conflicted',
       'revocation and conflict state survive ledger restart');
+    const syncPage = restoredLedger.exportSyncPage(0, 12);
+    assert.equal(syncPage.done, true);
+    assert.ok(syncPage.records.some((record) => record.type === 'conflict' &&
+      record.revocation.revocationId === conflicting.revocationId),
+      'paged synchronization preserves the signed conflicting owner statement');
+    const importedConflictLedger = new ConsentRevocationLedger({
+      filePath: path.join(root, 'imported-conflict-ledger.json'),
+      ownerKeyResolver: (nodeId) => nodeId === bIdentity.nodeId ? ownerBPublicKeyPem : null,
+    });
+    for (const record of syncPage.records) importedConflictLedger.accept(record.revocation);
+    assert.equal(importedConflictLedger.status(bIdentity.nodeId).status, 'conflicted',
+      'a remote ledger reconstructs owner equivocation from signed paged records');
     const restoredSwarm = createSwarmIntelligence();
     const restoredBridge = new SwarmNodeBridge({
       network: a, swarmIntelligence: restoredSwarm, consentStore: consentA,
@@ -213,7 +255,8 @@ async function runSwarmNodeBridgeTests() {
   } finally {
     bridgeA.stop();
     bridgeB.stop();
-    await Promise.all([a.stop(), b.stop()]);
+    bridgeC.stop();
+    await Promise.all([a.stop(), b.stop(), c.stop()]);
     fs.rmSync(root, { recursive: true, force: true });
   }
 }
