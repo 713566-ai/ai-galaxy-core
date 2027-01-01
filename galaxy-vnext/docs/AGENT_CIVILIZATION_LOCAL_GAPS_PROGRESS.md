@@ -334,6 +334,9 @@ decisions:
   surplus is skipped. Contributions debit the source empire and credit the organization.
 - `organization:pool_treasury`: applies the same bounded contribution policy to
   empire treasury and records the contribution in the organization ledger.
+- `organization:allocate_project`: the organization leader reserves a bounded share
+  of unreserved treasury for a shared project and assigns the linked task to an active
+  electorate member selected by current task load.
 - `organization:launch_production`: the active organization leader starts a
   production project using the existing specialization template, with the existing
   production limits, treasury/resource reservations and project state.
