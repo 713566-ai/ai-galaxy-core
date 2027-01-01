@@ -225,7 +225,7 @@ class NodeIdentityLifecycle {
       expiresAt: options.expiresAt || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       nonce: options.nonce,
     };
-    if (!Number.isSafeInteger(payload.sequence) || !validNonce(payload.nonce) ||
+    if (!Number.isSafeInteger(payload.sequence) || payload.sequence <= this.ownerSequence || !validNonce(payload.nonce) ||
         !validTimes(payload) || !this._verifyOwner(ENROLL_CONTEXT, payload, options.ownerSignature) ||
         !this._verifyNode(payload.publicKeyPem, NODE_PROOF_CONTEXT, payload, options.nodeSignature)) {
       return { accepted: false, reason: 'enrollment_proof_invalid' };
@@ -252,7 +252,7 @@ class NodeIdentityLifecycle {
       expiresAt: options.expiresAt || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       nonce: options.nonce,
     };
-    if (!newIdentity || newIdentity.id === this.identity.id || !Number.isSafeInteger(payload.sequence) || !validNonce(payload.nonce) ||
+    if (!newIdentity || newIdentity.id === this.identity.id || !Number.isSafeInteger(payload.sequence) || payload.sequence <= this.ownerSequence || !validNonce(payload.nonce) ||
         !validTimes(payload) || !this._verifyOwner(ROTATE_CONTEXT, payload, options.ownerSignature) ||
         !this._verifyNode(this.identity.publicKeyPem, TRANSITION_CONTEXT, payload, options.oldKeySignature) ||
         !this._verifyNode(newIdentity.publicKeyPem, NODE_PROOF_CONTEXT, payload, options.newKeySignature)) {
@@ -308,7 +308,7 @@ class NodeIdentityLifecycle {
     };
     const record = this.records.get(payload.nodeId);
     if (!record || record.status !== 'active' || !payload.reason.trim() ||
-        !Number.isSafeInteger(payload.sequence) || !validNonce(payload.nonce) ||
+        !Number.isSafeInteger(payload.sequence) || payload.sequence <= this.ownerSequence || !validNonce(payload.nonce) ||
         !validTimes(payload) || !this._verifyOwner(REVOKE_CONTEXT, payload, options.ownerSignature)) {
       return { accepted: false, reason: 'revocation_proof_invalid' };
     }
