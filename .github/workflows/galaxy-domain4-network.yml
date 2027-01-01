@@ -49,9 +49,9 @@ jobs:
       - name: Run canonical composition and civilization integration tests
         working-directory: galaxy-vnext
         run: npm run test:domain4-network
-      - name: Run canonical Agent Factory contract tests
+      - name: Run canonical Agent Factory and Swarm integration contracts
         working-directory: galaxy-vnext
-        run: npm run test:agent-factory && npm run test:agent-factory-minimal
+        run: npm run test:agent-factory && npm run test:agent-factory-minimal && node tests/phase7-4-domain4-galaxy-net-integration.js
       - name: Run Domain 4 and Galaxy Network transport tests
         working-directory: galaxy-vnext
         run: node tests/galaxy-network.js && node tests/phase7-4-domain4-galaxy-net-integration.js && node tests/phase7-4-runtime-network.js
