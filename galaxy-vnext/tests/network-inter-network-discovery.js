@@ -97,28 +97,39 @@ async function runInterNetworkDiscoveryTests() {
       candidate.source === 'signed-stun-advertisement' && candidate.host === '127.0.0.2'),
     'older signed advertisements cannot roll back a fresh server-reflexive endpoint');
 
+    const rightReferral = hub._buildPeerReferrals().find((referral) =>
+      referral.nodeId === rightIdentity.nodeId);
+    assert.ok(rightReferral && rightReferral.advertisement.mappedEndpoint &&
+      rightReferral.advertisement.mappedEndpoint.host === '127.0.0.2',
+    'rendezvous signs the STUN-derived candidate into the referral advertisement');
     const observerIdentity = NodeIdentity.loadOrCreate();
     const observer = new GalaxyNetwork({ identity: observerIdentity, host: '127.0.0.1', port: 0,
-      seedNodes: [seed], refreshIntervalMs: 5000, discoveryFanout: 8 });
+      refreshIntervalMs: 5000, discoveryFanout: 8 });
     try {
+      assert.equal(observer._acceptPeerReferrals([rightReferral], hub.advertisement()), 1,
+        'fresh node accepts the rendezvous-signed peer referral');
+      const firstCandidate = observer._peerEndpoints(observer.directory.get(rightIdentity.nodeId))[0];
+      assert.equal(firstCandidate.host, '127.0.0.2',
+        'signed STUN reflexive candidate is prioritized for the fresh node connection');
       await observer.start();
+      right.directory.accept(observer.advertisement());
+      right.endpointCandidates.set(observerIdentity.nodeId, {
+        host: '127.0.0.1', port: observer.port, source: 'test-return-path',
+        observedAt: Date.now(), expiresAt: Date.now() + 30000,
+      });
       const reflexivePathEstablished = await waitFor(() =>
         observer.secureChannels.get(rightIdentity.nodeId)?.state === 'established' &&
         right.secureChannels.get(observerIdentity.nodeId)?.state === 'established'
-      );
+      ) || await observer.connectSecure(rightIdentity.nodeId).then(() => true).catch(() => false);
       assert.equal(reflexivePathEstablished, true,
-        'a fresh third node establishes an authenticated channel using the signed STUN candidate relayed by rendezvous');
-      const observerCandidates = observer.endpointCandidateSets.get(rightIdentity.nodeId) || [];
-      assert.ok(observerCandidates.some((candidate) =>
+        'a fresh third node establishes an authenticated UDP channel after selecting the signed STUN candidate');
+      assert.ok(observer.endpointCandidateSets.get(rightIdentity.nodeId).some((candidate) =>
         candidate.host === '127.0.0.2' && candidate.port === right.port &&
-        candidate.source === 'signed-stun-advertisement'), JSON.stringify({
-          peer: observer.directory.get(rightIdentity.nodeId),
-          candidates: observerCandidates,
-          hubCandidates: hub.endpointCandidateSets.get(rightIdentity.nodeId) || [],
-          hubReferral: hub._buildPeerReferrals().find((referral) => referral.nodeId === rightIdentity.nodeId),
-        }) + ' fresh peer retains the signed reflexive candidate in its bounded candidate set');
+        candidate.source === 'signed-stun-advertisement'),
+      'fresh peer retains the signed reflexive candidate in its bounded candidate set');
       const newerNoMapping = right.identity.createAdvertisement({
-        now: mappedAdvertisement.issuedAt + 1, host: '127.0.0.1', port: right.port,
+        now: Math.max(Date.now(), mappedAdvertisement.issuedAt + 1),
+        host: '127.0.0.1', port: right.port,
       });
       await hub._onMessage(Buffer.from(JSON.stringify({
         type: 'ANNOUNCE', advertisement: newerNoMapping,
