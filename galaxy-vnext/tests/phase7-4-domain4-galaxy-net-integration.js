@@ -28,14 +28,13 @@ async function main() {
     assert.strictEqual(created.registered, true);
     assert.strictEqual(services.agentFactory.registry.find('integration-worker-001').id, 'integration-worker-001');
 
-    const advertisement = services.galaxyNetwork.advertisement();
-    assert.ok(advertisement.capabilities.includes('agent-factory'));
-    assert.ok(advertisement.capabilities.includes('agent-count:1'));
-    assert.strictEqual(NodeIdentity.verifyAdvertisement(advertisement), true);
-
     // Exercise actual UDP seed discovery on loopback; no public interface is opened.
     const seed = services.galaxyNetwork;
     await seed.start();
+    const advertisement = seed.advertisement();
+    assert.ok(advertisement.capabilities.includes('agent-factory'));
+    assert.ok(advertisement.capabilities.includes('agent-count:1'));
+    assert.strictEqual(NodeIdentity.verifyAdvertisement(advertisement), true);
     const joiningNode = new (require('../network').GalaxyNetwork)({
       host: '127.0.0.1',
       port: 0,
