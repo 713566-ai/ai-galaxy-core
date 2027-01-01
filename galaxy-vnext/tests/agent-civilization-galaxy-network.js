@@ -15,6 +15,7 @@ const {
 } = require('../agents/network/nodeIdentityLifecycle');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 const { GalaxyNetwork } = require('../network');
+const { EventBus } = require('../events/eventBus');
 const { LoopbackDiscovery } = require('../agents/network/loopbackDiscovery');
 const { createCivilizationNetworkBridge } = require('../civilization/networkBridge');
 
@@ -123,13 +124,18 @@ async function main() {
     assert.equal(a.registry.find(b.identity.id).authenticated, true);
     assert.equal(b.registry.find(a.identity.id).authenticated, true);
 
+    const eventBusA = new EventBus();
+    const eventBusB = new EventBus();
+    let agentsA = [{ agentId: 'agent-a', civilizationId: 'civ-a', role: 'scout', capabilities: ['survey'] }];
     const bridgeA = createCivilizationNetworkBridge({
       network: a.network,
-      civilizationProvider: () => [{ civilizationId: 'civ-a', name: 'A', agentCount: 1 }],
-      agentProvider: () => [{ agentId: 'agent-a', civilizationId: 'civ-a', role: 'scout', capabilities: ['survey'] }],
+      eventBus: eventBusA,
+      civilizationProvider: () => [{ civilizationId: 'civ-a', name: 'A', agentCount: agentsA.length }],
+      agentProvider: () => agentsA,
     });
     const bridgeB = createCivilizationNetworkBridge({
       network: b.network,
+      eventBus: eventBusB,
       civilizationProvider: () => [{ civilizationId: 'civ-b', name: 'B', agentCount: 1 }],
       agentProvider: () => [{ agentId: 'agent-b', civilizationId: 'civ-b', role: 'builder', capabilities: ['build'] }],
     });
@@ -196,6 +202,16 @@ async function main() {
     assert.equal(bridgeA.health().ok, true);
     assert.equal(bridgeB.health().ok, true);
 
+    // A committed Kernel lifecycle event refreshes the advertised snapshot
+    // without requiring an explicit caller to invoke publishAll().
+    agentsA = agentsA.concat([{
+      agentId: 'agent-a2', civilizationId: 'civ-a', role: 'researcher', capabilities: ['research'],
+    }]);
+    eventBusA.publish({ type: 'agent.spawned', payload: { agentId: 'agent-a2' } });
+    const refreshedPresenceAtB = await waitFor(() =>
+      bridgeB.getPeerPresence(a.identity.id)?.agents.length === 2);
+    assert.equal(refreshedPresenceAtB.agents.some(agent => agent.agentId === 'agent-a2'), true);
+
     // Blocked or path-suspect peers must immediately lose cached presence,
     // even while their discovery-directory entry has not expired.
     a.network.emit('peer-blocked', { nodeId: b.identity.id, reason: 'test-block' });
@@ -221,7 +237,7 @@ async function main() {
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (29 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (30 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
