@@ -31,7 +31,7 @@ function createCollectiveKnowledge(options = {}) {
       civilizations.set(empire.civilizationId, list);
     }
 
-    const report = { civilizations: 0, consolidated: 0, skippedInsufficientEvidence: 0, skippedExisting: 0 };
+    const report = { civilizations: 0, consolidated: 0, skippedInsufficientEvidence: 0, skippedExisting: 0, rejectedUntrustedEvidence: 0, rejectedMalformedEvidence: 0 };
     for (const [civilizationId, memberIds] of [...civilizations.entries()].sort((a,b)=>a[0].localeCompare(b[0]))) {
       if (input.civilizationId && input.civilizationId !== civilizationId) continue;
       report.civilizations += 1;
@@ -42,9 +42,15 @@ function createCollectiveKnowledge(options = {}) {
         });
         for (const entry of entries) {
           const match = /^agent=([^ ]+) decision=([^ ]+) action=([a-zA-Z0-9_.:-]{1,96}) success=(true|false) measuredDelta=(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?) skill=([^ ]+)$/.exec(entry.content);
-          if (!match || match[1] !== agentId || entry.source !== 'kernel_committed_learning' ||
-              !Number.isSafeInteger(entry.tick) || entry.tick < 0 ||
-              !Number.isFinite(Number(match[5]))) continue;
+          if (!match || match[1] !== agentId || !Number.isSafeInteger(entry.tick) || entry.tick < 0 ||
+              !Number.isFinite(Number(match[5]))) {
+            report.rejectedMalformedEvidence += 1;
+            continue;
+          }
+          if (entry.source !== 'kernel_committed_learning') {
+            report.rejectedUntrustedEvidence += 1;
+            continue;
+          }
           const key = match[3];
           const group = evidence.get(key) || new Map();
           if (!group.has(agentId)) {
