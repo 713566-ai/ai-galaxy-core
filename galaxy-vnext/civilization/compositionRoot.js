@@ -6,6 +6,9 @@ const { AgentScheduler } = require('../agents/scheduler');
 const { createAgentFactory } = require('../agents/factory/agentFactory');
 const { GalaxyNetwork } = require('../network');
 const { createSwarmIntelligence } = require('../agents/engineering/swarmIntelligence');
+const { NodeConsentStore } = require('../agents/network/nodeConsentStore');
+const { ConsentRevocationLedger } = require('../agents/network/consentRevocationLedger');
+const { SwarmNodeBridge, createAgentFactoryTaskExecutor } = require('../agents/network/swarmNodeBridge');
 const { createRealEconomy } = require('../economy/real-economy');
 const { createBusinessBrain } = require('../economy/real-economy/business-brain');
 const { createEconomicExpansion } = require('../economy/real-economy/economic-expansion');
@@ -29,6 +32,7 @@ const START_ORDER = Object.freeze([
   'agentScheduler',
   'agentFactory',
   'galaxyNetwork',
+  'swarmNodeBridge',
 ]);
 
 const DEFAULT_FACTORIES = Object.freeze({
@@ -36,6 +40,7 @@ const DEFAULT_FACTORIES = Object.freeze({
   agentScheduler: (kernel, options) => new AgentScheduler(kernel, options),
   agentFactory: (options) => createAgentFactory(options),
   galaxyNetwork: (options) => new GalaxyNetwork(options),
+  swarmNodeBridge: (options) => new SwarmNodeBridge(options),
   realEconomy: (config) => createRealEconomy(config),
   financialAutonomy: (config, deps) => createFinancialAutonomy(config, deps),
   businessBrain: (config, deps) => createBusinessBrain(config, deps),
@@ -219,6 +224,56 @@ class CivilizationCompositionRoot {
         ],
       });
 
+      const bridgeOptions = this.options.swarmBridge || {};
+      if (bridgeOptions.enabled === true && !this.services.swarmNodeBridge) {
+        const localNodeId = galaxyNetwork.identity.nodeId;
+        const ownerPublicKeyPem = typeof bridgeOptions.ownerPublicKeyPem === 'string'
+          ? bridgeOptions.ownerPublicKeyPem : null;
+        const ownerKeys = bridgeOptions.ownerKeys || {};
+        if (!ownerKeys || typeof ownerKeys !== 'object' || Array.isArray(ownerKeys)) {
+          throw new TypeError('swarmBridge.ownerKeys must be a nodeId-to-PEM object');
+        }
+        for (const [nodeId, pem] of Object.entries(ownerKeys)) {
+          if (!/^[a-f0-9]{64}$/.test(nodeId) || typeof pem !== 'string' || !pem.trim()) {
+            throw new TypeError('swarmBridge.ownerKeys contains an invalid nodeId/public-key entry');
+          }
+        }
+        const localOwnerKey = ownerPublicKeyPem || ownerKeys[localNodeId] || null;
+        const consentStore = bridgeOptions.consentStore || (localOwnerKey
+          ? new NodeConsentStore({
+            filePath: bridgeOptions.consentFilePath ||
+              path.join(this.dataDir, 'galaxy-network', 'node-consent.json'),
+            nodeId: localNodeId,
+            ownerPublicKeyPem: localOwnerKey,
+          })
+          : null);
+        if (!consentStore) {
+          throw new TypeError('swarmBridge.enabled requires consentStore or ownerPublicKeyPem');
+        }
+        const ownerKeyResolver = typeof bridgeOptions.ownerKeyResolver === 'function'
+          ? bridgeOptions.ownerKeyResolver
+          : (nodeId) => nodeId === localNodeId ? localOwnerKey : (ownerKeys[nodeId] || null);
+        const revocationLedger = bridgeOptions.revocationLedger || new ConsentRevocationLedger({
+          filePath: bridgeOptions.revocationLedgerPath ||
+            path.join(this.dataDir, 'galaxy-network', 'peer-revocations.json'),
+          ownerKeyResolver,
+        });
+        const executeTask = bridgeOptions.executeTask || createAgentFactoryTaskExecutor(agentFactory, {
+          defaultAgentId: bridgeOptions.defaultAgentId,
+        });
+        this._make('swarmNodeBridge', {
+          network: galaxyNetwork,
+          swarmIntelligence,
+          consentStore,
+          revocationLedger,
+          executeTask,
+          taskTimeoutMs: bridgeOptions.taskTimeoutMs,
+          taskRetryIntervalMs: bridgeOptions.taskRetryIntervalMs,
+          taskMaxAttempts: bridgeOptions.taskMaxAttempts,
+          revocationSyncTimeoutMs: bridgeOptions.revocationSyncTimeoutMs,
+        });
+      }
+
       // Bindings are exposed explicitly for inspection; no subsystem is cloned.
       if (this.options.enableDownstreamEventRoutes === true) {
         this.downstreamRoutes = createDownstreamEventRoutes({ businessBrain, economicLearning });
@@ -240,6 +295,8 @@ class CivilizationCompositionRoot {
         agentScheduler: { kernel },
         agentFactory: { agentScheduler, kernel, swarmIntelligence },
         galaxyNetwork: { agentFactory, agentScheduler },
+        ...(this.services.swarmNodeBridge
+          ? { swarmNodeBridge: { galaxyNetwork, agentFactory, swarmIntelligence } } : {}),
       };
       this.state = 'initialized';
       return this.getServices();
@@ -318,6 +375,7 @@ class CivilizationCompositionRoot {
       technologyIntelligence: ['getDiscoveryStatus'],
       agentFactory: ['restore'],
       galaxyNetwork: ['health'],
+      swarmNodeBridge: ['health'],
     };
     for (const name of START_ORDER) {
       const service = this.services[name];
