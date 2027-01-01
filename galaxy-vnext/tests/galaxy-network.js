@@ -78,8 +78,8 @@ try {
     assert.equal(result.imported.length, 2);
     assert.equal(result.imported[0].role, 'analyst');
     assert.equal(result.imported[1].role, 'worker');
-    assert.equal(result.skipped.length, 0);
-    assert.equal(result.rejected.length, 2);
+    assert.equal(result.skipped.length, 1);
+    assert.equal(result.rejected.length, 1);
     const migrated = factory.registry.find('legacy-scout-01');
     assert.equal(migrated.creationMetadata.sourceTemplate, 'legacy-agent-import');
     assert.equal(migrated.configuration.legacy.empireId, '');
