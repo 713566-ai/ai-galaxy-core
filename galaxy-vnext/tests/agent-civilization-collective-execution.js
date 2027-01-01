@@ -130,6 +130,14 @@ try {
   }, ['execution-agent-a', 'execution-agent-b']);
   governance.vote(unmeasuredDecision.id, 'execution-agent-a', 'goal:gather_resources', 3);
   governance.vote(unmeasuredDecision.id, 'execution-agent-b', 'goal:gather_resources', 3);
+  for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
+    const goal = kernel.getState().agentCivilization.agents[agentId].goals
+      .find(item => item.source === collectiveGoalSource(unmeasuredDecision.id));
+    const manuallyClosed = scheduler.command(agentId, 'agent.command', {
+      op: 'goal', action: 'complete', goalId: goal.id,
+    });
+    assert.equal(manuallyClosed.applied.status, 'applied', manuallyClosed.applied.code);
+  }
   const unmeasured = executor.reconcile();
   assert.equal(unmeasured.published, 0);
   assert.equal(memory.query({
