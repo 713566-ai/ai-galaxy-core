@@ -557,6 +557,20 @@ function availableTreasury(group) {
   return Math.max(0, Math.round((group.org.treasury - group.org.reservedBudget) * 1000) / 1000);
 }
 
+function minimumOperatingReserve(group) {
+  if (!group || !group.org) return 0;
+  _ensureOrgEconomy(group);
+  const assets = Object.values((group.org.infrastructure && group.org.infrastructure.assets) || {});
+  const recurringMaintenance = assets
+    .filter(asset => asset && asset.status !== 'offline')
+    .reduce((total, asset) => total + Math.max(0, Number(asset.maintenanceCost) || 0), 0);
+  return Math.min(MAX_ORG_TREASURY, Math.max(4, Math.ceil(recurringMaintenance * 2)));
+}
+
+function availableDiscretionaryTreasury(group) {
+  return Math.max(0, availableTreasury(group) - minimumOperatingReserve(group));
+}
+
 function availableResources(group) {
   if (!group || !group.org) return 0;
   const res = Number.isFinite(group.org.resources) ? group.org.resources : 0;
@@ -1693,7 +1707,7 @@ function selectAutonomousProductionChain(group, needs = {}) {
     if (chain.requiredInfra && !infra.hasOperationalInfra(chain.requiredInfra)) return false;
     const budget = Math.max(1, chain.inputBudget + Math.max(1, chain.operatingCost - energyDiscount) - mods.projectCostDiscount);
     const resources = chain.inputResources > 0 ? Math.max(1, chain.inputResources - mods.inputResourcesDiscount) : 0;
-    return availableTreasury(group) >= budget && availableResources(group) >= resources;
+    return availableDiscretionaryTreasury(group) >= budget && availableResources(group) >= resources;
   }).map(chain => {
     let score = 0;
     if (needs.resourceShortage && chain.outputKind === 'resources') score += 5;
@@ -3692,7 +3706,7 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
     const disrupted = (group.org.supplyMetrics.criticalDependencies || []).some(d => d.disrupted);
     if (disrupted) {
       const alts = findSupplyPartners(ac, state, group, 'resources', tick);
-      if (alts.length && availableTreasury(group) >= 6 && !_hasTradeBlock(ac, group.id, alts[0].partner.id, tick)) {
+      if (alts.length && availableDiscretionaryTreasury(group) >= 6 && !_hasTradeBlock(ac, group.id, alts[0].partner.id, tick)) {
         const ag = proposeOrgTrade(ac, state, group.id, alts[0].partner.id, group.leaderId, {
           offerKind: 'treasury', offerAmount: 6, requestKind: 'resources', requestAmount: 4, installments: 2,
         }, tick);
@@ -3702,7 +3716,7 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
     const concentrated = (group.org.supplyMetrics.criticalDependencies || [])
       .filter(dependency => !dependency.disrupted && dependency.share >= 0.65)
       .sort((a, b) => b.share - a.share || a.supplierOrgId.localeCompare(b.supplierOrgId))[0];
-    if (concentrated && availableTreasury(group) >= 6) {
+    if (concentrated && availableDiscretionaryTreasury(group) >= 6) {
       const currentSuppliers = new Set(Object.keys(group.org.supplyMetrics.suppliers || {}));
       const alternatives = findSupplyPartners(ac, state, group, 'resources', tick)
         .filter(candidate => !currentSuppliers.has(candidate.partner.id) &&
@@ -3728,7 +3742,7 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
       : 'extraction_facility';
     const spec = INFRA_SPECS[preferredInfra];
     if (infraCount < MAX_INFRA_PER_ORG && !getInfraModifiers(group).hasOperationalInfra(preferredInfra) &&
-      availableTreasury(group) >= spec.buildCost + 18 && availableResources(group) >= spec.buildRes) {
+      availableDiscretionaryTreasury(group) >= spec.buildCost + 18 && availableResources(group) >= spec.buildRes) {
       const inv = startInfraInvestment(ac, state, group.id, group.leaderId, { mode: 'build', assetType: preferredInfra }, tick);
       group.org.strategy.lastDecisionTick = tick;
       return { action: 'investment_started', projectId: inv.id, assetType: preferredInfra };
@@ -3737,7 +3751,7 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
     const mods = getOrgTechModifiers(group);
     const eligibleTechs = availableTechsForOrg(group).filter(t => {
       const cost = Math.max(4, t.costBudget - mods.researchCostDiscount);
-      return availableTreasury(group) >= cost && availableResources(group) >= t.costResources;
+      return availableDiscretionaryTreasury(group) >= cost && availableResources(group) >= t.costResources;
     });
     const shouldResearch = eligibleTechs.length > 0 && (
       stratGoal === 'technological_advancement' ||
@@ -3762,7 +3776,7 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
     }
   }
   const tpl = SPEC_PROJECT_TEMPLATES[group.org.specialization] || SPEC_PROJECT_TEMPLATES.trade;
-  if (activeProjects.length === 0 && needs.preferredAction !== 'sell_surplus' && needs.preferredAction !== 'buy_resources' && availableTreasury(group) >= tpl.budget && group.leaderId) {
+  if (activeProjects.length === 0 && needs.preferredAction !== 'sell_surplus' && needs.preferredAction !== 'buy_resources' && availableDiscretionaryTreasury(group) >= tpl.budget && group.leaderId) {
     const assignee = group.members
       .filter(id => ac.agents[id] && ac.agents[id].lifecycle.state === LIFECYCLE_STATE.ACTIVE)
       .sort((a, b) => (openTasksFor(ac, a).length - openTasksFor(ac, b).length) || a.localeCompare(b))[0] || group.leaderId;
