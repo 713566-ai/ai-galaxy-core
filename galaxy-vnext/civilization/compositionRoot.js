@@ -319,7 +319,8 @@ class CivilizationCompositionRoot {
         agentFactory: { agentScheduler, kernel, swarmIntelligence },
         galaxyNetwork: { agentFactory, agentScheduler, transportManager: this.transportManager },
         ...(this.services.swarmNodeBridge
-          ? { swarmNodeBridge: { galaxyNetwork, agentFactory, swarmIntelligence } } : {}),
+          ? { swarmNodeBridge: { galaxyNetwork, agentFactory, swarmIntelligence,
+            transportManager: this.transportManager } } : {}),
       };
       this.state = 'initialized';
       return this.getServices();
