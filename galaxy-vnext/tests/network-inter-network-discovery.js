@@ -39,7 +39,8 @@ async function runInterNetworkDiscoveryTests() {
     assert.ok(right.directory.get(leftIdentity.nodeId), 'right topology includes left peer');
     assert.ok(left.endpointCandidates.get(rightIdentity.nodeId),
       'left stores the endpoint introduced by the signed rendezvous referral');
-    assert.equal(left.endpointCandidates.get(rightIdentity.nodeId).source, 'signed-peer-referral');
+    assert.ok(left.discoveryStats.referralsAccepted >= 1,
+      'left accepts the hub-signed referral for the right node before direct authentication');
     assert.ok(left.discoveryStats.holePunchAttempts > 0,
       'real UDP secure handshakes attempted endpoint hole punching');
     assert.ok(hub.discoveryStats.endpointUpdates >= 2,
