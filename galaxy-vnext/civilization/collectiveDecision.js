@@ -86,7 +86,7 @@ function createCollectiveDecisionEngine(options = {}) {
       const item = {
         id, civilizationId: str(input.civilizationId, 'civilizationId'),
         topic: str(input.topic, 'topic'), options: [...new Set(input.options.map(x => str(x, 'option')))].sort(),
-        electorate: members, quorum, threshold, votes: {}, status: 'open',
+        electorate: members, quorum, threshold, votes: {}, status: 'open', round: 1, conflictHistory: [],
         createdTick: Number.isSafeInteger(input.tick) && input.tick >= 0 ? input.tick : 0,
         resolvedTick: null, result: null, conflict: null,
       };
@@ -122,7 +122,10 @@ function createCollectiveDecisionEngine(options = {}) {
     const [winner, votes] = ranked[0];
     const ratio = votes / cast.length;
     if (ranked.length > 1 && ranked[0][1] === ranked[1][1]) {
-      d.status = 'conflicted'; d.conflict = { reason: 'tie', counts }; d.resolvedTick = tick; return;
+      if (cast.length === d.electorate.length) {
+        d.status = 'conflicted'; d.conflict = { reason: 'tie', counts }; d.resolvedTick = tick;
+      }
+      return;
     }
     if (ratio >= d.threshold) {
       d.status = 'accepted'; d.result = { option: winner, votes, totalVotes: cast.length, ratio }; d.resolvedTick = tick;
@@ -130,8 +133,22 @@ function createCollectiveDecisionEngine(options = {}) {
       d.status = 'conflicted'; d.conflict = { reason: 'no_supermajority', counts }; d.resolvedTick = tick;
     }
   }
+  function reopenConflict(decisionId, agentId, tick, note) {
+    return mutate(next => {
+      const d = next.decisions[str(decisionId, 'decisionId')];
+      if (!d) throw Object.assign(new Error('decision not found'), { code: 'civ_decision.not_found' });
+      if (d.status !== 'conflicted') throw Object.assign(new Error('only conflicted decisions can be reopened'), { code: 'civ_decision.not_conflicted' });
+      const actor = str(agentId, 'agentId', 128);
+      if (!d.electorate.includes(actor)) throw Object.assign(new Error('reopen actor is not in electorate'), { code: 'civ_decision.forbidden' });
+      if (d.round >= 3) throw Object.assign(new Error('maximum deliberation rounds reached'), { code: 'civ_decision.round_limit' });
+      d.conflictHistory.push({ round: d.round, votes: d.votes, conflict: d.conflict, resolvedTick: d.resolvedTick, reopenedBy: actor, note: str(note, 'resolution note', 1000) });
+      d.round += 1; d.votes = {}; d.status = 'open'; d.result = null; d.conflict = null; d.resolvedTick = null;
+      d.reopenedTick = Number.isSafeInteger(tick) && tick >= 0 ? tick : 0;
+      return d;
+    });
+  }
   return Object.freeze({
-    create, vote,
+    create, vote, reopenConflict,
     get(id) { return state.decisions[id] ? clone(state.decisions[id]) : null; },
     list(filter = {}) { return Object.values(state.decisions).filter(d => !filter.civilizationId || d.civilizationId === filter.civilizationId).sort((a,b)=>a.createdTick-b.createdTick || a.id.localeCompare(b.id)).map(clone); },
     expire(id, tick) { return mutate(next => { const d=next.decisions[id]; if (!d) throw new Error('decision not found'); if (d.status === 'open') { d.status='expired'; d.resolvedTick=tick; } return d; }); },
