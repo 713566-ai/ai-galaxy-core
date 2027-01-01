@@ -3895,6 +3895,8 @@ module.exports = {
   EVOLUTION_EVENT_KINDS,
   upgradeGroupToOrganization,
   availableTreasury,
+  availableDiscretionaryTreasury,
+  minimumOperatingReserve,
   availableResources,
   getOrgTechModifiers,
   getInfraModifiers,
