@@ -21,46 +21,22 @@ async function runTransportRecoveryTests() {
   let attempts = 0;
   let droppedResponse = false;
   let responseAttempts = 0;
-  const send = a._sendDatagram.bind(a);
-  const sendB = b._sendDatagram.bind(b);
-  let aAckSent = 0;
-  let bAckSent = 0;
-  let aAckReceived = 0;
-  let bAckReceived = 0;
-  const aAckTargets = [];
-  const aAckSendResults = [];
-  const bRawAcks = [];
-  const bRawPackets = [];
-  const originalAHandleAck = a._handleSecureHelloAck.bind(a);
-  const originalBHandleAck = b._handleSecureHelloAck.bind(b);
-  a._handleSecureHelloAck = (ack, remote) => { aAckReceived += 1; return originalAHandleAck(ack, remote); };
-  b._handleSecureHelloAck = (ack, remote) => { bAckReceived += 1; return originalBHandleAck(ack, remote); };
   let aEstablishedEvents = 0;
   let bEstablishedEvents = 0;
+  const sendA = a._sendDatagram.bind(a);
+  const sendB = b._sendDatagram.bind(b);
   a.on('secure-peer-established', () => { aEstablishedEvents += 1; });
   b.on('secure-peer-established', () => { bEstablishedEvents += 1; });
   a._sendDatagram = async (packet, host, port) => {
-    if (packet && packet.type === 'SECURE_HELLO_ACK') {
-      aAckSent += 1;
-      aAckTargets.push({ host, port, ack: packet.ack });
-      return send(packet, host, port).then((value) => {
-        aAckSendResults.push('sent');
-        return value;
-      }, (error) => {
-        aAckSendResults.push('error:' + error.message);
-        throw error;
-      });
-    }
     if (packet && packet.type === 'SECURE_HELLO' && !dropped) {
       dropped = true;
       attempts += 1;
       return;
     }
     if (packet && packet.type === 'SECURE_HELLO') attempts += 1;
-    return send(packet, host, port);
+    return sendA(packet, host, port);
   };
   b._sendDatagram = async (packet, host, port) => {
-    if (packet && packet.type === 'SECURE_HELLO_ACK') bAckSent += 1;
     if (packet && packet.type === 'SECURE_HELLO') {
       responseAttempts += 1;
       if (!droppedResponse) {
@@ -72,18 +48,8 @@ async function runTransportRecoveryTests() {
   };
   try {
     await Promise.all([a.start(), b.start()]);
-    b.socket.on('message', (buffer, remote) => {
-      try {
-        const packet = JSON.parse(buffer.toString('utf8'));
-        bRawPackets.push({ type: packet.type, remote });
-        if (packet.type === 'SECURE_HELLO_ACK') bRawAcks.push({ remote, ack: packet.ack });
-      } catch (_) { bRawPackets.push({ type: 'unparsed', remote }); }
-    });
     const aPeer = a.directory.accept(b.advertisement());
     const bPeer = b.directory.accept(a.advertisement());
-    await a._sendDatagram({ type: 'RAW_PROBE' }, '127.0.0.1', b.port);
-    assert.equal(await waitFor(() => bRawPackets.some((packet) => packet.type === 'RAW_PROBE')), true,
-      'test harness confirms A-to-B UDP delivery to the same socket and port used by hello ACKs');
     assert.equal(aPeer.accepted, true);
     assert.equal(bPeer.accepted, true);
     a.endpointCandidates.set(b.identity.nodeId, { host: '127.0.0.1', port: b.port,
@@ -102,13 +68,8 @@ async function runTransportRecoveryTests() {
       'receiver replays its cached signed response when the exact same hello is retransmitted');
     assert.equal(b.secureChannels.get(a.identity.nodeId)?.state, 'established');
     assert.equal(a.secureChannels.get(b.identity.nodeId)?.localHelloAcknowledged, true);
-    assert.equal(b.secureChannels.get(a.identity.nodeId)?.localHelloAcknowledged, true, JSON.stringify({
-      aError: a.lastError, bError: b.lastError,
-      aChannel: a.secureChannels.get(b.identity.nodeId)?.health(),
-      bChannel: b.secureChannels.get(a.identity.nodeId)?.health(),
-      responseAttempts, droppedResponse, aAckSent, bAckSent, aAckReceived, bAckReceived,
-      aAckTargets, aAckSendResults, bRawAcks, bRawPackets, bPort: b.port, aPort: a.port,
-    }));
+    assert.equal(b.secureChannels.get(a.identity.nodeId)?.localHelloAcknowledged, true,
+      'both peers confirm receipt of the other peer\'s hello');
     assert.equal(aEstablishedEvents, 1, 'handshake retries emit one peer-established lifecycle event');
     assert.equal(bEstablishedEvents, 1, 'duplicate hellos do not repeat peer-established lifecycle events');
 
@@ -122,6 +83,9 @@ async function runTransportRecoveryTests() {
       source: 'restart-endpoint', observedAt: Date.now(), expiresAt: Date.now() + 30000 });
     const reconnected = await a.connectSecure(b.identity.nodeId);
     assert.equal(reconnected.state, 'established', 'secure UDP channel reconnects after both nodes restart');
+    assert.equal(await waitFor(() =>
+      b.secureChannels.get(a.identity.nodeId)?.localHelloAcknowledged === true, 1500), true,
+    'both sides re-establish an acknowledged channel after restart');
     process.stdout.write('PASS Domain 11 UDP packet-loss retry and post-restart secure reconnection\\n');
   } finally {
     await Promise.all([a.stop(), b.stop()]);
