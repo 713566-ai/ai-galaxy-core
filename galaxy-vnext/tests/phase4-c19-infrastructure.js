@@ -270,6 +270,24 @@ async function phase4C19InfrastructureTests() {
     } finally { rmrf(dir); }
   }));
 
+  results.push(await test('C19-13: zero-output production fails and is excluded from successful production metrics', async () => {
+    const { dir, st, ac, org1 } = setupThreeOrgs('c19-zero-output');
+    try {
+      createInfraAsset(ac, st, org1.id, 'ag1', 'extraction_facility', 1);
+      const project = startProductionProject(ac, st, org1.id, 'ag1', { chainId: 'chain_extraction' }, 2);
+      st.world.economy.resources = 0;
+      stepProductionProject(ac, st, org1.id, project.id, 'ag1', 3);
+      const result = stepProductionProject(ac, st, org1.id, project.id, 'ag1', 4);
+      assert.equal(result.project.status, 'failed');
+      assert.equal(result.project.outputIssued, true);
+      assert.equal(result.project.outputProduced, 0);
+      assert.equal(org1.org.productionStats.completedProduction, 0);
+      assert.equal(org1.org.productionStats.cancelledProduction, 1);
+      assert.ok(org1.org.ledger.some(entry => entry.kind === 'prod_failed' && entry.note.includes(project.id)));
+      assert.ok(org1.org.reputation < 0.5);
+    } finally { rmrf(dir); }
+  }));
+
   results.push(await test('C19-11 & C19-12: conservation and determinism', async () => {
     const { dir, st, ac, org1, org2 } = setupThreeOrgs('c19-cons');
     try {
