@@ -3547,6 +3547,16 @@ function runOrganizationCycle(ac, state, orgIdRaw, tick = 0) {
       const done = completeOrCancelProject(ac, group.id, proj.id, group.leaderId, 'completed', tick);
       return { action: 'project_completed', projectId: proj.id, released: done.released };
     }
+    if (linkedTask && linkedTask.status === 'failed') {
+      const cancelled = completeOrCancelProject(ac, group.id, proj.id, group.leaderId, 'cancelled', tick);
+      return {
+        action: 'project_cancelled',
+        projectId: proj.id,
+        reason: 'linked_task_failed',
+        released: cancelled.released,
+        releasedResources: cancelled.releasedResources,
+      };
+    }
     const remaining = proj.budget - proj.spent;
     if (remaining > 0) {
       const stepSpend = Math.min(5, remaining);
