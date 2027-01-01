@@ -589,6 +589,7 @@ function allocateProjectBudget(ac, orgIdRaw, actorIdRaw, input = {}, tick = 0) {
     id,
     title: shortText(String(input.title || `Project ${Object.keys(projects).length + 1}`), 'project.title', 80),
     goalType: input.goalType || null,
+    decisionId: input.decisionId ? shortId(input.decisionId, 'decisionId') : null,
     assigneeId,
     taskId,
     budget,
