@@ -115,7 +115,9 @@ function createCivilizationNetworkBridge(options = {}) {
     // clear quarantine while the transport still considers the channel suspect.
     const channel = network.secureChannels && network.secureChannels.get(event.nodeId);
     const peer = network.directory.list().find(item => item.nodeId === event.nodeId);
-    if (!peer || !channel || channel.state !== 'established') return;
+    const channelHealth = channel && typeof channel.health === 'function' ? channel.health() : null;
+    if (!peer || !channel || channel.state !== 'established' ||
+        !channelHealth || event.sessionId !== channelHealth.sessionId) return;
     // A newly authenticated channel is a new replay domain. Discard the old
     // peer sequence and presence before publishing into the fresh session.
     remoteSequences.delete(event.nodeId);
