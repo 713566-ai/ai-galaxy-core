@@ -5,7 +5,8 @@ const { EventEmitter } = require('node:events');
 const { RelayForwarder, RELAY_PROTOCOL } = require('../network/relayForwarder');
 const { NodeIdentity } = require('../network');
 
-function unsignedPacket(packet) { const { originSignature, ...payload } = packet; return payload; }
+function unsignedPacket(packet) { const { originSignature, hopProof, routeIndex, ...payload } = packet; return payload; }
+function hopPayload(packet, routeIndex, signerNodeId, nextNodeId) { return { protocol: RELAY_PROTOCOL, routeId: packet.routeId, routeIndex, signerNodeId, nextNodeId, expiresAt: packet.expiresAt }; }
 
 async function runRelayForwarderTests() {
   const bus = new EventEmitter();
@@ -32,6 +33,7 @@ async function runRelayForwarderTests() {
     expiresAt: Date.now() + 10000, envelope,
   };
   packet.originSignature = originIdentity.sign(unsignedPacket(packet));
+  packet.hopProof = { routeIndex: 0, signerNodeId: originIdentity.nodeId, signature: originIdentity.sign(hopPayload(packet, 0, originIdentity.nodeId, relayIdentity.nodeId)) };
   bus.emit('secure-message', { from: originIdentity.nodeId, value: packet });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(datagrams.length, 1);
@@ -51,6 +53,7 @@ async function runRelayForwarderTests() {
   const denied = new RelayForwarder(deniedNetwork);
   const deniedPacket = { ...packet, routeId: 'c'.repeat(32) };
   deniedPacket.originSignature = originIdentity.sign(unsignedPacket(deniedPacket));
+  deniedPacket.hopProof = { routeIndex: 0, signerNodeId: originIdentity.nodeId, signature: originIdentity.sign(hopPayload(deniedPacket, 0, originIdentity.nodeId, relayIdentity.nodeId)) };
   deniedBus.emit('secure-message', { from: originIdentity.nodeId, value: deniedPacket });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(denied.health().rejected, 1, 'default policy denies forwarding');

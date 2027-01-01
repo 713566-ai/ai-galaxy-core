@@ -17,8 +17,12 @@ function canonical(value) {
 }
 
 function unsignedPacket(packet) {
-  const { originSignature, ...payload } = packet;
+  const { originSignature, hopProof, routeIndex, ...payload } = packet;
   return payload;
+}
+
+function hopPayload(packet, routeIndex, signerNodeId, nextNodeId) {
+  return { protocol: PROTOCOL, routeId: packet.routeId, routeIndex, signerNodeId, nextNodeId, expiresAt: packet.expiresAt };
 }
 
 /**
@@ -81,6 +85,10 @@ class RelayForwarder {
       issuedAt: now, expiresAt: now + ttlMs, envelope,
     };
     packet.originSignature = network.identity.sign(unsignedPacket(packet));
+    packet.hopProof = {
+      routeIndex: 0, signerNodeId: network.identity.nodeId,
+      signature: network.identity.sign(hopPayload(packet, 0, network.identity.nodeId, route[0])),
+    };
     await network.sendSecure(route[0], packet);
     return { sent: true, routeId: packet.routeId, destinationNodeId, relayCount: route.length };
   }
@@ -141,7 +149,19 @@ class RelayForwarder {
     } catch (_) { return false; }
     const expectedSender = packet.routeIndex === 0
       ? packet.originNodeId : packet.route[packet.routeIndex - 1];
-    return from === expectedSender;
+    if (from !== expectedSender || !packet.hopProof ||
+        packet.hopProof.routeIndex !== packet.routeIndex ||
+        packet.hopProof.signerNodeId !== expectedSender ||
+        typeof packet.hopProof.signature !== 'string') return false;
+    const signerPeer = this.network.directory.get(expectedSender);
+    if (!signerPeer || typeof signerPeer.publicKeyPem !== 'string') return false;
+    try {
+      const signerKey = crypto.createPublicKey(signerPeer.publicKeyPem);
+      const nextNodeId = this.network.identity.nodeId;
+      return crypto.verify(null,
+        Buffer.from(canonical(hopPayload(packet, packet.routeIndex, expectedSender, nextNodeId))),
+        signerKey, Buffer.from(packet.hopProof.signature, 'base64'));
+    } catch (_) { return false; }
   }
 
   async _handle(event) {
@@ -164,7 +184,12 @@ class RelayForwarder {
     try {
       const nextIndex = packet.routeIndex + 1;
       if (nextIndex < packet.route.length) {
-        await this.network.sendSecure(packet.route[nextIndex], { ...packet, routeIndex: nextIndex });
+        const nextPacket = { ...packet, routeIndex: nextIndex };
+        nextPacket.hopProof = {
+          routeIndex: nextIndex, signerNodeId: this.network.identity.nodeId,
+          signature: this.network.identity.sign(hopPayload(nextPacket, nextIndex, this.network.identity.nodeId, packet.route[nextIndex])),
+        };
+        await this.network.sendSecure(packet.route[nextIndex], nextPacket);
       } else {
         const destination = this.network.directory.get(packet.destinationNodeId);
         if (!destination) return this._reject('destination_not_discovered');
