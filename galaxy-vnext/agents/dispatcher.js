@@ -410,8 +410,16 @@ function createDispatcher(bridge) {
           result = { groupId: group.id, kind: group.kind, specialization: group.org.specialization };
         } else if (action === 'contribute_resources') {
           result = contributeResourcesToOrganization(ac, state, p.groupId, agentId, p.amount, tick);
+          if (p.decisionId) {
+            const entry = ac.groups[p.groupId].org.ledger[ac.groups[p.groupId].org.ledger.length - 1];
+            if (entry && entry.actorId === agentId && entry.kind === 'resource_contribution') entry.decisionId = shortId(p.decisionId, 'decisionId');
+          }
         } else if (action === 'contribute_treasury') {
           result = contributeToOrganization(ac, state, p.groupId, agentId, p.amount, tick);
+          if (p.decisionId) {
+            const entry = ac.groups[p.groupId].org.ledger[ac.groups[p.groupId].org.ledger.length - 1];
+            if (entry && entry.actorId === agentId && entry.kind === 'contribution') entry.decisionId = shortId(p.decisionId, 'decisionId');
+          }
         } else if (action === 'allocate_project') {
           result = allocateProjectBudget(ac, p.groupId, agentId, p.project || {}, tick);
         } else if (action === 'start_production') {
