@@ -64,6 +64,31 @@ C1–C16 are not marked closed. Their aggregate test suite is evidence of
 functional coverage, not a per-contract trace. C17–C20 are not marked closed
 until canonical requirement text is recovered and current-branch tests pass.
 
+### C1–C16 aggregate functional evidence (not numbered contract mapping)
+
+`tests/phase4-agents.js` contains named assertions for:
+
+- group membership idempotency and population/task queue caps;
+- Kernel-command agent creation/deletion and lifecycle transitions;
+- explicit/autonomous goals, tasks, delegation and measured completion;
+- working/episodic/semantic/procedural memory, retrieval, consolidation and
+  restart persistence;
+- message delivery, priority, guarantees and loop protection;
+- deterministic state and scheduler cycles;
+- measured skill evolution, strategy changes and specialization;
+- WorldAgent economy/research/group/adaptation actions;
+- DevAgent research/spec/proposal/verification/review/controlled confirmation
+  and collaboration;
+- ownership/role security, Kernel bypass prevention and hash integrity;
+- optional LLM hints constrained to candidate selection;
+- 64-agent load, caps, snapshot budget, restart and determinism;
+- optional supervisor autonomy through Kernel commands.
+
+These groups map to modules under `agents/` (notably `world.js`, `goals.js`,
+`tasks.js`, `memory.js`, `communication.js`, `evolution.js`,
+`scheduler.js`) and Kernel command ownership. They are not assigned to C1,
+C2, … C16 because no authoritative source ties those numbers to these groups.
+
 ## Implemented in this workstream
 
 ### Persistent civilization memory
