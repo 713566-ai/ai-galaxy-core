@@ -453,10 +453,34 @@ try {
   assert.ok(tradeState.groups[organizationId].org.ledger.some(entry => entry.kind === 'trade_res_out'));
   assert.ok(tradeState.groups[secondOrganization.id].org.ledger.some(entry => entry.kind === 'trade_res_in'));
 
+  const jointProductionDecision = governance.create({
+    id: 'decision-launch-allied-joint-production', civilizationId: 'execution-civ',
+    topic: 'launch a synchronized production program across allied organizations',
+    options: ['organization:launch_joint_production', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, [tradeState.groups[organizationId].leaderId, tradeState.groups[secondOrganization.id].leaderId]);
+  governance.vote(jointProductionDecision.id, tradeState.groups[organizationId].leaderId,
+    'organization:launch_joint_production', 14);
+  const jointLaunched = governance.vote(jointProductionDecision.id,
+    tradeState.groups[secondOrganization.id].leaderId, 'organization:launch_joint_production', 14);
+  assert.equal(jointLaunched.execution.action, 'launch_joint_alliance_production');
+  assert.equal(jointLaunched.execution.applied, 2);
+  assert.equal(jointLaunched.execution.organizations.length, 2);
+  const jointProjects = jointLaunched.execution.organizations.map(item => {
+    const project = kernel.getState().agentCivilization.groups[item.organizationId].org.projects[item.projectId];
+    assert.ok(project);
+    assert.equal(project.isProduction, true);
+    assert.equal(project.jointProjectId, jointProductionDecision.id);
+    return project.id;
+  });
+  const jointRetry = executor.execute(jointProductionDecision.id);
+  assert.equal(jointRetry.applied, 2);
+  assert.deepEqual(jointRetry.organizations.map(item => item.projectId).sort(), jointProjects.slice().sort());
+
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('17/17 collective execution integration groups passed\n');
+  process.stdout.write('18/18 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
