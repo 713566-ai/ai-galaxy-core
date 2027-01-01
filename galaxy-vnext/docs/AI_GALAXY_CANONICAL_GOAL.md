@@ -65,3 +65,44 @@ Distributed Galaxy Node Civilization and Autonomous Self-Development. These
 channels enable the civilization's distributed existence but do not bypass
 domain ownership, authorization, identity or security boundaries. Galaxy
 Network remains independent of SimulationKernel.
+
+
+### Swarm Device Control — future, non-priority capability
+
+Galaxy Network is intended to support owner-authorized swarm coordination of
+physical devices and network-controllable platforms, including drones, robots
+and other compatible devices. This is a planned capability only; its presence
+in this canonical goal does not claim implementation, hardware availability or
+operational readiness.
+
+The future **Swarm Device Layer** is expected to define:
+
+- device registration in Galaxy Network;
+- device identity, including a stable device ID, cryptographic key material and
+  device profile;
+- declared and verified device capabilities;
+- authenticated, scoped control commands and command-result handling;
+- device telemetry and health/status reporting;
+- coordination and communication between devices;
+- support for bounded swarm operations.
+
+The future **Swarm Coordination** capability is expected to cover task
+distribution, action synchronization, device-failure handling, dynamic swarm
+reconfiguration and collective decision processes, subject to explicit
+operator/owner policy and safety constraints.
+
+Compatible devices may act as Galaxy Network nodes, form local networks,
+relay authorized data and expose explicitly granted resources. Device
+participation and every control capability require the owner's informed
+consent, authenticated identity, least-privilege authorization and revocable
+permissions. Physical operation depends on actual equipment, supported device
+APIs, platform permissions, connectivity and applicable law. A device or
+capability that is not physically present or API-accessible must be reported as
+unavailable; simulation or specification must never be presented as real-world
+control.
+
+The Swarm Device Layer belongs to Galaxy Network; swarm-level task allocation
+and collective coordination integrate with Domain #14 Swarm Intelligence; and
+participating devices are recognized as physical participants in Agent
+Civilization. This capability remains non-priority and is not part of the
+current implementation queue.
