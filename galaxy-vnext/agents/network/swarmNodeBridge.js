@@ -147,7 +147,10 @@ class SwarmNodeBridge extends EventEmitter {
         return;
       }
       const result = this.revocationLedger.accept(value.revocation);
-      if (result.accepted || result.reason === 'owner_sequence_conflict') this.refreshRoster();
+      if (result.accepted || result.reason === 'owner_sequence_conflict') {
+        this.network.blockPeer(message.from, 'verified-owner-consent-revocation');
+        this.refreshRoster();
+      }
       this.emit(result.accepted ? 'revocation-accepted' : 'revocation-rejected', { from: message.from, result });
       return;
     }
