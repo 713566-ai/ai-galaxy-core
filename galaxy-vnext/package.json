@@ -16,6 +16,7 @@
     "test:phase7-3": "node tests/phase7-3-subsystem-ingress.js",
     "test:agent-civilization-local-gaps": "node tests/agent-civilization-local-gaps.js",
     "test:agent-civilization-learning": "node tests/agent-civilization-learning-cycle.js",
+    "test:agent-civilization-composition": "node tests/agent-civilization-composition-runtime.js",
     "test:engineering-ledger": "node tests/engineering-persistent-task-ledger.js",
     "test:engineering-checkpoints": "node tests/engineering-checkpoint-manager.js",
     "test:engineering-recovery": "node tests/engineering-runtime-checkpoint-recovery.js",
