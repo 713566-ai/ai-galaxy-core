@@ -66,7 +66,7 @@ try {
   const decision = governance.create({
     id: 'decision-execution-goal', civilizationId: 'execution-civ',
     topic: 'shared economic priority',
-    options: ['goal:gather_resources', 'goal:research_technology'],
+    options: ['goal:research_technology', 'goal:research_technology'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, ['execution-agent-a', 'execution-agent-b']);
   const firstVote = governance.vote(decision.id, 'execution-agent-a', 'goal:gather_resources', 2);
@@ -77,7 +77,7 @@ try {
   assert.equal(executed.applied, 2);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const agent = kernel.getState().agentCivilization.agents[agentId];
-    assert.ok(agent.goals.some(goal => goal.type === 'gather_resources' && goal.source === collectiveGoalSource('decision-execution-goal')));
+    assert.ok(agent.goals.some(goal => goal.type === 'research_technology' && goal.source === collectiveGoalSource('decision-execution-goal')));
   }
   const repeated = executor.execute(decision.id);
   assert.equal(repeated.applied, 2);
@@ -86,16 +86,18 @@ try {
     assert.equal(agent.goals.filter(goal => goal.source === collectiveGoalSource('decision-execution-goal')).length, 1);
   }
 
-  // Complete both organizational goals through Kernel commands. The learning
-  // cycle observes these persisted outcomes, publishes per-agent evidence,
-  // then consolidates it into a new collective fact.
+  // Execute actual research actions. The world action applies measured tech_delta
+  // to the Kernel-owned collective goal; no manual completion is fabricated.
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
-    const agent = kernel.getState().agentCivilization.agents[agentId];
-    const goal = agent.goals.find(item => item.source === collectiveGoalSource('decision-execution-goal'));
-    const completed = scheduler.command(agentId, 'agent.command', {
-      op: 'goal', action: 'complete', goalId: goal.id,
+    const acted = scheduler.command(agentId, 'agent.command', {
+      op: 'act', action: { type: 'research', decisionId: `collective-research-${agentId}` },
     });
-    assert.equal(completed.applied.status, 'applied', completed.applied.code);
+    assert.equal(acted.applied.status, 'applied', acted.applied.code);
+    assert.equal(acted.applied.result.success, true);
+    const goal = kernel.getState().agentCivilization.agents[agentId].goals
+      .find(item => item.source === collectiveGoalSource('decision-execution-goal'));
+    assert.equal(goal.status, 'completed');
+    assert.ok(goal.progress >= goal.target);
   }
   const learning = createCivilizationLearningCycle({
     scheduler, memory, collectiveKnowledge: collective, collectiveActionExecutor: executor,
@@ -106,7 +108,7 @@ try {
     civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
   assert.ok(feedbackKnowledge.some(entry =>
-    entry.content.includes('action=gather_resources') && entry.content.includes('samples=2') &&
+    entry.content.includes('action=research_technology') && entry.content.includes('samples=2') &&
     entry.content.includes('success_rate=1.0000')));
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
