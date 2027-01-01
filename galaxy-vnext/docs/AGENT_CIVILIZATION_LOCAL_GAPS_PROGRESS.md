@@ -120,7 +120,7 @@ published as a successful outcome; its CI run is in progress.
   Learning Cycle had already consolidated; the assertion is corrected to
   verify the automatic report and shared memory evidence. Workload-based
   coordinator selection is also covered by the updated integration test; its
-  latest CI run is pending.
+  The complete end-to-end suite passed in [CI run #111](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53203036058), including the workload-aware coordinator and automatic measured-task feedback assertions.
 
 ## Implemented in this workstream
 
