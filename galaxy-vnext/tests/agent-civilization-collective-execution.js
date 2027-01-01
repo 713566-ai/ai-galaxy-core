@@ -453,6 +453,18 @@ try {
   assert.ok(tradeState.groups[organizationId].org.ledger.some(entry => entry.kind === 'trade_res_out'));
   assert.ok(tradeState.groups[secondOrganization.id].org.ledger.some(entry => entry.kind === 'trade_res_in'));
 
+  const jointFundingDecision = governance.create({
+    id: 'decision-refund-allied-production-treasury', civilizationId: 'execution-civ',
+    topic: 'replenish the founding organization's production treasury',
+    options: ['organization:pool_treasury', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, [tradeState.groups[organizationId].leaderId, 'execution-agent-a']);
+  governance.vote(jointFundingDecision.id, tradeState.groups[organizationId].leaderId,
+    'organization:pool_treasury', 13);
+  const jointFunded = governance.vote(jointFundingDecision.id, 'execution-agent-a',
+    'organization:pool_treasury', 13);
+  assert.equal(jointFunded.execution.action, 'pool_organization_treasury');
+
   const jointProductionDecision = governance.create({
     id: 'decision-launch-allied-joint-production', civilizationId: 'execution-civ',
     topic: 'launch a synchronized production program across allied organizations',
