@@ -549,3 +549,11 @@ a valid non-negative simulation tick. Malformed numeric values and unverified re
 claims are excluded before aggregation; evidence is still deduplicated per active
 civilization member. Regression coverage verifies that two forged remote claims do
 not create a collective lesson and that malformed numeric evidence is ignored.
+
+Galaxy Network civilization-presence envelopes now carry a monotonically increasing
+per-process sequence. The bridge rejects non-monotonic/replayed envelopes and
+messages whose timestamp is outside the five-minute freshness window. Peer expiry
+clears both cached presence and replay sequence state, allowing a newly established
+peer session to begin a fresh sequence. The real two-node integration test injects
+both a replay and a stale high-sequence message and verifies neither can replace the
+last accepted civilization presence.
