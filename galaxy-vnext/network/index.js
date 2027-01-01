@@ -801,6 +801,7 @@ class GalaxyNetwork extends EventEmitter {
     if (typeof peerNodeId !== 'string' || !/^[a-f0-9]{64}$/.test(peerNodeId)) {
       throw new TypeError('valid peer node identity is required');
     }
+    const alreadyBlocked = this.blockedPeers.has(peerNodeId);
     this.blockedPeers.set(peerNodeId, String(reason).slice(0, 128));
     this.secureChannels.delete(peerNodeId);
     const pending = this.pendingHandshakes.get(peerNodeId);
@@ -812,7 +813,9 @@ class GalaxyNetwork extends EventEmitter {
         code: 'galaxy_net.peer_revoked',
       }));
     }
-    this.emit('peer-blocked', { nodeId: peerNodeId, reason: this.blockedPeers.get(peerNodeId) });
+    if (!alreadyBlocked) {
+      this.emit('peer-blocked', { nodeId: peerNodeId, reason: this.blockedPeers.get(peerNodeId) });
+    }
     return { blocked: true, nodeId: peerNodeId };
   }
 
