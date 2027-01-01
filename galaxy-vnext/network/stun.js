@@ -40,6 +40,8 @@ class StunBindingClient {
     this.socket = socket;
     this.servers = Array.isArray(options.servers) ? options.servers.slice(0, 8) : [];
     this.timeoutMs = Number.isInteger(options.timeoutMs) ? Math.max(500, Math.min(options.timeoutMs, 5000)) : 1800;
+    this.resultTtlMs = Number.isInteger(options.resultTtlMs)
+      ? Math.max(60_000, Math.min(options.resultTtlMs, 30 * 60_000)) : 10 * 60_000;
     this.pending = new Map(); this.lastResult = null; this.lastError = null; this.closed = false;
   }
   async discover(server) {
@@ -54,7 +56,7 @@ class StunBindingClient {
       const timer = setTimeout(() => { this.pending.delete(key); this.lastError = { code: 'stun.timeout', server: server.host }; reject(new Error('STUN binding request timed out')); }, this.timeoutMs);
       this.pending.set(key, { transactionId, address: resolved.address, port: server.port, timer,
         reject,
-        resolve: (mapped) => { this.lastResult = { server: resolved.address + ':' + server.port, mappedAddress: mapped.address, mappedPort: mapped.port, observedAt: Date.now() }; this.lastError = null; resolve(this.lastResult); } });
+        resolve: (mapped) => { this.lastResult = { server: resolved.address + ':' + server.port, mappedAddress: mapped.address, mappedPort: mapped.port, observedAt: Date.now(), expiresAt: Date.now() + this.resultTtlMs }; this.lastError = null; resolve(this.lastResult); } });
       this.socket.send(request, server.port, resolved.address, (error) => {
         if (!error) return;
         clearTimeout(timer); this.pending.delete(key); this.lastError = { code: 'stun.send_failed', message: error.message }; reject(error);
@@ -75,7 +77,13 @@ class StunBindingClient {
     if (this.servers.length) this.lastError = { code: 'stun.all_servers_failed', errors };
     return null;
   }
-  health() { return { configured: this.servers.length, mappedEndpoint: this.lastResult, lastError: this.lastError, status: this.lastResult ? 'mapped-address-discovered' : (this.servers.length ? 'not-discovered' : 'disabled') }; }
+  health() {
+    const fresh = Boolean(this.lastResult && this.lastResult.expiresAt > Date.now());
+    return { configured: this.servers.length, mappedEndpoint: fresh ? this.lastResult : null,
+      lastResultAt: this.lastResult ? this.lastResult.observedAt : null,
+      lastError: this.lastError,
+      status: fresh ? 'mapped-address-discovered' : (this.lastResult ? 'mapping-stale' : (this.servers.length ? 'not-discovered' : 'disabled')) };
+  }
   close() {
     this.closed = true;
     for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject(new Error('STUN client closed')); }
