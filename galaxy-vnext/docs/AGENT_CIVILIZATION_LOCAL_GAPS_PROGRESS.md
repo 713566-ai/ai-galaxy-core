@@ -37,7 +37,8 @@ Recovery result:
   `IMPLEMENTED, MECHANICS VERIFIED, NOT LIVE VERIFIED`.
 - C2–C8 individual numbering is unresolved; the known C1–C8 group scope is
   retained without assigning guessed titles.
-- C9–C16 historical labels are retained, but original acceptance documents
+- Recovered discussion labels: C9 Performance optimization; C10 Autonomous agent intelligence; C11 Cooperation and teams; C12 Organizations and governance; C13 Autonomous organization activity; C14 Inter-organization trade; C15 Production and resources; C16 Technology and industrial evolution. These are historical labels, not recovered acceptance criteria.
+- C9–C16 original acceptance documents
   and exact historical test identities remain incomplete.
 - C17–C20 current test labels are not treated as canonical historical
   specifications.
