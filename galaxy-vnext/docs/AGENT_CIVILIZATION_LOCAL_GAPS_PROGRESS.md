@@ -180,6 +180,9 @@ unchanged from `work/domain4-domain11-runtime-integration` into this branch:
   `78b3bde25d3bce3daba04ed6ad0c1048543a1a25`): persistent Ed25519 identity.
 - `agents/network/nodeRegistry.js` (source blob
   `5e0c9a6dba798270ae8e8ffb4910895b42d48024`): authenticated persistent peer registry.
+- `agents/network/nodeIdentityLifecycle.js` (source blob
+  `dac074cff4359df8c981816e94ae998a4fe7f2f3`): owner-signature-bound enrollment,
+  active/revoked identity state, rotation/recovery and append-only lifecycle proof.
 - `agents/network/loopbackDiscovery.js` (source blob
   `bffe2f6f8526b914f343f58ad0bbb00cb676b885`): actual loopback discovery.
 - Only the `fromLegacyPeerCandidate` compatibility helper was added to
@@ -192,11 +195,15 @@ required transport dependencies.
 `civilization/networkBridge.js` now resolves the actual local
 `../network` module, requires a real `GalaxyNetwork` instance, uses
 `sendSecure()`, and exchanges bounded presence after authenticated peer
-establishment. Composition Root and Factory deployment use this bridge.
+establishment. It requires a real owner-authorized `NodeIdentityLifecycle`
+with active status before starting or sending. Composition Root and Factory
+deployment use this bridge.
 `tests/agent-civilization-galaxy-network.js` creates two actual local
-GalaxyNetwork nodes, starts the real LoopbackDiscovery runtime, establishes
-secure peer channels, sends presence both ways and asserts the received
-civilization/agent identities.
+GalaxyNetwork nodes, enrolls each identity with owner and node signatures,
+starts the real LoopbackDiscovery runtime, establishes secure peer channels,
+sends presence both ways and asserts the received civilization/agent identities.
+`tests/agent-civilization-composition-runtime.js` also injects an owner-enrolled
+real GalaxyNetwork into Composition Root and verifies bridge lifecycle health.
 
 The test is added but has not yet been executed in a full checkout. Therefore
 the source integration is now present, but runtime integration is not marked
