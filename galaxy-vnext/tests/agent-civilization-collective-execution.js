@@ -350,6 +350,14 @@ try {
   assert.ok(Number.isFinite(completedProduction.outputProduced));
   assert.ok(completedProduction.outputProduced >= 0 && completedProduction.outputProduced <= completedProduction.outputAmount);
   assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
+  const researchTreasuryContribution = scheduler.command('execution-agent-c', 'agent.command', {
+    op: 'organization', action: 'contribute_treasury', groupId: organizationId, amount: 20,
+  });
+  assert.equal(researchTreasuryContribution.applied.status, 'applied', researchTreasuryContribution.applied.code);
+  const researchResourceContribution = scheduler.command('execution-agent-c', 'agent.command', {
+    op: 'organization', action: 'contribute_resources', groupId: organizationId, amount: 10,
+  });
+  assert.equal(researchResourceContribution.applied.status, 'applied', researchResourceContribution.applied.code);
   const researchStarted = scheduler.command('execution-agent-a', 'agent.command', {
     op: 'organization', action: 'start_research', groupId: organizationId,
     project: { techId: 'tech_basic_tooling' },
