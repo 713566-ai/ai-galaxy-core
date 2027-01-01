@@ -72,13 +72,21 @@ async function runInterNetworkDiscoveryTests() {
       signature: right.identity.sign(invalidMappedPayload) };
     assert.equal(NodeIdentity.verifyAdvertisement(forgedHostnameMappedAdvertisement), false,
       'even a correctly signed server-reflexive candidate must be a literal IPv4 address');
+    assert.deepEqual(mappedAdvertisement.mappedEndpoint,
+      { host: '127.0.0.2', port: right.port }, 'advertisement contains the mapped endpoint');
     await hub._onMessage(Buffer.from(JSON.stringify({
       type: 'ANNOUNCE', advertisement: mappedAdvertisement,
     })), { address: '127.0.0.1', port: right.port });
-    assert.equal(await waitFor(() => (hub.endpointCandidateSets.get(rightIdentity.nodeId) || []).some((candidate) =>
+    const hubCandidatesAfterMapped = hub.endpointCandidateSets.get(rightIdentity.nodeId) || [];
+    assert.ok(hubCandidatesAfterMapped.some((candidate) =>
       candidate.host === '127.0.0.2' && candidate.port === right.port &&
-      candidate.source === 'signed-stun-advertisement')), true,
-    'rendezvous imports the signed STUN server-reflexive candidate');
+      candidate.source === 'signed-stun-advertisement'), JSON.stringify({
+        mappedEndpoint: mappedAdvertisement.mappedEndpoint,
+        peer: hub.directory.get(rightIdentity.nodeId),
+        candidates: hubCandidatesAfterMapped,
+        announcementsReceived: hub.discoveryStats.announcementsReceived,
+        lastError: hub.lastError,
+      }) + ' rendezvous imports the signed STUN server-reflexive candidate');
 
     const observerIdentity = NodeIdentity.loadOrCreate();
     const observer = new GalaxyNetwork({ identity: observerIdentity, host: '127.0.0.1', port: 0,
