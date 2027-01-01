@@ -12,7 +12,7 @@ const { recordTeamContribution, maintainTeams } = require('./cooperation');
 const {
   runOrganizationCycle, upgradeGroupToOrganization, contributeResourcesToOrganization,
   contributeToOrganization, allocateProjectBudget, startProductionProject,
-  createOrgAlliance, joinOrgAlliance, proposeOrgTrade,
+  createOrgAlliance, joinOrgAlliance, proposeOrgTrade, shareTechBetweenOrgs,
 } = require('./organizations');
 const { createTask, assignTask, startTask, finishTask } = require('./tasks');
 const { addWorking, addKnowledge, retrieveMemory, consolidateMemory } = require('./memory');
@@ -78,10 +78,14 @@ function createDispatcher(bridge) {
     }
     if (op === 'organization') {
       const action = shortText(String(p.action || ''), 'organization.action', 32);
-      if (!['form', 'contribute_resources', 'contribute_treasury', 'allocate_project', 'start_production', 'create_alliance', 'join_alliance', 'propose_trade'].includes(action)) {
+      if (!['form', 'contribute_resources', 'contribute_treasury', 'allocate_project', 'start_production', 'create_alliance', 'join_alliance', 'propose_trade', 'share_technology'].includes(action)) {
         throw err('schema.invalid', 'invalid organization action');
       }
       if (action !== 'form') shortId(p.groupId, 'groupId');
+      if (action === 'share_technology') {
+        shortId(p.toOrgId, 'toOrgId');
+        shortId(p.techId, 'techId');
+      }
     }
     if (op === 'act') {
       const action = p.action;
@@ -434,6 +438,9 @@ function createDispatcher(bridge) {
           result = joinOrgAlliance(ac, p.allianceId, p.groupId, agentId, tick);
         } else if (action === 'propose_trade') {
           result = proposeOrgTrade(ac, state, p.groupId, p.toOrgId, agentId, p.terms || {}, tick);
+          if (p.decisionId) result.decisionId = shortId(p.decisionId, 'decisionId');
+        } else if (action === 'share_technology') {
+          result = shareTechBetweenOrgs(ac, state, p.groupId, p.toOrgId, agentId, p.techId, tick);
           if (p.decisionId) result.decisionId = shortId(p.decisionId, 'decisionId');
         } else throw err('schema.invalid', 'invalid organization action');
         bufferedEmit('agent.organization_action', {
