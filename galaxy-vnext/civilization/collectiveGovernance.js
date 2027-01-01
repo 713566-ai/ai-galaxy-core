@@ -12,8 +12,8 @@ function createCollectiveGovernance(options = {}) {
 
   function create(input, electorate) {
     if (!input || !Array.isArray(input.options) || input.options.length < 2 ||
-        input.options.some(option => !/^(goal|task):[a-z_]+$/.test(option) || !executor.isSupported(option))) {
-      throw Object.assign(new Error('collective governance accepts only supported executable goal or task options'), {
+        input.options.some(option => !/^(goal|task|group):[a-z_]+$/.test(option) || !executor.isSupported(option))) {
+      throw Object.assign(new Error('collective governance accepts only supported executable goal, task or group options'), {
         code: 'civ_governance.unsupported_option',
       });
     }
