@@ -70,7 +70,7 @@ async function runNetworkTransportManagerTests() {
   const right = new GalaxyNetwork({ identity: NodeIdentity.loadOrCreate(), host: '127.0.0.1', port: 0,
     refreshIntervalMs: 60000, pathProbeIntervalMs: 60000 });
   await right.start();
-  const left = new GalaxyNetwork({ identity: NodeIdentity.create(), host: '127.0.0.1', port: 0,
+  const left = new GalaxyNetwork({ identity: NodeIdentity.loadOrCreate(), host: '127.0.0.1', port: 0,
     seedNodes: [{ host: '127.0.0.1', port: right.port }],
     refreshIntervalMs: 60000, pathProbeIntervalMs: 60000 });
   const udpLeft = new UdpTransportAdapter(left);
