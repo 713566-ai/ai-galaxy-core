@@ -31,7 +31,11 @@ function createCivilizationAgentDeployment(options = {}) {
       });
     }
 
-    let factoryEntry = factory.getAgent(agentId);
+    let factoryEntry = null;
+    try { factoryEntry = factory.getAgent(agentId); }
+    catch (error) {
+      if (!error || error.code !== 'agent.not_registered') throw error;
+    }
     let factoryCreated = false;
     if (!factoryEntry) {
       const created = factory.createAgent(specification);
