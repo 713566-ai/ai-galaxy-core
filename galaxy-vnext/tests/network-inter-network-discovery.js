@@ -56,7 +56,7 @@ async function runInterNetworkDiscoveryTests() {
     assert.equal(NodeIdentity.verifyAdvertisement(mappedAdvertisement), true,
       'STUN reflexive endpoint is covered by the node identity signature');
     const tamperedMappedAdvertisement = { ...mappedAdvertisement,
-      mappedEndpoint: { host: '127.0.0.2', port: right.port } };
+      mappedEndpoint: { host: '127.0.0.3', port: right.port } };
     assert.equal(NodeIdentity.verifyAdvertisement(tamperedMappedAdvertisement), false,
       'tampering with a signed reflexive endpoint invalidates the node advertisement');
     const hostnameMappedAdvertisement = right.identity.createAdvertisement({
