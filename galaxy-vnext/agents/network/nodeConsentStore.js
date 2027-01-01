@@ -77,6 +77,10 @@ class NodeConsentStore {
     this.ownerPublicKeyPem = typeof options.ownerPublicKeyPem === 'string' ? options.ownerPublicKeyPem : null;
     this.identityLifecycle = options.identityLifecycle || null;
     this.ownerKeyFingerprint = this.ownerPublicKeyPem ? fingerprint(this.ownerPublicKeyPem) : null;
+    if (this.identityLifecycle && (!this.ownerKeyFingerprint ||
+        this.identityLifecycle.ownerKeyFingerprint !== this.ownerKeyFingerprint)) {
+      throw new Error('consent owner key does not match node identity lifecycle owner binding');
+    }
     this.entries = [];
     this.grants = new Map();
     this.revoked = new Set();
