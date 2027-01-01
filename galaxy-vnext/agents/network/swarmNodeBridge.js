@@ -99,6 +99,7 @@ class SwarmNodeBridge extends EventEmitter {
     if (this.started) return this.health();
     this.network.on('secure-peer-established', this._onPeer);
     this.network.on('peer-blocked', this._onPeerBlocked);
+    this.started = true;
     if (this.transportManager) {
       this.transportReceiveAbort = new AbortController();
       this.transportReceivePromise = this._runTransportReceiveLoop(this.transportReceiveAbort.signal)
@@ -106,7 +107,6 @@ class SwarmNodeBridge extends EventEmitter {
     } else {
       this.network.on('secure-message', this._onMessage);
     }
-    this.started = true;
     this.refreshRoster();
     for (const peer of this.network.topology().filter((item) => item.secure)) {
       this.syncRevocations(peer.nodeId).catch((error) => this.emit('bridge-error', error));
