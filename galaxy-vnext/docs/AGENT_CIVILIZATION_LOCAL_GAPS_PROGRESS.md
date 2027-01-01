@@ -98,9 +98,10 @@ published as a successful outcome; its CI run is in progress.
 
 - Collective governance now accepts a bounded `task:<kind>` action contract in
   addition to `goal:<type>`.
-- An accepted task decision deterministically selects the first active
-  electorate member as coordinator. Through Kernel commands it creates one
-  assigned task for the coordinator and delegates one task to each peer.
+- An accepted task decision selects the active electorate member with the
+  lowest current non-terminal task load as coordinator, using agent ID as a
+  deterministic tie-break. Through Kernel commands it creates one assigned
+  task for the coordinator and delegates one task to each peer.
 - Delegated tasks retain creator, assignee, delegation provenance, decision
   correlation, stable task IDs, and a delegation message in Kernel-owned
   civilization state. Repeated execution reuses the same Kernel command IDs,
@@ -112,10 +113,14 @@ published as a successful outcome; its CI run is in progress.
 - The integration test exercises the governance quorum, coordinator task,
   peer delegation, persisted assignment/provenance/message, and idempotent
   re-execution. This delegation path passed [CI run #99](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53202453672).
-- A follow-up extends the automatic Learning Cycle reconciliation to terminal
+- The automatic Learning Cycle reconciliation now observes terminal
   delegated tasks, publishes only Kernel-persisted task results, and
-  consolidates outcomes from distinct participants. The expanded end-to-end
-  feedback test is awaiting CI confirmation.
+  consolidates outcomes from distinct participants. The first full feedback
+  run exposed a test assertion that expected a second consolidation after the
+  Learning Cycle had already consolidated; the assertion is corrected to
+  verify the automatic report and shared memory evidence. Workload-based
+  coordinator selection is also covered by the updated integration test; its
+  latest CI run is pending.
 
 ## Implemented in this workstream
 
