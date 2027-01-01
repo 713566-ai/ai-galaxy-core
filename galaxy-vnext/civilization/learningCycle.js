@@ -84,7 +84,32 @@ function createCivilizationLearningCycle(options = {}) {
     });
   }
 
-  return Object.freeze({ recordOutcome });
+  async function runTick(tickOptions = {}) {
+    const report = await scheduler.runTick(tickOptions);
+    report.learningPublished = 0;
+    report.learningPublicationErrors = [];
+    const state = scheduler.kernel.getState();
+    const agents = state.agentCivilization ? state.agentCivilization.agents : {};
+    for (const agentId of Object.keys(agents).sort()) {
+      const record = agents[agentId];
+      const decisionId = record.status && record.status.lastLearnedDecisionId;
+      if (!decisionId || record.lifecycle.state !== 'active') continue;
+      try {
+        const published = recordOutcome({ agentId, decisionId });
+        if (published.sharedMemoryId) report.learningPublished += 1;
+      } catch (error) {
+        report.learningPublicationErrors.push({
+          agentId,
+          decisionId,
+          code: error.code || 'civ_learning.publish_failed',
+          message: error.message,
+        });
+      }
+    }
+    return report;
+  }
+
+  return Object.freeze({ recordOutcome, runTick });
 }
 
 module.exports = { createCivilizationLearningCycle };
