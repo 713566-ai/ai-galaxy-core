@@ -106,6 +106,10 @@ published as a successful outcome; its CI run is in progress.
   agents remain discoverable from their Kernel identity and skills.
 - The bridge exposes a read-only local presence snapshot so composition tests
   can verify the exact data that is advertised.
+- The Composition Root connects the bridge to the Kernel event stream. Committed
+  agent spawn/lifecycle/delete and civilization/empire creation events trigger
+  a fresh presence publication; peers do not depend on deployment-only manual
+  refresh calls.
 
 
 - The civilization bridge accepts presence only from authenticated Galaxy
@@ -116,7 +120,7 @@ published as a successful outcome; its CI run is in progress.
   session is established, allowing a restarted peer to begin a fresh sequence.
 - The two-node loopback integration verifies real secure presence exchange,
   stale/replayed-envelope rejection, reconnect replay-window reset, and peer
-  expiry cleanup. The test now contains 29 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
+  expiry cleanup. The test now contains 30 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
 - Remote presence remains descriptive network metadata; it is not imported
   into Kernel WorldState or treated as trusted collective-learning evidence.
 
