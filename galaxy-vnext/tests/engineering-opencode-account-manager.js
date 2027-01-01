@@ -29,6 +29,11 @@ async function main() {
     assert.equal(created.inferenceStatus, 'unverified');
     const dbPath = path.join(root, created.serviceProfileId, 'opencode.db');
     assert.equal(fs.statSync(dbPath).isFile(), true, 'OpenCode initialized this profile’s independent database');
+    const profileCache = path.join(root, created.serviceProfileId, 'cache');
+    assert.equal(fs.statSync(profileCache).isDirectory(), true,
+      'profile cache has an explicit profile-owned XDG_CACHE_HOME');
+    assert.equal(fs.statSync(profileCache).mode & 0o777, 0o700,
+      'profile cache permissions are owner-only');
     assert.equal(manager.binding(created.accountRef, 'gpt-6-luna'), null);
     assert.equal(manager.recordExecution({
       providerId: 'openai', modelId: 'gpt-6-luna',

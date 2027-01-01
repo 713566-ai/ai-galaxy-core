@@ -139,6 +139,7 @@ function createOpenCodeAccountManager(options = {}) {
       config: path.join(profileRoot, 'config'),
       data: path.join(profileRoot, 'data'),
       state: path.join(profileRoot, 'state'),
+      cache: path.join(profileRoot, 'cache'),
       temp: path.join(profileRoot, 'tmp'),
       servicePasswordPath: path.join(profileRoot, 'service-password'),
     };
@@ -169,6 +170,7 @@ function createOpenCodeAccountManager(options = {}) {
       XDG_CONFIG_HOME: paths.config,
       XDG_DATA_HOME: paths.data,
       XDG_STATE_HOME: paths.state,
+      XDG_CACHE_HOME: paths.cache,
       OPENCODE_DB: paths.dbPath,
       OPENCODE_SERVER_PASSWORD: servicePassword(item),
       ...(process.env.LANG ? { LANG: process.env.LANG } : {}),
@@ -181,7 +183,7 @@ function createOpenCodeAccountManager(options = {}) {
     let service = services.get(item.accountRef);
     if (service) return service;
     const paths = profilePaths(item);
-    for (const dir of [paths.profileRoot, paths.home, paths.config, paths.data, paths.state, paths.temp]) {
+    for (const dir of [paths.profileRoot, paths.home, paths.config, paths.data, paths.state, paths.cache, paths.temp]) {
       fsApi.mkdirSync(dir, { recursive: true, mode: 0o700 });
       try { fsApi.chmodSync(dir, 0o700); } catch (_) {}
     }
@@ -247,12 +249,13 @@ function createOpenCodeAccountManager(options = {}) {
       XDG_CONFIG_HOME: path.join(catalogRoot, 'config'),
       XDG_DATA_HOME: path.join(catalogRoot, 'data'),
       XDG_STATE_HOME: path.join(catalogRoot, 'state'),
+      XDG_CACHE_HOME: path.join(catalogRoot, 'cache'),
       TMPDIR: path.join(catalogRoot, 'tmp'),
       OPENCODE_DB: path.join(catalogRoot, 'opencode.db'),
       ...(process.env.LANG ? { LANG: process.env.LANG } : {}),
       ...(process.env.TERM ? { TERM: process.env.TERM } : {}),
     };
-    for (const dir of [env.HOME, env.XDG_CONFIG_HOME, env.XDG_DATA_HOME, env.XDG_STATE_HOME, env.TMPDIR]) {
+    for (const dir of [env.HOME, env.XDG_CONFIG_HOME, env.XDG_DATA_HOME, env.XDG_STATE_HOME, env.XDG_CACHE_HOME, env.TMPDIR]) {
       fsApi.mkdirSync(dir, { recursive: true, mode: 0o700 });
     }
     const output = runCli(['models', '--standalone'], env, 30000);
