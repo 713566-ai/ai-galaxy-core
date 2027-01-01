@@ -469,3 +469,9 @@ available treasury/resources. Ineligible chains are excluded before selection, a
 the existing project-start validation remains the final authority. Phase 6.9 tests
 cover extraction, finished-goods, research-service selection and offline-infrastructure
 rejection.
+
+A prerequisite mismatch uncovered while exercising the autonomous chain selector
+was corrected: finished-goods production now depends on the existing
+`tech_industrial_assembly` technology, and industrial/research services on
+`tech_empirical_method`. This removes references to technology identifiers that
+do not exist in the canonical organization technology tree.
