@@ -377,8 +377,11 @@ try {
   assert.ok(completedProduction.outputProduced >= 0 && completedProduction.outputProduced <= completedProduction.outputAmount);
   assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
   assert.ok(organizationState.groups[organizationId].org.tech.unlocked.tech_basic_tooling);
-  const budgetProjectOutcome = executor.reconcile();
+  const projectLearning = await learning.runTick({ maxAgents: 0 });
+  const budgetProjectOutcome = projectLearning.collectiveActionOutcomes;
   assert.ok(budgetProjectOutcome.organizationProjects.published >= 3);
+  assert.ok(projectLearning.collectiveKnowledge.consolidated >= 1);
+  assert.ok(executor.reconcile().organizationProjects.skipped >= 3);
   const budgetProjectEvidence = memory.query({
     civilizationId: 'execution-civ', kind: 'measured_learning', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
