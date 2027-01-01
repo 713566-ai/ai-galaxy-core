@@ -33,6 +33,29 @@ async function main() {
     assert.ok(advertisement.capabilities.includes('agent-count:1'));
     assert.strictEqual(NodeIdentity.verifyAdvertisement(advertisement), true);
 
+    // Exercise actual UDP seed discovery on loopback; no public interface is opened.
+    const seed = services.galaxyNetwork;
+    await seed.start();
+    const joiningNode = new (require('../network').GalaxyNetwork)({
+      host: '127.0.0.1',
+      port: 0,
+      seedNodes: [{ host: '127.0.0.1', port: seed.port }],
+    });
+    try {
+      await joiningNode.start();
+      const deadline = Date.now() + 1500;
+      while (Date.now() < deadline &&
+          (!seed.directory.get(joiningNode.identity.nodeId) ||
+           !joiningNode.directory.get(seed.identity.nodeId))) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      assert.ok(seed.directory.get(joiningNode.identity.nodeId), 'seed accepts signed joining node');
+      assert.ok(joiningNode.directory.get(seed.identity.nodeId), 'joining node receives signed seed identity');
+    } finally {
+      await joiningNode.stop();
+      await seed.stop();
+    }
+
     // GAL-NET is a sibling service, not a SimulationKernel dependency.
     assert.strictEqual(Object.prototype.hasOwnProperty.call(root.dependencies.galaxyNetwork, 'kernel'), false);
     assert.strictEqual(services.galaxyNetwork.state, 'stopped');
