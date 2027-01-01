@@ -17,7 +17,12 @@ async function runInterNetworkDiscoveryTests() {
   const hubIdentity = NodeIdentity.loadOrCreate();
   const leftIdentity = NodeIdentity.loadOrCreate();
   const rightIdentity = NodeIdentity.loadOrCreate();
-  const hub = new GalaxyNetwork({ identity: hubIdentity, host: '127.0.0.1', port: 0,
+  const configuredPublicEndpoint = new GalaxyNetwork({
+    identity: NodeIdentity.loadOrCreate(), host: '0.0.0.0', publicHost: '203.0.113.10', port: 0,
+  });
+  assert.equal(configuredPublicEndpoint.advertisement().host, '203.0.113.10',
+    'wildcard UDP bind does not leak an unusable 0.0.0.0 advertised endpoint');
+  const hub = new GalaxyNetwork({ identity: hubIdentity, host: '127.0.0.1', publicHost: '127.0.0.1', port: 0,
     refreshIntervalMs: 5000, discoveryFanout: 8 });
   await hub.start();
   const seed = { host: '127.0.0.1', port: hub.port };
@@ -41,8 +46,18 @@ async function runInterNetworkDiscoveryTests() {
       'left stores the endpoint introduced by the signed rendezvous referral');
     assert.ok(left.discoveryStats.referralsAccepted >= 1,
       'left accepts the hub-signed referral for the right node before direct authentication');
+    const forgedReferral = {
+      protocol: 'galaxy-net/referral/1', issuerNodeId: hubIdentity.nodeId,
+      nodeId: rightIdentity.nodeId, host: '127.0.0.1', port: 1,
+      expiresAt: Date.now() + 10000, advertisement: right.advertisement(),
+      signature: 'invalid-signature',
+    };
+    assert.equal(left._acceptPeerReferrals([forgedReferral], hub.advertisement()), 0,
+      'unsigned or tampered rendezvous referrals are rejected');
     assert.ok(left.discoveryStats.holePunchAttempts > 0,
       'real UDP secure handshakes attempted endpoint hole punching');
+    assert.ok(left.health().discovery.referralsAccepted >= 1,
+      'health exposes accepted signed referral metrics');
     assert.ok(hub.discoveryStats.endpointUpdates >= 2,
       'rendezvous observes independent UDP source endpoints');
     assert.ok(left.topology().some((peer) => peer.nodeId === rightIdentity.nodeId && peer.secure),
