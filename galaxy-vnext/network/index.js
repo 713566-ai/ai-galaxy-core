@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const { SecureChannel } = require('./secureChannel');
 const { RelayForwarder } = require('./relayForwarder');
+const { StunBindingClient } = require('./stun');
 const dgram = require('node:dgram');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -297,6 +298,11 @@ class GalaxyNetwork extends EventEmitter {
       : null;
     this.handshakeTimeoutMs = Number.isInteger(options.handshakeTimeoutMs)
       ? Math.max(1000, Math.min(options.handshakeTimeoutMs, 15000)) : 5000;
+    this.stunServers = Array.isArray(options.stunServers) ? options.stunServers.slice(0, 8) : [];
+    this.stunRefreshIntervalMs = Number.isInteger(options.stunRefreshIntervalMs)
+      ? Math.max(60_000, Math.min(options.stunRefreshIntervalMs, 30 * 60_000)) : 5 * 60_000;
+    this.stunClient = null;
+    this.stunRefreshTimer = null;
   }
 
   importLegacyPeers(records) {
@@ -363,6 +369,7 @@ class GalaxyNetwork extends EventEmitter {
         socket.bind(this.port, this.host);
       });
       this.port = socket.address().port;
+      this.stunClient = new StunBindingClient(socket, { servers: this.stunServers });
       socket.on('message', (message, remote) => this._onMessage(message, remote));
       socket.on('error', (error) => {
         this.lastError = { code: 'galaxy_net.socket_error', message: error.message };
@@ -370,6 +377,17 @@ class GalaxyNetwork extends EventEmitter {
       this.state = 'started';
       if (this.lanDiscoveryEnabled) await this._startLanDiscovery();
       await this.announceToSeeds();
+      if (this.stunServers.length) {
+        this.stunClient.discoverFirst().catch((error) => {
+          this.lastError = { code: 'galaxy_net.stun_discovery_failed', message: error.message };
+        });
+        this.stunRefreshTimer = setInterval(() => {
+          this.stunClient.discoverFirst().catch((error) => {
+            this.lastError = { code: 'galaxy_net.stun_discovery_failed', message: error.message };
+          });
+        }, this.stunRefreshIntervalMs);
+        if (typeof this.stunRefreshTimer.unref === 'function') this.stunRefreshTimer.unref();
+      }
       this.refreshTimer = setInterval(() => {
         if (!this._identityActive()) {
           this.lastError = { code: 'galaxy_net.identity_inactive' };
@@ -455,6 +473,7 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   async _onMessage(message, remote) {
+    if (this.stunClient && this.stunClient.handleDatagram(message, remote)) return;
     if (!this._identityActive()) {
       this.lastError = { code: 'galaxy_net.identity_inactive' };
       this.stop().catch(() => {});
@@ -849,8 +868,9 @@ class GalaxyNetwork extends EventEmitter {
         endpointAddresses: [...this.endpointCandidateSets.values()].reduce((count, items) => count + items.length, 0),
         topologyNodes: this.topology().length,
         fanout: this.discoveryFanout,
+        stun: this.stunClient ? this.stunClient.health() : { configured: 0, status: 'disabled', mappedEndpoint: null, lastError: null },
         natTraversal: {
-          strategy: 'rendezvous-assisted-udp-hole-punch',
+          strategy: this.stunServers.length ? 'stun-mapping-diagnostics-plus-rendezvous-assisted-udp-hole-punch' : 'rendezvous-assisted-udp-hole-punch',
           enabled: this.state === 'started',
           requiresReachableRendezvous: true,
           symmetricNat: 'may-require-relay',
@@ -898,6 +918,10 @@ class GalaxyNetwork extends EventEmitter {
     }
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
+    if (this.stunRefreshTimer) clearInterval(this.stunRefreshTimer);
+    this.stunRefreshTimer = null;
+    if (this.stunClient) this.stunClient.close();
+    this.stunClient = null;
     await new Promise((resolve) => socket.close(() => resolve()));
     if (this.ownsRegistry && this.registry) this.registry.close();
     this.state = 'stopped';
