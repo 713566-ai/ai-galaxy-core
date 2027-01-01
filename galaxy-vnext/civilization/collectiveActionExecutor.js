@@ -133,8 +133,11 @@ function createCollectiveActionExecutor(options = {}) {
         code: 'civ_action.organization_not_found',
       });
       for (const agentId of targets.filter(id => organization.members.includes(id))) {
-        const empire = state.empires[ac[agentId].identity.empireId];
-        const amount = Math.min(10, Math.floor(Math.max(0, empire.resources || 0) * 0.1));
+        const latestState = scheduler.kernel.getState();
+        const latestAgent = latestState.agentCivilization.agents[agentId];
+        const empire = latestAgent && latestAgent.identity.empireId
+          ? latestState.empires[latestAgent.identity.empireId] : null;
+        const amount = Math.min(10, Math.floor(Math.max(0, empire && empire.resources || 0) * 0.1));
         if (amount <= 0) { results.push({ agentId, amount: 0, applied: false, skipped: 'no_surplus_resources' }); continue; }
         const agent = ac[agentId];
         const contributed = scheduler.command(agentId,
@@ -168,8 +171,11 @@ function createCollectiveActionExecutor(options = {}) {
         code: 'civ_action.organization_not_found',
       });
       for (const agentId of targets.filter(id => organization.members.includes(id))) {
-        const empire = state.empires[ac[agentId].identity.empireId];
-        const amount = Math.min(10, Math.floor(Math.max(0, empire.treasury || 0) * 0.1));
+        const latestState = scheduler.kernel.getState();
+        const latestAgent = latestState.agentCivilization.agents[agentId];
+        const empire = latestAgent && latestAgent.identity.empireId
+          ? latestState.empires[latestAgent.identity.empireId] : null;
+        const amount = Math.min(10, Math.floor(Math.max(0, empire && empire.treasury || 0) * 0.1));
         if (amount <= 0) { results.push({ agentId, amount: 0, applied: false, skipped: 'no_surplus_treasury' }); continue; }
         const agent = ac[agentId];
         const contributed = scheduler.command(agentId,
