@@ -216,7 +216,7 @@ class CivilizationCompositionRoot {
     }
   }
 
-  start() {
+  async start() {
     if (this.state === 'started') return this.health();
     if (this.state !== 'initialized' && this.state !== 'degraded') {
       throw new Error(`cannot start civilization root from state ${this.state}`);
@@ -235,7 +235,8 @@ class CivilizationCompositionRoot {
           if (selectedServices && !selectedServices.has(name)) continue;
           const service = this.services[name];
           if (service && typeof service.start === 'function') {
-            service.start();
+            const startResult = service.start();
+            if (startResult && typeof startResult.then === 'function') await startResult;
             started.push(name);
             this.startedServices.add(name);
             this._record('start', name);
@@ -249,7 +250,7 @@ class CivilizationCompositionRoot {
       this.lastError = { code: error.code || 'civilization.start_failed', message: error.message };
       for (const name of started.reverse()) {
         try {
-          this.services[name].stop();
+          await this.services[name].stop();
           this.startedServices.delete(name);
           this.stoppedServices.add(name);
           this._record('stop', name);
