@@ -14,6 +14,7 @@
     "test:phase7-2": "node tests/phase7-2-civilization-event-bus.js",
     "test:phase7-2-1": "node tests/phase7-2-1-event-bus-hardening.js",
     "test:phase7-3": "node tests/phase7-3-subsystem-ingress.js",
+    "test:agent-civilization-local-gaps": "node tests/agent-civilization-local-gaps.js",
     "test:engineering-ledger": "node tests/engineering-persistent-task-ledger.js",
     "test:engineering-checkpoints": "node tests/engineering-checkpoint-manager.js",
     "test:engineering-recovery": "node tests/engineering-runtime-checkpoint-recovery.js",
