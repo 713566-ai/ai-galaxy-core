@@ -240,9 +240,15 @@ async function runSwarmNodeBridgeTests() {
     assert.equal(duplicateEvent.taskId, 'remote-task-1');
     assert.equal(inferenceCalls, 2, 'replayed task ID reuses cached result and never invokes Agent Factory twice');
 
+    const conflictTask = {
+      ...duplicateOffer.task,
+      prompt: 'Different payload reusing an existing task ID',
+    };
+    const conflictFingerprint = crypto.createHash('sha256')
+      .update(JSON.stringify({ task: conflictTask, dataClass: duplicateDataClass })).digest('hex');
     const conflictEventPromise = new Promise((resolve) => bridgeB.once('task-id-conflict', resolve));
     await a.sendSecure(bIdentity.nodeId, { ...duplicateOffer,
-      task: { ...duplicateOffer.task, prompt: 'Different payload reusing an existing task ID' } });
+      fingerprint: conflictFingerprint, task: conflictTask });
     const conflictEvent = await conflictEventPromise;
     assert.equal(conflictEvent.taskId, 'remote-task-1');
     assert.equal(inferenceCalls, 2, 'conflicting task ID payload is rejected without execution');
