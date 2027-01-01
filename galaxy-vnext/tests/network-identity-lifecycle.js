@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { NodeIdentity } = require('../agents/network/nodeIdentity');
+const { NodeRegistry } = require('../agents/network/nodeRegistry');
+const { LoopbackDiscovery } = require('../agents/network/loopbackDiscovery');
 const {
   NodeIdentityLifecycle,
   IDENTITY_ENROLL_CONTEXT,
@@ -87,6 +89,14 @@ async function runNetworkIdentityLifecycleTests() {
       ownerSignature: signOwner(owner, IDENTITY_REVOKE_CONTEXT, revocation),
     }).accepted, true, 'owner-signed revocation is accepted');
     assert.equal(lifecycle.resolve(identityB.id).status, 'revoked');
+    const revokedRegistry = new NodeRegistry({ filePath: path.join(root, 'revoked-registry.json') });
+    const revokedDiscovery = new LoopbackDiscovery({
+      identity: identityB, registry: revokedRegistry,
+      discoveryDirectory: path.join(root, 'revoked-discovery'),
+      identityLifecycle: lifecycle,
+    });
+    await assert.rejects(revokedDiscovery.start(), /identity is not active/i,
+      'revoked identity cannot start discovery or publish a node advertisement');
 
     lifecycle = new NodeIdentityLifecycle({
       filePath, identity: identityB,
