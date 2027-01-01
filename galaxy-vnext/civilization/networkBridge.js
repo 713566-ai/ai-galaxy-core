@@ -110,6 +110,12 @@ function createCivilizationNetworkBridge(options = {}) {
 
   function onSecurePeerEstablished(event) {
     if (!event || typeof event.nodeId !== 'string') return;
+    // EventEmitter notifications are not themselves proof of a live channel.
+    // In particular, a delayed/replayed event after path suspicion must not
+    // clear quarantine while the transport still considers the channel suspect.
+    const channel = network.secureChannels && network.secureChannels.get(event.nodeId);
+    const peer = network.directory.list().find(item => item.nodeId === event.nodeId);
+    if (!peer || !channel || channel.state !== 'established') return;
     // A newly authenticated channel is a new replay domain. Discard the old
     // peer sequence and presence before publishing into the fresh session.
     remoteSequences.delete(event.nodeId);
