@@ -203,10 +203,31 @@ try {
   assert.ok(sharedTaskEvidence.some(entry =>
     entry.content.includes('action=research_module') && entry.content.includes('samples=2') &&
     entry.content.includes('success_rate=1.0000')));
+
+  const groupDecision = governance.create({
+    id: 'decision-form-civilization-team', civilizationId: 'execution-civ',
+    topic: 'form a durable working team',
+    options: ['group:form_team', 'task:share_knowledge'],
+    quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
+  }, ['execution-agent-a', 'execution-agent-b']);
+  governance.vote(groupDecision.id, 'execution-agent-a', 'group:form_team', 5);
+  const formed = governance.vote(groupDecision.id, 'execution-agent-b', 'group:form_team', 5);
+  assert.equal(formed.decision.status, 'accepted');
+  assert.equal(formed.execution.action, 'form_civilization_team');
+  assert.equal(formed.execution.coordinatorId, 'execution-agent-b');
+  const formedGroup = kernel.getState().agentCivilization.groups[formed.execution.groupId];
+  assert.ok(formedGroup);
+  assert.equal(formedGroup.kind, 'team');
+  assert.equal(formedGroup.leaderId, 'execution-agent-b');
+  assert.deepEqual(formedGroup.members.slice().sort(), ['execution-agent-a', 'execution-agent-b']);
+  const groupRetry = executor.execute(groupDecision.id);
+  assert.equal(groupRetry.groupId, formedGroup.id);
+  const groupsAfterRetry = kernel.getState().agentCivilization.groups;
+  assert.equal(Object.values(groupsAfterRetry).filter(group => group.id === formedGroup.id).length, 1);
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('8/8 collective execution integration groups passed\n');
+  process.stdout.write('9/9 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
