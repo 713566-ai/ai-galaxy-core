@@ -388,17 +388,17 @@ function createAgentFactory(options = {}) {
 
   function restoreAgent(agentId) {
     const entry = currentEntry(agentId);
-    const persistedSpecification = entry.specification && typeof entry.specification === 'object'
-      ? entry.specification
-      : {
-        id: entry.id,
-        role: entry.role,
-        capabilities: entry.capabilities,
-        modelRequirements: entry.modelRequirements,
-        tools: entry.tools,
-        constraints: entry.constraints,
-        successCriteria: entry.successCriteria,
-      };
+    const persistedSpecification = {
+      ...(entry.specification && typeof entry.specification === 'object' ? entry.specification : {}),
+      // The current registry contract is authoritative after specialization.
+      id: entry.id,
+      role: entry.role,
+      capabilities: entry.capabilities,
+      modelRequirements: entry.modelRequirements,
+      tools: entry.tools,
+      constraints: entry.constraints,
+      successCriteria: entry.successCriteria,
+    };
     const spec = validateSpecification(persistedSpecification);
     if (spec.id !== entry.id || spec.role !== entry.role ||
         JSON.stringify(spec.capabilities) !== JSON.stringify(entry.capabilities) ||
