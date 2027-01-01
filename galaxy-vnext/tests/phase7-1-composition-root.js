@@ -207,7 +207,7 @@ try {
       startLifecycleServices: true,
     });
     root.initialize();
-    assert.throws(() => root.start(), /start failure/);
+    await assert.rejects(root.start(), /start failure/);
     assert.deepStrictEqual(calls, ['start:kernel', 'start:technologyIntelligence', 'stop:kernel']);
     assert.strictEqual(root.state, 'degraded');
     await root.stop();
