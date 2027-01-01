@@ -167,6 +167,16 @@ async function runSwarmNodeBridgeTests() {
     });
     assert.equal(restoredLedger.status(bIdentity.nodeId).status, 'conflicted',
       'revocation and conflict state survive ledger restart');
+    const restoredSwarm = createSwarmIntelligence();
+    const restoredBridge = new SwarmNodeBridge({
+      network: a, swarmIntelligence: restoredSwarm, consentStore: consentA,
+      revocationLedger: restoredLedger, executeTask: async () => null,
+    });
+    restoredBridge.start();
+    assert.equal(restoredSwarm.listMembers().find((member) =>
+      member.id === 'node:' + bIdentity.nodeId)?.trust, 'revoked',
+      'persisted revocation is re-applied to a fresh Swarm bridge without a live secure channel');
+    restoredBridge.stop();
     process.stdout.write('PASS Domain 11 authenticated node-to-node Agent Factory/Swarm task bridge and owner consent\\n');
   } finally {
     bridgeA.stop();
