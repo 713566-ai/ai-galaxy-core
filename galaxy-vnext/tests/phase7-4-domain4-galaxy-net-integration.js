@@ -279,7 +279,7 @@ async function main() {
       }), (error) => error.code === 'domain4.team_evidence_integrity');
       assert.throws(() => teamTaskBridge.persistTeamTask({
         plan: teamA,
-        task: { ...taskContract, taskId: 'domain4-stale-team-task' },
+        task: { ...taskContract, taskId: teamA.taskId },
       }), (error) => error.code === 'domain4.team_plan_rejected');
       assert.throws(() => teamTaskBridge.persistTeamTask({
         plan: completeTeam,
