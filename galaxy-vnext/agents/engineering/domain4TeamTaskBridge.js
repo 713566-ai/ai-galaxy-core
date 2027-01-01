@@ -36,6 +36,22 @@ function taskContractDigest(task) {
   });
 }
 
+function verifyDomain4TeamTaskEvidence(task) {
+  if (!task || typeof task !== 'object' || Array.isArray(task)) {
+    return Object.freeze({ hasTeamPlan: false, valid: false, reason: 'invalid_task' });
+  }
+  const evidence = (task.featureEvidence || []).find((item) =>
+    item && item.type === 'domain4.team-assignment' && item.version === 1);
+  if (!evidence) return Object.freeze({ hasTeamPlan: false, valid: true });
+  if (!evidence.teamPlan ||
+      evidence.teamPlan.taskId !== task.taskId ||
+      evidence.teamPlan.planDigest !== teamPlanDigest(evidence.teamPlan) ||
+      evidence.taskContractDigest !== taskContractDigest(task)) {
+    return Object.freeze({ hasTeamPlan: true, valid: false, reason: 'team_evidence_integrity' });
+  }
+  return Object.freeze({ hasTeamPlan: true, valid: true, evidence });
+}
+
 function createDomain4TeamTaskBridge(options = {}) {
   const { agentFactory, ledger } = options;
   const controller = options.controller || null;
@@ -250,4 +266,4 @@ function createDomain4TeamTaskBridge(options = {}) {
   return Object.freeze({ persistTeamTask, assignTeamTask });
 }
 
-module.exports = { createDomain4TeamTaskBridge };
+module.exports = { createDomain4TeamTaskBridge, verifyDomain4TeamTaskEvidence };
