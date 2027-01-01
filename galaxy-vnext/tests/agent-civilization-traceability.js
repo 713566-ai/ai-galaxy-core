@@ -40,6 +40,14 @@ async function traceabilityTests() {
       assert.equal(row.status, 'UNRESOLVED');
     }
   }));
+  results.push(await runTest('recovered C1-C8 group scope and C9-C16 historical labels are preserved', async () => {
+    const group = registry.contracts[0].historicalGroupTitle;
+    assert.ok(group && /lifecycle/i.test(group) && /memory/i.test(group) && /scheduler/i.test(group));
+    for (const row of registry.contracts.slice(1, 8)) assert.equal(row.historicalGroupTitle, group);
+    const expected = ['Performance optimization', 'Autonomous agent intelligence', 'Cooperation and teams', 'Organizations and governance', 'Autonomous organization activity', 'Inter-organization trade', 'Production and resources', 'Technology and industrial evolution'];
+    assert.deepEqual(registry.contracts.slice(8, 16).map(x => x.historicalTitle), expected);
+    assert.ok(registry.historicalRecoveryNote.includes('not an authoritative original acceptance specification'));
+  }));
   results.push(await runTest('no contract is marked closed solely because the aggregate CI suite passed', async () => {
     assert.ok(registry.contracts.every(x => !['CLOSED', 'COMPLETE', 'ACCEPTED'].includes(x.status)));
     assert.equal(registry.ciEvidence.runId, 53194109356);
