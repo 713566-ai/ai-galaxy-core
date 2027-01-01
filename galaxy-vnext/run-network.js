@@ -83,7 +83,7 @@ async function main() {
   const transportManager = new TransportManager({
     parallelTransports: process.env.GALAXY_NET_PARALLEL_TRANSPORTS === '1',
   });
-  const udpTransportAdapter = new UdpTransportAdapter(network);
+  const udpTransportAdapter = new UdpTransportAdapter(network, { bufferIncoming: false });
   transportManager.register(udpTransportAdapter);
 
   await network.start();
