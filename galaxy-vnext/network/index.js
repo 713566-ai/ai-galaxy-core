@@ -216,6 +216,7 @@ class GalaxyNetwork extends EventEmitter {
     super();
     this.options = { ...options };
     this.identity = options.identity || NodeIdentity.loadOrCreate(options.identityPath);
+    this.identityLifecycle = options.identityLifecycle || null;
     this.directory = options.directory || new PeerDirectory(options.directoryOptions);
     this.registry = options.registry || (options.registryPath
       ? new NodeRegistry({ filePath: options.registryPath }) : null);
@@ -263,7 +264,14 @@ class GalaxyNetwork extends EventEmitter {
     return { imported, rejected };
   }
 
+  _identityActive() {
+    if (!this.identityLifecycle) return true;
+    return typeof this.identityLifecycle.resolve === 'function' &&
+      this.identityLifecycle.resolve(this.identity.nodeId).status === 'active';
+  }
+
   advertisement() {
+    if (!this._identityActive()) throw new Error('local node identity is not active; advertisement denied');
     const capabilities = this.capabilityProvider();
     const advertisedCapabilities = Array.isArray(capabilities) ? capabilities.slice() : [];
     if (this.relayForwarder && this.relayForwarder.canAdvertise() &&
@@ -278,6 +286,7 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   async start() {
+    if (!this._identityActive()) throw new Error('local node identity is not active; Galaxy Network start denied');
     if (this.state === 'started') return this.health();
     if (this.state !== 'stopped') throw new Error('Galaxy Network is not in a startable state');
     const socket = dgram.createSocket('udp4');
@@ -298,6 +307,11 @@ class GalaxyNetwork extends EventEmitter {
       this.state = 'started';
       await this.announceToSeeds();
       this.refreshTimer = setInterval(() => {
+        if (!this._identityActive()) {
+          this.lastError = { code: 'galaxy_net.identity_inactive' };
+          this.stop().catch(() => {});
+          return;
+        }
         this.directory.prune();
         this.announceToSeeds().catch((error) => {
           this.lastError = { code: 'galaxy_net.announce_failed', message: error.message };
@@ -315,6 +329,11 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   async _onMessage(message, remote) {
+    if (!this._identityActive()) {
+      this.lastError = { code: 'galaxy_net.identity_inactive' };
+      this.stop().catch(() => {});
+      return;
+    }
     if (message.length > 65507) return;
     let envelope;
     try { envelope = JSON.parse(message.toString('utf8')); } catch (_) { return; }
@@ -338,6 +357,7 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   _sendDatagram(payload, host, port) {
+    if (!this._identityActive()) return Promise.reject(new Error('local node identity is not active'));
     if (!this.socket) return Promise.reject(new Error('Galaxy Network is not started'));
     const packet = Buffer.from(JSON.stringify(payload));
     if (packet.length > 65507) return Promise.reject(new Error('Galaxy Network datagram exceeds UDP limit'));
