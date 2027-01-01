@@ -146,14 +146,13 @@ class ConsentRevocationLedger {
       }
       const ids = new Set([current.revocationId, revocation.revocationId,
         ...(this.conflicts.get(revocation.nodeId) || [])]);
-      if (!this.conflicts.has(revocation.nodeId)) {
+      if (!this.conflicts.has(revocation.nodeId) ||
+          !this.conflicts.get(revocation.nodeId).has(revocation.revocationId)) {
         this._append('revocation.conflict', {
           nodeId: revocation.nodeId, sequence: revocation.sequence,
           revocationIds: [...ids].sort(),
         });
         this.conflicts.set(revocation.nodeId, ids);
-      } else {
-        this.conflicts.get(revocation.nodeId).add(revocation.revocationId);
       }
       return { accepted: false, reason: 'owner_sequence_conflict', status: 'conflicted' };
     }
