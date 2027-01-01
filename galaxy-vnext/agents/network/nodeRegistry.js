@@ -126,7 +126,7 @@ class NodeRegistry {
     const current = this.nodes.get(String(nodeId));
     if (!current) return null;
     if (!patch || typeof patch !== 'object' || Array.isArray(patch) ||
-        Object.keys(patch).some((key) => !['host', 'port', 'capabilities', 'roles', 'profile', 'expiresAt', 'lastSeenAt', 'authenticated'].includes(key))) {
+        Object.keys(patch).some((key) => key !== 'lastSeenAt')) {
       throw new TypeError('node registry update contains unsupported fields');
     }
     const next = validateNode({ ...current, ...patch, id: current.nodeId, nodeId: current.nodeId,
