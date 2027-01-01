@@ -20,6 +20,62 @@ class AgentScheduler {
     this.maxAgents = options.maxAgents || CAPS.AGENT_COUNT;
   }
 
+  /**
+   * Registers a factory-produced agent in the kernel-owned base registry and
+   * creates its canonical civilization lifecycle record through kernel commands.
+   * The factory never mutates WorldState directly.
+   */
+  spawnAgent(agent, options = {}) {
+    if (!agent || typeof agent.id !== 'string' || typeof agent.role !== 'string') {
+      throw new TypeError('registered factory agent with id and role is required');
+    }
+    const state = this.kernel.getState();
+    const existingBase = state.agents[agent.id];
+    if (!existingBase) {
+      const registration = this._submit({
+        commandId: 'cmd_agent_register_' + agent.id,
+        type: 'agent.command',
+        payload: {
+          op: 'register',
+          agentId: agent.id,
+          role: agent.role,
+          name: options.name || agent.name || agent.id,
+          empireId: options.empireId || null,
+          civilizationId: options.civilizationId || null,
+        },
+      }, this.auth);
+      if (!registration.applied || registration.applied.status !== 'applied') {
+        throw Object.assign(new Error('kernel rejected agent registration'), {
+          code: registration.applied && registration.applied.code || 'agent.registration_failed',
+        });
+      }
+    }
+    const current = this.kernel.getState();
+    const currentRecord = current.agentCivilization &&
+      current.agentCivilization.agents && current.agentCivilization.agents[agent.id];
+    if (currentRecord) {
+      return { registered: true, spawned: false, alreadySpawned: true, agentId: agent.id };
+    }
+    const spawn = this._submit({
+      commandId: 'cmd_agent_spawn_' + agent.id,
+      type: 'agent.command',
+      payload: {
+        op: 'spawn',
+        agentId: agent.id,
+        kind: options.kind || (agent.role === 'developer' ? 'dev' : 'world'),
+        name: options.name || agent.name || agent.id,
+        specialization: options.specialization || agent.role,
+        personality: options.personality || {},
+      },
+    }, this.auth);
+    if (!spawn.applied || spawn.applied.status !== 'applied') {
+      throw Object.assign(new Error('kernel rejected agent spawn'), {
+        code: spawn.applied && spawn.applied.code || 'agent.spawn_failed',
+      });
+    }
+    return { registered: true, spawned: true, alreadySpawned: false, agentId: agent.id };
+  }
+
   agentAuth(agentId) {
     return {
       role: 'agent', sourceKind: 'agent', sourceId: agentId,
