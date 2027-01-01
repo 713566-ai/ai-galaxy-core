@@ -121,12 +121,24 @@ function createCivilizationNetworkBridge(options = {}) {
     remoteSequences.delete(event.nodeId);
   }
 
+  async function publishAllPeers() {
+    if (!started) throw new Error('civilization network bridge is not started');
+    assertIdentityActive();
+    const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
+    const results = await Promise.allSettled(peers.map(peer => publishPresence(peer.nodeId)));
+    return {
+      peers: peers.length,
+      sent: results.filter(result => result.status === 'fulfilled').length,
+      failed: results.filter(result => result.status === 'rejected').length,
+    };
+  }
+
   function onKernelEvent(event) {
     if (!started || !event || ![
       'agent.spawned', 'agent.lifecycle_transition', 'agent.deleted',
       'civilization.created', 'empire.created',
     ].includes(event.type)) return;
-    publishAll().then(() => { lastError = null; }).catch(error => {
+    publishAllPeers().then(() => { lastError = null; }).catch(error => {
       lastError = { code: error.code || 'civ_network.refresh_failed', message: error.message };
     });
   }
@@ -214,17 +226,7 @@ function createCivilizationNetworkBridge(options = {}) {
       }
       return health();
     },
-    async publishAll() {
-      if (!started) throw new Error('civilization network bridge is not started');
-      assertIdentityActive();
-      const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
-      const results = await Promise.allSettled(peers.map(peer => publishPresence(peer.nodeId)));
-      return {
-        peers: peers.length,
-        sent: results.filter(result => result.status === 'fulfilled').length,
-        failed: results.filter(result => result.status === 'rejected').length,
-      };
-    },
+    async publishAll() { return publishAllPeers(); },
     async publishAgent(agent) {
       if (!started) throw new Error('civilization network bridge is not started');
       assertIdentityActive();
