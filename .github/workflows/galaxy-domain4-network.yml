@@ -17,6 +17,7 @@ on:
       - "galaxy-vnext/tests/phase7-3-subsystem-ingress.js"
       - "galaxy-vnext/tests/phase7-4-root-runtime.js"
       - "galaxy-vnext/tests/galaxy-network.js"
+      - "galaxy-vnext/tests/network-loopback-discovery.js"
       - "galaxy-vnext/tests/relay-forwarder.js"
       - "galaxy-vnext/tests/run-tests.js"
       - "galaxy-vnext/tests/phase7-4-domain4-galaxy-net-integration.js"
@@ -28,6 +29,7 @@ on:
       - "galaxy-vnext/network/**"
       - "galaxy-vnext/civilization/**"
       - "galaxy-vnext/tests/galaxy-network.js"
+      - "galaxy-vnext/tests/network-loopback-discovery.js"
       - "galaxy-vnext/tests/phase7-4-domain4-galaxy-net-integration.js"
       - "galaxy-vnext/package.json"
       - ".github/workflows/galaxy-domain4-network.yml"
@@ -55,3 +57,6 @@ jobs:
       - name: Run Domain 4 and Galaxy Network transport tests
         working-directory: galaxy-vnext
         run: node tests/galaxy-network.js && node tests/phase7-4-domain4-galaxy-net-integration.js && node tests/phase7-4-runtime-network.js
+      - name: Run Domain 11 authenticated loopback discovery and persistence tests
+        working-directory: galaxy-vnext
+        run: npm run test:domain11-loopback
