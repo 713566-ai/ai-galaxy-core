@@ -72,3 +72,8 @@ npm run test:domain4-network
 
 The GitHub Actions workflow `.github/workflows/galaxy-domain4-network.yml` runs the
 same suite on Node.js 24.
+
+
+## Factory-to-civilization lifecycle
+
+`agentFactory.createInCivilization(template, configuration, options)` is the canonical bridge from Domain 4 into the live civilization. It creates and persists the engineering agent specification, then asks `AgentScheduler.spawnAgent()` to register the base identity and spawn the autonomous lifecycle record using kernel commands. The factory does not write `WorldState` directly. The resulting agent appears in the kernel-owned `state.agents` and `state.agentCivilization.agents` collections and is eligible for scheduler rounds. Registration requires the scheduler's system/operator/admin authority; agent-originated commands cannot register arbitrary identities.
