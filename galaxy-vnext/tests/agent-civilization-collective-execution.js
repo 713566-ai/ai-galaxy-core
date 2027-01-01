@@ -185,8 +185,8 @@ try {
     });
     assert.equal(finished.applied.status, 'applied', finished.applied.code);
   }
-  const taskFeedback = executor.reconcile();
-  assert.equal(taskFeedback.published, 2);
+  const taskLearning = await learning.runTick({ maxAgents: 0 });
+  assert.equal(taskLearning.collectiveActionOutcomes.published, 2);
   assert.equal(executor.reconcile().skipped, 2);
   const taskKnowledge = collective.consolidate({ civilizationId: 'execution-civ' });
   assert.ok(taskKnowledge.consolidated >= 1);
