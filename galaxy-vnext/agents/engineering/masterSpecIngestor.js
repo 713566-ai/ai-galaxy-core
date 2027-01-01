@@ -451,22 +451,22 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
   const documentedAliases = {
     'GAL-CORE': ['core', 'kernel', 'simulationkernel'],
     'AI-INTEL': ['intelligence'],
-    'AI-PROVIDER': ['ai provider', 'providers'],
-    'AGENT-CIV': ['agent civilization'],
+    'AI-PROVIDER': ['ai provider', 'providers', 'provider'],
+    'AGENT-CIV': ['agent civilization', 'agents'],
     'AGENT-FACTORY': ['agent factory'],
     UNIVERSE: ['universe'],
     'GAME-FACTORY': ['game factory'],
-    'PRODUCT-FACTORY': ['product factory'],
+    'PRODUCT-FACTORY': ['product factory', 'product'],
     ECON: ['economic civilization', 'economy'],
     'FIN-PLATFORM': ['financial platform'],
-    'GAL-NET': ['galaxy network'],
+    'GAL-NET': ['galaxy network', 'network', 'network resources'],
     'HUMAN-AI': ['human ecosystem'],
     'TECH-INTEL': ['technology intelligence', 'ti'],
     SWARM: ['swarm'],
     'META-EVOL': ['meta evolution'],
     'SELF-DEV': ['self-development', 'self-dev'],
-    PLATFORM: ['platform'],
-    'SHARED-INFRA': ['shared infrastructure', 'shared security', 'shared identity/security'],
+    PLATFORM: ['platform', 'platform runtime', 'engineering runtime'],
+    'SHARED-INFRA': ['shared infrastructure', 'shared security', 'shared identity/security', 'security'],
     'GALAXY-ECON-EXT': ['external economy', 'external economic activity'],
   };
   for (const row of subsystemRows) {
@@ -492,7 +492,14 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
     }
     residual = residual.replace(negativePattern, ' ');
   }
-  const fragments = residual.split(/[;,]/).map((part) => part.trim()).filter(Boolean);
+  const fragments = residual.split(/[;,]/).flatMap((part) => {
+    const fragment = part.trim();
+    if (!fragment) return [];
+    const normalized = normalize(fragment.replace(/\([^)]*\)/g, ' '));
+    // Preserve a documented compound alias (for example shared identity/security).
+    // Otherwise slash-separated catalog lists are independent declarations.
+    return byName.has(normalized) ? [fragment] : fragment.split('/').map((item) => item.trim());
+  }).filter((fragment) => normalize(fragment));
   const declarations = [];
   const unresolved = [];
   const declared = new Set(explicit);
