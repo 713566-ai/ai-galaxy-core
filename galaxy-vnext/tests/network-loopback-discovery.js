@@ -36,6 +36,11 @@ async function runNetworkLoopbackDiscoveryTests() {
     assert.equal(NodeIdentity.verifyAdvertisement({ ...signedAdvertisement, capabilities: ['forged'] }), false,
       'tampered advertisement must fail signature verification');
     assert.equal(fs.statSync(path.join(leftDir, 'identity.json')).mode & 0o777, 0o600);
+    const reloadedLeftIdentity = NodeIdentity.loadOrCreate(path.join(leftDir, 'identity.json'));
+    const reloadedRightIdentity = NodeIdentity.loadOrCreate(path.join(rightDir, 'identity.json'));
+    assert.equal(reloadedLeftIdentity.id, leftIdentity.id, 'identity survives process restart');
+    assert.equal(reloadedRightIdentity.id, rightIdentity.id, 'second identity survives process restart');
+    assert.deepEqual(reloadedLeftIdentity.profile, leftIdentity.profile, 'identity profile persists');
     await Promise.all([left.start(), right.start()]);
     const discoveryDeadline = Date.now() + 3000;
     while (Date.now() < discoveryDeadline &&
