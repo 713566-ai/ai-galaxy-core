@@ -146,6 +146,19 @@ class Supervisor {
           dataDir: this.cfg.dataDir, kernel: this.kernel,
           compositionRoot: this.compositionRootEnabled ? this.compositionRoot : null,
         });
+        // Share the same authorized provider/model gateway with Technology
+        // Intelligence; never create a second provider router or credential path.
+        const technologyIntelligence = this.compositionRootEnabled &&
+          this.compositionRoot && this.compositionRoot.services
+          ? this.compositionRoot.services.technologyIntelligence : null;
+        if (technologyIntelligence &&
+            typeof technologyIntelligence.setInferenceGateway === 'function' &&
+            engineeringRuntime && engineeringRuntime.galaxyInferenceGateway) {
+          technologyIntelligence.setInferenceGateway(
+            engineeringRuntime.galaxyInferenceGateway,
+            engineeringRuntime.inferenceResultStore || null
+          );
+        }
         if (engineeringRuntime && engineeringRuntime.controller) {
           this.engineeringController = engineeringRuntime.controller;
           this.engineeringExecutionService = engineeringRuntime.executionService || null;
