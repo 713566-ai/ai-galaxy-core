@@ -284,6 +284,7 @@ class CivilizationCompositionRoot {
         });
         this._make('swarmNodeBridge', {
           network: galaxyNetwork,
+          transportManager: this.transportManager,
           swarmIntelligence,
           consentStore,
           revocationLedger,
