@@ -97,11 +97,11 @@ silently invalidate the protected architecture evidence.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
   kill-switch or leak qualification.
 - TURN interoperability, symmetric-NAT prediction, full ICE candidate-pair
-  prioritization/nomination and RFC 7675 STUN consent freshness. The encrypted
+  prioritization/nomination, RFC 7675 STUN consent freshness, ICE restart,
+  multi-rendezvous failover or public bootstrap infrastructure. The encrypted
   Galaxy path-liveness ping/pong is transport health/recovery, not ICE consent
-  freshness. ICE restart handling and
-  multi-rendezvous failover or public bootstrap infrastructure. STUN-derived
-  candidates are exchanged and probed by the existing simultaneous UDP handshake,
+  freshness. STUN-derived candidates are exchanged and probed by the existing
+  simultaneous UDP handshake,
   but this is not full ICE and does not guarantee traversal through symmetric or
   restrictive NAT. Android Wi-Fi
   multicast delivery may also be filtered by the network/OS; use configured
