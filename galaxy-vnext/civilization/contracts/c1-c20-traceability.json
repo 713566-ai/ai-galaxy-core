@@ -21,7 +21,8 @@
       ],
       "status": "HISTORICAL_STATUS_PRESERVED_TRACE_UNRESOLVED",
       "historicalStatus": "IMPLEMENTED, MECHANICS VERIFIED, NOT LIVE VERIFIED",
-      "gap": "No authoritative C1-only requirements, module allocation or isolated test mapping."
+      "gap": "No authoritative C1-only requirements, module allocation or isolated test mapping.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C2",
@@ -37,7 +38,8 @@
         "galaxy-vnext/tests/run-tests.js"
       ],
       "status": "UNRESOLVED",
-      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C3",
@@ -53,7 +55,8 @@
         "galaxy-vnext/tests/run-tests.js"
       ],
       "status": "UNRESOLVED",
-      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C4",
@@ -69,7 +72,8 @@
         "galaxy-vnext/tests/run-tests.js"
       ],
       "status": "UNRESOLVED",
-      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C5",
@@ -85,7 +89,8 @@
         "galaxy-vnext/tests/run-tests.js"
       ],
       "status": "UNRESOLVED",
-      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C6",
@@ -101,7 +106,8 @@
         "galaxy-vnext/tests/run-tests.js"
       ],
       "status": "UNRESOLVED",
-      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C7",
@@ -117,7 +123,8 @@
         "galaxy-vnext/tests/run-tests.js"
       ],
       "status": "UNRESOLVED",
-      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C8",
@@ -133,11 +140,12 @@
         "galaxy-vnext/tests/run-tests.js"
       ],
       "status": "UNRESOLVED",
-      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract."
+      "gap": "Cannot assign a distinct C2-C8 title, module subset or test subset without original numbered contract.",
+      "historicalGroupTitle": "C1-C8 aggregate: lifecycle, memory, constraints/limits, agent management, scheduler and storage reliability; individual C1 assignment remains unknown."
     },
     {
       "id": "C9",
-      "historicalTitle": "Performance",
+      "historicalTitle": "Performance optimization",
       "contractSource": "Historical title recovered in the existing traceability record; original acceptance document and thresholds not recovered.",
       "implementation": [
         "galaxy-vnext/agents/scheduler.js",
@@ -153,7 +161,7 @@
     },
     {
       "id": "C10",
-      "historicalTitle": "Autonomous intelligence",
+      "historicalTitle": "Autonomous agent intelligence",
       "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria not recovered.",
       "implementation": [
         "galaxy-vnext/agents/goals.js",
@@ -174,7 +182,7 @@
     },
     {
       "id": "C11",
-      "historicalTitle": "Teams and cooperation",
+      "historicalTitle": "Cooperation and teams",
       "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria not recovered.",
       "implementation": [
         "galaxy-vnext/agents/communication.js",
@@ -209,7 +217,7 @@
     },
     {
       "id": "C13",
-      "historicalTitle": "Autonomous organizations",
+      "historicalTitle": "Autonomous organization activity",
       "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria not recovered.",
       "implementation": [
         "galaxy-vnext/agents/organizations.js"
@@ -223,7 +231,7 @@
     },
     {
       "id": "C14",
-      "historicalTitle": "Inter-organizational trade",
+      "historicalTitle": "Inter-organization trade",
       "contractSource": "Historical title recovered in the existing traceability record; original acceptance criteria and original targeted test identity not recovered.",
       "implementation": [
         "galaxy-vnext/agents/organizations.js"
@@ -347,5 +355,6 @@
     "C17-C20 test suites are bounded in-process simulation evidence; they do not supply missing canonical historical specifications.",
     "The two-node Galaxy Network test uses two real instances and loopback UDP in one process; it is not separate-process or physical-node qualification.",
     "The aggregate suite passing does not establish C1-C20 closure."
-  ]
+  ],
+  "historicalRecoveryNote": "Prior conversations on 2026-12-27 and 2027-01-01 recover the aggregate C1-C8 label and the C9-C16 titles above. These are historical discussion records, not an authoritative original acceptance specification. Individual C1-C8 allocation and acceptance criteria remain unknown; C9-C16 acceptance criteria and exact original test identities remain unresolved."
 }
