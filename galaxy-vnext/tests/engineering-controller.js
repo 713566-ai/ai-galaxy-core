@@ -40,13 +40,19 @@ async function main() {
   let verificationCalls = 0;
   let reviewCalls = 0;
   let correctionReviewCalls = 0;
+  let plannerTeamPlan = null;
+  let workerTeamPlan = null;
+  const admissionCalls = [];
   const controller = createEngineeringController({
     statePath: path.join(root, 'controller.json'),
     ledger, checkpoints, workspaceManager: workspaces, workerLifecycle,
     workerAdapter: {
       id: 'mock-worker',
-      async run({ taskId, attemptCount, sessionId, onAttemptStart, onAttemptTerminal }) {
+      async run({ taskId, attemptCount, sessionId, onAttemptStart, onAttemptTerminal, resumeContext }) {
         workerCalls += 1;
+        if (taskId === 'controller-team-context') {
+          workerTeamPlan = JSON.parse(resumeContext).teamPlan;
+        }
         assert.match(sessionId, new RegExp(
           `^${sessionFor(taskId, attemptCount)}-p[2-9][0-9]*$`,
         ), 'each worker dispatch receives a collision-resistant unique OpenCode session ID');
@@ -96,7 +102,14 @@ async function main() {
     providerRouter: { status: () => [{ providerId: 'mock-provider', health: 'healthy' }] },
     selectExecution: async () => ({ model: 'mock/model', providerId: 'mock-provider', agentId: 'mock-worker' }),
     verifyRepositoryState: () => true,
-    planTask: async ({ task }) => {
+    validateTaskAdmission: (admittedTask) => {
+      admissionCalls.push(admittedTask.taskId);
+      return admittedTask.taskId === 'controller-admission-fail'
+        ? { valid: false, code: 'test.admission_rejected', reason: 'test_fence' }
+        : { valid: true };
+    },
+    planTask: async ({ task, teamPlan }) => {
+      if (task.taskId === 'controller-team-context') plannerTeamPlan = teamPlan;
       if (task.taskId === 'controller-plan-fail') {
         throw Object.assign(new Error('architect planning failed'), {
           code: 'worker.cancellation_unconfirmed',
@@ -257,6 +270,37 @@ async function main() {
     assert.equal((await controller.step()).status, 'WORKER_FENCED');
     assert.equal(workerCalls, callsAtFence + 1,
       'only the separately scoped task runs while the uncertain task remains fenced');
+    ledger.add(task('controller-admission-fail', 'src/independent.txt'));
+    const callsBeforeAdmissionFailure = workerCalls;
+    assert.equal((await controller.step()).status, 'FAILED');
+    assert.equal(ledger.get('controller-admission-fail').status, 'FAILED');
+    assert.equal(workerCalls, callsBeforeAdmissionFailure,
+      'admission rejection happens before workspace or worker dispatch');
+    assert.ok(admissionCalls.includes('controller-admission-fail'));
+
+    const teamPlan = {
+      version: 1,
+      taskId: 'controller-team-context',
+      objective: 'Use the assigned team roster for bounded implementation.',
+      rosterRevision: 1,
+      requirements: { roles: ['worker'], capabilities: ['coding'] },
+      assignments: [{ agentId: 'mock-worker', role: 'worker', capabilities: ['coding'] }],
+      memberIds: ['mock-worker'],
+      complete: true,
+    };
+    ledger.add({
+      ...task('controller-team-context', 'src/independent.txt'),
+      featureEvidence: [{
+        type: 'domain4.team-assignment', version: 1,
+        planDigest: 'test-only-digest', taskContractDigest: 'test-only-task-digest',
+        teamPlan,
+      }],
+    });
+    assert.equal((await controller.step()).status, 'COMPLETED');
+    assert.deepEqual(plannerTeamPlan, teamPlan,
+      'engineering planner receives the persisted team proposal');
+    assert.deepEqual(workerTeamPlan, teamPlan,
+      'execution worker receives the persisted team proposal in its resume context');
     assert.equal(verificationCalls, checksBeforeFailure + 1);
     assert.equal(reviewCalls, reviewsBeforeFailure + 1);
     assert.equal(controller.stop().status, 'STOPPED');
