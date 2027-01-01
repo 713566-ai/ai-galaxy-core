@@ -9,7 +9,7 @@ const { GalaxyNetwork, NodeIdentity } = require('../network');
 const { createSwarmIntelligence } = require('../agents/engineering/swarmIntelligence');
 const { createAgentRegistry } = require('../agents/factory/agentRegistry');
 const { createAgentFactory } = require('../agents/factory/agentFactory');
-const { SwarmNodeBridge } = require('../agents/network/swarmNodeBridge');
+const { SwarmNodeBridge, createAgentFactoryTaskExecutor } = require('../agents/network/swarmNodeBridge');
 const { ConsentRevocationLedger } = require('../agents/network/consentRevocationLedger');
 const {
   NodeConsentStore, CONSENT_GRANT_CONTEXT, CONSENT_REVOKE_CONTEXT,
@@ -79,21 +79,32 @@ async function runSwarmNodeBridgeTests() {
     registry: createAgentRegistry(path.join(root, 'factory-a-registry.json')),
     swarmIntelligence: swarmA,
   });
+  let inferenceCalls = 0;
+  const localGateway = {
+    async submitInference(request) {
+      inferenceCalls += 1;
+      return {
+        status: 'SUCCEEDED', taskId: request.taskId, sessionId: request.sessionId,
+        attemptId: 'local-attempt-' + inferenceCalls,
+        providerId: 'deterministic-local-provider', modelId: 'deterministic-local-model',
+      };
+    },
+  };
   const factoryB = createAgentFactory({
     registry: createAgentRegistry(path.join(root, 'factory-b-registry.json')),
     swarmIntelligence: swarmB,
+    inferenceGateway: localGateway,
   });
+  const workerAgent = factoryB.createFromTemplate('worker', { id: 'node-worker-agent' });
+  assert.equal(workerAgent.initialized, true);
   assert.equal(factoryA.swarmIntelligence, swarmA, 'Agent Factory exposes the canonical Swarm instance used by the network bridge');
   assert.equal(factoryB.swarmIntelligence, swarmB, 'remote Agent Factory exposes its canonical Swarm instance');
   let executed = 0;
   const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: factoryA.swarmIntelligence,
     consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000, executeTask: async () => null });
   const bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
-    consentStore: consentB, taskTimeoutMs: 4000, executeTask: async (task, context) => {
-      executed += 1;
-      assert.equal(context.fromNodeId, aIdentity.nodeId);
-      return { accepted: true, taskId: task.taskId, output: 'worker-completed' };
-    } });
+    consentStore: consentB, taskTimeoutMs: 4000,
+    executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
   try {
     await Promise.all([a.start(), b.start()]);
     a.directory.accept(b.advertisement());
@@ -115,11 +126,13 @@ async function runSwarmNodeBridgeTests() {
       'Swarm capability planning can select the authenticated remote node');
 
     const result = await bridgeA.offerTask(bIdentity.nodeId, {
-      taskId: 'remote-task-1', kind: 'dev_test', payload: { target: 'local-fixture' },
+      taskId: 'remote-task-1', kind: 'dev_test', agentId: 'node-worker-agent',
+      prompt: 'Run the local remote-worker verification step.', payload: { target: 'local-fixture' },
     });
     assert.equal(result.status, 'completed');
-    assert.equal(result.result.output, 'worker-completed');
-    assert.equal(executed, 1, 'remote task callback executed exactly once');
+    assert.equal(result.result.agentId, 'node-worker-agent');
+    assert.equal(result.result.inference.status, 'SUCCEEDED');
+    assert.equal(inferenceCalls, 1, 'remote task ran through the actual Agent Factory invokeAgent path');
 
     const revocation = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId);
     assert.equal(consentB.revoke(revocation).accepted, true);
@@ -137,7 +150,7 @@ async function runSwarmNodeBridgeTests() {
     await assert.rejects(() => bridgeA.offerTask(bIdentity.nodeId, {
       taskId: 'remote-task-2', kind: 'dev_test', payload: { target: 'revoked-worker' },
     }), (error) => error.code === 'galaxy_net.remote_node_revoked');
-    assert.equal(executed, 1, 'revoked node did not execute the second task');
+    assert.equal(inferenceCalls, 1, 'revoked node did not execute the second task');
 
     const conflicting = revoke(ownerB, bIdentity.nodeId, workerGrant.grantId, 2);
     const conflictResult = ledgerA.accept(conflicting);
