@@ -270,6 +270,20 @@ async function phase4C19InfrastructureTests() {
     } finally { rmrf(dir); }
   }));
 
+  results.push(await test('C19-14: production commitments cannot spend protected operating treasury', async () => {
+    const { dir, st, ac, org1 } = setupThreeOrgs('c19-operating-reserve');
+    try {
+      org1.org.treasury = 13;
+      org1.org.reservedBudget = 0;
+      assert.throws(() => startProductionProject(ac, st, org1.id, 'ag1', {
+        title: 'reserve-boundary-test', budget: 10, inputResources: 0, stages: 1,
+      }, 2), /insufficient discretionary organization treasury/);
+      assert.equal(org1.org.treasury, 13);
+      assert.equal(org1.org.reservedBudget, 0);
+      assert.equal(Object.values(org1.org.projects).some(project => project.title === 'reserve-boundary-test'), false);
+    } finally { rmrf(dir); }
+  }));
+
   results.push(await test('C19-13: zero-output production fails and is excluded from successful production metrics', async () => {
     const { dir, st, ac, org1 } = setupThreeOrgs('c19-zero-output');
     try {
