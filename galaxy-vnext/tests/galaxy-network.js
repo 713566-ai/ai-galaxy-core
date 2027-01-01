@@ -69,6 +69,7 @@ try {
   test('network capability advertisement composes with Domain 4 factory metadata', () => {
     const network = new GalaxyNetwork({
       identity: NodeIdentity.loadOrCreate(),
+      port: 4106,
       capabilityProvider: () => ['galaxy-node', 'agent-factory', 'agent-specialization'],
     });
     const ad = network.advertisement();
