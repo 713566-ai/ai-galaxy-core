@@ -90,6 +90,21 @@ STUN mapping discovery is not a guarantee of inbound reachability or NAT
 traversal. Existing signed referrals and UDP hole-punch attempts are
 best-effort and do not qualify symmetric-NAT traversal or multi-host reliability.
 
+## Swarm task delivery recovery
+
+Remote Agent Factory task offers use bounded application-level retries over
+the authenticated UDP SecureChannel. The default policy allows three delivery
+attempts, 500 ms apart; local runtimes may configure a 50–5000 ms retry interval
+and one to five attempts. A stable task ID and identical payload are reused on
+each attempt. The receiver's bounded ten-minute idempotency cache returns the
+prior result instead of invoking the Agent Factory again when a result packet
+was lost. Reusing the same task ID with a different payload is rejected.
+
+The receiver-side task cache is currently in-memory. Retries protect against
+datagram loss while the receiving process remains alive; they do not provide
+durable exactly-once execution across a receiver crash. Durable task receipts
+and recovery of interrupted agent execution remain a separate local task.
+
 ## Offline owner-revocation synchronization
 
 When an authenticated peer reconnects, the Swarm bridge requests bounded pages
@@ -116,7 +131,7 @@ limits.
 ## Scope boundary
 
 The local UDP prototype now includes multicast discovery, signed dynamic peer
-referrals, bounded handshake retry/reconnect, optional STUN mapping diagnostics,
+referrals, bounded handshake and task-delivery retry/reconnect, optional STUN mapping diagnostics,
 owner-signed revocation propagation with reconnect catch-up/gossip and a secure node-to-node Swarm task bridge.
 It does not implement a complete VPN/TUN tunnel, Tor-like onion routing, a
 public rendezvous service, distributed consensus, or production-grade
