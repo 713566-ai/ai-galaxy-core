@@ -123,8 +123,27 @@ async function main() {
       catch (_) { throw new Error('GALAXY_NETWORK_SEEDS must be a JSON array'); }
       if (!Array.isArray(seedNodes)) throw new Error('GALAXY_NETWORK_SEEDS must be a JSON array');
     }
+    let legacyAgents = [];
+    if (process.env.GALAXY_LEGACY_AGENTS_FILE) {
+      const legacyPath = path.resolve(process.env.GALAXY_LEGACY_AGENTS_FILE);
+      if (!path.isAbsolute(process.env.GALAXY_LEGACY_AGENTS_FILE)) {
+        throw new Error('GALAXY_LEGACY_AGENTS_FILE must be an absolute path');
+      }
+      const stat = fs.statSync(legacyPath);
+      if (!stat.isFile() || stat.size > 8 * 1024 * 1024) {
+        throw new Error('GALAXY_LEGACY_AGENTS_FILE must be a file no larger than 8 MiB');
+      }
+      let legacyDocument;
+      try { legacyDocument = JSON.parse(fs.readFileSync(legacyPath, 'utf8')); }
+      catch (_) { throw new Error('GALAXY_LEGACY_AGENTS_FILE must contain valid JSON'); }
+      legacyAgents = Array.isArray(legacyDocument) ? legacyDocument : legacyDocument.agents;
+      if (!Array.isArray(legacyAgents)) {
+        throw new Error('legacy agent JSON must be an array or an object with an agents array');
+      }
+    }
     compositionRootFactory = (rootOptions) => createCivilizationCompositionRoot({
       ...rootOptions,
+      legacyAgents,
       startServices: ['galaxyNetwork'],
       network: {
         host: process.env.GALAXY_NETWORK_HOST || '127.0.0.1',
