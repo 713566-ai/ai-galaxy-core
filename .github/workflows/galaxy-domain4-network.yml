@@ -36,6 +36,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Run canonical Galaxy VNext regression suite
+        working-directory: galaxy-vnext
+        run: npm test
+      - name: Run canonical Agent Factory contract tests
+        working-directory: galaxy-vnext
+        run: npm run test:agent-factory && npm run test:agent-factory-minimal
       - name: Run Domain 4 and Galaxy Network integration tests
         working-directory: galaxy-vnext
         run: npm run test:domain4-network
