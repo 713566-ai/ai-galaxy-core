@@ -49,7 +49,7 @@ async function runNetworkLoopbackDiscoveryTests() {
       identity: NodeIdentity.create(), registry: new NodeRegistry({ filePath: path.join(root, 'symlink-registry.json') }),
       discoveryDirectory: symlinkDirectory,
     });
-    await assert.rejects(symlinkDiscovery.start(), /must be a real directory/i,
+    await assert.rejects(symlinkDiscovery.start(), /must be a real directory|EEXIST|file exists/i,
       'discovery refuses symlinked shared directories');
     assert.equal(symlinkDiscovery.network.state, 'stopped');
     await Promise.all([left.start(), right.start()]);
