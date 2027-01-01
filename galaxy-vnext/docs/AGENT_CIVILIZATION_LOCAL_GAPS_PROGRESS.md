@@ -116,7 +116,7 @@ published as a successful outcome; its CI run is in progress.
   session is established, allowing a restarted peer to begin a fresh sequence.
 - The two-node loopback integration verifies real secure presence exchange,
   stale/replayed-envelope rejection, reconnect replay-window reset, and peer
-  expiry cleanup. The test now contains 27 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
+  expiry cleanup. The test now contains 29 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
 - Remote presence remains descriptive network metadata; it is not imported
   into Kernel WorldState or treated as trusted collective-learning evidence.
 
