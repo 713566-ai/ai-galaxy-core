@@ -373,3 +373,12 @@ active organizations in the same civilization. The executor creates the alliance
 through the founder leader's Kernel command, then enrolls the partner through its
 own leader's Kernel command. Stable command IDs and persisted alliance membership
 make partial retries safe; a dissenting organization is not enrolled.
+
+Allied trade is now exposed as a collective action as well. It requires affirmative
+votes from both organization leaders, an active alliance, and sufficient unreserved
+balances on both sides. The proposer creates a Kernel-backed trade agreement with
+bounded treasury-for-resource installments; the receiving organization's existing
+autonomous cycle evaluates the offer, reserves both obligations, and both organization
+cycles settle installments through their Kernel-owned ledgers. The integration test
+drives real simulation ticks and verifies completed agreement state and directional
+resource ledger entries.
