@@ -33,11 +33,11 @@ function verifyLifecyclePayload(publicKeyPem, context, payload, signature) {
 }
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function validNonce(value) { return typeof value === 'string' && /^[a-f0-9]{32,128}$/i.test(value); }
-function validTimes(payload) {
+function validTimes(payload, requireUnexpired = true) {
   const issuedAt = Date.parse(payload.issuedAt);
   const expiresAt = Date.parse(payload.expiresAt);
   return Number.isFinite(issuedAt) && Number.isFinite(expiresAt) &&
-    issuedAt <= Date.now() + 30_000 && expiresAt > Date.now() &&
+    issuedAt <= Date.now() + 30_000 && (!requireUnexpired || expiresAt > Date.now()) &&
     expiresAt > issuedAt && expiresAt - issuedAt <= MAX_IDENTITY_TTL_MS;
 }
 function digest(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
@@ -60,7 +60,7 @@ class NodeIdentityLifecycle {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
     this._load();
     const current = this.records.get(this.identity.id);
-    if (current && current.status !== 'active') {
+    if (current && !['active', 'revoked'].includes(current.status)) {
       throw new Error('provided node identity is not the active lifecycle identity');
     }
   }
@@ -84,7 +84,7 @@ class NodeIdentityLifecycle {
     const payload = data.payload;
     if (!Number.isSafeInteger(payload.sequence) || payload.sequence <= this.ownerSequence ||
         payload.ownerKeyFingerprint !== this.ownerKeyFingerprint || !validNonce(payload.nonce) ||
-        !validTimes(payload)) throw new Error('identity lifecycle sequence, owner binding or time invalid');
+        !validTimes(payload, false)) throw new Error('identity lifecycle sequence, owner binding or time invalid');
 
     if (event.type === 'identity.enrolled') {
       if (payload.schemaVersion !== 'galnet-identity-enroll-v1' ||
@@ -100,7 +100,11 @@ class NodeIdentityLifecycle {
       });
     } else if (event.type === 'identity.rotated' || event.type === 'identity.recovered') {
       const oldRecord = this.records.get(payload.oldNodeId);
-      if (!oldRecord || (event.type === 'identity.rotated' && oldRecord.status !== 'active') ||
+      if (!oldRecord ||
+          (event.type === 'identity.rotated' && oldRecord.status !== 'active') ||
+          (event.type === 'identity.recovered' && !['active', 'revoked'].includes(oldRecord.status)) ||
+          this.records.has(payload.newNodeId) ||
+          payload.schemaVersion !== (event.type === 'identity.rotated' ? 'galnet-identity-rotate-v1' : 'galnet-identity-recover-v1') ||
           !this._validateIdentityBinding(payload.newNodeId, payload.newPublicKeyPem) ||
           !this._verifyOwner(event.type === 'identity.rotated' ? ROTATE_CONTEXT : RECOVER_CONTEXT, payload, data.ownerSignature) ||
           !this._verifyNode(payload.newPublicKeyPem, NODE_PROOF_CONTEXT, payload, data.newKeySignature)) {
