@@ -29,6 +29,15 @@ function collectiveTaskCommandId(decisionId, agentId) {
   return `cmd_collective_task_${digest}`;
 }
 
+function activeTaskLoad(ac, agentId) {
+  const agent = ac.agents[agentId];
+  if (!agent || !Array.isArray(agent.tasks)) return 0;
+  return agent.tasks.reduce((count, taskId) => {
+    const task = ac.tasks && ac.tasks[taskId];
+    return count + (task && task.status !== 'done' && task.status !== 'failed' ? 1 : 0);
+  }, 0);
+}
+
 function collectiveGoalCommandId(decisionId, agentId) {
   const digest = crypto.createHash('sha256').update(`${decisionId}:${agentId}`).digest('hex').slice(0, 32);
   return `cmd_collective_goal_${digest}`;
@@ -100,7 +109,8 @@ function createCollectiveActionExecutor(options = {}) {
 
     // The first sorted member coordinates the work: one self-assigned task
     // plus one explicit delegated task per peer, all persisted by the Kernel.
-    const coordinatorId = targets[0];
+    const coordinatorId = targets.slice().sort((a, b) =>
+      activeTaskLoad(ac, a) - activeTaskLoad(ac, b) || a.localeCompare(b))[0];
     for (const agentId of targets) {
       const taskId = collectiveTaskId(decision.id, agentId);
       const coordinator = ac[coordinatorId];
