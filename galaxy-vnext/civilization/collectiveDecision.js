@@ -56,6 +56,9 @@ function createCollectiveDecisionEngine(options = {}) {
 
   try {
     const loaded = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    if (!loaded || typeof loaded !== 'object' || Array.isArray(loaded)) {
+      throw Object.assign(new Error('collective decision document is not an object'), { code: 'civ_decision.corrupt' });
+    }
     const body = { version: loaded.version, revision: loaded.revision, decisions: loaded.decisions };
     if (loaded.version !== VERSION || !Number.isSafeInteger(loaded.revision) || !loaded.decisions ||
         typeof loaded.decisions !== 'object' || Array.isArray(loaded.decisions) ||
