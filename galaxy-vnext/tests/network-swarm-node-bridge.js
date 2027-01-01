@@ -12,6 +12,8 @@ const { createAgentFactory } = require('../agents/factory/agentFactory');
 const { SwarmNodeBridge, createAgentFactoryTaskExecutor } = require('../agents/network/swarmNodeBridge');
 const { ConsentRevocationLedger } = require('../agents/network/consentRevocationLedger');
 const { SwarmTaskReceiptStore } = require('../agents/network/swarmTaskReceiptStore');
+const { TransportManager } = require('../agents/network/transportManager');
+const { UdpTransportAdapter } = require('../agents/network/udpTransportAdapter');
 const {
   NodeConsentStore, CONSENT_GRANT_CONTEXT, CONSENT_REVOKE_CONTEXT,
   consentKeyFingerprint, signConsentPayload,
@@ -119,14 +121,26 @@ async function runSwarmNodeBridgeTests() {
   assert.equal(factoryB.swarmIntelligence, swarmB, 'remote Agent Factory exposes its canonical Swarm instance');
   const receiptFileB = path.join(root, 'b-task-receipts.json');
   let receiptStoreB = new SwarmTaskReceiptStore({ filePath: receiptFileB });
-  const bridgeA = new SwarmNodeBridge({ network: a, swarmIntelligence: factoryA.swarmIntelligence,
+  const transportManagerA = new TransportManager();
+  const transportManagerB = new TransportManager();
+  const transportManagerC = new TransportManager();
+  const udpAdapterA = new UdpTransportAdapter(a);
+  const udpAdapterB = new UdpTransportAdapter(b);
+  const udpAdapterC = new UdpTransportAdapter(c);
+  transportManagerA.register(udpAdapterA);
+  transportManagerB.register(udpAdapterB);
+  transportManagerC.register(udpAdapterC);
+  const bridgeA = new SwarmNodeBridge({ network: a, transportManager: transportManagerA,
+    swarmIntelligence: factoryA.swarmIntelligence,
     consentStore: consentA, revocationLedger: ledgerA, taskTimeoutMs: 4000,
     taskRetryIntervalMs: 100, taskMaxAttempts: 3, executeTask: async () => null });
-  let bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
+  let bridgeB = new SwarmNodeBridge({ network: b, transportManager: transportManagerB,
+    swarmIntelligence: factoryB.swarmIntelligence,
     consentStore: consentB, revocationLedger: ledgerB, taskReceiptStore: receiptStoreB, taskTimeoutMs: 4000,
     taskRetryIntervalMs: 100, taskMaxAttempts: 3,
     executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
-  const bridgeC = new SwarmNodeBridge({ network: c, swarmIntelligence: swarmC,
+  const bridgeC = new SwarmNodeBridge({ network: c, transportManager: transportManagerC,
+    swarmIntelligence: swarmC,
     consentStore: consentC, revocationLedger: ledgerC, executeTask: async () => null });
   try {
     await Promise.all([a.start(), b.start(), c.start()]);
@@ -147,6 +161,8 @@ async function runSwarmNodeBridgeTests() {
     bridgeA.start();
     bridgeB.start();
     bridgeC.start();
+    assert.equal(bridgeA.health().transportManager.available, 1);
+    assert.equal(bridgeB.health().transportManager.available, 1);
     bridgeA.refreshRoster();
     bridgeB.refreshRoster();
     assert.ok(swarmA.listMembers().some((member) => member.id === 'node:' + bIdentity.nodeId &&
@@ -259,7 +275,8 @@ async function runSwarmNodeBridgeTests() {
     bridgeB.stop();
     receiptStoreB.close();
     receiptStoreB = new SwarmTaskReceiptStore({ filePath: receiptFileB });
-    bridgeB = new SwarmNodeBridge({ network: b, swarmIntelligence: factoryB.swarmIntelligence,
+    bridgeB = new SwarmNodeBridge({ network: b, transportManager: transportManagerB,
+      swarmIntelligence: factoryB.swarmIntelligence,
       consentStore: consentB, revocationLedger: ledgerB, taskReceiptStore: receiptStoreB,
       taskTimeoutMs: 4000, taskRetryIntervalMs: 100, taskMaxAttempts: 3,
       executeTask: createAgentFactoryTaskExecutor(factoryB, { defaultAgentId: 'node-worker-agent' }) });
@@ -346,6 +363,9 @@ async function runSwarmNodeBridgeTests() {
     bridgeA.stop();
     bridgeB.stop();
     bridgeC.stop();
+    udpAdapterA.close();
+    udpAdapterB.close();
+    udpAdapterC.close();
     await Promise.all([a.stop(), b.stop(), c.stop()]);
     fs.rmSync(root, { recursive: true, force: true });
   }
