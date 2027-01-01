@@ -3,65 +3,145 @@
 Status date: 2027-01-01
 Working branch: `feature/agent-civilization-local-gaps`
 
-This record tracks implementation only. It does not promote a capability to
-integrated or operationally qualified status merely because a module or test
-exists.
+This document records evidence-backed implementation status. A source file or
+test file alone does not establish operational completion.
 
 ## Scope protection
 
 - All changes in this workstream are under `galaxy-vnext/`.
-- Existing Agent Factory / Domain #4 implementation is consumed, not rewritten.
-- Provider / Domain #5 and Galaxy Network / Domain #11 sources are not modified.
+- Existing Agent Factory at `agents/engineering/agentFactory.js` is consumed,
+  not rewritten.
+- Provider / Domain #5 and Galaxy Network / Domain #11 source files are not
+  modified.
 - Step 1, Remaining Eight, v7, v8-A, v8-B and historical status records are not
   modified.
 - Galaxy Network remains independent of SimulationKernel.
-- Kernel remains the source of truth for committed agent outcomes and canonical
-  WorldState. Civilization memory and decision ledgers are separate subsystem
-  stores.
+- Kernel remains the sole source of truth for committed agent outcomes and
+  canonical WorldState. Civilization memory and decision ledgers are separate
+  subsystem stores.
 
-## Requirement status
+## C1–C20 contract-to-code-to-test traceability
 
-| Requirement | Current status | Evidence / remaining work |
-|---|---|---|
-| C1–C16 contract compliance | NOT CLOSED | Existing `tests/phase4-agents.js` covers lifecycle, goals, tasks, memory, communication, learning, cooperation, DevAgents, security and runtime. The repository still lacks a stable one-to-one C1–C16 contract-to-code-to-test matrix. Do not infer full closure from broad test coverage. |
-| C17 | BOUNDED TEST COVERAGE EXISTS | `tests/phase4-c17-strategy.js`; 9 named strategic tests. Full current-branch rerun and requirement mapping remain. |
-| C18 | BOUNDED TEST COVERAGE EXISTS | `tests/phase4-c18-dynamics.js`; 5 named dynamics tests. The canonical specification records original C18–C20 specifications as unresolved. |
-| C19 | BOUNDED TEST COVERAGE EXISTS | `tests/phase4-c19-infrastructure.js`; infrastructure/interdependence scenarios exist. Full current-branch rerun and source contract mapping remain. |
-| C20 | BOUNDED TEST COVERAGE EXISTS | `tests/phase4-c20-emergence.js`; emergent civilization scenarios exist. Full current-branch rerun and source contract mapping remain. |
-| Persistent agent/civilization memory | IMPLEMENTED — LOCAL COMPONENT | Agent-owned memory remains in Kernel persistence. New shared store supports private, explicit-reader and civilization visibility, bounded records, checksummed atomic replacement, exclusive writer lock, stale-writer rejection, restart recovery and fail-closed corruption handling. Runtime/API wiring and broader crash tests remain. |
-| Measured learning and capability development | IMPLEMENTED — INTEGRATION BRIDGE ADDED | New bridge submits the existing `learn` operation through AgentScheduler/Kernel, reads back committed action history and skill state, then publishes a durable civilization learning record. `runTick()` wraps the existing scheduler cycle and publishes the latest committed learning result for active agents. Retry repairs a Kernel-commit-before-memory-publish interruption. The end-to-end repository test is added but has not been executed against a full checkout in this environment. |
-| Collective decisions | IMPLEMENTED — LOCAL COMPONENT | Persistent decision ledger supports electorate validation, immutable votes, quorum, supermajority, explicit tie/no-supermajority conflicts, bounded re-deliberation (maximum three rounds), checksummed atomic persistence and stale-writer rejection. Governance authority/policy wiring and Kernel/event integration remain. |
-| Agent Factory integration | PARTIAL / NOT CLOSED | Existing `agents/factory/agentFactory.js` and registry are preserved. The new civilization services are not yet wired to provision deployed civilization agents through the actual factory runtime. |
-| Galaxy Network integration | NOT CLOSED — NO MOCK CLAIM | The published branch contains Galaxy Network architecture/evidence but no complete runtime adapter contract to consume here. The local Network workstream is protected and is not modified by this task. Integration must bind to the actual runtime implementation, not an invented mock interface. |
+The historical canonical C1–C20 contract source was not present in the current
+working branch or in the retrieved repository evidence. Therefore the matrix
+below records what can be tied to named implementation/test evidence and
+explicitly leaves unsupported mappings unresolved. No requirement text has
+been reconstructed from test names.
 
-## Added implementation
+| Contract | Contract source / title | Implementation evidence | Verification evidence | Status |
+|---|---|---|---|---|
+| C1 | Original contract unavailable | Agent Civilization implementation is distributed across `agents/` and `kernel/`; exact C1 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C1-only mapping | UNRESOLVED — source trace missing |
+| C2 | Original contract unavailable | Exact C2 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C2-only mapping | UNRESOLVED — source trace missing |
+| C3 | Original contract unavailable | Exact C3 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C3-only mapping | UNRESOLVED — source trace missing |
+| C4 | Original contract unavailable | Exact C4 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C4-only mapping | UNRESOLVED — source trace missing |
+| C5 | Original contract unavailable | Exact C5 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C5-only mapping | UNRESOLVED — source trace missing |
+| C6 | Original contract unavailable | Exact C6 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C6-only mapping | UNRESOLVED — source trace missing |
+| C7 | Original contract unavailable | Exact C7 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C7-only mapping | UNRESOLVED — source trace missing |
+| C8 | Original contract unavailable | Exact C8 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C8-only mapping | UNRESOLVED — source trace missing |
+| C9 | Original contract unavailable | Exact C9 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C9-only mapping | UNRESOLVED — source trace missing |
+| C10 | Original contract unavailable | Exact C10 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C10-only mapping | UNRESOLVED — source trace missing |
+| C11 | Original contract unavailable | Exact C11 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C11-only mapping | UNRESOLVED — source trace missing |
+| C12 | Original contract unavailable | Exact C12 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C12-only mapping | UNRESOLVED — source trace missing |
+| C13 | Original contract unavailable | Exact C13 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C13-only mapping | UNRESOLVED — source trace missing |
+| C14 | Original contract unavailable | Exact C14 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C14-only mapping | UNRESOLVED — source trace missing |
+| C15 | Original contract unavailable | Exact C15 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C15-only mapping | UNRESOLVED — source trace missing |
+| C16 | Original contract unavailable | Exact C16 mapping unavailable | `tests/phase4-agents.js` aggregate suite; no proven C16-only mapping | UNRESOLVED — source trace missing |
+| C17 | Strategy contract title/details not recovered | `agents/organizations.js` strategy planning and adaptation APIs | `tests/phase4-c17-strategy.js` (9 named test groups); current branch rerun not performed | PARTIAL — behavior suite exists; canonical trace and rerun missing |
+| C18 | Civilization Dynamics & Geopolitical Relations | `agents/organizations.js` dynamics/geopolitical behavior | `tests/phase4-c18-dynamics.js` (5 named groups); current branch rerun not performed | PARTIAL — behavior suite exists; canonical trace and rerun missing |
+| C19 | Civilization Infrastructure & Economic Interdependence | `agents/organizations.js` infrastructure, logistics, trade and interdependence APIs | `tests/phase4-c19-infrastructure.js` (6 named groups); current branch rerun not performed | PARTIAL — behavior suite exists; canonical trace and rerun missing |
+| C20 | Emergent Civilization & Autonomous World Evolution | `agents/organizations.js` emergence metrics, adaptation, clusters and shock handling | `tests/phase4-c20-emergence.js` (6 named groups / 10 reported scenarios); current branch rerun not performed | PARTIAL — behavior suite exists; canonical trace and rerun missing |
 
-- `civilization/persistentMemory.js`
-- `civilization/collectiveDecision.js`
-- `civilization/learningCycle.js`
-- `tests/agent-civilization-local-gaps.js`
-- `tests/agent-civilization-learning-cycle.js`
-- package scripts:
-  - `npm run test:agent-civilization-local-gaps`
-  - `npm run test:agent-civilization-learning`
+C1–C16 are not marked closed. Their aggregate test suite is evidence of
+functional coverage, not a per-contract trace. C17–C20 are not marked closed
+until canonical requirement text is recovered and current-branch tests pass.
 
-The local focused test run for the memory and decision components passed
-**11/11 assertion groups** in the implementation workspace. This is not a
-claim that the full repository suite or the newly added Kernel integration
-test has been run on this branch.
+## Implemented in this workstream
 
-## Next implementation sequence
+### Persistent civilization memory
 
-1. Wire the persistent memory and collective decision services into the
-   civilization composition/runtime without changing Kernel ownership.
-2. Run the new tests and the existing C1–C20 suites on the full repository;
-   fix all failures.
-3. Build the missing C1–C20 trace matrix from authoritative historical
-   specifications and current code. Mark unavailable source contracts as
-   unresolved rather than inventing requirements.
-4. Connect measured learning to scheduled autonomous outcomes, including
-   interruption/restart recovery and capability regression checks.
-5. Bind civilization deployment to the actual Agent Factory runtime.
-6. Bind civilization nodes to the actual Galaxy Network runtime when that
-   implementation is present in the working branch; do not use mocks as
-   evidence of network integration.
+- `civilization/persistentMemory.js`: private, explicit-reader and
+  civilization-wide visibility; authenticated agent writer; bounded records;
+  checksummed atomic persistence; exclusive writer lock; stale-writer rejection;
+  restart recovery; fail-closed corruption.
+- Wired as `civilizationMemory` in `civilization/compositionRoot.js`.
+- Default durable path: `data/civilization/memory/civilization-memory.json`.
+
+### Collective decisions
+
+- `civilization/collectiveDecision.js`: electorate validation, immutable votes,
+  quorum, supermajority, explicit tie/no-supermajority conflict, bounded
+  re-deliberation and durable recovery.
+- Wired as `collectiveDecisions` in the Composition Root.
+- Default durable path: `data/civilization/decisions/collective-decisions.json`.
+
+### Measured learning and restart recovery
+
+- `civilization/learningCycle.js` uses AgentScheduler and Kernel commands;
+  it does not write WorldState directly.
+- Composition Root exposes `learningCycle` and dependencies to the Kernel,
+  scheduler and shared memory.
+- `tests/agent-civilization-learning-recovery.js` models the crash boundary
+  after Kernel learning commit and before memory publication, closes and
+  reopens the Kernel, then retries publication from committed history.
+- This recovery test has been added but has not yet been executed in a full
+  repository checkout.
+
+### Agent Factory deployment
+
+- `civilization/agentDeployment.js` consumes the existing
+  `agents/engineering/agentFactory.js` and its persistent registry.
+- Composition Root exposes `agentDeployment` only when a real Agent Factory
+  instance is injected; it does not create a substitute factory.
+- Deployment registers the factory specification, creates the corresponding
+  Kernel agent under the configured empire, and spawns it through AgentScheduler.
+- `tests/agent-civilization-agent-factory.js` exercises the real factory and
+  registry APIs, Kernel creation/spawn and idempotent repeated deployment.
+- The test has been added but has not yet been executed in a full repository
+  checkout. Integration is therefore implemented but not yet verified.
+
+## Galaxy Network integration — blocked by branch composition
+
+The actual Galaxy Network runtime was found on
+`work/domain4-domain11-runtime-integration`, including:
+
+- `network/index.js`: `GalaxyNetwork`, signed advertisements, peer directory,
+  secure UDP transport, `secure-peer-established`, `secure-message`,
+  `sendSecure()`, `directory`, and `health()`.
+- `agents/network/nodeIdentity.js`: persistent Ed25519 identity and signed
+  capability/role advertisements.
+- `agents/network/nodeRegistry.js`: persistent authenticated node registry.
+- `agents/network/loopbackDiscovery.js`: actual loopback discovery runtime.
+
+These files are absent from `feature/agent-civilization-local-gaps`. The
+Galaxy Network branch also contains Domain #4 integration work. Copying,
+merging or editing those protected source files into this branch would cross
+the user's explicit protection boundary. No mock network adapter is being
+used to claim integration. The real runtime cannot be instantiated from this
+branch until the project owner authorizes a branch composition that supplies
+the existing GAL-NET runtime without modifying its protected source.
+
+## Tests added / execution status
+
+- `tests/agent-civilization-local-gaps.js`: 11/11 assertion groups passed in
+  the earlier isolated implementation workspace; not a full checkout run.
+- `tests/agent-civilization-learning-cycle.js`: added; full-checkout execution
+  not yet evidenced.
+- `tests/agent-civilization-learning-recovery.js`: added; not yet executed.
+- `tests/agent-civilization-composition-runtime.js`: added; not yet executed.
+- `tests/agent-civilization-agent-factory.js`: added; not yet executed.
+- Package scripts registered for the new focused suites.
+- No claim is made that the full C1–C20 suite or full repository suite passes.
+
+## Remaining work
+
+1. Execute the Composition Runtime, learning-recovery and Agent Factory
+   integration tests on a full checkout; fix failures and run the existing
+   C1–C20 test files.
+2. Recover the authoritative C1–C20 contract source, then replace unresolved
+   rows with exact requirement-to-code-to-test mappings. Until then the
+   unresolved statuses are intentional.
+3. Obtain an authorized branch composition supplying the actual GAL-NET
+   runtime while preserving Domain #11 source unchanged; then connect the
+   civilization presence/agent-discovery flow to the real secure channel.
+4. Run the complete local test suite and record exact exit codes and evidence.
+
