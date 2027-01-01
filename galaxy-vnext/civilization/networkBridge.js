@@ -174,18 +174,25 @@ function createCivilizationNetworkBridge(options = {}) {
   }
 
   function pruneRemotePresence() {
-    const activePeerIds = new Set(network.directory.list()
-      .filter(peer => network.secureChannels &&
-        network.secureChannels.get(peer.nodeId)?.state === 'established')
-      .map(peer => peer.nodeId));
+    // Presence is valid only while a channel is established, but quarantine
+    // must outlive a transient channel loss. Drop it only when discovery has
+    // actually forgotten the peer; otherwise a recovering path could bypass
+    // quarantine simply by making prune run while the channel is suspect.
+    const directoryPeerIds = new Set(network.directory.list().map(peer => peer.nodeId));
     const trackedPeerIds = new Set([
       ...remotePresence.keys(), ...remoteSequences.keys(), ...quarantinedPeers,
     ]);
     for (const nodeId of trackedPeerIds) {
-      if (!activePeerIds.has(nodeId)) {
+      if (!directoryPeerIds.has(nodeId)) {
         remotePresence.delete(nodeId);
         remoteSequences.delete(nodeId);
         quarantinedPeers.delete(nodeId);
+      } else {
+        const channel = network.secureChannels && network.secureChannels.get(nodeId);
+        if (!channel || channel.state !== 'established') {
+          remotePresence.delete(nodeId);
+          remoteSequences.delete(nodeId);
+        }
       }
     }
   }
