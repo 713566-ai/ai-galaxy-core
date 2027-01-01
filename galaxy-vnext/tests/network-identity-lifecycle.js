@@ -8,6 +8,7 @@ const path = require('node:path');
 const { NodeIdentity } = require('../agents/network/nodeIdentity');
 const { NodeRegistry } = require('../agents/network/nodeRegistry');
 const { LoopbackDiscovery } = require('../agents/network/loopbackDiscovery');
+const { GalaxyNetwork } = require('../network');
 const {
   NodeIdentityLifecycle,
   IDENTITY_ENROLL_CONTEXT,
@@ -97,6 +98,12 @@ async function runNetworkIdentityLifecycleTests() {
     });
     await assert.rejects(revokedDiscovery.start(), /identity is not active/i,
       'revoked identity cannot start discovery or publish a node advertisement');
+    const revokedNetwork = new GalaxyNetwork({
+      identity: identityB, identityLifecycle: lifecycle, host: '127.0.0.1', port: 0,
+    });
+    await assert.rejects(revokedNetwork.start(), /identity is not active/i,
+      'revoked identity cannot start the Galaxy Network transport');
+    assert.equal(revokedNetwork.state, 'stopped');
 
     lifecycle = new NodeIdentityLifecycle({
       filePath, identity: identityB,
