@@ -5,6 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { GalaxyNetwork, NodeIdentity } = require('./network');
 const { NodeConsentStore } = require('./agents/network/nodeConsentStore');
+const { TransportManager } = require('./agents/network/transportManager');
+const { UdpTransportAdapter } = require('./agents/network/udpTransportAdapter');
 
 function readJsonEnv(name, fallback) {
   const raw = process.env[name];
@@ -78,12 +80,19 @@ async function main() {
       : Number(process.env.GALAXY_NET_REFRESH_MS),
   });
 
+  const transportManager = new TransportManager({
+    parallelTransports: process.env.GALAXY_NET_PARALLEL_TRANSPORTS === '1',
+  });
+  const udpTransportAdapter = new UdpTransportAdapter(network);
+  transportManager.register(udpTransportAdapter);
+
   await network.start();
   let stopping = false;
   const stop = async (signal) => {
     if (stopping) return;
     stopping = true;
     try {
+      udpTransportAdapter.close();
       const status = await network.stop();
       process.stdout.write(JSON.stringify({
         ok: true,
@@ -109,6 +118,7 @@ async function main() {
     ok: true,
     event: 'galaxy_network.started',
     ...network.health(),
+    transportManager: transportManager.health(),
     advertisementCapabilities: network.advertisement().capabilities,
     dataDir,
     note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Relay forwarding is opt-in and requires a valid owner-signed mesh-relay consent grant. This is not full ICE, VPN or onion routing.',
