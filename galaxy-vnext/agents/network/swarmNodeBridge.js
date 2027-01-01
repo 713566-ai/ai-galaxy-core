@@ -484,7 +484,7 @@ class SwarmNodeBridge extends EventEmitter {
           });
         } catch (error) {
           await this.network.sendSecure(message.from, {
-            protocol: PROTOCOL, type: 'result', taskId: value.taskId, status: 'denied',
+            protocol: PROTOCOL, type: 'result', taskId: value.taskId, fingerprint, status: 'denied',
             result: { code: error.code || 'task_receipt_unavailable',
               message: String(error.message || error).slice(0, 512) },
           });
