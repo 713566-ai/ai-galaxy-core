@@ -57,6 +57,33 @@ try {
     await root.stop();
   });
 
+  await test('Composition Root wires Transport Manager to the live Galaxy UDP transport', async () => {
+    const root = createCivilizationCompositionRoot({
+      dataDir: makeTemp('network-transport-manager'),
+      network: { host: '127.0.0.1', port: 0, refreshIntervalMs: 60000, pathProbeIntervalMs: 60000 },
+      startServices: ['galaxyNetwork'],
+    });
+    try {
+      root.initialize();
+      assert.ok(root.transportManager, 'composition root owns a Transport Manager');
+      assert.ok(root.udpTransportAdapter, 'existing GalaxyNetwork is wrapped by the UDP adapter');
+      assert.strictEqual(root.transportManager.health().registered, 1);
+      assert.strictEqual(root.transportManager.health().available, 0);
+      assert.strictEqual(root.dependencies.galaxyNetwork.transportManager, root.transportManager);
+      await root.start();
+      assert.strictEqual(root.transportManager.health().available, 1,
+        'UDP adapter becomes available when GalaxyNetwork starts');
+      assert.strictEqual(root.udpTransportAdapter.capabilities().kind, 'ip-udp');
+      assert.strictEqual(root.services.galaxyNetwork.health().state, 'started');
+      await root.stop();
+      assert.strictEqual(root.services.galaxyNetwork.health().state, 'stopped');
+      assert.strictEqual(root.transportManager.health().available, 0,
+        'closed runtime adapter is no longer selectable');
+    } finally {
+      if (root.state !== 'stopped') await root.stop();
+    }
+  });
+
   await test('Technology Intelligence accepts the shared authorized inference gateway', async () => {
     const root = createCivilizationCompositionRoot({ dataDir: makeTemp('shared-inference') });
     try {
@@ -266,7 +293,7 @@ try {
     await root.stop();
   });
 
-  console.log('\nPhase 7.1 Civilization Composition Root: 9/9 passed');
+  console.log('\nPhase 7.1 Civilization Composition Root: 10/10 passed');
 } finally {
   cleanupTemp();
 }
