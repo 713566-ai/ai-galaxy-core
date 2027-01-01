@@ -31,6 +31,10 @@ async function runNetworkLoopbackDiscoveryTests() {
     assert.notEqual(leftIdentity.id, rightIdentity.id, 'nodes must have distinct cryptographic identities');
     assert.equal(NodeIdentity.verifyIdentity(leftIdentity), true);
     assert.equal(NodeIdentity.verifyIdentity(rightIdentity), true);
+    const signedAdvertisement = rightIdentity.createAdvertisement({ port: 12345 });
+    assert.equal(NodeIdentity.verifyAdvertisement(signedAdvertisement), true, 'peer advertisement is signed by its Ed25519 identity');
+    assert.equal(NodeIdentity.verifyAdvertisement({ ...signedAdvertisement, capabilities: ['forged'] }), false,
+      'tampered advertisement must fail signature verification');
     assert.equal(fs.statSync(path.join(leftDir, 'identity.json')).mode & 0o777, 0o600);
     await Promise.all([left.start(), right.start()]);
     const discoveryDeadline = Date.now() + 3000;
@@ -58,6 +62,15 @@ async function runNetworkLoopbackDiscoveryTests() {
     const before = restoredLeft.find(rightIdentity.id);
     assert.throws(() => restoredLeft.update(rightIdentity.id, { publicKeyPem: leftIdentity.publicKeyPem }), /unsupported/i);
     assert.equal(restoredLeft.find(rightIdentity.id).publicKeyPem, before.publicKeyPem);
+
+    const thirdIdentity = NodeIdentity.create({ profile: { capabilities: ['test'], roles: ['observer'] } });
+    const thirdAdvertisement = thirdIdentity.createAdvertisement({ port: 12346 });
+    const registeredThird = restoredLeft.register(thirdAdvertisement);
+    assert.equal(restoredLeft.find(thirdIdentity.id).nodeId, thirdIdentity.id, 'registry register/find works');
+    const updatedThird = restoredLeft.update(thirdIdentity.id, { authenticated: true, lastSeenAt: Date.now() });
+    assert.equal(updatedThird.authenticated, true, 'registry update persists mutable peer metadata');
+    assert.equal(restoredLeft.remove(thirdIdentity.id), true, 'registry remove reports successful removal');
+    assert.equal(restoredLeft.find(thirdIdentity.id), null, 'removed peer is absent');
     process.stdout.write('PASS Domain 11 loopback identity, signed handshake, registry and restart persistence\n');
   } finally {
     await Promise.all([left.stop(), right.stop()]);
