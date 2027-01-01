@@ -66,7 +66,7 @@ try {
   assert.equal(executed.applied, 2);
   for (const agentId of ['execution-agent-a', 'execution-agent-b']) {
     const agent = kernel.getState().agentCivilization.agents[agentId];
-    assert.ok(agent.goals.some(goal => goal.type === 'gather_resources' && goal.source === 'collective_decision:decision-execution-goal'));
+    assert.ok(agent.goals.some(goal => goal.type === 'gather_resources' && goal.source === 'collective:decision-execution-goal'));
   }
   const repeated = executor.execute(decision.id);
   assert.equal(repeated.applied, 2);
