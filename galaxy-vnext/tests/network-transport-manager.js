@@ -76,7 +76,9 @@ async function runNetworkTransportManagerTests() {
   const udpLeft = new UdpTransportAdapter(left);
   const udpRight = new UdpTransportAdapter(right, { maxQueue: 2 });
   const realManager = new TransportManager();
+  const realReceiverManager = new TransportManager();
   realManager.register(udpLeft);
+  realReceiverManager.register(udpRight);
   try {
     await left.start();
     await waitFor(() => {
@@ -86,13 +88,14 @@ async function runNetworkTransportManagerTests() {
         l.localHelloAcknowledged && r.localHelloAcknowledged;
     }, 7000);
     const payload = { protocol: 'transport-manager-test/1', nonce: 'udp-real-001' };
-    const delivered = udpRight.receive({ timeoutMs: 3000 });
+    const delivered = realReceiverManager.receive({ timeoutMs: 3000 });
     const sent = await realManager.send(right.identity.nodeId, payload);
     assert.equal(sent.transportId, udpLeft.id, 'real IP/UDP adapter is selected by the manager');
     const received = await delivered;
-    assert.ok(received, 'real UDP secure message is received by the peer adapter');
-    assert.equal(received.from, left.identity.nodeId);
-    assert.deepEqual(received.value, payload);
+    assert.ok(received, 'real UDP secure message is received through Transport Manager');
+    assert.equal(received.transportId, udpRight.id);
+    assert.equal(received.message.from, left.identity.nodeId);
+    assert.deepEqual(received.message.value, payload);
     for (let index = 0; index < 3; index += 1) {
       await realManager.send(right.identity.nodeId, {
         protocol: 'transport-manager-test/1', nonce: 'buffered-' + index,
