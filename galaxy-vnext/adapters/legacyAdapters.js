@@ -20,4 +20,24 @@ function fromLegacyAgent(raw = {}) {
   };
 }
 
-module.exports = { fromLegacyEmpire, fromLegacyAgent };
+// Historical p2p-discovery.js stored peers as { nodeId, address, port,
+// lastSeen, connected }. These are bootstrap hints only: the old record has
+// no proof of key ownership and must never enter the authenticated peer set.
+function fromLegacyPeerCandidate(raw = {}) {
+  const host = typeof raw.host === 'string' ? raw.host : raw.address;
+  const port = Number(raw.port);
+  if (typeof host !== 'string' || !host.trim() || host.length > 255 ||
+      /\\s/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
+    return null;
+  }
+  return Object.freeze({
+    legacyNodeId: String(raw.nodeId || raw.id || ''),
+    host: host.trim(),
+    port,
+    observedAt: Number.isSafeInteger(raw.lastSeen) ? raw.lastSeen : null,
+    trust: 'unverified',
+    requiresAuthenticatedHandshake: true,
+  });
+}
+
+module.exports = { fromLegacyEmpire, fromLegacyAgent, fromLegacyPeerCandidate };
