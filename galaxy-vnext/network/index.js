@@ -298,7 +298,7 @@ class GalaxyNetwork extends EventEmitter {
   }
 
   async _onMessage(message, remote) {
-    if (message.length > 8192) return;
+    if (message.length > 65507) return;
     let envelope;
     try { envelope = JSON.parse(message.toString('utf8')); } catch (_) { return; }
     if (!envelope || typeof envelope !== 'object') return;
