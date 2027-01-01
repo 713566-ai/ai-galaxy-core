@@ -80,13 +80,16 @@ test are part of `test:agent-civilization-complete`.
   recorded only from the persisted goal status/progress, never inferred from
   the vote or command acceptance.
 
-Latest complete Agent Civilization CI evidence for the collective import,
-consolidation and governance wiring:
-[run #64 / 53199531495](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53199531495),
-completed successfully. The subsequent planner-scoring integration now reads
-collective success-rate and measured-delta evidence directly from the imported
-Kernel-owned agent knowledge and has an explicit score-adjustment assertion;
-the measured-outcome feedback extension and bounded identifier hardening are now included in the current branch; their latest workflow run is being checked.
+Latest complete Agent Civilization CI evidence for this layer:
+[run #88 / 53200910244](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53200910244)
+completed successfully. The run verifies the complete suite, including
+collective memory import into Kernel-owned agent memory, deterministic
+planner-scoring evidence, accepted governance vote dispatch, shared goal
+creation, and the 5/5 collective execution integration assertions. The test
+uses real Kernel research actions to reach measured goal targets; the feedback
+cycle publishes the per-agent results, reconsolidates them, and confirms the
+updated collective result affects the next deterministic planning pass.
+
 
 ## Implemented in this workstream
 
