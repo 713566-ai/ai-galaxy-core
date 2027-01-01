@@ -92,9 +92,13 @@ function createCollectiveActionExecutor(options = {}) {
         const empire = state.empires[agent.identity.empireId];
         if (!empire || empire.civilizationId !== decision.civilizationId) continue;
         const goal = (agent.goals || []).find(item => item.source === collectiveGoalSource(decision.id));
-        if (!goal || goal.status === 'active') continue;
+        if (!goal) continue;
+        const completed = goal.status === 'completed' && goal.progress >= goal.target;
+        const failed = goal.status === 'failed' || goal.status === 'abandoned';
+        // A status flip alone is not evidence of success: completion must be
+        // backed by the Kernel-measured goal metric reaching its target.
+        if (!completed && !failed) continue;
         report.observed += 1;
-        const completed = goal.status === 'completed';
         const outcomeDigest = crypto.createHash('sha256').update(`${decision.id}:${agentId}`).digest('hex').slice(0, 32);
         const id = `collective_goal_outcome_${outcomeDigest}`;
         if (memory.get(id, { agentId, civilizationId: decision.civilizationId })) {
