@@ -225,9 +225,10 @@ verified until this real two-node test exits 0.
 1. Execute the Composition Runtime, learning-recovery and Agent Factory
    integration tests on a full checkout; fix failures and run the existing
    C1–C20 test files.
-2. Recover the authoritative C1–C20 contract source, then replace unresolved
-   rows with exact requirement-to-code-to-test mappings. Until then the
-   unresolved statuses are intentional.
+2. Recover the original individual C1–C8 contract names/acceptance criteria,
+   exact C9–C16 acceptance documents and the approved C17–C20 canonical
+   specifications. The historical C1–C16 grouping/titles are now restored;
+   missing per-contract acceptance text remains explicitly unresolved.
 3. Run `npm run test:agent-civilization-network` on a full checkout, fix any
    runtime/transport failures, then record the two-node secure-channel evidence.
 4. Restore Factory executable objects only after a separately authorized
