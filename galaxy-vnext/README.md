@@ -111,9 +111,11 @@ Network data is stored under `~/.ai-galaxy/network/` by default:
 `GALAXY_NET_STUN_SERVERS` optionally accepts up to eight RFC 5389 IPv4 STUN
 endpoints, for example `'[{"host":"stun.example.net","port":3478}]'`;
 `GALAXY_NET_STUN_REFRESH_MS` controls refresh (default 300000 ms). STUN uses
-the same bound UDP socket and reports the server-reflexive mapped endpoint in
-health diagnostics. It does not yet publish/nominate that endpoint to peers and
-is not a full ICE/TURN implementation. Run `npm run test:domain11-stun` for the
+the same bound UDP socket and publishes the mapped endpoint inside the signed
+node advertisement. Peers verify the signature, exchange the candidate through
+signed referrals and probe it alongside other endpoints. This is not full
+ICE/TURN: candidate-pair nomination, consent freshness and restart handling
+remain outstanding. Run `npm run test:domain11-stun` for the
 local UDP protocol test.
 Set `GALAXY_NET_LAN_DISCOVERY=1` to enable UDP multicast discovery on the
 local network; optionally override `GALAXY_NET_LAN_MULTICAST_ADDRESS` and
@@ -124,8 +126,8 @@ signed peer referrals and dynamic topology gossip. Peers perform an authenticate
 SecureChannel handshake before they are admitted to the persistent registry.
 Rendezvous-observed UDP endpoints are used for simultaneous UDP hole-punch
 attempts; set `GALAXY_NET_PUBLIC_HOST` when the node has a stable reachable
-public address. Optional STUN Binding diagnostics can identify the NAT-mapped IPv4 endpoint;
-they do not yet exchange or nominate server-reflexive candidates. Symmetric or
-restrictive NAT may still require TURN/relay support and is not claimed as
-universally traversable. VPN/TUN and Tor-like onion routing are
+public address. Optional STUN Binding adds a signed server-reflexive candidate to endpoint
+selection. Symmetric or restrictive NAT may still require TURN/relay support;
+full ICE nomination and consent freshness are not yet implemented, and
+universal NAT traversal is not claimed. VPN/TUN and Tor-like onion routing are
 separate network modes and are not implemented by this discovery runtime.
