@@ -9,7 +9,10 @@ const { assertOwnership } = require('./identity');
 const { spawnAgent, transitionAgent, deleteAgent } = require('./lifecycle');
 const { createGoal, completeGoal, activeGoals, reviseGoals, ensureAutonomousGoal } = require('./goals');
 const { recordTeamContribution, maintainTeams } = require('./cooperation');
-const { runOrganizationCycle } = require('./organizations');
+const {
+  runOrganizationCycle, upgradeGroupToOrganization, contributeResourcesToOrganization,
+  contributeToOrganization, allocateProjectBudget, startProductionProject,
+} = require('./organizations');
 const { createTask, assignTask, startTask, finishTask } = require('./tasks');
 const { addWorking, addKnowledge, retrieveMemory, consolidateMemory } = require('./memory');
 const { sendMessage, deliverPending, markRead, publishSharedKnowledge, delegateTask } = require('./communication');
@@ -20,7 +23,7 @@ const { recordOutcome } = require('./evolution');
 
 const AGENT_OPS = Object.freeze([
   'spawn', 'delete', 'transition', 'cycle', 'act', 'learn', 'goal', 'task',
-  'memory', 'message', 'group', 'scheduler_tick',
+  'memory', 'message', 'group', 'organization', 'scheduler_tick',
 ]);
 const DEV_OPS = Object.freeze([...AGENT_OPS, 'confirm']);
 
@@ -71,6 +74,13 @@ function createDispatcher(bridge) {
       const m = p.message || p;
       if (!m.to && !m.groupId) throw err('schema.invalid', 'message requires to or groupId');
       shortText(String(m.body || m.subject || ''), 'message.body', CAPS.MAX_TEXT_LEN);
+    }
+    if (op === 'organization') {
+      const action = shortText(String(p.action || ''), 'organization.action', 32);
+      if (!['form', 'contribute_resources', 'contribute_treasury', 'allocate_project', 'start_production'].includes(action)) {
+        throw err('schema.invalid', 'invalid organization action');
+      }
+      if (action !== 'form') shortId(p.groupId, 'groupId');
     }
     if (op === 'act') {
       const action = p.action;
@@ -388,6 +398,29 @@ function createDispatcher(bridge) {
           result = { groupId: group.id, members: group.members.length, status: group.status };
           bufferedEmit('agent.group_left', { agentId, groupId: group.id });
         } else throw err('schema.invalid', 'invalid group action');
+        break;
+      }
+      case 'organization': {
+        activeRecord(ac, agentId);
+        const action = p.action;
+        if (action === 'form') {
+          const group = upgradeGroupToOrganization(ac, state, p.groupId, agentId, {
+            name: p.name, charter: p.charter, specialization: p.specialization,
+          }, tick);
+          result = { groupId: group.id, kind: group.kind, specialization: group.org.specialization };
+        } else if (action === 'contribute_resources') {
+          result = contributeResourcesToOrganization(ac, state, p.groupId, agentId, p.amount, tick);
+        } else if (action === 'contribute_treasury') {
+          result = contributeToOrganization(ac, state, p.groupId, agentId, p.amount, tick);
+        } else if (action === 'allocate_project') {
+          result = allocateProjectBudget(ac, p.groupId, agentId, p.project || {}, tick);
+        } else if (action === 'start_production') {
+          result = startProductionProject(ac, state, p.groupId, agentId, p.project || {}, tick);
+        } else throw err('schema.invalid', 'invalid organization action');
+        bufferedEmit('agent.organization_action', {
+          agentId, action, groupId: p.groupId || result.groupId || null,
+          projectId: result.id || null, tick,
+        });
         break;
       }
       default:
