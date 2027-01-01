@@ -60,6 +60,9 @@ async function runNetworkIdentityLifecycleTests() {
       nodeSignature: signNode(identityA, IDENTITY_NODE_PROOF_CONTEXT, enrollment),
     });
     assert.equal(enrollmentResult.accepted, true, 'owner and node proofs enroll identity');
+    const lifecycleDocument = fs.readFileSync(filePath, 'utf8');
+    assert.ok(!lifecycleDocument.includes(identityA.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()),
+      'identity lifecycle store contains public records only, never private key material');
     assert.equal(lifecycle.resolve(identityA.id).status, 'active');
     const activeNetwork = new GalaxyNetwork({
       identity: identityA, identityLifecycle: lifecycle, host: '127.0.0.1', port: 0,
