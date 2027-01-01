@@ -45,7 +45,9 @@ function createCollectiveKnowledge(options = {}) {
           if (!match || match[1] !== agentId) continue;
           const key = match[2];
           const group = evidence.get(key) || new Map();
-          group.set(agentId, { success: match[3] === 'true', delta: Number(match[4]), tick: entry.tick });
+          if (!group.has(agentId)) {
+            group.set(agentId, { success: match[3] === 'true', delta: Number(match[4]), tick: entry.tick });
+          }
           evidence.set(key, group);
         }
       }
