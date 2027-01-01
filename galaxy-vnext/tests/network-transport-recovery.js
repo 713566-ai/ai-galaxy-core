@@ -23,6 +23,10 @@ async function runTransportRecoveryTests() {
   let responseAttempts = 0;
   const send = a._sendDatagram.bind(a);
   const sendB = b._sendDatagram.bind(b);
+  let aEstablishedEvents = 0;
+  let bEstablishedEvents = 0;
+  a.on('secure-peer-established', () => { aEstablishedEvents += 1; });
+  b.on('secure-peer-established', () => { bEstablishedEvents += 1; });
   a._sendDatagram = async (packet, host, port) => {
     if (packet && packet.type === 'SECURE_HELLO' && !dropped) {
       dropped = true;
@@ -60,6 +64,10 @@ async function runTransportRecoveryTests() {
     assert.ok(responseAttempts >= 2,
       'receiver replays its cached signed response when the exact same hello is retransmitted');
     assert.equal(b.secureChannels.get(a.identity.nodeId)?.state, 'established');
+    assert.equal(a.secureChannels.get(b.identity.nodeId)?.localHelloAcknowledged, true);
+    assert.equal(b.secureChannels.get(a.identity.nodeId)?.localHelloAcknowledged, true);
+    assert.equal(aEstablishedEvents, 1, 'handshake retries emit one peer-established lifecycle event');
+    assert.equal(bEstablishedEvents, 1, 'duplicate hellos do not repeat peer-established lifecycle events');
 
     await Promise.all([a.stop(), b.stop()]);
     await Promise.all([a.start(), b.start()]);
