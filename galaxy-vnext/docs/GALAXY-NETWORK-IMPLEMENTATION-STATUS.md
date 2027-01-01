@@ -1,0 +1,74 @@
+# Galaxy Network implementation status
+
+**Status date:** 2027-01-01
+**Scope:** post-architecture implementation addendum for Domain 11 (`GAL-NET`).
+
+## Relationship to canonical architecture evidence
+
+The files under `evidence/galaxy-network/` remain the immutable Task 3 architecture
+baseline and retain their original manifest/checksum contract. Their statements that
+no implementation existed describe the repository at the time that evidence was
+captured. This addendum records subsequent source changes; it does not rewrite or
+silently invalidate the protected architecture evidence.
+
+## Implemented in `galaxy-vnext/network/`
+
+- Ed25519 node identity, signed/expiring peer advertisements and replay-protected
+  peer discovery.
+- Authenticated peer `SecureChannel` transport with AEAD message encryption and
+  replay checks.
+- Optional opaque relay forwarding over one to four relay hops.
+- Origin signature binding the immutable route and end-to-end envelope.
+- Per-hop signature binding the route ID, hop index, forwarding node and next node.
+- Default-deny forwarding callback, per-peer rate limit, replay cache, concurrent
+  duplicate suppression and bounded cache cleanup.
+- Relay capability advertisement, health reporting and shutdown cleanup.
+- Public `GalaxyNetwork.sendViaRelay(...)` API; relay remains disabled unless
+  `network.relay.enabled === true` is configured.
+
+## Verification actually performed
+
+- Canonical VNext regression suite and Domain 4/Galaxy Network workflow run on
+  GitHub Actions with Node.js 24.
+- Unit checks for signed route binding, per-hop proof verification, replay
+  rejection, default-deny policy, concurrent duplicate handling and lifecycle.
+- Localhost UDP integration with four independent GalaxyNetwork instances:
+  origin, two relays and destination. The test verifies end-to-end payload
+  delivery through both relay hops.
+- These are local loopback results. They do not establish cross-network reachability,
+  NAT traversal, Internet-scale operation, anonymity or production security.
+
+## Explicitly not implemented or not qualified
+
+- Tor-equivalent onion routing with layered per-hop encryption and traffic-analysis
+  protections.
+- VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
+  kill-switch or leak qualification.
+- NAT traversal, rendezvous alternatives, cross-network relay fallback or public
+  bootstrap infrastructure.
+- Durable owner-consent grants, revocation and hash-chained consent audit. The
+  relay callback is a local fail-closed policy hook, not a substitute for that store.
+- Multi-host adversarial/privacy qualification and independent cryptographic review.
+- Public relay/exit operation. Bind remains loopback by default; do not expose a
+  node publicly based only on localhost tests.
+
+## Security boundary
+
+Relay mode is opaque forwarding, not anonymity. Origin establishes the existing
+end-to-end SecureChannel directly with the destination before sending through the
+relay path. Relays see their adjacent peers and route metadata; the destination
+must be directly discoverable/reachable for the current handshake. The inner
+application payload is encrypted end-to-end. This mode is not a VPN and does not
+hide the origin from the destination.
+
+## Next engineering boundary
+
+Onion routing must be implemented as a distinct mode with per-hop key agreement,
+layered authenticated encryption, hop-local routing metadata, replay isolation,
+separate parsing and tests that prove no relay learns the full route. It must not
+be represented as complete by the current opaque relay implementation. VPN mode
+must remain a separate protocol and lifecycle.
+
+Before public deployment, complete owner-consent and abuse controls, multi-host
+tests, threat-model/security review and the applicable governance requirements
+recorded in `evidence/galaxy-network/`.
