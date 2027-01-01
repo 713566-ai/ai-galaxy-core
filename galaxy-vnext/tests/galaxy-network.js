@@ -66,6 +66,27 @@ try {
     assert.equal(directory.accept(b, { now: 7000 }).accepted, false);
   });
 
+  test('legacy AI Galaxy agent records migrate into the canonical Agent Factory', () => {
+    const { createAgentFactory } = require('../agents/factory/agentFactory');
+    const factory = createAgentFactory({ registryPath: path.join(temp, 'legacy-agent-registry.json') });
+    const result = factory.importLegacyAgents([
+      { id: 'legacy-scout-01', name: 'Old Scout', power: 0.72, experience: 19, loyalty: 'Aurora' },
+      { id: 'legacy-builder-02', name: 'Old Builder', role: 'builder', power: 0.81, experience: 44 },
+      { id: 'legacy-scout-01', name: 'Duplicate Scout' },
+      { id: '../unsafe-id', name: 'Invalid ID' },
+    ]);
+    assert.equal(result.imported.length, 2);
+    assert.equal(result.imported[0].role, 'analyst');
+    assert.equal(result.imported[1].role, 'worker');
+    assert.equal(result.skipped.length, 0);
+    assert.equal(result.rejected.length, 2);
+    const migrated = factory.registry.find('legacy-scout-01');
+    assert.equal(migrated.creationMetadata.sourceTemplate, 'legacy-agent-import');
+    assert.equal(migrated.configuration.legacy.empireId, '');
+    assert.equal(migrated.configuration.legacy.power, 0.72);
+    assert.equal(migrated.configuration.legacy.experience, 19);
+  });
+
   test('historical P2P peer records become untrusted bootstrap hints only', () => {
     const network = new GalaxyNetwork({
       legacyPeers: [
