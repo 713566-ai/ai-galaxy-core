@@ -81,3 +81,34 @@ same suite on Node.js 24.
 ## Runtime activation and compatibility
 
 The integrated Composition Root is enabled explicitly with `GALAXY_CIVILIZATION_ENABLED=1` (or `GALAXY_COMPOSITION_ROOT_ENABLED=1` / `GALAXY_NETWORK_ENABLED=1`). It defaults off to preserve the pre-existing kernel data directory and prevent a second, empty kernel from shadowing a world created by the legacy runtime layout. In integrated mode the root owns the kernel under its civilization data directory; use a consistent data directory for all restarts. Network binding remains loopback by default.
+
+## Kernel-to-subsystem event routes (bounded integration)
+
+The civilization composition root can activate durable downstream routes with
+`enableDownstreamEventRoutes: true`. The composed runtime enables this option
+when its composition-root contour is explicitly enabled. The default
+composition-root constructor remains opt-in so isolated ingress consumers and
+recovery tests retain explicit ownership of their subscriptions.
+
+The economic ingress routes committed kernel events into the existing
+Business Brain and Economic Learning stores:
+- `economy.trade` → sales experience;
+- `agent.action` → production experience;
+- `agent.learn` → department-performance experience;
+- `agent.task_finished` → project-lifecycle experience.
+
+Both stores receive deterministic event-derived IDs; Economic Learning also
+uses the kernel event ID as its idempotency key. The route records observed
+simulation outcomes only. It does not create real revenue, verified external
+performance, payments, or external commercial actions.
+
+Technology ingress currently classifies in-world research/proposal events as
+kernel-simulation provenance. It deliberately does not convert simulated
+research into external technology evidence or approve/adopt changes. The
+Technology Intelligence adoption and approval lifecycle remains authoritative
+for external technology intake.
+
+Health exposes route activation and bounded counters. Economic Expansion,
+Technology Intelligence knowledge adoption, autonomous cycles, external
+network operation, and financial execution remain separate capabilities and
+are not marked integrated by this route.
