@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const ALLOWED_GROUP_ACTIONS = new Set(['form_team']);
+const ALLOWED_ORGANIZATION_ACTIONS = new Set(['form', 'pool_resources', 'launch_production']);
 const ALLOWED_TASKS = new Set([
   'gather_resources', 'research_module', 'share_knowledge', 'group_coordination',
   'trade_execution', 'dev_analysis', 'dev_spec', 'dev_test', 'dev_review',
@@ -71,15 +72,17 @@ function createCollectiveActionExecutor(options = {}) {
     const goalMatch = /^goal:([a-z_]+)$/.exec(decision.result.option);
     const taskMatch = /^task:([a-z_]+)$/.exec(decision.result.option);
     const groupMatch = /^group:([a-z_]+)$/.exec(decision.result.option);
+    const organizationMatch = /^organization:([a-z_]+)$/.exec(decision.result.option);
     const isGoal = Boolean(goalMatch && ALLOWED_GOALS.has(goalMatch[1]));
     const isTask = Boolean(taskMatch && ALLOWED_TASKS.has(taskMatch[1]));
     const isGroup = Boolean(groupMatch && ALLOWED_GROUP_ACTIONS.has(groupMatch[1]));
-    if (!isGoal && !isTask && !isGroup) {
+    const isOrganization = Boolean(organizationMatch && ALLOWED_ORGANIZATION_ACTIONS.has(organizationMatch[1]));
+    if (!isGoal && !isTask && !isGroup && !isOrganization) {
       throw Object.assign(new Error('accepted option is not an executable organizational action'), {
         code: 'civ_action.unsupported_action',
       });
     }
-    const actionType = isGoal ? goalMatch[1] : isTask ? taskMatch[1] : groupMatch[1];
+    const actionType = isGoal ? goalMatch[1] : isTask ? taskMatch[1] : isGroup ? groupMatch[1] : organizationMatch[1];
     const state = scheduler.kernel.getState();
     const ac = state.agentCivilization && state.agentCivilization.agents || {};
     const targets = decision.electorate.filter(agentId => {
@@ -118,6 +121,68 @@ function createCollectiveActionExecutor(options = {}) {
         civilizationId: decision.civilizationId, targeted: targets.length,
         applied: results.length, results,
       });
+    }
+
+    if (isOrganization && actionType === 'pool_resources') {
+      const organizations = Object.values(state.agentCivilization.groups || {})
+        .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+          group.members.filter(id => targets.includes(id)).length >= 2)
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const organization = organizations[0];
+      if (!organization) throw Object.assign(new Error('no active organization shared by at least two electorate members'), {
+        code: 'civ_action.organization_not_found',
+      });
+      for (const agentId of targets.filter(id => organization.members.includes(id))) {
+        const empire = state.empires[ac[agentId].identity.empireId];
+        const amount = Math.min(10, Math.floor(Math.max(0, empire.resources || 0) * 0.1));
+        if (amount <= 0) { results.push({ agentId, amount: 0, applied: false, skipped: 'no_surplus_resources' }); continue; }
+        const agent = ac[agentId];
+        const contributed = scheduler.command(agentId,
+          agent.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+          {
+            commandId: collectiveGroupCommandId(decision.id, agentId, 'pool_resources'),
+            op: 'organization', action: 'contribute_resources',
+            groupId: organization.id, amount,
+          });
+        const applied = contributed.applied && contributed.applied.status === 'applied';
+        results.push({ agentId, amount, applied, code: applied ? null : contributed.applied && contributed.applied.code });
+        if (!applied) throw Object.assign(new Error(`Kernel rejected resource contribution for ${agentId}`), {
+          code: contributed.applied && contributed.applied.code || 'civ_action.kernel_rejected',
+          partialResults: results,
+        });
+      }
+      return Object.freeze({
+        decisionId, action: 'pool_organization_resources', organizationId: organization.id,
+        civilizationId: decision.civilizationId, targeted: results.length,
+        applied: results.filter(item => item.applied).length, results,
+      });
+    }
+
+    if (isOrganization && actionType === 'launch_production') {
+      const organizations = Object.values(state.agentCivilization.groups || {})
+        .filter(group => group && group.kind === 'organization' && group.status === 'active' &&
+          group.members.includes(targets[0]) && group.leaderId === targets[0])
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const organization = organizations[0];
+      if (!organization) throw Object.assign(new Error('an electorate coordinator must lead an active organization'), {
+        code: 'civ_action.organization_not_found',
+      });
+      const agent = ac[organization.leaderId];
+      const launched = scheduler.command(organization.leaderId,
+        agent.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+        {
+          commandId: collectiveGroupCommandId(decision.id, organization.leaderId, 'launch_production'),
+          op: 'organization', action: 'start_production', groupId: organization.id,
+          project: { title: `Collective production ${decision.id.slice(-8)}` },
+        });
+      if (!launched.applied || launched.applied.status !== 'applied') {
+        throw Object.assign(new Error('Kernel rejected collective production project'), {
+          code: launched.applied && launched.applied.code || 'civ_action.kernel_rejected',
+        });
+      }
+      return Object.freeze({ decisionId, action: 'launch_organization_production',
+        organizationId: organization.id, projectId: launched.result && launched.result.id || null,
+        coordinatorId: organization.leaderId, applied: 1, results: [{ applied: true }] });
     }
 
     if (isGroup) {
@@ -160,6 +225,28 @@ function createCollectiveActionExecutor(options = {}) {
             partialResults: results,
           });
         }
+      }
+      if (isOrganization && actionType === 'form') {
+        const formed = scheduler.command(coordinatorId,
+          coordinator.identity.kind === 'dev' ? 'dev.command' : 'agent.command',
+          {
+            commandId: collectiveGroupCommandId(decision.id, coordinatorId, 'upgrade'),
+            op: 'organization', action: 'form', groupId,
+            name: `Civilization organization ${decision.id.slice(-8)}`,
+            charter: `Autonomous organization established by collective decision ${decision.id}`,
+            specialization: 'engineering',
+          });
+        if (!formed.applied || formed.applied.status !== 'applied') {
+          throw Object.assign(new Error('Kernel rejected organization formation'), {
+            code: formed.applied && formed.applied.code || 'civ_action.kernel_rejected',
+            partialResults: results,
+          });
+        }
+        return Object.freeze({
+          decisionId, action: 'form_civilization_organization', organizationId: groupId,
+          coordinatorId, civilizationId: decision.civilizationId,
+          targeted: targets.length, applied: results.length + 1, results,
+        });
       }
       return Object.freeze({
         decisionId, action: 'form_civilization_team', groupId, coordinatorId,
@@ -291,9 +378,11 @@ function createCollectiveActionExecutor(options = {}) {
     const goal = /^goal:([a-z_]+)$/.exec(option);
     const task = /^task:([a-z_]+)$/.exec(option);
     const group = /^group:([a-z_]+)$/.exec(option);
+    const organization = /^organization:([a-z_]+)$/.exec(option);
     return Boolean((goal && ALLOWED_GOALS.has(goal[1])) ||
       (task && ALLOWED_TASKS.has(task[1])) ||
-      (group && ALLOWED_GROUP_ACTIONS.has(group[1])));
+      (group && ALLOWED_GROUP_ACTIONS.has(group[1])) ||
+      (organization && ALLOWED_ORGANIZATION_ACTIONS.has(organization[1])));
   }
 
   return Object.freeze({ execute, isSupported, reconcile });
@@ -303,4 +392,5 @@ module.exports = {
   createCollectiveActionExecutor, collectiveGoalSource, collectiveTaskSource,
   collectiveTaskId, collectiveGroupId, ALLOWED_COLLECTIVE_GOALS: ALLOWED_GOALS,
   ALLOWED_COLLECTIVE_TASKS: ALLOWED_TASKS, ALLOWED_COLLECTIVE_GROUP_ACTIONS: ALLOWED_GROUP_ACTIONS,
+  ALLOWED_COLLECTIVE_ORGANIZATION_ACTIONS: ALLOWED_ORGANIZATION_ACTIONS,
 };
