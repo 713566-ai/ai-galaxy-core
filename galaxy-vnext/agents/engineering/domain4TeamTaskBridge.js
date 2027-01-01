@@ -10,6 +10,31 @@ function digest(value) {
   return crypto.createHash('sha256').update(canonical(value)).digest('hex');
 }
 function clone(value) { return JSON.parse(canonical(value)); }
+function teamPlanDigest(plan) {
+  return digest({
+    taskId: plan.taskId,
+    objective: plan.objective,
+    rosterRevision: plan.rosterRevision,
+    requirements: plan.requirements,
+    assignments: plan.assignments,
+    memberIds: plan.memberIds,
+    complete: plan.complete === true,
+  });
+}
+function taskContractDigest(task) {
+  return digest({
+    taskId: task.taskId,
+    title: task.title,
+    description: task.description,
+    priority: task.priority,
+    dependencies: task.dependencies,
+    allowedFileScope: task.allowedFileScope,
+    prohibitedOperations: task.prohibitedOperations,
+    acceptanceCriteria: task.acceptanceCriteria,
+    requiredTests: task.requiredTests,
+    executionContour: task.workflowState && task.workflowState.executionContour,
+  });
+}
 
 function createDomain4TeamTaskBridge(options = {}) {
   const { agentFactory, ledger } = options;
@@ -102,7 +127,7 @@ function createDomain4TeamTaskBridge(options = {}) {
       assignments: clone(plan.assignments),
       memberIds: clone(plan.memberIds),
       complete: true,
-      planDigest: digest(plan),
+      planDigest: teamPlanDigest(plan),
       recordedAt: new Date().toISOString(),
       dispatchState: 'NOT_DISPATCHED',
     };
@@ -118,12 +143,12 @@ function createDomain4TeamTaskBridge(options = {}) {
       requiredTests: task.requiredTests || [],
       executionContour: task.executionContour === undefined ? 'internal' : task.executionContour,
     };
-    const taskContractDigest = digest(taskContract);
+    const contractDigest = digest(taskContract);
     const evidence = {
       type: 'domain4.team-assignment',
       version: 1,
       planDigest: durablePlan.planDigest,
-      taskContractDigest,
+      taskContractDigest: contractDigest,
       teamPlan: durablePlan,
     };
     const existing = ledger.get(task.taskId);
@@ -185,6 +210,12 @@ function createDomain4TeamTaskBridge(options = {}) {
     if (!task) throw Object.assign(new Error('team task does not exist'), { code: 'domain4.task_not_found' });
     const evidence = (task.featureEvidence || []).find((item) => item && item.type === 'domain4.team-assignment' && item.version === 1);
     if (!evidence || !evidence.teamPlan) throw Object.assign(new Error('team plan is missing'), { code: 'domain4.team_plan_missing' });
+    if (evidence.teamPlan.planDigest !== teamPlanDigest(evidence.teamPlan) ||
+        evidence.taskContractDigest !== taskContractDigest(task)) {
+      throw Object.assign(new Error('persisted team plan or task contract digest is invalid'), {
+        code: 'domain4.team_evidence_integrity',
+      });
+    }
     const validation = agentFactory.swarmIntelligence.validateTeamPlan(evidence.teamPlan);
     if (!validation.valid || !validation.complete) throw Object.assign(new Error('team plan is stale'), { code: 'domain4.team_plan_rejected', reasons: validation.reasons });
     for (const assignment of evidence.teamPlan.assignments) {
