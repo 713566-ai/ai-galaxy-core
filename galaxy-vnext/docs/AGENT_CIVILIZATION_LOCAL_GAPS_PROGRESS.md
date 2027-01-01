@@ -618,3 +618,10 @@ message after `peer-path-suspect`, confirms that it cannot restore presence,
 then verifies that a newly established secure session can publish presence
 again with a reset sequence. This extends the existing blocked/path-suspect
 coverage; it does not change GAL-NET transport routing or peer identity.
+
+The recovery handler additionally verifies that the peer remains in the
+discovery directory and that its concrete secure-channel state is
+`established` before clearing quarantine. A synthetic or delayed
+`secure-peer-established` event cannot reopen a path-suspect channel. The
+integration test asserts this negative case against real transport state
+rather than treating an emitted event as proof of reconnection.
