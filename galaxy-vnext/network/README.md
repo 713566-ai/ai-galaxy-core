@@ -90,6 +90,20 @@ STUN mapping discovery is not a guarantee of inbound reachability or NAT
 traversal. Existing signed referrals and UDP hole-punch attempts are
 best-effort and do not qualify symmetric-NAT traversal or multi-host reliability.
 
+## Swarm-selected remote task dispatch
+
+Call `SwarmNodeBridge.dispatchTask(task, options)` to let the canonical
+`SwarmIntelligence.composeTeam()` select an eligible remote worker from the
+authenticated roster. Required roles/capabilities are matched against signed
+peer profiles; the selected node must still have an established secure
+channel, authenticated trust and valid local owner consent. The returned
+result includes `selectedNodeId` and the team plan.
+
+The bridge does not automatically fail over to a second worker after a task
+offer may have been delivered. A timeout leaves execution uncertain; silently
+trying another worker could duplicate external side effects. Only failures
+detected during local preflight may move to another selected candidate.
+
 ## Swarm task delivery recovery
 
 Remote Agent Factory task offers use bounded application-level retries over
