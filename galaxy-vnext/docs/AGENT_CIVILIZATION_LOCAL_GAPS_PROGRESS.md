@@ -362,3 +362,7 @@ Organizational consent and retry safety:
 - Project-budget allocation checks for the decision's existing project before
   calculating a new budget, preventing a retry from changing the command payload
   after the first reservation.
+
+The existing organization treasury contribution path now enforces the declared
+`MAX_ORG_TREASURY` cap before debiting an empire. This closes a gap where repeated
+member contributions could exceed the organization treasury capacity.
