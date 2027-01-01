@@ -1,0 +1,82 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createCivilizationCompositionRoot } = require('../civilization/compositionRoot');
+const { createAgentRegistry } = require('../agents/engineering/agentRegistry');
+const { createAgentFactory } = require('../agents/engineering/agentFactory');
+
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-civ-factory-deploy-'));
+const registry = createAgentRegistry(path.join(dataDir, 'factory-registry.json'));
+const agentFactory = createAgentFactory({ registry });
+const auth = { role: 'system', sourceKind: 'system', sourceId: 'factory-deploy-test', tokenId: 'factory-deploy-test', scopes: [] };
+let root;
+
+function submit(kernel, commandId, type, payload) {
+  const result = kernel.submitCommand({ commandId, type, payload }, auth);
+  assert.equal(result.applied.status, 'applied', `${type}: ${result.applied.code}`);
+}
+
+async function main() {
+  try {
+    root = createCivilizationCompositionRoot({ dataDir, agentFactory });
+    const services = root.initialize();
+    assert.equal(root.health().agentFactoryIntegration.enabled, true);
+    submit(services.kernel, 'factory-civ', 'civilization.create', {
+      civilizationId: 'factory-civ', name: 'Factory Civilization',
+    });
+    submit(services.kernel, 'factory-emp', 'empire.create', {
+      empireId: 'factory-emp', name: 'Factory Empire', civilizationId: 'factory-civ',
+    });
+
+    const spec = {
+      id: 'factory-civ-agent',
+      role: 'worker',
+      capabilities: ['completion', 'coding', 'tools'],
+      modelRequirements: { requiredCapabilities: ['completion'] },
+      tools: ['inference-gateway', 'workspace-read'],
+      constraints: { maxAttempts: 2, readOnly: true, requiresHumanApproval: false, allowedFileScope: [], maxToolCalls: 4 },
+      successCriteria: ['Agent is registered and deployed into its civilization.'],
+    };
+    const deployed = services.agentDeployment.deploy({
+      civilizationId: 'factory-civ',
+      empireId: 'factory-emp',
+      specification: spec,
+      worldRole: 'scout',
+      kind: 'world',
+    });
+    assert.equal(deployed.factoryRegistered, true);
+    assert.equal(deployed.worldCreated, true);
+    assert.equal(deployed.lifecycle, 'active');
+    assert.ok(registry.find(spec.id));
+    assert.equal(services.kernel.getState().agentCivilization.agents[spec.id].lifecycle.state, 'active');
+    assert.ok(services.agentDeployment.get(spec.id).factoryAgent);
+    const repeated = services.agentDeployment.deploy({
+      civilizationId: 'factory-civ',
+      empireId: 'factory-emp',
+      specification: spec,
+      worldRole: 'scout',
+      kind: 'world',
+    });
+    assert.equal(repeated.factoryCreated, false);
+    assert.equal(repeated.worldCreated, false);
+    assert.equal(registry.list().filter(item => item.id === spec.id).length, 1);
+
+    await root.stop();
+    process.stdout.write('PASS real Agent Factory registry deployment creates and spawns a Kernel civilization agent\n');
+    process.stdout.write('PASS repeated deployment reuses the existing factory and Kernel identities\n');
+    process.stdout.write('2/2 Agent Factory integration groups passed\n');
+  } finally {
+    if (root && root.state !== 'stopped') {
+      try { await root.stop(); } catch (_) {}
+    }
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+}
+
+main().catch(error => {
+  console.error(error.stack || error);
+  process.exitCode = 1;
+});
