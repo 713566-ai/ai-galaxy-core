@@ -64,9 +64,19 @@ async function runNetworkLoopbackDiscoveryTests() {
 
     const forged = { ...leftFound[0], id: 'f'.repeat(64), nodeId: 'f'.repeat(64) };
     assert.throws(() => restoredLeft.register(forged), /identity|validation/i);
+    assert.throws(() => restoredLeft.register({ ...leftFound[0], authenticated: false }), /identity|validation/i);
     const before = restoredLeft.find(rightIdentity.id);
     assert.throws(() => restoredLeft.update(rightIdentity.id, { publicKeyPem: leftIdentity.publicKeyPem }), /unsupported/i);
+    const updated = restoredLeft.update(rightIdentity.id, { roles: ['peer', 'worker'], lastSeenAt: Date.now() });
+    assert.deepEqual(updated.roles, ['peer', 'worker']);
     assert.equal(restoredLeft.find(rightIdentity.id).publicKeyPem, before.publicKeyPem);
+    const temporaryIdentity = NodeIdentity.create({ profile: { capabilities: ['temporary'], roles: ['test'] } });
+    const temporaryAdvertisement = temporaryIdentity.createAdvertisement({ host: '127.0.0.1', port: 45999 });
+    restoredLeft.register({ ...temporaryAdvertisement, id: temporaryIdentity.id, authenticated: true });
+    assert.equal(restoredLeft.find(temporaryIdentity.id).nodeId, temporaryIdentity.id);
+    assert.equal(restoredLeft.remove(temporaryIdentity.id), true);
+    assert.equal(restoredLeft.find(temporaryIdentity.id), null);
+    assert.equal(restoredLeft.remove(temporaryIdentity.id), false);
 
     const thirdIdentity = NodeIdentity.create({ profile: { capabilities: ['test'], roles: ['observer'] } });
     const thirdAdvertisement = thirdIdentity.createAdvertisement({ port: 12346 });
