@@ -75,6 +75,13 @@ async function runRelayForwarderTests() {
   assert.equal(datagrams.length, 1);
   assert.equal(relay.health().rejected, 1);
 
+  for (const modeProtocol of ['galaxy-net/vpn/1', 'galaxy-net/onion/1']) {
+    bus.emit('secure-message', { from: originIdentity.nodeId, value: { ...packet, protocol: modeProtocol } });
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.equal(datagrams.length, 1, 'VPN and onion frames are not parsed or forwarded by mesh relay');
+  assert.equal(relay.health().forwarded, 1, 'cross-mode packets do not enter mesh forwarding');
+
   const forged = { ...packet, routeId: 'b'.repeat(32), routeIndex: 0 };
   bus.emit('secure-message', { from: 'attacker', value: forged });
   await new Promise((resolve) => setImmediate(resolve));
