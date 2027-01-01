@@ -152,7 +152,13 @@ async function main() {
 
     assert.equal(bridgeA.health().ok, true);
     assert.equal(bridgeB.health().ok, true);
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (20 assertions)\\n');
+
+    // Expired peers must not leave stale civilization/agent presence retained.
+    a.network.directory.prune(Date.now() + 10 * 60 * 1000);
+    assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
+    assert.equal(bridgeA.health().peerPresenceCount, 0);
+
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (22 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
