@@ -649,6 +649,7 @@ class GalaxyNetwork extends EventEmitter {
     const pending = this.pendingHandshakes.get(peer.nodeId);
     if (channel.state === 'established' && pending) {
       clearTimeout(pending.timer);
+      if (pending.retryTimer) clearInterval(pending.retryTimer);
       this.pendingHandshakes.delete(peer.nodeId);
       pending.resolve(channel);
     }
@@ -694,26 +695,42 @@ class GalaxyNetwork extends EventEmitter {
       resolvePending = resolve;
       rejectPending = reject;
     });
-    const timer = setTimeout(() => {
+    const pending = { promise, resolve: resolvePending, reject: rejectPending, timer: null, retryTimer: null };
+    const finishFailure = (error) => {
+      if (this.pendingHandshakes.get(peerNodeId) !== pending) return;
+      clearTimeout(pending.timer);
+      if (pending.retryTimer) clearInterval(pending.retryTimer);
       this.pendingHandshakes.delete(peerNodeId);
-      rejectPending(new Error('secure peer handshake timed out'));
+      rejectPending(error);
+    };
+    pending.timer = setTimeout(() => {
+      finishFailure(new Error('secure peer handshake timed out after UDP retries'));
     }, this.handshakeTimeoutMs);
-    if (typeof timer.unref === 'function') timer.unref();
-    this.pendingHandshakes.set(peerNodeId, { promise, resolve: resolvePending, reject: rejectPending, timer });
-    try {
+    if (typeof pending.timer.unref === 'function') pending.timer.unref();
+    this.pendingHandshakes.set(peerNodeId, pending);
+    const sendHello = async () => {
+      if (this.pendingHandshakes.get(peerNodeId) !== pending || !this.socket) return;
       const endpoints = this._peerEndpoints(peer);
-      if (!endpoints.length) throw new Error('peer has no usable network endpoint');
+      if (!endpoints.length) return;
       this.discoveryStats.holePunchAttempts += endpoints.length;
       const results = await Promise.allSettled(endpoints.map((endpoint) =>
         this._sendDatagram({ type: 'SECURE_HELLO', hello }, endpoint.host, endpoint.port)
       ));
       if (results.every((result) => result.status === 'rejected')) {
-        throw results[0].reason || new Error('all UDP hole-punch attempts failed');
+        this.lastError = { code: 'galaxy_net.handshake_send_failed',
+          message: results[0].reason && results[0].reason.message || 'UDP send failed' };
       }
+    };
+    try {
+      await sendHello();
+      pending.retryTimer = setInterval(() => {
+        sendHello().catch((error) => {
+          this.lastError = { code: 'galaxy_net.handshake_retry_failed', message: error.message };
+        });
+      }, 350);
+      if (typeof pending.retryTimer.unref === 'function') pending.retryTimer.unref();
     } catch (error) {
-      clearTimeout(timer);
-      this.pendingHandshakes.delete(peerNodeId);
-      rejectPending(error);
+      finishFailure(error);
     }
     return promise.then((ready) => ready.health());
   }
@@ -844,6 +861,7 @@ class GalaxyNetwork extends EventEmitter {
     }
     for (const pending of this.pendingHandshakes.values()) {
       clearTimeout(pending.timer);
+      if (pending.retryTimer) clearInterval(pending.retryTimer);
       pending.reject(new Error('Galaxy Network stopped during handshake'));
     }
     this.pendingHandshakes.clear();
