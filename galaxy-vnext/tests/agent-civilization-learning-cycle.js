@@ -28,7 +28,13 @@ try {
   const spawned = scheduler.command('agent-learning', 'agent.command', { op: 'spawn', kind: 'world' });
   assert.equal(spawned.applied.status, 'applied');
 
-  const action = scheduler.command('agent-learning', 'agent.command', { op: 'act', action: { type: 'research' } });
+  const cycle = scheduler.command('agent-learning', 'agent.command', { op: 'cycle' });
+  assert.equal(cycle.applied.status, 'applied');
+  const proposal = kernel.getState().agentCivilization.agents['agent-learning'].status.pendingProposal;
+  assert.ok(proposal && proposal.payload && proposal.payload.action);
+  const action = scheduler.command('agent-learning', 'agent.command', {
+    op: 'act', action: proposal.payload.action,
+  });
   assert.equal(action.applied.status, 'applied');
   const actionResult = kernel.getState().agentCivilization.agents['agent-learning'].status.lastActionResult;
   assert.ok(actionResult && actionResult.decisionId);
