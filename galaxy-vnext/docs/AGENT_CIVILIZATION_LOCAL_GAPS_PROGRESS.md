@@ -9,8 +9,8 @@ test file alone does not establish operational completion.
 ## Scope protection
 
 - All changes in this workstream are under `galaxy-vnext/`.
-- Existing Agent Factory at `agents/engineering/agentFactory.js` is consumed,
-  not rewritten.
+- Domain #4 is extended only with executable `restoreAgent(agentId)`;
+  its existing create/registry/specialize/test behavior is preserved.
 - Provider / Domain #5 and Galaxy Network / Domain #11 source files are not
   modified.
 - Step 1, Remaining Eight, v7, v8-A, v8-B and historical status records are not
@@ -146,24 +146,27 @@ C2, … C16 because no authoritative source ties those numbers to these groups.
   Kernel agent under the configured empire, spawns it through AgentScheduler,
   retains the executable `agent.invoke` object in-process and exposes
   `agentDeployment.invoke()`.
-- If a registry entry exists after process restart, deployment now calls
-  `factory.restoreAgent(agentId)` when that API exists. The current protected
-  Domain #4 factory exports only `createAgent`, `specialize`, `testAgent` and
-  `getAgent`; it does not export `restoreAgent`. The adapter therefore fails
-  closed with `civ_deployment.factory_restore_api_missing`, including the
-  exact required API and dependencies (validated persisted specification,
-  configured inferenceGateway and inferenceResultStore). Adding that method
-  inside `agents/engineering/agentFactory.js` would modify the explicitly
-  protected, CLOSED_WITHIN_MINIMAL_SCOPE Domain #4; it is intentionally not
-  changed in this workstream.
-- Actual inference execution additionally requires the injected Agent Factory
-  to be configured with the real Domain #5 inference gateway; no live model
-  execution is claimed by the registration-only test.
-- `tests/agent-civilization-agent-factory.js` exercises the real factory and
-  registry APIs, Kernel creation/spawn, executable object binding, idempotent
-  deployment, process reconstruction of the registry, and the explicit
-  missing-restore-API failure. It has not yet been executed in a full checkout.
-  Factory executable recovery is BLOCKED by the protected Factory API.
+- Domain #4 now exposes `restoreAgent(agentId)` in both the canonical
+  engineering Factory and the `agents/factory/agentFactory.js` facade.
+  Restoration reads the checksummed persistent registry, reconstructs the
+  specification using the current registry contract (including specialization),
+  re-runs `validateSpecification`, verifies the persisted fields and generated
+  runtime config, rebuilds the executable invoker against the configured
+  inference gateway/result store, and initializes the role runtime/dispatcher.
+  It does not register a duplicate agent or trust serialized executable code.
+- `civilization/agentDeployment.js` calls this API after restart and validates
+  the returned `agent.invoke` runtime before caching it.
+- Actual inference execution requires a configured Domain #5 inference gateway.
+  The Factory restoration test uses the real gateway/router/result-store path
+  with a deterministic test provider; it does not claim live external OAuth
+  provider access.
+- `tests/agent-factory-minimal-scope.js` now exercises process reconstruction,
+  executable restoration, a real Gateway invocation with persisted result,
+  and restoration/invocation after specialization. The complete Agent
+  Civilization script now includes this Domain #4 restore test.
+- `tests/agent-civilization-agent-factory.js` separately exercises Factory
+  deployment, Kernel creation/spawn, executable binding and idempotent
+  deployment. Full test execution remains pending.
 
 ## Galaxy Network integration — selectively imported; runtime test pending
 
@@ -219,15 +222,23 @@ verified until this real two-node test exits 0.
   not yet evidenced.
 - `tests/agent-civilization-learning-recovery.js`: added; not yet executed.
 - `tests/agent-civilization-composition-runtime.js`: added; not yet executed.
-- `tests/agent-civilization-agent-factory.js`: added; not yet executed.
+- `tests/agent-civilization-agent-factory.js`: added; full-checkout execution
+  not yet evidenced.
+- `tests/agent-factory-minimal-scope.js`: extended with executable restore
+  after restart and after specialization, including real Gateway invocation
+  and persisted inference result; execution not yet evidenced.
 - `tests/agent-civilization-galaxy-network.js`: added; exercises real
-  two-node GalaxyNetwork + LoopbackDiscovery + secure bridge; full-checkout
-  execution not yet evidenced.
-- Package scripts registered for the new focused suites, including
-  `npm run test:agent-civilization-complete` (C1–C16 aggregate suite, C17–C20,
-  memory/decision, learning, restart recovery, Composition Runtime, Factory
-  deployment and the real two-node owner-authorized Galaxy Network test).
-- No claim is made that the full C1–C20 suite or full repository suite passes.
+  two-node GalaxyNetwork + LoopbackDiscovery + secure bridge; execution not
+  yet evidenced.
+- Package scripts registered for the new focused suites. The
+  `npm run test:agent-civilization-complete` script includes the C1–C16
+  aggregate suite, C17–C20, memory/decision, learning, restart recovery,
+  Composition Runtime, Factory deployment, Domain #4 executable restore
+  (including specialization), and the real two-node owner-authorized Galaxy
+  Network test.
+- The branch currently has no GitHub Actions workflow run associated with the
+  latest commit. No claim is made that the complete suite or two-node test has
+  passed.
 
 ## Remaining work
 
@@ -240,9 +251,13 @@ verified until this real two-node test exits 0.
    missing per-contract acceptance text remains explicitly unresolved.
 3. Run `npm run test:agent-civilization-network` on a full checkout, fix any
    runtime/transport failures, then record the two-node secure-channel evidence.
-4. Restore Factory executable objects only after a separately authorized
-   Domain #4 API change supplies `restoreAgent(agentId)`; the adapter now
-   invokes that API when available and reports the exact missing contract
-   otherwise. Domain #4 remains untouched.
-5. Run the complete local test suite and record exact exit codes and evidence.
+4. Run the complete suite on a Node.js checkout and fix any actual failures.
+   The current GitHub integration can write branch files but no executable
+   runner or Actions workflow is available in this session; latest commit has
+   no associated workflow run.
+5. Run the real two-node Galaxy Network test and record its exit code and
+   authenticated secure-presence evidence.
+6. Recover missing canonical C1–C8 individual contracts, C9–C16 acceptance
+   criteria and approved C17–C20 specifications. Until source contracts are
+   recovered, the unresolved matrix statuses above remain open.
 
