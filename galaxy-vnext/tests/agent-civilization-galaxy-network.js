@@ -201,13 +201,27 @@ async function main() {
     a.network.emit('peer-blocked', { nodeId: b.identity.id, reason: 'test-block' });
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
+    a.network.emit('secure-message', {
+      from: b.identity.id,
+      value: {
+        protocol: 'galaxy-civilization/1', type: 'civilization_presence',
+        senderNodeId: b.identity.id, sentAt: Date.now(), sequence: 1,
+        data: {
+          civilizations: [{ civilizationId: 'civ-b-recovered', name: 'B Recovered', agentCount: 1 }],
+          agents: [{ agentId: 'agent-b', civilizationId: 'civ-b-recovered' }],
+        },
+      },
+    });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id).civilizations[0].civilizationId, 'civ-b-recovered');
+    a.network.emit('peer-path-suspect', { nodeId: b.identity.id, missedProbes: 3 });
+    assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
 
     // Expired peers must not leave stale civilization/agent presence retained.
     a.network.directory.prune(Date.now() + 10 * 60 * 1000);
     assert.equal(bridgeA.getPeerPresence(b.identity.id), null);
     assert.equal(bridgeA.health().peerPresenceCount, 0);
 
-    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (27 assertions)\\n');
+    process.stdout.write('PASS: real two-node Galaxy Network secure presence integration (29 assertions)\\n');
   } finally {
     for (const bridge of bridges) {
       try { bridge.stop(); } catch (_) {}
