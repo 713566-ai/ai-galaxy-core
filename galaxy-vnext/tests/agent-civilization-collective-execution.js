@@ -527,6 +527,18 @@ try {
   }
   const organizationOutcomes = executor.reconcile();
   assert.ok(organizationOutcomes.organizationProjects.published >= 2);
+  const jointMeasuredOutcomes = memory.query({
+    civilizationId: 'execution-civ', kind: 'measured_learning', limit: 100,
+  }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' })
+    .filter(entry => entry.content.includes(`decision=${jointProductionDecision.id}`));
+  assert.equal(jointMeasuredOutcomes.length, 2);
+  for (const item of jointLaunched.execution.organizations) {
+    const project = completedJoint.groups[item.organizationId].org.projects[item.projectId];
+    const evidence = jointMeasuredOutcomes.find(entry => entry.content.includes(`organization=${item.organizationId}`));
+    assert.ok(evidence);
+    assert.ok(evidence.content.includes(`measuredDelta=${project.outputProduced}`));
+    assert.ok(evidence.content.includes(`outputProduced=${project.outputProduced}`));
+  }
   collective.consolidate({ civilizationId: 'execution-civ' });
   const jointProductionKnowledge = memory.query({
     civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
