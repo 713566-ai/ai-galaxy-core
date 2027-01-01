@@ -183,9 +183,14 @@ class SwarmNodeBridge extends EventEmitter {
     let status = 'completed';
     let result;
     try {
-      result = await this.executeTask(value.task, {
+      const output = await this.executeTask(value.task, {
         taskId: value.taskId, fromNodeId: message.from, dataClass: value.dataClass,
       });
+      const encoded = JSON.stringify(output === undefined ? null : output);
+      if (Buffer.byteLength(encoded, 'utf8') > MAX_TASK_BYTES) {
+        throw Object.assign(new Error('remote task result exceeds 64 KiB'), { code: 'remote_result_too_large' });
+      }
+      result = JSON.parse(encoded);
     } catch (error) {
       status = 'failed';
       result = { code: error.code || 'remote_task_failed', message: String(error.message || error).slice(0, 512) };
