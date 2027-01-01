@@ -108,6 +108,13 @@ Network data is stored under `~/.ai-galaxy/network/` by default:
 `node-identity.json` and `node-registry.json`. Override the directory with
 `GALAXY_NET_DATA_DIR`. `GALAXY_NET_REFRESH_MS` controls periodic discovery;
 `GALAXY_NET_CAPABILITIES` and `GALAXY_NET_LEGACY_PEERS` accept JSON arrays.
+`GALAXY_NET_STUN_SERVERS` optionally accepts up to eight RFC 5389 IPv4 STUN
+endpoints, for example `'[{"host":"stun.example.net","port":3478}]'`;
+`GALAXY_NET_STUN_REFRESH_MS` controls refresh (default 300000 ms). STUN uses
+the same bound UDP socket and reports the server-reflexive mapped endpoint in
+health diagnostics. It does not yet publish/nominate that endpoint to peers and
+is not a full ICE/TURN implementation. Run `npm run test:domain11-stun` for the
+local UDP protocol test.
 Set `GALAXY_NET_LAN_DISCOVERY=1` to enable UDP multicast discovery on the
 local network; optionally override `GALAXY_NET_LAN_MULTICAST_ADDRESS` and
 `GALAXY_NET_LAN_MULTICAST_PORT`. LAN multicast uses TTL 1 and is opt-in.
@@ -117,6 +124,8 @@ signed peer referrals and dynamic topology gossip. Peers perform an authenticate
 SecureChannel handshake before they are admitted to the persistent registry.
 Rendezvous-observed UDP endpoints are used for simultaneous UDP hole-punch
 attempts; set `GALAXY_NET_PUBLIC_HOST` when the node has a stable reachable
-public address. Symmetric or restrictive NAT may still require a relay and is
-not claimed as universally traversable. VPN/TUN and Tor-like onion routing are
+public address. Optional STUN Binding diagnostics can identify the NAT-mapped IPv4 endpoint;
+they do not yet exchange or nominate server-reflexive candidates. Symmetric or
+restrictive NAT may still require TURN/relay support and is not claimed as
+universally traversable. VPN/TUN and Tor-like onion routing are
 separate network modes and are not implemented by this discovery runtime.
