@@ -115,6 +115,29 @@ async function main() {
     }
   };
 
+  await check('composition root routes committed trade events into business history and economic learning', async () => {
+    const { root, services, dataDir } = createRoot('downstream-economic-routes');
+    try {
+      const event = createTrade(services.kernel, 'downstream_route', 7);
+      const started = await root.start();
+      assert.strictEqual(started.downstreamEventRoutes.businessBrain, true);
+      assert.strictEqual(started.downstreamEventRoutes.economicLearning, true);
+      await root.ingresses.economic.drain();
+      const experienceId = `galaxy_event_${require('crypto').createHash('sha256').update(event.eventId).digest('hex').slice(0, 24)}`;
+      const business = services.businessBrain.getBusinessPlan
+        ? services.businessBrain.getBusinessBrainStatus() : null;
+      assert.ok(business);
+      assert.strictEqual(services.economicLearning.getExperiences().filter(
+        (item) => item.experienceId === experienceId
+      ).length, 1);
+      assert.strictEqual(root.downstreamRoutes.stats().economic.businessRecorded, 1);
+      assert.strictEqual(root.downstreamRoutes.stats().economic.learningRecorded, 1);
+      await root.stop();
+    } finally {
+      cleanup(dataDir);
+    }
+  });
+
   await check('ordinary buildEvent kernel source is not trusted by the ingress route', async () => {
     const { root, dataDir } = createRoot('forged-source', {
       ingress: { economic: { authorize: () => true } },
