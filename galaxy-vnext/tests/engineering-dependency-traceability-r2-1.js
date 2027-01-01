@@ -86,13 +86,18 @@ assert.equal(catalog('Core, Core').declarations.filter((item) =>
   item.subsystemId === 'GAL-CORE').length, 2);
 assert.ok(catalog('platform runtime').dependencies.includes('PLATFORM'));
 assert.ok(catalog('provider').dependencies.includes('AI-PROVIDER'));
-assert.ok(catalog('agents').dependencies.includes('AGENT-CIV'));
-assert.ok(catalog('network').dependencies.includes('GAL-NET'));
-assert.ok(catalog('product').dependencies.includes('PRODUCT-FACTORY'));
-assert.deepEqual(catalog('engineering runtime/provider/security').dependencies,
-  ['AI-PROVIDER', 'PLATFORM', 'SHARED-INFRA']);
-assert.deepEqual(catalog('platform/network resources').dependencies,
-  ['GAL-NET', 'PLATFORM']);
+assert.ok(!catalog('agents').dependencies.includes('AGENT-CIV'),
+  'generic agent wording remains unresolved without a canonical alias');
+assert.ok(!catalog('network').dependencies.includes('GAL-NET'),
+  'generic network wording remains unresolved without a canonical alias');
+assert.ok(!catalog('product').dependencies.includes('PRODUCT-FACTORY'),
+  'generic product wording remains unresolved without a canonical alias');
+const engineeringSlash = catalog('engineering runtime/provider/security');
+assert.deepEqual(engineeringSlash.dependencies, ['AI-PROVIDER', 'SHARED-INFRA']);
+assert.ok(engineeringSlash.unresolved.some(item => item.originalDeclaration === 'engineering runtime'));
+const platformSlash = catalog('platform/network resources');
+assert.deepEqual(platformSlash.dependencies, ['PLATFORM']);
+assert.ok(platformSlash.unresolved.some(item => item.originalDeclaration === 'network resources'));
 assert.ok(catalog('Shared identity/security').dependencies.includes('SHARED-INFRA'),
   'documented compound aliases are preserved before slash-list expansion');
 assert.ok(catalog('Shared security; infrastructure mention').unresolved.length > 0,
