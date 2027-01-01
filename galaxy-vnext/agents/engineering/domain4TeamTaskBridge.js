@@ -13,6 +13,7 @@ function clone(value) { return JSON.parse(canonical(value)); }
 
 function createDomain4TeamTaskBridge(options = {}) {
   const { agentFactory, ledger } = options;
+  const controller = options.controller || null;
   if (!agentFactory || !agentFactory.registry ||
       typeof agentFactory.registry.find !== 'function' ||
       !agentFactory.swarmIntelligence ||
@@ -22,6 +23,10 @@ function createDomain4TeamTaskBridge(options = {}) {
   if (!ledger || typeof ledger.add !== 'function' ||
       typeof ledger.get !== 'function' || typeof ledger.transition !== 'function') {
     throw new TypeError('canonical persistent task ledger is required');
+  }
+
+  if (controller !== null && typeof controller.assignTask !== 'function') {
+    throw new TypeError('controller.assignTask is required when a controller is supplied');
   }
 
   function persistTeamTask(input = {}) {
@@ -173,7 +178,28 @@ function createDomain4TeamTaskBridge(options = {}) {
     });
   }
 
-  return Object.freeze({ persistTeamTask });
+  function assignTeamTask(input = {}) {
+    if (!controller) throw Object.assign(new Error('Engineering Controller is required'), { code: 'domain4.controller_unavailable' });
+    if (!input || typeof input !== 'object' || Array.isArray(input) || typeof input.taskId !== 'string' || typeof input.providerId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(input.providerId)) throw new TypeError('taskId and providerId are required');
+    const task = ledger.get(input.taskId);
+    if (!task) throw Object.assign(new Error('team task does not exist'), { code: 'domain4.task_not_found' });
+    const evidence = (task.featureEvidence || []).find((item) => item && item.type === 'domain4.team-assignment' && item.version === 1);
+    if (!evidence || !evidence.teamPlan) throw Object.assign(new Error('team plan is missing'), { code: 'domain4.team_plan_missing' });
+    const validation = agentFactory.swarmIntelligence.validateTeamPlan(evidence.teamPlan);
+    if (!validation.valid || !validation.complete) throw Object.assign(new Error('team plan is stale'), { code: 'domain4.team_plan_rejected', reasons: validation.reasons });
+    const worker = evidence.teamPlan.assignments.find((assignment) => assignment.role === 'worker');
+    if (!worker) throw Object.assign(new Error('team has no worker lead'), { code: 'domain4.worker_assignment_missing' });
+    if (task.status === 'ASSIGNED') {
+      if (task.assignedAgent !== worker.agentId || task.executionProvider !== input.providerId) throw Object.assign(new Error('assignment conflict'), { code: 'domain4.assignment_conflict' });
+      return Object.freeze({ task, assignedAgentId: worker.agentId, providerId: input.providerId, created: false });
+    }
+    if (task.status !== 'READY') throw Object.assign(new Error('task cannot be assigned from ' + task.status), { code: 'domain4.task_state_conflict' });
+    const assigned = controller.assignTask(input.taskId, { agentId: worker.agentId, providerId: input.providerId });
+    if (!assigned || assigned.status !== 'ASSIGNED' || assigned.assignedAgent !== worker.agentId || assigned.executionProvider !== input.providerId) throw Object.assign(new Error('controller assignment was not confirmed'), { code: 'domain4.controller_assignment_unconfirmed' });
+    return Object.freeze({ task: assigned, assignedAgentId: worker.agentId, providerId: input.providerId, created: true });
+  }
+
+  return Object.freeze({ persistTeamTask, assignTeamTask });
 }
 
 module.exports = { createDomain4TeamTaskBridge };
