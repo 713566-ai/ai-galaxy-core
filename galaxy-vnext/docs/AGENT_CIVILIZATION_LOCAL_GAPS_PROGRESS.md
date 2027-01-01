@@ -94,12 +94,19 @@ until canonical requirement text is recovered and current-branch tests pass.
   instance is injected; it does not create a substitute factory.
 - Deployment registers the factory specification, creates the corresponding
   Kernel agent under the configured empire, spawns it through AgentScheduler,
-  and publishes its civilization presence through the optional secure
-  Galaxy Network bridge.
+  retains the executable `agent.invoke` object in-process and exposes
+  `agentDeployment.invoke()`.
+- If a registry entry exists after process restart but its executable object
+  has not been rehydrated, deployment fails closed with
+  `civ_deployment.factory_runtime_not_hydrated`. The protected Factory API
+  currently exposes persisted entries but no runtime hydration operation.
+- Actual inference execution additionally requires the injected Agent Factory
+  to be configured with the real Domain #5 inference gateway; no live model
+  execution is claimed by the registration-only test.
 - `tests/agent-civilization-agent-factory.js` exercises the real factory and
-  registry APIs, Kernel creation/spawn and idempotent repeated deployment.
-- The test has been added but has not yet been executed in a full repository
-  checkout. Integration is implemented but not yet verified.
+  registry APIs, Kernel creation/spawn, executable object binding and
+  idempotent repeated deployment. It has not yet been executed in a full
+  repository checkout. Factory deployment is PARTIAL, not closed.
 
 ## Galaxy Network integration — blocked by branch composition
 
@@ -145,7 +152,10 @@ leaving its protected source unchanged.
 - `tests/agent-civilization-agent-factory.js`: added; not yet executed.
 - No Galaxy Network integration test is claimed: the actual runtime dependency
   is absent from this branch.
-- Package scripts registered for the new focused suites.
+- Package scripts registered for the new focused suites, including
+  `npm run test:agent-civilization-complete` (C1–C16 aggregate suite, C17–C20,
+  memory/decision, learning, restart recovery, Composition Runtime and Factory
+  deployment).
 - No claim is made that the full C1–C20 suite or full repository suite passes.
 
 ## Remaining work
