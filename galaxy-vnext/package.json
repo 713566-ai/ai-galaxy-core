@@ -48,7 +48,8 @@
     "test:a1-persistence-order": "node tests/a1-generator-persistence-order.js",
     "test:domain4-network": "node tests/phase7-1-composition-root.js && node tests/phase7-2-civilization-event-bus.js && node tests/phase7-2-1-event-bus-hardening.js && node tests/phase7-3-subsystem-ingress.js && node tests/phase7-4-root-runtime.js && node tests/galaxy-network.js && node tests/phase7-4-domain4-galaxy-net-integration.js && node tests/phase7-4-runtime-network.js",
     "network": "node run-network.js",
-    "test:domain11-loopback": "node tests/network-loopback-discovery.js"
+    "test:domain11-loopback": "node tests/network-loopback-discovery.js",
+    "test:domain11-consent": "node tests/network-node-consent.js"
   },
   "engines": {
     "node": ">=18"
