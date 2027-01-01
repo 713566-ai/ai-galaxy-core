@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { NodeIdentity, PeerDirectory, GalaxyNetwork } = require('../network');
+const { SecureChannel } = require('../network/secureChannel');
 
 function test(name, fn) {
   fn();
@@ -99,6 +100,46 @@ try {
     assert.equal(network.seedNodes[0].host, '127.0.0.1');
     assert.equal(network.legacyPeerCandidates.get('127.0.0.1:4210').trust, 'unverified');
     assert.equal(network.directory.list().length, 0, 'legacy records are never trusted as authenticated peers');
+  });
+
+
+  test('X25519 authenticated handshake derives matching AES-GCM channels', () => {
+    const alice = NodeIdentity.loadOrCreate();
+    const bob = NodeIdentity.loadOrCreate();
+    const alicePeer = { nodeId: bob.nodeId, publicKeyPem: bob.publicKeyPem };
+    const bobPeer = { nodeId: alice.nodeId, publicKeyPem: alice.publicKeyPem };
+    const aliceChannel = new SecureChannel(alice, alicePeer);
+    const bobChannel = new SecureChannel(bob, bobPeer);
+    const aliceHello = aliceChannel.createHello();
+    const bobHello = bobChannel.createHello();
+    const aliceResult = aliceChannel.acceptHello(bobHello);
+    const bobResult = bobChannel.acceptHello(aliceHello);
+    assert.equal(aliceResult.accepted, true);
+    assert.equal(bobResult.accepted, true);
+    assert.equal(aliceChannel.health().sessionId, bobChannel.health().sessionId);
+    const envelope = aliceChannel.encrypt({ type: 'agent.task', payload: { id: 'task-1' } });
+    const opened = bobChannel.decrypt(envelope);
+    assert.equal(opened.accepted, true);
+    assert.deepEqual(opened.value, { type: 'agent.task', payload: { id: 'task-1' } });
+    assert.equal(bobChannel.decrypt(envelope).reason, 'replay');
+  });
+
+  test('secure channel rejects identity substitution, tampering and replayed hellos', () => {
+    const alice = NodeIdentity.loadOrCreate();
+    const bob = NodeIdentity.loadOrCreate();
+    const mallory = NodeIdentity.loadOrCreate();
+    const channel = new SecureChannel(alice, { nodeId: bob.nodeId, publicKeyPem: bob.publicKeyPem });
+    const forged = new SecureChannel(mallory, { nodeId: alice.nodeId, publicKeyPem: alice.publicKeyPem }).createHello();
+    assert.equal(channel.acceptHello(forged).accepted, false);
+    const bobChannel = new SecureChannel(bob, { nodeId: alice.nodeId, publicKeyPem: alice.publicKeyPem });
+    const hello = bobChannel.createHello();
+    const first = channel.acceptHello(hello);
+    assert.equal(first.accepted, true);
+    assert.equal(channel.acceptHello(hello).reason, 'replay');
+    const aliceChannel = new SecureChannel(alice, { nodeId: bob.nodeId, publicKeyPem: bob.publicKeyPem });
+    aliceChannel.acceptHello(bobChannel.localHello);
+    const packet = aliceChannel.encrypt({ value: 7 });
+    assert.equal(channel.decrypt({ ...packet, ciphertext: Buffer.from('tampered').toString('base64') }).accepted, false);
   });
 
   test('network capability advertisement composes with Domain 4 factory metadata', () => {
