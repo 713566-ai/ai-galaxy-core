@@ -476,6 +476,7 @@ function createAgentFactory(options = {}) {
         tools: before.tools.slice(),
         constraints: clone(before.constraints),
         modelRequirements: clone(before.modelRequirements),
+        successCriteria: clone(before.successCriteria || []),
       }),
       patch: clone(patch),
       to: Object.freeze({
@@ -484,6 +485,7 @@ function createAgentFactory(options = {}) {
         tools: after.tools.slice(),
         constraints: clone(after.constraints),
         modelRequirements: clone(after.modelRequirements),
+        successCriteria: clone(after.successCriteria || []),
       }),
       compatibilityVerified: result.compatibleWithExistingRoles === true,
     });
@@ -523,6 +525,92 @@ function createAgentFactory(options = {}) {
     });
   }
 
+  function rollbackSpecialization(agentId) {
+    const before = registry.find(agentId);
+    if (!before) {
+      throw Object.assign(new Error(`agent is not registered: ${agentId}`), {
+        code: 'agent.not_registered',
+      });
+    }
+    const history = Array.isArray(before.specializationHistory)
+      ? before.specializationHistory.slice() : [];
+    const previous = history[history.length - 1];
+    if (!previous || !previous.from || typeof previous.from.role !== 'string') {
+      throw Object.assign(new Error('no reversible specialization history exists'), {
+        code: 'agent.rollback_unavailable',
+      });
+    }
+    const current = {
+      role: before.role,
+      capabilities: clone(before.capabilities),
+      tools: clone(before.tools),
+      constraints: clone(before.constraints),
+      modelRequirements: clone(before.modelRequirements),
+      successCriteria: clone(before.successCriteria || []),
+    };
+    const target = previous.from;
+    const result = core.specialize(agentId, {
+      role: target.role,
+      capabilities: target.capabilities,
+      tools: target.tools,
+      constraints: target.constraints,
+      modelRequirements: target.modelRequirements,
+      successCriteria: Array.isArray(target.successCriteria)
+        ? target.successCriteria : before.successCriteria,
+    });
+    const restored = registry.find(agentId);
+    const rollbackEntry = Object.freeze({
+      operation: 'rollback',
+      rollbackOf: previous.changedAt || null,
+      changedAt: new Date().toISOString(),
+      from: Object.freeze(current),
+      to: Object.freeze({
+        role: restored.role,
+        capabilities: clone(restored.capabilities),
+        tools: clone(restored.tools),
+        constraints: clone(restored.constraints),
+        modelRequirements: clone(restored.modelRequirements),
+        successCriteria: clone(restored.successCriteria || []),
+      }),
+      compatibilityVerified: result.compatibleWithExistingRoles === true,
+    });
+    history.push(rollbackEntry);
+    const originalIdentity = before.originalIdentity || Object.freeze({
+      agentId,
+      role: previous.from.role,
+      createdAt: before.registeredAt,
+    });
+    const lifecycle = {
+      ...(isPlainObject(before.lifecycle) ? before.lifecycle : {}),
+      status: 'SPECIALIZATION_ROLLED_BACK',
+      state: 'active',
+      updatedAt: rollbackEntry.changedAt,
+    };
+    const specializationMetadata = {
+      specialized: restored.role !== originalIdentity.role,
+      originalRole: originalIdentity.role,
+      currentRole: restored.role,
+      updatedAt: rollbackEntry.changedAt,
+      history,
+    };
+    registry.update(agentId, {
+      originalIdentity,
+      specializationHistory: history,
+      lifecycle,
+      specializationMetadata,
+    });
+    syncSwarmMember(agentId);
+    return Object.freeze({
+      ...result,
+      operation: 'rollback',
+      rollbackOf: rollbackEntry.rollbackOf,
+      originalIdentity,
+      specializationHistory: history,
+      lifecycle,
+      specializationMetadata,
+    });
+  }
+
   function restore() {
     return Object.freeze({
       restoredAt: new Date().toISOString(),
@@ -541,6 +629,7 @@ function createAgentFactory(options = {}) {
     registerAgent,
     importLegacyAgents,
     specialize,
+    rollbackSpecialization,
     testAgent: core.testAgent,
     getAgent: core.getAgent,
     restore,
