@@ -65,7 +65,12 @@ async function runTransportRecoveryTests() {
       'receiver replays its cached signed response when the exact same hello is retransmitted');
     assert.equal(b.secureChannels.get(a.identity.nodeId)?.state, 'established');
     assert.equal(a.secureChannels.get(b.identity.nodeId)?.localHelloAcknowledged, true);
-    assert.equal(b.secureChannels.get(a.identity.nodeId)?.localHelloAcknowledged, true);
+    assert.equal(b.secureChannels.get(a.identity.nodeId)?.localHelloAcknowledged, true, JSON.stringify({
+      aError: a.lastError, bError: b.lastError,
+      aChannel: a.secureChannels.get(b.identity.nodeId)?.health(),
+      bChannel: b.secureChannels.get(a.identity.nodeId)?.health(),
+      responseAttempts, droppedResponse,
+    }));
     assert.equal(aEstablishedEvents, 1, 'handshake retries emit one peer-established lifecycle event');
     assert.equal(bEstablishedEvents, 1, 'duplicate hellos do not repeat peer-established lifecycle events');
 
