@@ -110,6 +110,12 @@ function createCivilizationNetworkBridge(options = {}) {
     });
   }
 
+  function onPeerUnavailable(event) {
+    if (!event || typeof event.nodeId !== 'string') return;
+    remotePresence.delete(event.nodeId);
+    remoteSequences.delete(event.nodeId);
+  }
+
   function pruneRemotePresence() {
     const activePeerIds = new Set(network.directory.list().map(peer => peer.nodeId));
     for (const nodeId of remotePresence.keys()) {
@@ -181,6 +187,8 @@ function createCivilizationNetworkBridge(options = {}) {
       }
       network.on('secure-peer-established', onSecurePeerEstablished);
       network.on('secure-message', onSecureMessage);
+      network.on('peer-blocked', onPeerUnavailable);
+      network.on('peer-path-suspect', onPeerUnavailable);
       started = true;
       for (const peer of network.directory.list()) {
         if (peer.nodeId === network.identity.nodeId) continue;
@@ -235,6 +243,8 @@ function createCivilizationNetworkBridge(options = {}) {
       if (!started) return health();
       network.off('secure-peer-established', onSecurePeerEstablished);
       network.off('secure-message', onSecureMessage);
+      network.off('peer-blocked', onPeerUnavailable);
+      network.off('peer-path-suspect', onPeerUnavailable);
       started = false;
       return health();
     },
