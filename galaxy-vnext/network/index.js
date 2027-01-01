@@ -728,8 +728,18 @@ class GalaxyNetwork extends EventEmitter {
       identityStatus: this.identityLifecycle ? this.identityLifecycle.resolve(this.identity.nodeId).status : 'unmanaged',
       address: { host: this.host, publicHost: this.publicHost, port: this.port },
       peers: this.directory.stats(),
-      discovery: { ...this.discoveryStats, endpointCandidates: this.endpointCandidates.size,
-        topologyNodes: this.topology().length, fanout: this.discoveryFanout },
+      discovery: {
+        ...this.discoveryStats,
+        endpointCandidates: this.endpointCandidates.size,
+        topologyNodes: this.topology().length,
+        fanout: this.discoveryFanout,
+        natTraversal: {
+          strategy: 'rendezvous-assisted-udp-hole-punch',
+          enabled: this.state === 'started',
+          requiresReachableRendezvous: true,
+          symmetricNat: 'may-require-relay',
+        },
+      },
       registry: this.registry
         ? { enabled: true, persistent: Boolean(this.registry.filePath), nodeCount: this.registry.list().length }
         : { enabled: false, persistent: false, nodeCount: 0 },
