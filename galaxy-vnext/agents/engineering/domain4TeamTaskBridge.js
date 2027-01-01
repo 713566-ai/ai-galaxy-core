@@ -63,6 +63,11 @@ function createDomain4TeamTaskBridge(options = {}) {
     if (!task || typeof task !== 'object' || Array.isArray(task)) {
       throw new TypeError('task contract is required');
     }
+    if (!plan || plan.taskId !== task.taskId) {
+      throw Object.assign(new Error('team plan taskId must exactly match the persisted taskId'), {
+        code: 'domain4.task_identity_mismatch',
+      });
+    }
     const validation = agentFactory.swarmIntelligence.validateTeamPlan(plan);
     if (!validation.valid || !validation.complete) {
       throw Object.assign(new Error('team plan is stale, incomplete, or invalid'), {
