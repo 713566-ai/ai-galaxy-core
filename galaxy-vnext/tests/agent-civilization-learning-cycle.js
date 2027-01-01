@@ -47,6 +47,17 @@ try {
   assert.ok(memory.get(result.sharedMemoryId, { agentId: 'agent-learning', civilizationId: 'civ-learning' }));
   const visibleToPeer = memory.query({ kind: 'measured_learning' }, { agentId: 'agent-peer', civilizationId: 'civ-learning' });
   assert.equal(visibleToPeer.length, 1);
+
+  const duplicate = learning.recordOutcome({
+    agentId: 'agent-learning',
+    decisionId: actionResult.decisionId,
+    success: actionResult.success,
+    measuredDelta: actionResult.measuredDelta,
+  });
+  assert.equal(duplicate.duplicate, true);
+  assert.equal(memory.query({ kind: 'measured_learning' }, { agentId: 'agent-peer', civilizationId: 'civ-learning' }).length, 1);
+  assert.equal(kernel.getState().agentCivilization.agents['agent-learning'].actionHistory.filter(x => x.decisionId === actionResult.decisionId).length, 1);
+
   process.stdout.write('PASS measured Kernel outcome updates agent skill/history and publishes durable civilization learning\n');
   process.stdout.write('1/1 integration assertions passed\n');
 } finally {
