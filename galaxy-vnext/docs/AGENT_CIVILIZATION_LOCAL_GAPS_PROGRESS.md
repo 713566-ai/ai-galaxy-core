@@ -475,3 +475,11 @@ was corrected: finished-goods production now depends on the existing
 `tech_industrial_assembly` technology, and industrial/research services on
 `tech_empirical_method`. This removes references to technology identifiers that
 do not exist in the canonical organization technology tree.
+
+Supply resilience now includes preventive diversification, not only post-failure
+recovery. When measured inbound supply concentration reaches 65% or more, an
+organization with sufficient treasury searches for an eligible supplier outside
+its current supplier set and proposes a bounded, installment-based resource trade.
+Conflicts, inadequate supplier balances, and existing trade blocks remain enforced.
+The C19 integration test verifies that an alternate supplier is approached while
+the primary supplier is still operational, before inducing the outage/recovery case.
