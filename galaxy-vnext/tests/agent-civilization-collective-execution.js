@@ -347,6 +347,8 @@ try {
   const completedProduction = organizationState.groups[organizationId].org.projects[productionProject.id];
   assert.equal(completedProduction.status, 'completed');
   assert.equal(completedProduction.outputIssued, true);
+  assert.ok(Number.isFinite(completedProduction.outputProduced));
+  assert.ok(completedProduction.outputProduced >= 0 && completedProduction.outputProduced <= completedProduction.outputAmount);
   assert.ok(organizationState.groups[organizationId].org.productionStats.completedProduction >= 1);
   const budgetProjectOutcome = executor.reconcile();
   assert.ok(budgetProjectOutcome.organizationProjects.published >= 1);
@@ -520,6 +522,8 @@ try {
     const project = completedJoint.groups[item.organizationId].org.projects[item.projectId];
     assert.equal(project.status, 'completed');
     assert.equal(project.outputIssued, true);
+    assert.ok(Number.isFinite(project.outputProduced));
+    assert.ok(project.outputProduced >= 0 && project.outputProduced <= project.outputAmount);
   }
   const organizationOutcomes = executor.reconcile();
   assert.ok(organizationOutcomes.organizationProjects.published >= 2);
