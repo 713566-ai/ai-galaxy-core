@@ -114,15 +114,24 @@ class NodeIdentity {
     const now = Number.isSafeInteger(options.now) ? options.now : Date.now();
     const ttlMs = Number.isSafeInteger(options.ttlMs)
       ? Math.max(5000, Math.min(options.ttlMs, 5 * 60_000)) : 60_000;
+    const capabilities = options.capabilities === undefined
+      ? this.profile.capabilities.slice() : normalizeList(options.capabilities, 'capabilities');
+    const roles = options.roles === undefined
+      ? this.profile.roles.slice() : normalizeList(options.roles, 'roles');
+    const profile = Object.freeze({
+      ...this.profile,
+      capabilities: Object.freeze(capabilities.slice()),
+      roles: Object.freeze(roles.slice()),
+    });
     const payload = {
       protocol: 'galaxy-net/1',
       nodeId: this.id,
       publicKeyPem: this.publicKeyPem,
       host: typeof options.host === 'string' ? options.host : '127.0.0.1',
       port: Number.isInteger(options.port) && options.port >= 0 && options.port <= 65535 ? options.port : 0,
-      capabilities: this.profile.capabilities.slice(),
-      roles: this.profile.roles.slice(),
-      profile: this.profile,
+      capabilities,
+      roles,
+      profile,
       issuedAt: now,
       expiresAt: now + ttlMs,
       nonce: crypto.randomBytes(16).toString('hex'),
