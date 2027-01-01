@@ -741,7 +741,6 @@ class GalaxyNetwork extends EventEmitter {
     if (!hello || typeof hello.nodeId !== 'string' || this.blockedPeers.has(hello.nodeId)) return;
     const peer = this._peerForRemote(hello.nodeId, remote);
     if (!peer) return;
-    this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
     let channel = this.secureChannels.get(peer.nodeId);
     let created = !channel;
     if (channel && channel.state === 'established' && channel.remoteHello &&
@@ -768,6 +767,7 @@ class GalaxyNetwork extends EventEmitter {
       this.lastError = { code: 'galaxy_net.handshake_rejected', reason: result.reason };
       return;
     }
+    this._rememberEndpoint(peer.nodeId, remote, 'authenticated-handshake-source');
     if (created || !hadLocalHello) {
       this._sendDatagram({ type: 'SECURE_HELLO', hello: result.response }, remote.address, remote.port)
         .catch((error) => {
