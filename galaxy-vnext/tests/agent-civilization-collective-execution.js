@@ -169,12 +169,14 @@ try {
   assert.equal(coordinatorTasks.length, 1);
   assert.equal(peerTasks.length, 1);
   assert.equal(coordinatorTasks[0].status, 'assigned');
-  assert.equal(coordinatorTasks[0].assigneeId, 'execution-agent-b');
+  assert.equal(coordinatorTasks[0].assigneeId, 'execution-agent-a');
+  assert.equal(coordinatorTasks[0].creatorId, 'execution-agent-b');
+  assert.equal(coordinatorTasks[0].delegatedFrom, 'execution-agent-b');
+  assert.ok(coordinatorTasks[0].payload.delegationMessageId);
   assert.equal(peerTasks[0].status, 'assigned');
-  assert.equal(peerTasks[0].assigneeId, 'execution-agent-a');
+  assert.equal(peerTasks[0].assigneeId, 'execution-agent-b');
   assert.equal(peerTasks[0].creatorId, 'execution-agent-b');
-  assert.equal(peerTasks[0].delegatedFrom, 'execution-agent-b');
-  assert.ok(peerTasks[0].payload.delegationMessageId);
+  assert.equal(peerTasks[0].delegatedFrom, null);
   const repeatedTasks = executor.execute(taskDecision.id);
   assert.equal(repeatedTasks.applied, 2);
   const afterRetry = kernel.getState().agentCivilization;
