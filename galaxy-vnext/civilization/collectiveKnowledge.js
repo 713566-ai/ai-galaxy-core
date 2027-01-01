@@ -11,6 +11,18 @@ function hash(value) {
  * Only civilization-visible memory is queried; Kernel state supplies current
  * membership and the memory service enforces per-agent read visibility.
  */
+const BASE_EVIDENCE_FIELDS = Object.freeze(['agent', 'decision', 'action', 'success', 'measuredDelta']);
+const EVIDENCE_SCHEMAS = Object.freeze({
+  kernel_committed_learning: Object.freeze([...BASE_EVIDENCE_FIELDS, 'skill']),
+  kernel_measured_collective_goal_outcome: BASE_EVIDENCE_FIELDS,
+  kernel_measured_collective_task_outcome: BASE_EVIDENCE_FIELDS,
+  kernel_measured_organization_project_outcome: Object.freeze([
+    ...BASE_EVIDENCE_FIELDS, 'organization', 'specialization', 'techId', 'outputKind',
+    'outputAmount', 'outputProduced', 'budget', 'joint',
+  ]),
+});
+const TRUSTED_EVIDENCE_SOURCES = new Set(Object.keys(EVIDENCE_SCHEMAS));
+
 function parseMeasuredEvidence(entry, agentId) {
   if (!entry || typeof entry.content !== 'string') return null;
   const fields = Object.create(null);
@@ -22,17 +34,7 @@ function parseMeasuredEvidence(entry, agentId) {
     if (!value || Object.prototype.hasOwnProperty.call(fields, key)) return null;
     fields[key] = value;
   }
-  const base = ['agent', 'decision', 'action', 'success', 'measuredDelta'];
-  const schemas = {
-    kernel_committed_learning: [...base, 'skill'],
-    kernel_measured_collective_goal_outcome: base,
-    kernel_measured_collective_task_outcome: base,
-    kernel_measured_organization_project_outcome: [
-      ...base, 'organization', 'specialization', 'techId', 'outputKind',
-      'outputAmount', 'outputProduced', 'budget', 'joint',
-    ],
-  };
-  const required = schemas[entry.source];
+  const required = EVIDENCE_SCHEMAS[entry.source];
   if (!required || Object.keys(fields).length !== required.length ||
       required.some(key => !Object.prototype.hasOwnProperty.call(fields, key)) ||
       fields.agent !== agentId ||
@@ -89,13 +91,7 @@ function createCollectiveKnowledge(options = {}) {
           // Civilization-visible queries return peer entries too; only the
           // authenticated owner is evaluated in this agent's evidence pass.
           if (entry.ownerAgentId !== agentId) continue;
-          const trustedSources = new Set([
-            'kernel_committed_learning',
-            'kernel_measured_collective_goal_outcome',
-            'kernel_measured_collective_task_outcome',
-            'kernel_measured_organization_project_outcome',
-          ]);
-          if (!trustedSources.has(entry.source)) {
+          if (!TRUSTED_EVIDENCE_SOURCES.has(entry.source)) {
             report.rejectedUntrustedEvidence += 1;
             continue;
           }
