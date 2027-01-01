@@ -117,6 +117,11 @@ assert.deepEqual(refs.get('F-CORE-002').exactLines, []);
 
 const architecture = createMasterSpecIngestor(path.resolve(__dirname, '..')).ingest()
   .canonicalArchitecture;
+console.log('DEV008_CATALOG_DEPENDENCIES', JSON.stringify(
+  architecture.subsystems.map(({ id, dependencies, unresolvedCatalogDependencies }) => ({
+    id, dependencies, unresolved: unresolvedCatalogDependencies.map(item => item.originalDeclaration),
+  })),
+));
 assert.equal(architecture.features.length, 73,
   'the current feature total is derived from the actual registry, not the earlier report');
 assert.ok(architecture.findings.some((item) =>
