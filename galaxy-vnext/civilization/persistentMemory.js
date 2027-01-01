@@ -10,9 +10,7 @@ const MAX_TEXT = 12000;
 const VISIBILITY = new Set(['private', 'agents', 'civilization']);
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
-function digest(value) {
-  return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
-}
+function digest(value) { return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
 function requiredString(value, name, max = 160) {
   if (typeof value !== 'string' || !value.trim() || value.length > max) {
     throw Object.assign(new TypeError(`${name} is invalid`), { code: 'civ_memory.invalid' });
@@ -28,9 +26,7 @@ function actorId(actor) {
 
 function createPersistentCivilizationMemory(options = {}) {
   const statePath = options.statePath;
-  if (typeof statePath !== 'string' || !path.isAbsolute(statePath)) {
-    throw new TypeError('statePath must be an absolute path');
-  }
+  if (typeof statePath !== 'string' || !path.isAbsolute(statePath)) throw new TypeError('statePath must be an absolute path');
   const maxEntries = Math.max(1, Math.min(MAX_ENTRIES, options.maxEntries || MAX_ENTRIES));
   fs.mkdirSync(path.dirname(statePath), { recursive: true, mode: 0o700 });
   let state = { version: VERSION, revision: 0, entries: {} };
@@ -39,14 +35,23 @@ function createPersistentCivilizationMemory(options = {}) {
     const body = { version: VERSION, revision: next.revision, entries: next.entries };
     const record = { ...body, checksum: digest(body) };
     const lockPath = `${statePath}.lock`;
-    let lockFd;
-    let lockOwned = false;
-    let tempPath;
+    let lockFd; let lockOwned = false; let tempPath;
     try {
       lockFd = fs.openSync(lockPath, 'wx', 0o600);
       lockOwned = true;
       fs.writeFileSync(lockFd, JSON.stringify({ pid: process.pid, revision: next.revision }));
       fs.fsyncSync(lockFd);
+      let diskRevision = null;
+      try {
+        const disk = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+        const diskBody = { version: disk.version, revision: disk.revision, entries: disk.entries };
+        if (disk.version !== VERSION || disk.checksum !== digest(diskBody)) throw new Error('on-disk memory checksum invalid');
+        diskRevision = disk.revision;
+      } catch (readError) { if (readError.code !== 'ENOENT') throw readError; }
+      if ((diskRevision === null && next.revision !== 0) ||
+          (diskRevision !== null && diskRevision !== next.revision - 1)) {
+        throw Object.assign(new Error('civilization memory writer is stale; reopen before writing'), { code: 'civ_memory.stale_writer' });
+      }
       tempPath = `${statePath}.${process.pid}.${crypto.randomBytes(8).toString('hex')}.tmp`;
       const fd = fs.openSync(tempPath, 'wx', 0o600);
       try { fs.writeFileSync(fd, JSON.stringify(record)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
@@ -54,7 +59,7 @@ function createPersistentCivilizationMemory(options = {}) {
       try {
         const dirFd = fs.openSync(path.dirname(statePath), 'r');
         try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
-      } catch (_) { /* directory fsync is not available on every platform */ }
+      } catch (_) {}
       state = next;
     } catch (error) {
       if (tempPath) try { fs.unlinkSync(tempPath); } catch (_) {}
@@ -68,17 +73,15 @@ function createPersistentCivilizationMemory(options = {}) {
   try {
     const loaded = JSON.parse(fs.readFileSync(statePath, 'utf8'));
     const body = { version: loaded.version, revision: loaded.revision, entries: loaded.entries };
-    if (!loaded || loaded.version !== VERSION || !Number.isSafeInteger(loaded.revision) ||
-        loaded.revision < 0 || !loaded.entries || typeof loaded.entries !== 'object' ||
-        Array.isArray(loaded.entries) || Object.keys(loaded.entries).length > maxEntries ||
-        loaded.checksum !== digest(body)) {
+    if (!loaded || loaded.version !== VERSION || !Number.isSafeInteger(loaded.revision) || loaded.revision < 0 ||
+        !loaded.entries || typeof loaded.entries !== 'object' || Array.isArray(loaded.entries) ||
+        Object.keys(loaded.entries).length > maxEntries || loaded.checksum !== digest(body)) {
       throw Object.assign(new Error('civilization memory schema/checksum invalid'), { code: 'civ_memory.corrupt' });
     }
     for (const [id, entry] of Object.entries(loaded.entries)) {
-      if (!entry || entry.id !== id || typeof entry.content !== 'string' ||
-          !VISIBILITY.has(entry.visibility) || typeof entry.ownerAgentId !== 'string' ||
-          typeof entry.civilizationId !== 'string' || !Array.isArray(entry.readers) ||
-          entry.readers.some(x => typeof x !== 'string')) {
+      if (!entry || entry.id !== id || typeof entry.content !== 'string' || !VISIBILITY.has(entry.visibility) ||
+          typeof entry.ownerAgentId !== 'string' || typeof entry.civilizationId !== 'string' ||
+          !Array.isArray(entry.readers) || entry.readers.some(x => typeof x !== 'string')) {
         throw Object.assign(new Error(`invalid civilization memory entry: ${id}`), { code: 'civ_memory.corrupt' });
       }
     }
@@ -95,7 +98,6 @@ function createPersistentCivilizationMemory(options = {}) {
     if (entry.visibility === 'agents') return entry.readers.includes(id);
     return false;
   }
-
   function append(input, actor) {
     const writer = actorId(actor);
     const civilizationId = requiredString(input.civilizationId || actor.civilizationId, 'civilizationId');
@@ -106,8 +108,7 @@ function createPersistentCivilizationMemory(options = {}) {
     const visibility = input.visibility || 'private';
     if (!VISIBILITY.has(visibility)) throw new TypeError('visibility is invalid');
     const readers = visibility === 'agents'
-      ? [...new Set((input.readers || []).map(x => requiredString(x, 'readerId')))].sort()
-      : [];
+      ? [...new Set((input.readers || []).map(x => requiredString(x, 'readerId')))].sort() : [];
     const id = input.id || `cm_${digest({ civilizationId, writer, content, tick: input.tick || 0, kind: input.kind || 'observation' }).slice(0, 24)}`;
     requiredString(id, 'id');
     const entry = {
@@ -129,12 +130,10 @@ function createPersistentCivilizationMemory(options = {}) {
     writeState(next);
     return clone(entry);
   }
-
   function query(queryInput = {}, actor) {
     const terms = String(queryInput.terms || '').toLowerCase().split(/[^a-z0-9_:-]+/).filter(Boolean).slice(0, 12);
     const limit = Math.max(1, Math.min(100, Math.floor(queryInput.limit || 20)));
-    return Object.values(state.entries)
-      .filter(entry => canRead(entry, actor))
+    return Object.values(state.entries).filter(entry => canRead(entry, actor))
       .filter(entry => !queryInput.civilizationId || entry.civilizationId === queryInput.civilizationId)
       .filter(entry => !queryInput.kind || entry.kind === queryInput.kind)
       .map(entry => ({ entry, score: terms.length ? terms.filter(t => `${entry.content} ${entry.kind} ${entry.tags.join(' ')}`.toLowerCase().includes(t)).length : 1 }))
@@ -142,14 +141,11 @@ function createPersistentCivilizationMemory(options = {}) {
       .sort((a, b) => (b.score - a.score) || (b.entry.tick - a.entry.tick) || a.entry.id.localeCompare(b.entry.id))
       .slice(0, limit).map(x => clone(x.entry));
   }
-
   return Object.freeze({
-    append,
-    query,
+    append, query,
     get(id, actor) { const entry = state.entries[id]; return entry && canRead(entry, actor) ? clone(entry) : null; },
     snapshot() { return clone({ version: state.version, revision: state.revision, entries: state.entries }); },
     status() { return { version: state.version, revision: state.revision, entries: Object.keys(state.entries).length, statePath }; },
   });
 }
-
 module.exports = { createPersistentCivilizationMemory, MEMORY_VERSION: VERSION };
