@@ -12,6 +12,12 @@ const MAX_MEMBERS = 256;
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
+function deepFreeze(value) {
+  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value)) deepFreeze(child);
+  return Object.freeze(value);
+}
+
 function createSwarmIntelligence(options = {}) {
   const inferenceGateway = options.inferenceGateway || null;
   const inferenceResultStore = options.inferenceResultStore || null;
@@ -43,6 +49,90 @@ function createSwarmIntelligence(options = {}) {
 
   function listMembers() {
     return Array.from(members.values()).map((member) => clone(member));
+  }
+
+  // Deterministic capability/role matching over the canonical Swarm roster.
+  // This produces a team proposal only; it does not dispatch work or claim
+  // consensus. Stable ID tie-breaking makes repeated plans reproducible.
+  function composeTeam(input = {}) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new TypeError('team composition input must be an object');
+    }
+    const taskId = typeof input.taskId === 'string' && input.taskId.trim()
+      ? input.taskId.trim().slice(0, 128) : 'swarm-team-plan';
+    const objective = typeof input.objective === 'string' ? input.objective.trim() : '';
+    if (!objective || objective.length > 2048) {
+      throw new TypeError('team composition objective must contain 1-2048 characters');
+    }
+    const normalizeRequirements = (value, field) => {
+      if (value === undefined) return [];
+      if (!Array.isArray(value) || value.some((item) =>
+        typeof item !== 'string' || !item.trim() || item.trim().length > 64)) {
+        throw new TypeError(`${field} must be an array of non-empty strings`);
+      }
+      return Array.from(new Set(value.map((item) => item.trim()))).sort();
+    };
+    const requiredRoles = normalizeRequirements(input.requiredRoles, 'requiredRoles');
+    const requiredCapabilities = normalizeRequirements(
+      input.requiredCapabilities, 'requiredCapabilities',
+    );
+    const maxMembers = input.maxMembers === undefined ? 8 : input.maxMembers;
+    if (!Number.isSafeInteger(maxMembers) || maxMembers < 1 || maxMembers > 32) {
+      throw new RangeError('maxMembers must be an integer from 1 to 32');
+    }
+    const excludedTrust = new Set(['revoked', 'blocked', 'suspended']);
+    const eligible = listMembers()
+      .filter((member) => !excludedTrust.has(String(member.trust).toLowerCase()))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    const uncoveredRoles = new Set(requiredRoles);
+    const uncoveredCapabilities = new Set(requiredCapabilities);
+    const remaining = new Map(eligible.map((member) => [member.id, member]));
+    const selected = [];
+    while (remaining.size && selected.length < maxMembers &&
+        (uncoveredRoles.size || uncoveredCapabilities.size)) {
+      let best = null;
+      let bestScore = 0;
+      for (const member of remaining.values()) {
+        const roleGain = uncoveredRoles.has(member.role) ? 1 : 0;
+        const capabilityGain = member.capabilities
+          .filter((capability) => uncoveredCapabilities.has(capability)).length;
+        const score = roleGain * 100 + capabilityGain;
+        if (score > bestScore || (score === bestScore && best && member.id < best.id)) {
+          best = member;
+          bestScore = score;
+        }
+      }
+      if (!best) break;
+      selected.push(best);
+      remaining.delete(best.id);
+      uncoveredRoles.delete(best.role);
+      for (const capability of best.capabilities) uncoveredCapabilities.delete(capability);
+    }
+    const assignments = selected.map((member) => ({
+      agentId: member.id,
+      role: member.role,
+      capabilities: member.capabilities.slice().sort(),
+      trust: member.trust,
+      satisfies: {
+        role: requiredRoles.includes(member.role),
+        capabilities: member.capabilities
+          .filter((capability) => requiredCapabilities.includes(capability)).sort(),
+      },
+    }));
+    return deepFreeze({
+      taskId,
+      objective,
+      memberIds: assignments.map((item) => item.agentId),
+      assignments,
+      requirements: { roles: requiredRoles, capabilities: requiredCapabilities },
+      unmet: {
+        roles: Array.from(uncoveredRoles).sort(),
+        capabilities: Array.from(uncoveredCapabilities).sort(),
+      },
+      complete: uncoveredRoles.size === 0 && uncoveredCapabilities.size === 0,
+      distributedConsensus: false,
+      dispatched: false,
+    });
   }
 
   async function coordinate(input = {}) {
@@ -97,6 +187,7 @@ function createSwarmIntelligence(options = {}) {
   return Object.freeze({
     registerMember,
     listMembers,
+    composeTeam,
     coordinate,
   });
 }
