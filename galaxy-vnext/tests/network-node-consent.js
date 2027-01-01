@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { NodeIdentity } = require('../agents/network/nodeIdentity');
+const { GalaxyNetwork } = require('../network');
 const {
   NodeConsentStore,
   CONSENT_GRANT_CONTEXT,
@@ -86,6 +87,11 @@ async function runNetworkNodeConsentTests() {
     const accepted = store.applyGrant(grant);
     assert.equal(accepted.accepted, true, 'owner-signed grant is accepted');
     assert.equal(store.hasValidRole('mesh-relay', 'p2p/mesh'), true, 'valid grant enables role advertisement');
+    const relayNetwork = new GalaxyNetwork({
+      identity, relay: { enabled: true, consentStore: store },
+    });
+    assert.ok(relayNetwork.advertisement().capabilities.includes('relay-forwarding'),
+      'active owner grant enables relay capability advertisement');
     grant.roles[0].allowedDestinations.push('node:peer-2');
     const exposedGrant = store.listGrants()[0];
     exposedGrant.roles[0].allowedDestinations.push('node:peer-3');
@@ -127,6 +133,9 @@ async function runNetworkNodeConsentTests() {
     const revocation = signedRevocation(owner, identity.id, grant.grantId, 2);
     assert.equal(restored.revoke(revocation).accepted, true, 'owner-signed revocation is accepted');
     assert.equal(restored.hasValidRole('mesh-relay', 'p2p/mesh'), false, 'revocation withdraws role advertisement');
+    assert.ok(!relayNetwork.advertisement().capabilities.includes('relay-forwarding'),
+      'revocation withdraws relay capability from signed advertisements');
+    await relayNetwork.stop();
     assert.equal(restored.authorize({
       role: 'mesh-relay', mode: 'p2p/mesh',
       destination: 'node:peer-1', segment: '10.42.0.0/24', dataClass: 'galaxy-internal',
