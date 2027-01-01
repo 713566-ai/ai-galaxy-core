@@ -36,6 +36,10 @@ async function main() {
     port,
     identityPath: path.join(dataDir, 'node-identity.json'),
     registryPath: path.join(dataDir, 'node-registry.json'),
+    lanDiscovery: process.env.GALAXY_NET_LAN_DISCOVERY === '1',
+    lanMulticastAddress: process.env.GALAXY_NET_LAN_MULTICAST_ADDRESS || '239.255.42.99',
+    lanMulticastPort: process.env.GALAXY_NET_LAN_MULTICAST_PORT === undefined
+      ? 45872 : Number(process.env.GALAXY_NET_LAN_MULTICAST_PORT),
     seedNodes,
     legacyPeers,
     capabilities,
