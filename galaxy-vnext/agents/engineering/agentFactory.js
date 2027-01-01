@@ -386,6 +386,47 @@ function createAgentFactory(options = {}) {
     });
   }
 
+  function restoreAgent(agentId) {
+    const entry = currentEntry(agentId);
+    const persistedSpecification = entry.specification && typeof entry.specification === 'object'
+      ? entry.specification
+      : {
+        id: entry.id,
+        role: entry.role,
+        capabilities: entry.capabilities,
+        modelRequirements: entry.modelRequirements,
+        tools: entry.tools,
+        constraints: entry.constraints,
+        successCriteria: entry.successCriteria,
+      };
+    const spec = validateSpecification(persistedSpecification);
+    if (spec.id !== entry.id || spec.role !== entry.role ||
+        JSON.stringify(spec.capabilities) !== JSON.stringify(entry.capabilities) ||
+        JSON.stringify(spec.modelRequirements) !== JSON.stringify(entry.modelRequirements) ||
+        JSON.stringify(spec.tools) !== JSON.stringify(entry.tools) ||
+        JSON.stringify(spec.constraints) !== JSON.stringify(entry.constraints) ||
+        JSON.stringify(spec.successCriteria) !== JSON.stringify(entry.successCriteria)) {
+      throw Object.assign(new Error('persisted agent specification does not match registry contract'), {
+        code: 'agent.restore_specification_mismatch',
+      });
+    }
+    const config = buildConfig(spec);
+    if (entry.config && JSON.stringify(entry.config) !== JSON.stringify(config)) {
+      throw Object.assign(new Error('persisted agent runtime config does not match validated specification'), {
+        code: 'agent.restore_config_mismatch',
+      });
+    }
+    const agent = Object.freeze({
+      id: spec.id,
+      role: spec.role,
+      config,
+      spec,
+      entry: () => currentEntry(spec.id),
+      invoke: createInvoker(spec.id),
+    });
+    return Object.freeze({ agent, entry, restored: true, executable: true });
+  }
+
   function specialize(agentId, patch = {}) {
     const existing = currentEntry(agentId);
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
@@ -617,6 +658,7 @@ function createAgentFactory(options = {}) {
   return Object.freeze({
     validateSpecification,
     createAgent,
+    restoreAgent,
     specialize,
     testAgent,
     getAgent(agentId) {
