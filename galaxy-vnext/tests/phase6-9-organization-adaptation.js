@@ -85,6 +85,9 @@ async function phase69OrganizationAdaptationTests() {
     assert.equal(selectAutonomousProductionChain(organization, { knowledgeNeed: true }), 'chain_services');
     organization.org.infrastructure.assets.research.status = 'offline';
     assert.notEqual(selectAutonomousProductionChain(organization, { knowledgeNeed: true }), 'chain_services');
+    organization.org.specialization = 'engineering';
+    organization.org.treasury = 13;
+    assert.equal(selectAutonomousProductionChain(organization, { resourceShortage: true }), null);
   }));
 
   results.push(await test('autonomous treasury reserve protects two infrastructure maintenance cycles', async () => {
