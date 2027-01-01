@@ -117,6 +117,34 @@ part of `test:agent-civilization-complete`.
   restores an executable Factory agent without duplicating the Kernel agent.
   Verified by GitHub Actions run #8 (3/3 integration groups passed).
 
+## Civilization memory in the autonomous decision loop
+
+- `AgentScheduler` accepts the Composition Root's durable
+  `civilizationMemory` service. The Composition Root initializes memory
+  before the scheduler and exposes the exact dependency binding.
+- When an explicitly enabled LLM provider is used, the scheduler retrieves
+  at most eight memory entries for the active agent's civilization and passes
+  a bounded projection (maximum 2,000 content characters per entry) as
+  `memoryContext`. Access is evaluated by the memory service using the
+  calling agent identity and civilization: own private entries and authorized
+  shared entries can be read; peer-private and other-civilization entries are
+  excluded. The LLM still only selects among deterministic admissible
+  candidates; memory cannot submit commands or mutate Kernel state.
+- The HTTP LLM adapter forwards the bounded memory context to the configured
+  provider. Without `useLlm` or an enabled provider, the deterministic path
+  remains unchanged and no memory is sent externally.
+- `learningCycle.runTick()` now publishes committed Kernel learning to
+  persistent civilization memory only when the deterministic lesson ID is
+  absent. Repeated sweeps are reported as skipped, not as fresh publications.
+  An explicit `maxAgents: 0` is now respected by AgentScheduler, allowing a
+  publication/recovery sweep without scheduling another agent action.
+- New integration test:
+  `tests/agent-civilization-memory-recall.js` checks same-civilization
+  visibility, owner-private visibility, peer-private exclusion, cross-
+  civilization isolation, bounded context, automatic publication and
+  duplicate suppression. It is included in
+  `test:agent-civilization-complete`.
+
 ## Galaxy Network integration — selectively imported and runtime verified
 
 The following Domain #11 runtime modules were selectively copied
