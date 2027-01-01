@@ -34,6 +34,8 @@ await network.sendViaRelay(
 `relay-forwarding` capability. Forwarding defaults to deny unless a valid owner-signed `mesh-relay` consent
 is supplied through `consentStore`. An optional authorization callback is an
 additional policy gate and cannot override missing or revoked owner consent.
+The node advertises `relay-forwarding` only while a valid owner grant for
+`mesh-relay` / `p2p/mesh` is active; revocation withdraws that capability.
 Relay state is
 available through `network.health().relay`; `network.stop()` removes the
 forwarding listener.
