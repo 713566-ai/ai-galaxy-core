@@ -1,0 +1,72 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { NodeIdentity } = require('../agents/network/nodeIdentity');
+const { NodeRegistry } = require('../agents/network/nodeRegistry');
+const { LoopbackDiscovery } = require('../agents/network/loopbackDiscovery');
+
+async function main() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-loopback-discovery-'));
+  const leftDir = path.join(root, 'left');
+  const rightDir = path.join(root, 'right');
+  fs.mkdirSync(leftDir, { recursive: true });
+  fs.mkdirSync(rightDir, { recursive: true });
+  const leftIdentity = NodeIdentity.loadOrCreate(path.join(leftDir, 'identity.json'), {
+    profile: { capabilities: ['compute', 'agent-execution'], roles: ['worker'] },
+  });
+  const rightIdentity = NodeIdentity.loadOrCreate(path.join(rightDir, 'identity.json'), {
+    profile: { capabilities: ['inference', 'storage'], roles: ['provider', 'relay-candidate'] },
+  });
+  const leftRegistryPath = path.join(leftDir, 'registry.json');
+  const rightRegistryPath = path.join(rightDir, 'registry.json');
+  const leftRegistry = new NodeRegistry({ filePath: leftRegistryPath });
+  const rightRegistry = new NodeRegistry({ filePath: rightRegistryPath });
+  const left = new LoopbackDiscovery({ identity: leftIdentity, registry: leftRegistry, timeoutMs: 5000 });
+  const right = new LoopbackDiscovery({ identity: rightIdentity, registry: rightRegistry, timeoutMs: 5000 });
+  try {
+    assert.notEqual(leftIdentity.id, rightIdentity.id, 'nodes must have distinct cryptographic identities');
+    assert.equal(NodeIdentity.verifyIdentity(leftIdentity), true);
+    assert.equal(NodeIdentity.verifyIdentity(rightIdentity), true);
+    assert.equal(fs.statSync(path.join(leftDir, 'identity.json')).mode & 0o777, 0o600);
+    await Promise.all([left.start(), right.start()]);
+    const [leftFound, rightFound] = await Promise.all([
+      left.discover([{ host: '127.0.0.1', port: right.network.port }]),
+      right.discover([{ host: '127.0.0.1', port: left.network.port }]),
+    ]);
+    assert.equal(leftFound.length, 1, 'left node must discover right node');
+    assert.equal(rightFound.length, 1, 'right node must discover left node');
+    assert.equal(leftFound[0].nodeId, rightIdentity.id);
+    assert.equal(rightFound[0].nodeId, leftIdentity.id);
+    assert.equal(leftFound[0].authenticated, true, 'registry entry follows authenticated signed handshake');
+    assert.equal(rightFound[0].authenticated, true, 'registry entry follows authenticated signed handshake');
+    assert.equal(leftRegistry.find(rightIdentity.id).publicKeyPem, rightIdentity.publicKeyPem);
+    assert.equal(rightRegistry.find(leftIdentity.id).publicKeyPem, leftIdentity.publicKeyPem);
+
+    const restoredLeft = new NodeRegistry({ filePath: leftRegistryPath });
+    const restoredRight = new NodeRegistry({ filePath: rightRegistryPath });
+    assert.equal(restoredLeft.find(rightIdentity.id).nodeId, rightIdentity.id);
+    assert.equal(restoredRight.find(leftIdentity.id).nodeId, leftIdentity.id);
+    assert.equal(restoredLeft.list().length, 1);
+    assert.equal(restoredRight.list().length, 1);
+
+    const forged = { ...leftFound[0], id: 'f'.repeat(64), nodeId: 'f'.repeat(64) };
+    assert.throws(() => restoredLeft.register(forged), /identity|validation/i);
+    const before = restoredLeft.find(rightIdentity.id);
+    assert.throws(() => restoredLeft.update(rightIdentity.id, { publicKeyPem: leftIdentity.publicKeyPem }), /unsupported/i);
+    assert.equal(restoredLeft.find(rightIdentity.id).publicKeyPem, before.publicKeyPem);
+    process.stdout.write('PASS Domain 11 loopback identity, signed handshake, registry and restart persistence\n');
+  } finally {
+    await Promise.all([left.stop(), right.stop()]);
+    leftRegistry.close();
+    rightRegistry.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  process.stderr.write((error.stack || String(error)) + '\n');
+  process.exitCode = 1;
+});
