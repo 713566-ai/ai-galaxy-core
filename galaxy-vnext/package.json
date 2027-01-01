@@ -50,6 +50,7 @@
     "network": "node run-network.js",
     "test:domain11-loopback": "node tests/network-loopback-discovery.js",
     "test:domain11-consent": "node tests/network-node-consent.js",
+    "test:domain11-identity-lifecycle": "node tests/network-identity-lifecycle.js",
     "test:domain11-runtime-registry": "node tests/network-runtime-registry.js"
   },
   "engines": {
