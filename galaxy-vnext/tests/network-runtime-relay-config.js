@@ -100,6 +100,10 @@ async function runNetworkRuntimeRelayConfigTests() {
     };
     const denied = await startRuntime(baseEnv);
     try {
+      assert.equal(denied.started.transportManager.registered, 1);
+      assert.equal(denied.started.transportManager.available, 1);
+      assert.equal(denied.started.transportManager.transports[0].kind, 'ip-udp',
+        'standalone runtime exposes the live IP/UDP adapter through Transport Manager');
       assert.equal(denied.started.relay.enabled, true);
       assert.equal(denied.started.relay.consentConfigured, true);
       assert.equal(denied.started.relay.consentActive, false);
