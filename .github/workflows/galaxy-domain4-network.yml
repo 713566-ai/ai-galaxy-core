@@ -59,4 +59,4 @@ jobs:
         run: node tests/galaxy-network.js && node tests/phase7-4-domain4-galaxy-net-integration.js && node tests/phase7-4-runtime-network.js
       - name: Run Domain 11 authenticated loopback discovery and persistence tests
         working-directory: galaxy-vnext
-        run: npm run test:domain11-loopback
+        run: npm run test:domain11-loopback && npm run test:domain11-consent
