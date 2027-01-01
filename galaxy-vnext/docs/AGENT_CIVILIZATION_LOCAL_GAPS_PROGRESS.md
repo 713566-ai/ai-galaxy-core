@@ -77,11 +77,13 @@ test are part of `test:agent-civilization-complete`.
   implemented; the current executable action contract is the bounded
   `goal:<goal_type>` set.
 
-Latest complete Agent Civilization CI evidence for this layer:
-[run #60 / 53199347279](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53199347279),
-completed successfully. The subsequent change selecting each contributor's
-latest outcome and standalone test-script registration is included in the
-current branch and is awaiting its own workflow confirmation.
+Latest complete Agent Civilization CI evidence for the collective import,
+consolidation and governance wiring:
+[run #64 / 53199531495](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53199531495),
+completed successfully. The subsequent planner-scoring integration now reads
+collective success-rate and measured-delta evidence directly from the imported
+Kernel-owned agent knowledge and has an explicit score-adjustment assertion;
+that final extension is awaiting its own workflow confirmation.
 
 ## Implemented in this workstream
 
