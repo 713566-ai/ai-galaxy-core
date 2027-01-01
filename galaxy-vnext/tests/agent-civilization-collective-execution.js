@@ -116,12 +116,12 @@ try {
     civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
   }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
   assert.ok(feedbackKnowledge.some(entry =>
-    entry.content.includes('action=research_technology') && entry.content.includes('samples=2') &&
+    entry.content.includes('action=research') && entry.content.includes('samples=2') &&
     entry.content.includes('success_rate=1.0000')));
   const refreshedImport = scheduler._syncCollectiveKnowledge('execution-agent-a');
   assert.equal(refreshedImport, 1);
   const refreshedAgent = kernel.getState().agentCivilization.agents['execution-agent-a'];
-  const refreshedScore = memoryScoreAdjustment('research_technology',
+  const refreshedScore = memoryScoreAdjustment('research',
     buildMemoryContext(refreshedAgent, 'research technology'));
   assert.ok(refreshedScore.delta > 0);
   assert.match(refreshedScore.reason, /collective:2@1.00/);
