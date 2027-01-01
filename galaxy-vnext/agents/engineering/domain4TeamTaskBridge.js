@@ -1,8 +1,8 @@
 'use strict';
 
 // Persists a validated Domain #4 team proposal into the canonical engineering
-// task ledger. It records an auditable assignment but deliberately does not
-// launch workers; EngineeringController remains the sole execution authority.
+// task ledger. It records a proposed team lead but leaves task assignment and
+// execution to the canonical Engineering Controller.
 const crypto = require('node:crypto');
 
 function canonical(value) { return JSON.stringify(value); }
