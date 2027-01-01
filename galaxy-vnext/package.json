@@ -45,7 +45,8 @@
     "test:autonomous-provider-scheduler": "node tests/autonomous-provider-scheduler.js",
     "test:dev009-sandbox-architecture": "node tests/dev009-sandbox-architecture-parallel.js",
     "test:a1-persistence-order": "node tests/a1-generator-persistence-order.js",
-    "test:domain4-network": "node tests/galaxy-network.js && node tests/phase7-4-domain4-galaxy-net-integration.js"
+    "test:domain4-network": "node tests/galaxy-network.js && node tests/phase7-4-domain4-galaxy-net-integration.js",
+    "network": "node run-network.js"
   },
   "engines": {
     "node": ">=18"
