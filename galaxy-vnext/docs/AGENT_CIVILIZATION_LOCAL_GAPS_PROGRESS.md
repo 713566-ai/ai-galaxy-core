@@ -125,7 +125,7 @@ published as a successful outcome; its CI run is in progress.
   quarantine state is pruned when peers leave the discovery directory.
 - The two-node loopback integration verifies real secure presence exchange,
   stale/replayed-envelope rejection, reconnect replay-window reset, and peer
-  expiry cleanup. The test now contains 41 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
+  expiry cleanup. The test now contains 42 explicit assertions, including immediate cache invalidation on peer block/path suspicion.
 - Cached remote presence records and nested agent/civilization arrays are
   deeply immutable, preventing one subscriber from altering data observed by
   other consumers.
@@ -620,8 +620,9 @@ again with a reset sequence. This extends the existing blocked/path-suspect
 coverage; it does not change GAL-NET transport routing or peer identity.
 
 The recovery handler additionally verifies that the peer remains in the
-discovery directory and that its concrete secure-channel state is
-`established` before clearing quarantine. A synthetic or delayed
+discovery directory, its concrete secure-channel state is `established`, and
+the event's session ID exactly matches the live channel before clearing
+quarantine. A synthetic, stale-session, or delayed
 `secure-peer-established` event cannot reopen a path-suspect channel. The
 integration test asserts this negative case against real transport state
 rather than treating an emitted event as proof of reconnection.
