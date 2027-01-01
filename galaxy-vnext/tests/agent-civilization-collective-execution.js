@@ -455,7 +455,7 @@ try {
 
   const jointFundingDecision = governance.create({
     id: 'decision-refund-allied-production-treasury', civilizationId: 'execution-civ',
-    topic: 'replenish the founding organization's production treasury',
+    topic: 'replenish the founding organization production treasury',
     options: ['organization:pool_treasury', 'task:share_knowledge'],
     quorum: 2, threshold: 0.66, tick: kernel.getState().meta.tick,
   }, [tradeState.groups[organizationId].leaderId, 'execution-agent-a']);
