@@ -101,16 +101,31 @@ function createDomain4TeamTaskBridge(options = {}) {
       recordedAt: new Date().toISOString(),
       dispatchState: 'NOT_DISPATCHED',
     };
+    const taskContract = {
+      taskId: task.taskId,
+      title: task.title,
+      description: task.description,
+      priority: task.priority === undefined ? 0 : task.priority,
+      dependencies: task.dependencies || [],
+      allowedFileScope: task.allowedFileScope,
+      prohibitedOperations: task.prohibitedOperations || [],
+      acceptanceCriteria: task.acceptanceCriteria,
+      requiredTests: task.requiredTests || [],
+      executionContour: task.executionContour === undefined ? 'internal' : task.executionContour,
+    };
+    const taskContractDigest = digest(taskContract);
     const evidence = {
       type: 'domain4.team-assignment',
       version: 1,
       planDigest: durablePlan.planDigest,
+      taskContractDigest,
       teamPlan: durablePlan,
     };
     const existing = ledger.get(task.taskId);
     if (existing) {
       const prior = (existing.featureEvidence || []).find((item) =>
-        item && item.type === evidence.type && item.planDigest === evidence.planDigest);
+        item && item.type === evidence.type && item.planDigest === evidence.planDigest &&
+        item.taskContractDigest === evidence.taskContractDigest);
       if (!prior) {
         throw Object.assign(new Error('taskId already belongs to a different task or team plan'), {
           code: 'domain4.task_id_conflict',
