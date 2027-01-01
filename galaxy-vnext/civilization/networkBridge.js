@@ -158,7 +158,14 @@ function createCivilizationNetworkBridge(options = {}) {
       })).filter(item => item.agentId && item.civilizationId);
       const data = { civilizations: boundedPresence(), agents };
       const peers = network.directory.list().filter(peer => peer.nodeId !== network.identity.nodeId);
-      return Promise.all(peers.map(peer => sendToPeer(peer.nodeId, 'civilization_presence', data)));
+      const results = await Promise.allSettled(
+        peers.map(peer => sendToPeer(peer.nodeId, 'civilization_presence', data))
+      );
+      return {
+        peers: peers.length,
+        sent: results.filter(result => result.status === 'fulfilled').length,
+        failed: results.filter(result => result.status === 'rejected').length,
+      };
     },
     subscribe(listener) {
       if (typeof listener !== 'function') throw new TypeError('listener must be a function');
