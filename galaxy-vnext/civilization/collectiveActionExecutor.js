@@ -110,7 +110,7 @@ function createCollectiveActionExecutor(options = {}) {
             op: 'task', action: 'create',
             task: {
               id: taskId, kind: actionType, title: `Collective ${actionType.replace(/_/g, ' ')}`,
-              priority: 0.9, goalId: null,
+              assigneeId: coordinatorId, priority: 0.9, goalId: null,
               payload: { collectiveDecisionId: decision.id, collectiveSource: collectiveTaskSource(decision.id) },
             },
           }
