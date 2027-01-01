@@ -35,7 +35,7 @@ async function runStunTests() {
     assert.equal(result.mappedPort, 45678);
     assert.equal(client.health().status, 'mapped-address-discovered');
     const malformed = Buffer.from(responseFor(Buffer.alloc(20), '203.0.113.8', 1234));
-    assert.equal(parseBindingResponse(malformed, Buffer.alloc(12)), null, 'wrong transaction ID is rejected');
+    assert.equal(parseBindingResponse(malformed, Buffer.alloc(12, 1)), null, 'wrong transaction ID is rejected');
     const wrongSource = { address: '127.0.0.2', port: serverPort };
     assert.equal(client.handleDatagram(responseFor(Buffer.alloc(20), '203.0.113.8', 1234), wrongSource), false);
     process.stdout.write('PASS Domain 11 RFC 5389 STUN binding and source/transaction validation\\n');
