@@ -622,17 +622,23 @@ class GalaxyNetwork extends EventEmitter {
         !Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return false;
     const candidates = this.endpointCandidateSets.get(nodeId) || [];
     const key = host + ':' + port;
-    const existing = candidates.find((candidate) => candidate.host + ':' + candidate.port === key);
-    const changed = !existing || existing.source !== source || existing.expiresAt !== expiresAt;
-    const candidate = { host, port, source, observedAt: Date.now(), expiresAt };
-    const next = candidates.filter((item) => item.host + ':' + item.port !== key && item.expiresAt > Date.now());
-    next.push(candidate);
+    const now = Date.now();
     const priority = (item) => item.source === 'authenticated-handshake-source' ||
       item.source === 'authenticated-message-source' ? 0
       : item.source === 'signed-stun-advertisement' ? 1
       : item.source === 'signed-peer-referral' ? 2
       : item.source === 'lan-multicast' ? 3
       : item.source === 'observed' ? 4 : 5;
+    const existing = candidates.find((candidate) =>
+      candidate.host + ':' + candidate.port === key && candidate.expiresAt > now);
+    const selectedSource = existing && priority(existing) <= priority({ source })
+      ? existing.source : source;
+    const selectedExpiry = existing ? Math.max(existing.expiresAt, expiresAt) : expiresAt;
+    const changed = !existing || existing.source !== selectedSource || existing.expiresAt !== selectedExpiry;
+    const candidate = { host, port, source: selectedSource,
+      observedAt: existing ? Math.max(existing.observedAt, now) : now, expiresAt: selectedExpiry };
+    const next = candidates.filter((item) => item.host + ':' + item.port !== key && item.expiresAt > now);
+    next.push(candidate);
     next.sort((a, b) => priority(a) - priority(b) || b.observedAt - a.observedAt);
     if (next.length > 8) next.length = 8;
     this.endpointCandidateSets.set(nodeId, next);
