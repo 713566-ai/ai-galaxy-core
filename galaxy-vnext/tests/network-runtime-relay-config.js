@@ -62,7 +62,7 @@ async function startRuntime(env) {
       if (child.exitCode !== null) return;
       child.kill('SIGTERM');
       await new Promise((resolve) => child.once('close', resolve));
-      assert.match(stdout, /galaxy_network\\.stopped/);
+      assert.match(stdout, /galaxy_network\.stopped/);
     },
   };
 }
