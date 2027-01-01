@@ -489,10 +489,39 @@ try {
   assert.equal(jointRetry.applied, 2);
   assert.deepEqual(jointRetry.organizations.map(item => item.projectId).sort(), jointProjects.slice().sort());
 
+  for (let tick = 0; tick < 12; tick += 1) {
+    const current = kernel.getState().agentCivilization;
+    const finished = jointLaunched.execution.organizations.every(item => {
+      const project = current.groups[item.organizationId].org.projects[item.projectId];
+      return project.status === 'completed' && project.outputIssued === true;
+    });
+    if (finished) break;
+    const advanced = kernel.tick();
+    assert.equal(advanced.applied.status, 'applied', advanced.applied.code);
+    const cycle = submit(`joint-production-cycle-${tick}`, 'agent.command', { op: 'scheduler_tick' });
+    assert.equal(cycle.applied.status, 'applied', cycle.applied.code);
+  }
+  const completedJoint = kernel.getState().agentCivilization;
+  for (const item of jointLaunched.execution.organizations) {
+    const project = completedJoint.groups[item.organizationId].org.projects[item.projectId];
+    assert.equal(project.status, 'completed');
+    assert.equal(project.outputIssued, true);
+  }
+  const organizationOutcomes = executor.reconcile();
+  assert.ok(organizationOutcomes.organizationProjects.published >= 2);
+  collective.consolidate({ civilizationId: 'execution-civ' });
+  const jointProductionKnowledge = memory.query({
+    civilizationId: 'execution-civ', kind: 'collective_knowledge', limit: 100,
+  }, { agentId: 'execution-agent-a', civilizationId: 'execution-civ' });
+  assert.ok(jointProductionKnowledge.some(entry =>
+    entry.content.includes('action=joint_organization_production') &&
+    entry.content.includes('samples=2') && entry.content.includes('success_rate=1.0000')));
+  assert.ok(executor.reconcile().organizationProjects.skipped >= 2);
+
   process.stdout.write('PASS collective civilization knowledge is imported into Kernel-owned agent memory before deterministic planning\\n');
   process.stdout.write('PASS accepted collective decision executes as a shared Kernel-backed goal for its electorate\n');
   process.stdout.write('PASS repeated collective action execution is idempotent\n');
-  process.stdout.write('18/18 collective execution integration groups passed\n');
+  process.stdout.write('19/19 collective execution integration groups passed\n');
 } finally {
   if (kernel) { try { kernel.close(); } catch (_) {} }
   fs.rmSync(root, { recursive: true, force: true });
