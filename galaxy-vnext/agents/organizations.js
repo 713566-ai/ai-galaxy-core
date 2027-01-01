@@ -373,7 +373,7 @@ function adaptOrgSpecialization(group, tick = 0) {
   const specByOutput = { resources: 'engineering', treasury: 'trade', knowledge: 'research' };
   const projects = Object.values(org.projects || {})
     .filter(project => project && project.isProduction &&
-      (project.status === 'completed' || project.status === 'cancelled'))
+      (project.status === 'completed' || project.status === 'cancelled' || project.status === 'failed'))
     .sort((a, b) => (b.updatedTick || b.createdTick || 0) - (a.updatedTick || a.createdTick || 0) ||
       String(a.id).localeCompare(String(b.id)))
     .slice(0, 12);
@@ -385,7 +385,7 @@ function adaptOrgSpecialization(group, tick = 0) {
     if (!evidence[specialization]) evidence[specialization] = { samples: 0, successes: 0, efficiency: 0 };
     const item = evidence[specialization];
     item.samples += 1;
-    const success = project.status === 'completed' && project.outputIssued === true;
+    const success = project.status === 'completed' && project.outputIssued === true && Number.isFinite(project.outputProduced) && project.outputProduced > 0;
     if (success) item.successes += 1;
     const expected = Number.isFinite(project.outputAmount) && project.outputAmount > 0 ? project.outputAmount : 1;
     const actual = success && Number.isFinite(project.outputProduced) ? Math.max(0, project.outputProduced) : 0;
@@ -1891,9 +1891,6 @@ function stepProductionProject(ac, state, orgIdRaw, projectIdRaw, actorIdRaw, ti
       ps.windowTick = tick;
       ps.windowOutputs = 0;
     }
-    ps.windowOutputs += 1;
-    ps.completedProduction += 1;
-
     if (proj.outputKind === 'resources') {
       const worldPool = state && state.world && state.world.economy ? Math.max(0, state.world.economy.resources || 0) : proj.outputAmount;
       const room = Math.max(0, MAX_ORG_RESOURCES - group.org.resources);
@@ -1940,7 +1937,20 @@ function stepProductionProject(ac, state, orgIdRaw, projectIdRaw, actorIdRaw, ti
       });
     }
     proj.outputProduced = produced;
-    applyOrganizationFeedback(ac, group, { kind: 'project_completed', project: proj }, tick);
+    if (produced > 0) {
+      ps.windowOutputs += 1;
+      ps.completedProduction += 1;
+      applyOrganizationFeedback(ac, group, { kind: 'project_completed', project: proj }, tick);
+    } else {
+      proj.status = 'failed';
+      ps.cancelledProduction += 1;
+      _appendLedger(group.org, {
+        id: deterministicId('led', group.id, 'pfail', proj.id, tick, group.org.ledger.length),
+        tick, kind: 'prod_failed', actorId, amount: 0, balanceAfter: group.org.treasury,
+        note: `prod:${proj.id}:no_output_available`,
+      });
+      applyOrganizationFeedback(ac, group, { kind: 'project_cancelled', project: proj }, tick);
+    }
   }
   return { project: proj, produced, treasury: group.org.treasury, resources: group.org.resources };
 }
