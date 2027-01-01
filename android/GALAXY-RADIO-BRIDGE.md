@@ -6,7 +6,7 @@ device-qualified as a GAL-NET transport.
 ## Capacitor plugin
 
 `com.aigalaxy.game.GalaxyRadioPlugin` is registered by `MainActivity` and
-exposes these native methods to a Capacitor client:
+exposes these native methods to a Capacitor client through `android/GalaxyRadio.js`:
 
 - `capabilities()`: Android API level, BLE/Classic/Wi-Fi Direct hardware
   presence, Bluetooth enabled state and runtime permission state.
@@ -24,7 +24,7 @@ Events:
 - `bleScanStopped`: bounded scan completion.
 
 The Android manifest declares BLE permissions with Android-version limits.
-BLE hardware is optional; absence of BLE must not prevent app startup.
+BLE hardware is optional; absence of BLE must not prevent app startup. The JS facade uses `registerPlugin('GalaxyRadio')`; the Android app must include a compatible `@capacitor/core` runtime before it can be imported.
 
 ## Security and capability boundary
 
