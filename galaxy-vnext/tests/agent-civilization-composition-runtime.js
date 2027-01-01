@@ -96,8 +96,14 @@ async function main() {
     });
     const spawned = services.agentScheduler.command('compose-agent', 'agent.command', { op: 'spawn', kind: 'world' });
     assert.equal(spawned.applied.status, 'applied');
+    const cycle = services.agentScheduler.command('compose-agent', 'agent.command', {
+      op: 'cycle',
+    });
+    assert.equal(cycle.applied.status, 'applied');
+    const proposal = services.kernel.getState().agentCivilization.agents['compose-agent'].status.pendingProposal;
+    assert.ok(proposal && proposal.payload && proposal.payload.action);
     const acted = services.agentScheduler.command('compose-agent', 'agent.command', {
-      op: 'act', action: { type: 'research' },
+      op: 'act', action: proposal.payload.action,
     });
     assert.equal(acted.applied.status, 'applied');
     const outcome = services.kernel.getState().agentCivilization.agents['compose-agent'].status.lastActionResult;
