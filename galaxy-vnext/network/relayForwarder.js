@@ -63,6 +63,7 @@ class RelayForwarder {
   static async send(network, route, destinationNodeId, value, options = {}) {
     if (!network || network.state !== 'started') throw new Error('Galaxy Network is not started');
     if (!Array.isArray(route) || route.length < 1 || route.length > MAX_ROUTE_HOPS ||
+        route.some((nodeId) => typeof nodeId !== 'string' || nodeId.length === 0) ||
         new Set(route).size !== route.length || route.includes(network.identity.nodeId) ||
         route.includes(destinationNodeId) || typeof destinationNodeId !== 'string') {
       throw new TypeError('route must contain 1-4 unique relay node IDs, excluding origin and destination');
@@ -172,16 +173,16 @@ class RelayForwarder {
     if (!this._validPacket(packet, event.from, now)) return this._reject('invalid_packet_or_route_sender');
     if (this.replays.has(packet.routeId) || this.processing.has(packet.routeId)) return this._reject('replay');
     if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
-    const authorization = await this.authorizeForward({
-      from: event.from, originNodeId: packet.originNodeId,
-      destinationNodeId: packet.destinationNodeId,
-      routeId: packet.routeId, route: packet.route.slice(),
-      routeIndex: packet.routeIndex, expiresAt: packet.expiresAt,
-    });
-    if (authorization !== true) return this._reject('forwarding_not_authorized');
-
     this.processing.add(packet.routeId);
     try {
+      const authorization = await this.authorizeForward({
+        from: event.from, originNodeId: packet.originNodeId,
+        destinationNodeId: packet.destinationNodeId,
+        routeId: packet.routeId, route: packet.route.slice(),
+        routeIndex: packet.routeIndex, expiresAt: packet.expiresAt,
+      });
+      if (authorization !== true) return this._reject('forwarding_not_authorized');
+
       const nextIndex = packet.routeIndex + 1;
       if (nextIndex < packet.route.length) {
         const nextPacket = { ...packet, routeIndex: nextIndex };
