@@ -85,7 +85,7 @@ function createCollectiveActionExecutor(options = {}) {
     const actionType = isGoal ? goalMatch[1] : isTask ? taskMatch[1] : isGroup ? groupMatch[1] : organizationMatch[1];
     const state = scheduler.kernel.getState();
     const ac = state.agentCivilization && state.agentCivilization.agents || {};
-    const targets = decision.electorate.filter(agentId => {
+    let targets = decision.electorate.filter(agentId => {
       const agent = ac[agentId];
       if (!agent || agent.lifecycle.state !== 'active' || !agent.identity.empireId) return false;
       const empire = state.empires[agent.identity.empireId];
@@ -95,6 +95,20 @@ function createCollectiveActionExecutor(options = {}) {
       throw Object.assign(new Error('at least two active electorate members in the civilization are required'), {
         code: 'civ_action.insufficient_active_members',
       });
+    }
+    // Organization and team actions must not spend resources or enroll dissenting
+    // members. Only active electorate members who voted for the accepted option
+    // participate in those stateful organizational actions.
+    if (isGroup || isOrganization) {
+      const supporters = new Set(Object.entries(decision.votes || {})
+        .filter(([, vote]) => vote && vote.option === decision.result.option)
+        .map(([agentId]) => agentId));
+      targets = targets.filter(agentId => supporters.has(agentId));
+      if (targets.length < 2) {
+        throw Object.assign(new Error('at least two active affirmative voters are required for organizational execution'), {
+          code: 'civ_action.insufficient_consenting_members',
+        });
+      }
     }
     const results = [];
     if (isGoal) {
