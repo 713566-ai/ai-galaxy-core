@@ -235,9 +235,9 @@ class CivilizationCompositionRoot {
       if (galaxyNetwork && typeof galaxyNetwork.sendSecure === 'function' &&
           typeof galaxyNetwork.discoverPeers === 'function' &&
           typeof galaxyNetwork.on === 'function' && typeof galaxyNetwork.off === 'function') {
-        this.udpTransportAdapter = new UdpTransportAdapter(
-          galaxyNetwork, this.options.udpTransportOptions || {}
-        );
+        const udpTransportOptions = { ...(this.options.udpTransportOptions || {}) };
+        if (udpTransportOptions.bufferIncoming === undefined) udpTransportOptions.bufferIncoming = false;
+        this.udpTransportAdapter = new UdpTransportAdapter(galaxyNetwork, udpTransportOptions);
         this.transportManager.register(this.udpTransportAdapter);
       }
 
