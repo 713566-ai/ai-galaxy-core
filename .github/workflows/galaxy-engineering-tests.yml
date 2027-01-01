@@ -1,0 +1,37 @@
+name: Galaxy Engineering Tests
+
+on:
+  push:
+    branches:
+      - feature/agent-civilization-local-gaps
+      - work/domain4-domain11-runtime-integration
+    paths:
+      - '.github/workflows/galaxy-engineering-tests.yml'
+      - 'galaxy-vnext/agents/engineering/**'
+      - 'galaxy-vnext/tests/engineering-**'
+      - 'galaxy-vnext/docs/**'
+      - 'galaxy-vnext/package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engineering:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Galaxy vNext dependencies
+        working-directory: galaxy-vnext
+        run: npm install
+      - name: Run DEV-008 dependency and catalog reconciliation tests
+        working-directory: galaxy-vnext
+        run: npm run test:engineering-r2-1
