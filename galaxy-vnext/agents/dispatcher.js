@@ -344,7 +344,7 @@ function createDispatcher(bridge) {
           const found = retrieveMemory(record, { terms: p.terms || '' }, { limit: p.limit || 8 });
           result = { counts: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.length])) };
         } else if (action === 'add_knowledge') {
-          const item = addKnowledge(record, { topic: p.topic, content: p.content, confidence: p.confidence }, tick);
+          const item = addKnowledge(record, { topic: p.topic, content: p.content, confidence: p.confidence, originAgentId: p.originAgentId }, tick);
           result = { knowledgeId: item.id };
           bufferedEmit('agent.knowledge_added', { agentId, topic: item.topic });
         } else throw err('schema.invalid', 'invalid memory action');
