@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const { SecureChannel } = require('./secureChannel');
+const { RelayForwarder } = require('./relayForwarder');
 const dgram = require('node:dgram');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -228,6 +229,9 @@ class GalaxyNetwork extends EventEmitter {
     this.refreshTimer = null;
     this.secureChannels = new Map();
     this.pendingHandshakes = new Map();
+    this.relayForwarder = options.relay && options.relay.enabled === true
+      ? new RelayForwarder(this, options.relay)
+      : null;
     this.handshakeTimeoutMs = Number.isInteger(options.handshakeTimeoutMs)
       ? Math.max(1000, Math.min(options.handshakeTimeoutMs, 15000)) : 5000;
   }
@@ -468,6 +472,7 @@ class GalaxyNetwork extends EventEmitter {
       legacyBootstrapCandidates: this.legacyPeerCandidates.size,
       secureChannels: [...this.secureChannels.values()].filter((channel) => channel.state === 'established').length,
       pendingHandshakes: this.pendingHandshakes.size,
+      relay: this.relayForwarder ? this.relayForwarder.health() : { enabled: false },
       lastError: this.lastError,
     };
   }
@@ -485,6 +490,10 @@ class GalaxyNetwork extends EventEmitter {
     }
     this.pendingHandshakes.clear();
     this.secureChannels.clear();
+    if (this.relayForwarder) {
+      this.relayForwarder.close();
+      this.relayForwarder = null;
+    }
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
     await new Promise((resolve) => socket.close(() => resolve()));

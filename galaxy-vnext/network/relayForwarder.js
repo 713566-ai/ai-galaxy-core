@@ -1,0 +1,179 @@
+'use strict';
+
+const crypto = require('node:crypto');
+
+const PROTOCOL = 'galaxy-net/relay/1';
+const SECURE_PROTOCOL = 'galaxy-net/secure/1';
+const MAX_ROUTE_HOPS = 4;
+const MAX_TTL_MS = 30_000;
+const MAX_REPLAY_ENTRIES = 20_000;
+const MAX_PER_PEER_PER_MINUTE = 120;
+const RATE_BUCKET_TTL_MS = 5 * 60_000;
+
+/**
+ * Opaque forwarding for an already established origin-to-destination
+ * SecureChannel. This is deliberately NOT onion routing or a VPN.
+ */
+class RelayForwarder {
+  constructor(network, options = {}) {
+    if (!network || typeof network.on !== 'function' ||
+        typeof network.sendSecure !== 'function' ||
+        typeof network._sendDatagram !== 'function' ||
+        !network.identity || !network.directory) {
+      throw new TypeError('RelayForwarder requires a GalaxyNetwork');
+    }
+    this.network = network;
+    this.authorizeForward = typeof options.authorizeForward === 'function'
+      ? options.authorizeForward : () => false;
+    this.maxRouteHops = Number.isInteger(options.maxRouteHops)
+      ? Math.max(1, Math.min(options.maxRouteHops, MAX_ROUTE_HOPS)) : MAX_ROUTE_HOPS;
+    this.maxPerPeerPerMinute = Number.isInteger(options.maxPerPeerPerMinute)
+      ? Math.max(1, Math.min(options.maxPerPeerPerMinute, MAX_PER_PEER_PER_MINUTE))
+      : MAX_PER_PEER_PER_MINUTE;
+    this.replays = new Map();
+    this.peerRates = new Map();
+    this.closed = false;
+    this.lastError = null;
+    this.forwarded = 0;
+    this.rejected = 0;
+    this._onSecureMessage = (event) => {
+      this._handle(event).catch((error) => {
+        this.lastError = { code: 'relay.forward_failed', message: error.message };
+      });
+    };
+    network.on('secure-message', this._onSecureMessage);
+  }
+
+  static async send(network, route, destinationNodeId, value, options = {}) {
+    if (!network || network.state !== 'started') throw new Error('Galaxy Network is not started');
+    if (!Array.isArray(route) || route.length < 1 || route.length > MAX_ROUTE_HOPS ||
+        new Set(route).size !== route.length || route.includes(network.identity.nodeId) ||
+        route.includes(destinationNodeId) || typeof destinationNodeId !== 'string') {
+      throw new TypeError('route must contain 1-4 unique relay node IDs, excluding origin and destination');
+    }
+    const destination = network.directory.get(destinationNodeId);
+    if (!destination) throw new Error('destination is not present in the signed peer directory');
+    // This handshake is end-to-end and currently requires destination discovery.
+    await network.connectSecure(destinationNodeId);
+    const channel = network.secureChannels.get(destinationNodeId);
+    if (!channel || channel.state !== 'established') throw new Error('end-to-end channel unavailable');
+    const now = Date.now();
+    const ttlMs = Number.isInteger(options.ttlMs)
+      ? Math.max(1000, Math.min(options.ttlMs, MAX_TTL_MS)) : MAX_TTL_MS;
+    const envelope = channel.encrypt(value);
+    const packet = {
+      protocol: PROTOCOL, action: 'forward',
+      routeId: crypto.randomBytes(16).toString('hex'),
+      originNodeId: network.identity.nodeId, destinationNodeId,
+      route: route.slice(), routeIndex: 0,
+      issuedAt: now, expiresAt: now + ttlMs, envelope,
+    };
+    await network.sendSecure(route[0], packet);
+    return { sent: true, routeId: packet.routeId, destinationNodeId, relayCount: route.length };
+  }
+
+  _reject(reason) {
+    this.rejected += 1;
+    this.lastError = { code: 'relay.packet_rejected', reason };
+    return false;
+  }
+
+  _prune(now) {
+    for (const [id, expiry] of this.replays) if (expiry <= now) this.replays.delete(id);
+    for (const [id, bucket] of this.peerRates) {
+      if (now - bucket.startedAt >= RATE_BUCKET_TTL_MS) this.peerRates.delete(id);
+    }
+    while (this.replays.size > MAX_REPLAY_ENTRIES) {
+      this.replays.delete(this.replays.keys().next().value);
+    }
+  }
+
+  _rateAllowed(peerId, now) {
+    let bucket = this.peerRates.get(peerId);
+    if (!bucket || now - bucket.startedAt >= 60_000) {
+      bucket = { startedAt: now, count: 0 };
+      this.peerRates.set(peerId, bucket);
+    }
+    bucket.count += 1;
+    return bucket.count <= this.maxPerPeerPerMinute;
+  }
+
+  _validPacket(packet, from, now) {
+    if (!packet || packet.protocol !== PROTOCOL || packet.action !== 'forward' ||
+        typeof packet.routeId !== 'string' || !/^[a-f0-9]{32}$/.test(packet.routeId) ||
+        typeof packet.originNodeId !== 'string' || typeof packet.destinationNodeId !== 'string' ||
+        !Array.isArray(packet.route) || packet.route.length < 1 ||
+        packet.route.length > this.maxRouteHops || new Set(packet.route).size !== packet.route.length ||
+        packet.route.includes(packet.originNodeId) || packet.route.includes(packet.destinationNodeId) ||
+        !Number.isSafeInteger(packet.routeIndex) || packet.routeIndex < 0 ||
+        packet.routeIndex >= packet.route.length ||
+        !Number.isSafeInteger(packet.issuedAt) || !Number.isSafeInteger(packet.expiresAt) ||
+        packet.issuedAt > now + 5000 || packet.expiresAt <= now ||
+        packet.expiresAt <= packet.issuedAt || packet.expiresAt - packet.issuedAt > MAX_TTL_MS ||
+        !packet.envelope || packet.envelope.protocol !== SECURE_PROTOCOL ||
+        packet.envelope.sender !== packet.originNodeId ||
+        packet.envelope.recipient !== packet.destinationNodeId ||
+        typeof packet.envelope.sessionId !== 'string' ||
+        !Number.isSafeInteger(packet.envelope.sequence) ||
+        typeof packet.envelope.nonce !== 'string' ||
+        typeof packet.envelope.ciphertext !== 'string' || packet.envelope.ciphertext.length > 44_000 ||
+        typeof packet.envelope.tag !== 'string' || typeof from !== 'string') return false;
+    if (packet.route[packet.routeIndex] !== this.network.identity.nodeId) return false;
+    const expectedSender = packet.routeIndex === 0
+      ? packet.originNodeId : packet.route[packet.routeIndex - 1];
+    return from === expectedSender;
+  }
+
+  async _handle(event) {
+    if (this.closed || !event || !event.value || event.value.protocol !== PROTOCOL) return;
+    const packet = event.value;
+    const now = Date.now();
+    this._prune(now);
+    if (!this._validPacket(packet, event.from, now)) return this._reject('invalid_packet_or_route_sender');
+    if (this.replays.has(packet.routeId)) return this._reject('replay');
+    if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
+    const authorization = await this.authorizeForward({
+      from: event.from, originNodeId: packet.originNodeId,
+      destinationNodeId: packet.destinationNodeId,
+      routeId: packet.routeId, route: packet.route.slice(),
+      routeIndex: packet.routeIndex, expiresAt: packet.expiresAt,
+    });
+    if (authorization !== true) return this._reject('forwarding_not_authorized');
+
+    const nextIndex = packet.routeIndex + 1;
+    if (nextIndex < packet.route.length) {
+      await this.network.sendSecure(packet.route[nextIndex], { ...packet, routeIndex: nextIndex });
+    } else {
+      const destination = this.network.directory.get(packet.destinationNodeId);
+      if (!destination) return this._reject('destination_not_discovered');
+      await this.network._sendDatagram(
+        { type: 'SECURE_MESSAGE', message: packet.envelope },
+        destination.host, destination.port
+      );
+    }
+    // Record only after successful forwarding so transient send failures can retry.
+    this.replays.set(packet.routeId, packet.expiresAt);
+    this._prune(now);
+    this.forwarded += 1;
+  }
+
+  health() {
+    return {
+      enabled: !this.closed, forwarded: this.forwarded, rejected: this.rejected,
+      replayEntries: this.replays.size, trackedPeers: this.peerRates.size,
+      lastError: this.lastError,
+      mode: 'opaque-relay-only',
+      privacy: 'payload-is-end-to-end-encrypted; route metadata is visible to relays',
+    };
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.network.off('secure-message', this._onSecureMessage);
+    this.replays.clear();
+    this.peerRates.clear();
+  }
+}
+
+module.exports = { RelayForwarder, RELAY_PROTOCOL: PROTOCOL };
