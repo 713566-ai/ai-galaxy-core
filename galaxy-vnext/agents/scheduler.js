@@ -62,11 +62,15 @@ class AgentScheduler {
       { civilizationId, kind: 'collective_knowledge', limit: 32 },
       { agentId, civilizationId },
     );
-    let imported = 0;
+    const latestByAction = new Map();
     for (const entry of entries) {
       const actionMatch = /action=([a-z0-9_]+)/.exec(entry.content);
       if (!actionMatch) continue;
       const topic = actionMatch[1];
+      if (!latestByAction.has(topic)) latestByAction.set(topic, entry);
+    }
+    let imported = 0;
+    for (const [topic, entry] of [...latestByAction.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       const content = `Collective evidence from ${entry.content}`;
       const current = record.memory.knowledge.find(item =>
         item.topic === topic && item.content.startsWith('Collective evidence from '));
