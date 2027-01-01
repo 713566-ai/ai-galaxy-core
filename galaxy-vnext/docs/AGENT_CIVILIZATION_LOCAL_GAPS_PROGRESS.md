@@ -81,14 +81,17 @@ test are part of `test:agent-civilization-complete`.
   the vote or command acceptance.
 
 Latest complete Agent Civilization CI evidence for this layer:
-[run #88 / 53200910244](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53200910244)
+[run #92 / 53201276570](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53201276570)
 completed successfully. The run verifies the complete suite, including
 collective memory import into Kernel-owned agent memory, deterministic
 planner-scoring evidence, accepted governance vote dispatch, shared goal
-creation, and the 5/5 collective execution integration assertions. The test
-uses real Kernel research actions to reach measured goal targets; the feedback
-cycle publishes the per-agent results, reconsolidates them, and confirms the
-updated collective result affects the next deterministic planning pass.
+creation, repeat-safe execution, and the 6/6 collective execution integration
+assertions. Real Kernel research actions advance the collective goal metric to
+its target; the learning cycle publishes per-agent measured outcomes,
+reconsolidates them, and confirms the refreshed collective result influences
+the next deterministic planning pass. A follow-up assertion additionally
+checks that a manually closed goal without measured target attainment is not
+published as a successful outcome; its CI run is in progress.
 
 
 ## Implemented in this workstream
