@@ -299,6 +299,7 @@ function delegateTask(ac, input, tick) {
   if (!ac.agents[from] || !ac.agents[to]) throw err('schema.invalid', 'delegation requires existing agents');
   if (from === to) throw err('schema.invalid', 'cannot delegate to self');
   const task = createTask(ac, {
+    id: input.id,
     kind: input.kind || 'share_knowledge',
     title: input.title,
     creatorId: from,
