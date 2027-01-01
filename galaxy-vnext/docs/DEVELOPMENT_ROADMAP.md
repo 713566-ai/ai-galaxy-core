@@ -1,6 +1,6 @@
 # AI Galaxy Development Roadmap
 
-**Roadmap ID:** `GALAXY-ROADMAP` **1.2.0**  
+**Roadmap ID:** `GALAXY-ROADMAP` **1.3.0**  
 **Canonical objective:** `GLOBAL_MASTER_PLAN.md`  
 **Directive:** `MASTER_DEVELOPMENT_DIRECTIVE.md`  
 **Registry:** `FEATURE_REGISTRY.md`  
