@@ -301,14 +301,23 @@ class GalaxyNetwork extends EventEmitter {
     if (!this._identityActive()) throw new Error('local node identity is not active; advertisement denied');
     const capabilities = this.capabilityProvider();
     const advertisedCapabilities = Array.isArray(capabilities) ? capabilities.slice() : [];
-    if (this.relayForwarder && this.relayForwarder.canAdvertise() &&
-        !advertisedCapabilities.includes('relay-forwarding')) {
-      advertisedCapabilities.push('relay-forwarding');
+    const relayAuthorized = Boolean(this.relayForwarder && this.relayForwarder.canAdvertise());
+    const filteredCapabilities = advertisedCapabilities.filter((capability) =>
+      capability !== 'relay-forwarding' || relayAuthorized
+    );
+    if (relayAuthorized && !filteredCapabilities.includes('relay-forwarding')) {
+      filteredCapabilities.push('relay-forwarding');
     }
+    const identityRoles = this.identity.profile && Array.isArray(this.identity.profile.roles)
+      ? this.identity.profile.roles : [];
+    const advertisedRoles = identityRoles.filter((role) =>
+      role !== 'mesh-relay' || relayAuthorized
+    );
     return this.identity.createAdvertisement({
       host: this.host,
       port: this.port,
-      capabilities: advertisedCapabilities,
+      capabilities: filteredCapabilities,
+      roles: advertisedRoles,
     });
   }
 
