@@ -483,3 +483,11 @@ its current supplier set and proposes a bounded, installment-based resource trad
 Conflicts, inadequate supplier balances, and existing trade blocks remain enforced.
 The C19 integration test verifies that an alternate supplier is approached while
 the primary supplier is still operational, before inducing the outage/recovery case.
+
+Production accounting now treats a project that consumes its reserved inputs but
+cannot obtain any output from the world pool as `failed`, not successful. It does
+not increment completed-production/window-output counters, records a failure ledger
+entry, applies negative organizational feedback, and is published as a failed
+measured outcome to collective learning. Partial positive output remains measurable
+as a completed result. A C19 regression test empties the world output pool and checks
+the terminal status, metrics, ledger and reputation change.
