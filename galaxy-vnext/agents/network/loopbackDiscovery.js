@@ -85,8 +85,11 @@ class LoopbackDiscovery extends EventEmitter {
       if (!name.endsWith('.json') || name === path.basename(this.announcementPath)) continue;
       const file = path.join(this.discoveryDirectory, name);
       try {
+        const stat = fs.lstatSync(file);
+        if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 65_536) continue;
         const advertisement = JSON.parse(fs.readFileSync(file, 'utf8'));
         if (!NodeIdentity.verifyAdvertisement(advertisement) ||
+            name !== advertisement.nodeId + '.json' ||
             !isLoopbackHost(advertisement.host) ||
             !Number.isInteger(advertisement.port) || advertisement.port < 1 ||
             advertisement.port > 65535 || advertisement.nodeId === this.identity.id) continue;
