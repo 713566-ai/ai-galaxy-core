@@ -276,6 +276,8 @@ function createRunPodProvider(options = {}) {
         providerId: 'runpod',
         modelId,
         content,
+        backendJobId: jobId,
+        backendJobStatus: status,
         jobId,
         jobStatus: status,
         endpointUrl: `https://api.runpod.ai/v2/${endpointId}/run`,
