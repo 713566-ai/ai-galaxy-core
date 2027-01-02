@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.verification-suite-approval-proposal.v1",
-  "timestamp": "2026-12-31T23:50:00Z",
+  "timestamp": "2027-01-02T01:04:26Z",
   "status": "PROPOSAL_ONLY_NOT_APPROVED",
   "proposedSuites": [
     {
@@ -22,8 +22,17 @@
         "evidence/targeted-closure/test-output/instrumented/a1-persistence-order.log",
         "evidence/targeted-closure/test-output/instrumented/assertion-counts/a1-persistence-order.json"
       ],
-      "currentResult": { "exitCode": 0, "assertionCalls": 12, "status": "passed" },
-      "limitations": ["Synthetic provider response", "Temp state root", "No live generation", "No OS sandbox requirement for unit test"]
+      "currentResult": {
+        "exitCode": 0,
+        "assertionCalls": 12,
+        "status": "passed"
+      },
+      "limitations": [
+        "Synthetic provider response",
+        "Temp state root",
+        "No live generation",
+        "No OS sandbox requirement for unit test"
+      ]
     },
     {
       "suiteId": "provider-adapter-generator-lifecycle-v1",
@@ -40,7 +49,11 @@
         "evidence/targeted-closure/test-output/instrumented/provider-adapter-generator.log",
         "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-generator.json"
       ],
-      "currentResult": { "exitCode": 0, "assertionCalls": 38, "status": "passed" }
+      "currentResult": {
+        "exitCode": 0,
+        "assertionCalls": 38,
+        "status": "passed"
+      }
     },
     {
       "suiteId": "provider-adapter-lifecycle-rollback-v1",
@@ -56,7 +69,11 @@
         "evidence/targeted-closure/test-output/instrumented/provider-adapter-lifecycle.log",
         "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-adapter-lifecycle.json"
       ],
-      "currentResult": { "exitCode": 0, "assertionCalls": 12, "status": "passed" }
+      "currentResult": {
+        "exitCode": 0,
+        "assertionCalls": 12,
+        "status": "passed"
+      }
     },
     {
       "suiteId": "provider-inference-result-store-v1",
@@ -73,7 +90,11 @@
         "evidence/targeted-closure/test-output/instrumented/provider-inference-result-store.log",
         "evidence/targeted-closure/test-output/instrumented/assertion-counts/provider-inference-result-store.json"
       ],
-      "currentResult": { "exitCode": 0, "assertionCalls": 8, "status": "passed" }
+      "currentResult": {
+        "exitCode": 0,
+        "assertionCalls": 8,
+        "status": "passed"
+      }
     },
     {
       "suiteId": "a1-generate-return-contract-v1",
@@ -89,7 +110,43 @@
         "evidence/targeted-closure/a1-generate-return-contract.json",
         "evidence/targeted-closure/test-output/instrumented/a1-generate-return-contract.log"
       ],
-      "currentResult": { "exitCode": 0, "assertionCalls": 15, "status": "passed" }
+      "currentResult": {
+        "exitCode": 0,
+        "assertionCalls": 15,
+        "status": "passed"
+      }
+    },
+    {
+      "suiteId": "provider-adapter-a1-source-rejection-process-v1",
+      "version": "1.0.0",
+      "type": "javascript-project-test",
+      "projectTests": [
+        "tests/a1-source-extraction-unit.js",
+        "tests/a1-lifecycle-rejected-path.js",
+        "tests/a1-child-process-persistence.js"
+      ],
+      "coveredProperties": [
+        "direct source extraction normalization and input bounds",
+        "lifecycle REJECTED state and activation denial after static syntax failure",
+        "durable source/registry persistence after normal child-process exit"
+      ],
+      "evidence": [
+        "GitHub Actions workflow Galaxy VNext CI",
+        "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+        "evidence/targeted-closure/a1-coverage-gaps.json",
+        "evidence/targeted-closure/a1-assertion-property-mapping.json"
+      ],
+      "currentResult": {
+        "exitCode": 0,
+        "scriptsPassed": 3,
+        "sourceExtractionTableCases": 8,
+        "status": "passed"
+      },
+      "limitations": [
+        "Synthetic provider source",
+        "Child process exits normally; abrupt crash recovery is not claimed",
+        "Proposal only; not registered in APPROVED_SUITES"
+      ]
     }
   ],
   "existingRegisteredSuiteNote": {
@@ -99,7 +156,7 @@
     "newEvidence": "After adding canonicalStateRoot output/registry assertions, focused run passed with 43 assertion calls: evidence/targeted-closure/test-output/instrumented/engineering-runtime-factory-post-canonical-root.log",
     "approvalGap": "Отдельный approval record для изменения test file не найден; это не блокирует локальный запуск, но не является новым governance approval."
   },
-  "proposalBoundary": "Этот файл только предложение. APPROVED_SUITES не изменён, suite IDs не активированы, governance approval не создан.",
+  "proposalBoundary": "This file is a proposal only. APPROVED_SUITES remains unchanged, suite IDs are not activated, and no governance approval was created. The new CI run is execution evidence, not approval.",
   "requiredApprover": "Внешне учреждённый governance authority или уполномоченный им operator/security committee с проверяемым identity/authority record.",
   "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED"
-}
+}\n
