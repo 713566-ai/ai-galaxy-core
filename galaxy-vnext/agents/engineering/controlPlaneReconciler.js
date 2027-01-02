@@ -1061,6 +1061,17 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       [interaction.source].filter(Boolean),
     ));
   }
+  for (const interaction of interactionRecords.filter((item) =>
+    item.endpointMappingStatus === 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS' ||
+    item.endpointMappingStatus === 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS')) {
+    gaps.push(gap(
+      `interaction-endpoint-mapping-incomplete:${interaction.source && interaction.source.line || 'unknown'}`,
+      'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE',
+      interaction.producer,
+      'Canonical interaction does not bind both producer and consumer to explicit canonical subsystem endpoint IDs.',
+      [interaction.source].filter(Boolean),
+    ));
+  }
   const workstreamRecords = roadmapWorkstreams
     .filter((item) => item && typeof item.subsystemId === 'string' && item.subsystemId)
     .map((item) => {
@@ -1443,6 +1454,9 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.endpointMappingStatus === 'UNKNOWN_SUBSYSTEM_ENDPOINTS').length,
     interactionsWithNameOnlyOrUnresolvedEndpoints: interactionRecords.filter((item) =>
       item.endpointMappingStatus === 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS').length,
+    interactionsWithIncompleteEndpointMappings: interactionRecords.filter((item) =>
+      item.endpointMappingStatus === 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS' ||
+      item.endpointMappingStatus === 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS').length,
     roadmapMilestoneCount: milestoneRecords.length,
     roadmapMilestoneReconciledCount: milestoneRecords.filter((item) =>
       item.reconciliationState === 'RECONCILED' && item.acceptanceMatrixPresent &&
@@ -1482,7 +1496,9 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     blockingGapCount: gaps.filter((item) =>
       item.kind === 'CANONICAL_IMPORT_FINDING' ||
       item.kind === 'DEPENDENCY_SOURCE_MISMATCH' ||
-      item.kind === 'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION').length,
+      item.kind === 'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION' ||
+      item.kind === 'INTERACTION_UNKNOWN_SUBSYSTEM_ENDPOINT' ||
+      item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE').length,
   };
   const body = {
     schemaVersion: 1,
