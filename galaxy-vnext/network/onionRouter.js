@@ -127,7 +127,8 @@ class OnionRouter extends EventEmitter {
     for (const [id, bucket] of this.peerRates) {
       if (now - bucket.startedAt >= RATE_WINDOW_MS) this.peerRates.delete(id);
     }
-    while (this.replays.size > MAX_REPLAYS) this.replays.delete(this.replays.keys().next().value);
+    // Never evict unexpired replay IDs: doing so would reopen accepted circuits.
+    // New traffic is rejected at capacity until expired entries can be pruned.
   }
 
   _rateAllowed(peerId, now) {
@@ -205,6 +206,7 @@ class OnionRouter extends EventEmitter {
         !packet.layer || typeof packet.layer !== 'object') return this._reject('invalid_forward_packet');
     if (!this.network.directory.get(event.from)) return this._reject('unknown_previous_hop');
     if (this.replays.has(packet.circuitId) || this.processing.has(packet.circuitId)) return this._reject('replay');
+    if (this.replays.size >= MAX_REPLAYS) return this._reject('replay_cache_full');
     if (this.processing.size >= MAX_IN_FLIGHT) return this._reject('in_flight_limit');
     if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
     this.processing.add(packet.circuitId);
@@ -272,6 +274,7 @@ class OnionRouter extends EventEmitter {
     if (this.replays.has(packet.deliveryId) || this.processing.has(packet.deliveryId)) {
       return this._reject('delivery_replay');
     }
+    if (this.replays.size >= MAX_REPLAYS) return this._reject('replay_cache_full');
     if (this.processing.size >= MAX_IN_FLIGHT) return this._reject('in_flight_limit');
     if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
     this.processing.add(packet.deliveryId);

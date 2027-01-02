@@ -144,6 +144,21 @@ async function runOnionRouterTests() {
     await relayOne._handle({ from: originId.nodeId, value: tamperedPacket });
     assert.equal(relayOne.health().rejected, tamperBefore + 1);
     assert.equal(relayOne.health().lastError.reason, 'onion_layer_authentication_failed');
+    relayOne.replays.clear();
+    const replayCacheExpiry = Date.now() + 10_000;
+    for (let index = 0; index < 20_000; index += 1) {
+      relayOne.replays.set(index.toString(16).padStart(32, '0'), replayCacheExpiry);
+    }
+    const fullCacheBefore = relayOne.health().rejected;
+    await relayOne._handle({ from: originId.nodeId, value: {
+      ...replayPacket, circuitId: 'f'.repeat(32),
+    } });
+    assert.equal(relayOne.health().rejected, fullCacheBefore + 1);
+    assert.equal(relayOne.health().lastError.reason, 'replay_cache_full');
+    assert.equal(relayOne.replays.size, 20_000,
+      'unexpired replay identifiers must not be evicted to admit new traffic');
+    relayOne.replays.clear();
+
 
     const noConsentId = NodeIdentity.loadOrCreate();
     const noConsentNet = createFakeNetwork(noConsentId);
