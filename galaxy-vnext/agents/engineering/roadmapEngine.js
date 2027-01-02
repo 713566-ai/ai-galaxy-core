@@ -2549,7 +2549,9 @@ function createRoadmapEngine(options = {}) {
       if (!existingItem) {
         byKey.set(key, nextItem);
         inserted += 1;
-      } else if (existingItem.sourceGapDigest !== nextItem.sourceGapDigest ||
+      } else if (existingItem.proposalId !== nextItem.proposalId ||
+          existingItem.sourceGapId !== nextItem.sourceGapId ||
+          existingItem.sourceGapDigest !== nextItem.sourceGapDigest ||
           existingItem.kind !== nextItem.kind || existingItem.subjectId !== nextItem.subjectId) {
         throw Object.assign(new Error('proposal digest collision across different source gaps'), {
           code: 'roadmap.reconciliation_proposal_digest_collision',
