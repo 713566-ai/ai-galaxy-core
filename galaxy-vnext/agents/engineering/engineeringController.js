@@ -475,7 +475,8 @@ function createEngineeringController(options = {}) {
       const admission = validateTaskAdmission(copy(task));
       if (admission === false || (admission && admission.valid === false)) {
         throw Object.assign(new Error('task admission validation rejected execution'), {
-          code: admission && admission.code || 'engineering.task_admission_rejected',
+          code: 'engineering.task_admission_rejected',
+          admissionCode: admission && admission.code || null,
           reason: admission && admission.reason || 'task_admission_rejected',
         });
       }
@@ -1250,6 +1251,8 @@ function createEngineeringController(options = {}) {
             const rejected = ledger.transition(task.taskId, 'FAILED', {
               failureInfo: {
                 code: error.code,
+                ...(typeof error.admissionCode === 'string' ? { admissionCode: error.admissionCode } : {}),
+                reason: error.reason || 'task_admission_rejected',
                 message: String(error.message || 'task admission validation rejected execution').slice(0, 2048),
               },
             });
