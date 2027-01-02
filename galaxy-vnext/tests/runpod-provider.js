@@ -96,6 +96,43 @@ async function main() {
   );
   assert.equal(timeoutCancelConfirmed, true, 'timed-out RunPod jobs must receive a backend cancellation request');
 
+  const mismatchedStatusProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm', pollIntervalMs: 50,
+    fetch: async (url) => url.endsWith('/run')
+      ? response({ id: 'expected-job', status: 'IN_QUEUE' })
+      : response({ id: 'different-job', status: 'COMPLETED', output: { response: 'must not be accepted' } }),
+  });
+  await assert.rejects(
+    () => mismatchedStatusProvider.execute({ id: 'm' }, 'prompt'),
+    (error) => error && error.code === 'provider.invalid_response' &&
+      error.details.jobId === 'expected-job',
+    'status results must be bound to the exact submitted job ID',
+  );
+
+  let mismatchedCancellationWasRejected = false;
+  const mismatchedCancellationProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
+    timeoutMs: 180, pollIntervalMs: 50, cancelTimeoutMs: 500,
+    fetch: async (url) => {
+      if (url.endsWith('/run')) return response({ id: 'cancel-expected', status: 'IN_QUEUE' });
+      if (url.endsWith('/status/cancel-expected')) {
+        return response({ id: 'cancel-expected', status: 'IN_PROGRESS' });
+      }
+      if (url.endsWith('/cancel/cancel-expected')) {
+        mismatchedCancellationWasRejected = true;
+        return response({ id: 'other-job', status: 'CANCELLED' });
+      }
+      throw new Error(`unexpected mismatched-cancel URL: ${url}`);
+    },
+  });
+  await assert.rejects(
+    () => mismatchedCancellationProvider.execute({ id: 'm' }, 'prompt'),
+    (error) => error && error.code === 'provider.timeout' &&
+      error.details.backendCancellationConfirmed === false,
+  );
+  assert.equal(mismatchedCancellationWasRejected, true,
+    'a cancellation response for a different job must never be trusted');
+
   const failedJobProvider = createRunPodProvider({
     endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
     pollIntervalMs: 50,
