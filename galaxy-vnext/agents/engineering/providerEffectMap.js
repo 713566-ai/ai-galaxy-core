@@ -222,8 +222,10 @@ function validateProviderEffectMap(entries = INVENTORY) {
     label: LABEL,
     authorityConclusion: 'NO_AUTHORITY_CREATED_OR_TESTED',
     enforcement: 'NONE_INVENTORY_ONLY',
+    scope: 'SELECTED_PROVIDER_ROUTING_AND_ADAPTER_PATHS',
     entryCount: entries.length,
     completeAgainstDeclaredInventory: true,
+    completeness: 'COMPLETE_ONLY_FOR_DECLARED_ENTRIES_NOT_ALL_REPOSITORY_ADAPTERS',
   };
 }
 
