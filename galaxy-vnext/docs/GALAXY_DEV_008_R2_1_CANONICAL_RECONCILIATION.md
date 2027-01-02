@@ -198,3 +198,17 @@ The engineering suite passed on commit
 [Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220872796).
 The full Agent Civilization and DEV-008 suites passed on the same commit:
 [Agent Civilization Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220872926).
+
+## DEV-008 typed non-dependency relationships
+
+The graph importer now preserves `OWNS`, `CREATES`, and
+`ASSOCIATED_WITH` as a separate, source-backed `relationships` collection.
+They no longer disappear during dependency extraction and are never promoted
+to prerequisite/dependent edges. The canonical graph's Agent Factory
+creation statement is now represented as two explicit `CREATES` declarations
+for Agent Civilization and Swarm. Regression tests verify relationship type,
+direction, line provenance, and separation from dependency edges.
+
+The engineering suite passed on commit
+`d392b01c6e308b8dbe3cc0531cf79ccde54e60b2`:
+[Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53221128697).
