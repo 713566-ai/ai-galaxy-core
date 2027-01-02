@@ -329,6 +329,8 @@ function createProviderRouter(options = {}) {
       modelId: input.modelId,
       ...(input.accountRef === undefined ? {} : { accountRef: input.accountRef }),
       ...(input.serviceProfileId === undefined ? {} : { serviceProfileId: input.serviceProfileId }),
+      ...(typeof input.backendJobId === 'string' ? { backendJobId: input.backendJobId } : {}),
+      ...(typeof input.backendJobStatus === 'string' ? { backendJobStatus: input.backendJobStatus } : {}),
       outcome,
       complexity: input.task ? complexity(input.task) : undefined,
     };
@@ -345,6 +347,8 @@ function createProviderRouter(options = {}) {
         requestTimestamp: input.requestTimestamp || null,
         latencyMs: input.durationMs,
         httpStatus: input.httpStatus,
+        backendJobId: input.backendJobId,
+        backendJobStatus: input.backendJobStatus,
         responseText: input.responseText,
         finishReason: input.finishReason,
         inputTokenUsage: input.inputTokenUsage,
@@ -415,6 +419,8 @@ function createProviderRouter(options = {}) {
           durationMs: Date.now() - startedAt,
           endpointUrl: result.endpointUrl,
           httpStatus: result.httpStatus,
+          backendJobId: result.jobId,
+          backendJobStatus: result.jobStatus,
           responseText: result.content,
           finishReason: result.finishReason,
           inputTokenUsage: result.inputTokenUsage,
@@ -432,6 +438,8 @@ function createProviderRouter(options = {}) {
           accountRef: candidate.accountRef || null,
           responseRef: recorded.responseRef || null,
           responseHash: recorded.responseHash || null,
+          backendJobId: result.jobId || null,
+          backendJobStatus: result.jobStatus || null,
           usage: {
             inputTokens: Number.isFinite(result.inputTokenUsage) ? result.inputTokenUsage : null,
             outputTokens: Number.isFinite(result.outputTokenUsage) ? result.outputTokenUsage : null,
@@ -462,8 +470,11 @@ function createProviderRouter(options = {}) {
           requestTimestamp,
           durationMs: Date.now() - startedAt,
           httpStatus: Number.isInteger(error && error.status) ? error.status : null,
+          backendJobId: error && error.details && error.details.jobId || null,
+          backendJobStatus: error && error.details && error.details.status || null,
           errorCode: error && typeof error.code === 'string' ? error.code : errorClass,
-          errorDetails: error && typeof error.message === 'string' ? error.message : errorClass,
+          errorDetails: error && typeof error.message === 'string'
+            ? JSON.stringify({ message: error.message, details: error.details || null }) : errorClass,
         });
       } finally {
         if (timer) clearTimeout(timer);
