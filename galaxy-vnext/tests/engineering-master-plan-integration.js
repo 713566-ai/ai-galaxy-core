@@ -269,7 +269,12 @@ async function main() {
     })).slice(0, 20).toUpperCase()}`,
   };
   proposalOnly.proposalDigest = sha256(stableStringify(proposalOnly));
-  const reportBody = { schemaVersion: 1, taskProposals: [proposalOnly] };
+  const reportBody = {
+    schemaVersion: 1,
+    specificationVersion: state.specificationVersion,
+    sourceDocuments: state.sourceDocuments,
+    taskProposals: [proposalOnly],
+  };
   const report = { ...reportBody, reconciliationDigest: sha256(stableStringify(reportBody)) };
   const intake = engine.ingestReconciliationProposals(report);
   assert.equal(intake.status, 'INGESTED_PROPOSAL_ONLY');
@@ -279,6 +284,13 @@ async function main() {
   assert.equal(intake.lifecyclePromotion, false);
   assert.equal(engine.ingestReconciliationProposals(report).inserted, 0,
     'reimporting the same report must be idempotent');
+  const staleSourceBody = { ...reportBody, sourceDocuments: {} };
+  const staleSourceReport = {
+    ...staleSourceBody,
+    reconciliationDigest: sha256(stableStringify(staleSourceBody)),
+  };
+  assert.throws(() => engine.ingestReconciliationProposals(staleSourceReport),
+    (error) => error.code === 'roadmap.reconciliation_source_snapshot_stale');
   assert.equal(engine.listReconciliationProposals().length, 1);
   const nextProposalCore = {
     ...proposalCore,
@@ -295,7 +307,12 @@ async function main() {
     })).slice(0, 20).toUpperCase()}`,
   };
   nextProposal.proposalDigest = sha256(stableStringify(nextProposal));
-  const nextReportBody = { schemaVersion: 1, taskProposals: [nextProposal] };
+  const nextReportBody = {
+    schemaVersion: 1,
+    specificationVersion: state.specificationVersion,
+    sourceDocuments: state.sourceDocuments,
+    taskProposals: [nextProposal],
+  };
   const nextReport = {
     ...nextReportBody,
     reconciliationDigest: sha256(stableStringify(nextReportBody)),
