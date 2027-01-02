@@ -60,7 +60,7 @@ const typedDependencyGraph = parseDependencyGraph([
   'DEPENDS_ON: GAL-CORE -> AI-INTEL',
   'DEPENDENT_OF: GAL-NET -> SHARED-INFRA',
   'OWNS: SHARED-INFRA -> GAL-NET',
-].join('\\n'), ['GAL-CORE', 'AI-INTEL', 'GAL-NET', 'SHARED-INFRA'],
+].join('\n'), ['GAL-CORE', 'AI-INTEL', 'GAL-NET', 'SHARED-INFRA'],
 dependencyGraphSourceRef);
 assert.deepEqual(typedDependencyGraph.edges.map((edge) => ({
   prerequisiteId: edge.prerequisiteId,
@@ -75,31 +75,31 @@ assert.deepEqual(typedDependencyGraph.entries,
 const unknownTypedGraph = parseDependencyGraph([
   '## Whole-ecosystem dependency graph',
   'DEPENDS_ON: GAL-CORE -> UNKNOWN-SUBSYSTEM',
-].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
 assert.ok(unknownTypedGraph.findings.some((item) =>
   item.id.startsWith('dependency.graph_unknown_subsystem')));
 assert.equal(unknownTypedGraph.edges.length, 0);
 const malformedTypedGraph = parseDependencyGraph([
   '## Whole-ecosystem dependency graph',
   'DEPENDS_ON: GAL-CORE => AI-INTEL',
-].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
 assert.ok(malformedTypedGraph.findings.some((item) =>
   item.id.startsWith('dependency.graph_malformed_declaration')));
 const ambiguousTypedGraph = parseDependencyGraph([
   '## Whole-ecosystem dependency graph',
   '  ├── GAL-CORE (visual hierarchy only)',
-].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
 assert.ok(ambiguousTypedGraph.findings.some((item) =>
   item.id.startsWith('dependency.graph_ambiguous_declaration')));
 const cyclicTypedGraph = parseDependencyGraph([
   '## Whole-ecosystem dependency graph',
   'DEPENDS_ON: GAL-CORE -> AI-INTEL',
   'DEPENDS_ON: AI-INTEL -> GAL-CORE',
-].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
 assert.ok(cyclicTypedGraph.findings.some((item) =>
   item.id.startsWith('dependency.graph_cycle')));
 const missingTypedGraph = parseDependencyGraph(
-  '## Not the canonical graph section\\nDEPENDS_ON: GAL-CORE -> AI-INTEL',
+  '## Not the canonical graph section\nDEPENDS_ON: GAL-CORE -> AI-INTEL',
   ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
 assert.ok(missingTypedGraph.findings.some((item) =>
   item.id === 'dependency.graph_section_missing'));
