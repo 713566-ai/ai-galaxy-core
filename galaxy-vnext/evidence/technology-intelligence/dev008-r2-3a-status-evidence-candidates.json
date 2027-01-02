@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.3-A",
+  "title": "Bounded Status and Structured Evidence Candidate Ingestion",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED_PARTIAL; FEATURE_EVIDENCE_ACCEPTANCE_NOT_CLAIMED",
+  "recordedAt": "2027-01-02T08:20:08Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "695d6e6335252747d857d5796201fa9c6e7e4195",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53271374647,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271374647",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "subsystemStatus": {
+      "importedFrom": "docs/IMPLEMENTATION_STATUS.md",
+      "classification": "canonical_documentary_status_claim_not_direct_feature_verification",
+      "binding": "SUBSYSTEM_ONLY",
+      "featureLifecyclePromotion": false
+    },
+    "structuredEvidenceScanner": {
+      "scope": "Read-only JSON files below galaxy-vnext/evidence/",
+      "acceptedBindingKeys": [
+        "featureId",
+        "canonicalFeatureId",
+        "feature_id",
+        "featureIds",
+        "canonicalFeatureIds",
+        "feature_ids"
+      ],
+      "narrativeTextMatching": false,
+      "digest": "SHA-256 over exact artifact bytes",
+      "jsonPointers": true,
+      "declaredStatusSignalsPreserved": true,
+      "unknownFeatureIdsClassified": "UNKNOWN_FEATURE_REFERENCE",
+      "knownFeatureIdsClassified": "EXPLICIT_FEATURE_REFERENCE_CANDIDATE",
+      "verificationState": "NOT_VERIFIED_BY_DISCOVERY",
+      "limits": {
+        "maxFiles": 512,
+        "maxFileBytes": 5242880,
+        "maxTotalBytes": 33554432,
+        "maxNodesPerFile": 20000,
+        "maxObjectDepth": 12
+      },
+      "symlinkFollowing": false,
+      "malformedJson": "Reported as skipped; does not become evidence.",
+      "boundedScanStatus": "COMPLETE_BOUNDED_SCAN or PARTIAL_BOUNDED_SCAN; skipped files and limits are explicit."
+    },
+    "report": {
+      "subsystemStatusCandidatesRemainSeparate": true,
+      "explicitEvidenceArtifactCandidatesIncluded": true,
+      "featureEvidenceGapsRemainOpenUntilIndependentVerification": true,
+      "noAutomaticLifecyclePromotion": true
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "workflowStep": "Run DEV-008 R2.2 control-plane reconciliation regressions",
+    "conclusion": "success",
+    "assertions": [
+      "Explicit structured feature ID fields are discovered.",
+      "Narrative mentions without structured binding are ignored.",
+      "Unknown feature IDs remain explicitly classified.",
+      "Declared VERIFIED/PASS status signals do not promote candidate evidence.",
+      "Malformed JSON is reported as skipped.",
+      "Symlinks are not followed.",
+      "Subsystem status candidates remain unbound to feature verification.",
+      "Real canonical import contains 73 feature rows and at least 18 subsystem rows.",
+      "All discovered evidence candidates remain NOT_VERIFIED_BY_DISCOVERY."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33"
+  },
+  "limitations": [
+    "This stage ingests candidates and provenance only; it does not verify artifact truth or approve evidence.",
+    "Subsystem-level IMPLEMENTATION_STATUS claims cannot satisfy feature-scoped evidence requirements.",
+    "No current artifact is promoted to VERIFIED_BOUNDED, INTEGRATED or OPERATIONALLY_QUALIFIED by discovery.",
+    "A complete independent evidence review and upstream DEV-007 acceptance remain outstanding."
+  ],
+  "nextPermittedWork": "Implement evidence validation and migration rules for explicitly feature-bound artifacts: validate artifact schema, source digest, test-run identity, exact feature ID, assertion/result binding and currentness; keep all discovered candidates unverified until these checks and the required independent acceptance succeed."
+}
