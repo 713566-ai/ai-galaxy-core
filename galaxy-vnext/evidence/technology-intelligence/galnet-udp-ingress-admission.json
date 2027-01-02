@@ -6,11 +6,11 @@
   "status": "IMPLEMENTED_AND_CI_VERIFIED",
   "recordedAt": "2027-01-02",
   "branch": "work/domain4-ingress-admission-hardening",
-  "testedCommit": "0069a022718b480a24e468b9575204d07b1a40f6",
+  "testedCommit": "1a1f1e4b5f7a3253e26ecc4fa9b3e2aa47a767c0",
   "workflow": {
     "name": "Galaxy VNext CI",
-    "runId": 53288887788,
-    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53288887788",
+    "runId": 53291484455,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53291484455",
     "conclusion": "success"
   },
   "implementation": {
@@ -36,11 +36,14 @@
       "Tracked source state remains bounded under address churn.",
       "Invalid source metadata is rejected.",
       "Admission state is cleared on shutdown."
-    ]
+    ],
+    "additionalQualification": "Domain 11 path-liveness, failure detection and restart recovery passed with scheduler-tolerant 500 ms probe timeout.",
+    "pathLivenessTimeoutMs": 500
   },
   "limitations": [
     "This is not a complete DDoS solution and does not prevent source spoofing, distributed-source attacks or upstream bandwidth exhaustion.",
     "Source churn can evict a legitimate bucket when the bounded table is full.",
-    "No public listener or relay was enabled."
+    "No public listener or relay was enabled.",
+    "The earlier 60 ms path-liveness test timeout was flaky on the hosted runner; it was increased to 500 ms and the complete Domain 4/11 workflow then passed."
   ]
 }

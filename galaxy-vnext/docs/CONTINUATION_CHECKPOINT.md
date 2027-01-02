@@ -392,3 +392,17 @@ or `git push` was performed.
 - The protected `evidence/galaxy-network/galaxy-network-manifest.json` and its
   protected companion artifacts were not changed.
 
+
+
+### Domain 11 hosted-runner timing correction
+
+- A later complete Domain 4/11 workflow exposed a flaky 60 ms path-probe timeout
+  in `tests/network-path-liveness.js`, not a failure in UDP ingress admission.
+  The test timeout is now 500 ms while retaining the 120 ms probe interval and
+  two-miss failure threshold. This avoids treating hosted-runner scheduling
+  delay as a network failure.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53291484455
+  on commit `1a1f1e4b5f7a3253e26ecc4fa9b3e2aa47a767c0`: SUCCESS, including
+  canonical VNext, composition, Agent Factory/Swarm, GAL-NET transport and all
+  Domain 11 suites including path liveness and restart recovery.
