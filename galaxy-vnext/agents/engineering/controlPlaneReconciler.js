@@ -135,7 +135,7 @@ function scanStructuredEvidenceArtifacts(evidenceRoot, knownFeatureIds, limits =
           verificationState: 'NOT_VERIFIED_BY_DISCOVERY',
         });
         const candidate = candidateMap.get(key);
-        candidate.jsonPointers.push(pointer || '/');
+        candidate.jsonPointers.push(pointer);
         for (const statusKey of ['status', 'evidentiaryStatus', 'verificationStatus']) {
           if (typeof value[statusKey] === 'string' && value[statusKey].trim()) {
             candidate.declaredStatusSignals.push({
@@ -174,6 +174,191 @@ function scanStructuredEvidenceArtifacts(evidenceRoot, knownFeatureIds, limits =
     bytesScanned,
     skipped,
     candidates,
+  };
+}
+
+function resolveJsonPointer(document, pointer) {
+  if (pointer === '') return document;
+  if (typeof pointer !== 'string' || !pointer.startsWith('/')) return undefined;
+  return pointer.slice(1).split('/').reduce((current, encoded) => {
+    const key = encoded.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (current === null || typeof current !== 'object' ||
+        !Object.prototype.hasOwnProperty.call(current, key)) return undefined;
+    return current[key];
+  }, document);
+}
+
+function validateEvidenceCandidate(candidate, evidenceRoot) {
+  const problems = [];
+  const missing = [];
+  if (!candidate || typeof candidate !== 'object' ||
+      typeof candidate.featureId !== 'string' ||
+      typeof candidate.artifactPath !== 'string' ||
+      typeof candidate.artifactDigest !== 'string' ||
+      !Array.isArray(candidate.jsonPointers) || !candidate.jsonPointers.length) {
+    return {
+      migrationStatus: 'REJECTED_INVALID_CANDIDATE',
+      featureId: candidate && candidate.featureId || null,
+      problems: ['candidate_shape_invalid'],
+      missing: [],
+      lifecyclePromotion: false,
+    };
+  }
+  if (typeof evidenceRoot !== 'string' || !path.isAbsolute(evidenceRoot)) {
+    return {
+      migrationStatus: 'NOT_VALIDATED_ROOT_UNAVAILABLE',
+      featureId: candidate.featureId,
+      problems: ['evidence_root_unavailable'],
+      missing: ['trusted_evidence_root'],
+      lifecyclePromotion: false,
+    };
+  }
+  const root = fs.realpathSync(evidenceRoot);
+  if (!candidate.artifactPath.startsWith('evidence/')) {
+    problems.push('artifact_path_outside_evidence_root');
+  }
+  const relative = candidate.artifactPath.slice('evidence/'.length);
+  const segments = relative.split(/[\\/]/);
+  if (!relative || path.isAbsolute(relative) ||
+      segments.some((part) => !part || part === '.' || part === '..')) {
+    problems.push('artifact_path_invalid');
+  }
+  if (problems.length) {
+    return {
+      migrationStatus: 'REJECTED_UNSAFE_PATH',
+      featureId: candidate.featureId,
+      problems,
+      missing: [],
+      lifecyclePromotion: false,
+    };
+  }
+  const filename = path.resolve(root, ...segments);
+  const resolved = path.resolve(filename);
+  const relativeToRoot = path.relative(root, resolved);
+  if (relativeToRoot.startsWith('..') || path.isAbsolute(relativeToRoot)) {
+    return {
+      migrationStatus: 'REJECTED_UNSAFE_PATH',
+      featureId: candidate.featureId,
+      problems: ['resolved_path_escapes_evidence_root'],
+      missing: [],
+      lifecyclePromotion: false,
+    };
+  }
+  let raw;
+  let document;
+  try {
+    const stat = fs.lstatSync(filename);
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('not_regular_file');
+    const real = fs.realpathSync(filename);
+    const realRelative = path.relative(root, real);
+    if (realRelative.startsWith('..') || path.isAbsolute(realRelative)) {
+      throw new Error('resolved_path_escapes_evidence_root');
+    }
+    raw = fs.readFileSync(filename);
+    if (sha256(raw) !== candidate.artifactDigest) {
+      return {
+        migrationStatus: 'REJECTED_DIGEST_MISMATCH',
+        featureId: candidate.featureId,
+        problems: ['artifact_digest_mismatch'],
+        missing: [],
+        lifecyclePromotion: false,
+      };
+    }
+    document = JSON.parse(raw.toString('utf8'));
+  } catch (error) {
+    return {
+      migrationStatus: 'REJECTED_ARTIFACT_UNAVAILABLE_OR_INVALID',
+      featureId: candidate.featureId,
+      problems: [error.message === 'not_regular_file' ? 'artifact_not_regular_file' :
+        error.message === 'resolved_path_escapes_evidence_root' ? error.message :
+          error instanceof SyntaxError ? 'artifact_invalid_json' : 'artifact_unavailable'],
+      missing: [],
+      lifecyclePromotion: false,
+    };
+  }
+  if (!document || typeof document !== 'object' || Array.isArray(document) ||
+      typeof document.schema !== 'string' || !document.schema.trim()) {
+    problems.push('evidence_schema_missing');
+  }
+  if (!Array.isArray(document.sourceData) || !document.sourceData.length) {
+    missing.push('source_data_provenance');
+  }
+  const evidencePayloadPresent = Object.prototype.hasOwnProperty.call(document, 'evidence') ||
+    Object.prototype.hasOwnProperty.call(document, 'assertions') ||
+    Object.prototype.hasOwnProperty.call(document, 'passed');
+  if (!evidencePayloadPresent) missing.push('evidence_or_assertion_payload');
+  const pointers = [];
+  for (const pointer of candidate.jsonPointers) {
+    const bound = resolveJsonPointer(document, pointer);
+    if (!bound || typeof bound !== 'object' || Array.isArray(bound)) continue;
+    const ids = [
+      bound.featureId, bound.canonicalFeatureId, bound.feature_id,
+      ...(Array.isArray(bound.featureIds) ? bound.featureIds : []),
+      ...(Array.isArray(bound.canonicalFeatureIds) ? bound.canonicalFeatureIds : []),
+      ...(Array.isArray(bound.feature_ids) ? bound.feature_ids : []),
+    ];
+    if (ids.includes(candidate.featureId)) pointers.push(pointer);
+  }
+  if (!pointers.length) problems.push('exact_feature_binding_not_reproducible');
+  const runId = Number.isInteger(document.workflowRunId) ? document.workflowRunId :
+    document.workflow && Number.isInteger(document.workflow.runId) ? document.workflow.runId : null;
+  const headCommit = typeof document.headCommit === 'string' ? document.headCommit :
+    document.workflow && typeof document.workflow.headCommit === 'string'
+      ? document.workflow.headCommit : null;
+  const workflowUrl = typeof document.workflowRun === 'string' ? document.workflowRun :
+    document.workflow && typeof document.workflow.url === 'string' ? document.workflow.url : null;
+  const conclusion = document.workflow && typeof document.workflow.conclusion === 'string'
+    ? document.workflow.conclusion : null;
+  if (!runId) missing.push('workflow_run_id');
+  if (!workflowUrl) missing.push('workflow_run_url');
+  if (!/^[a-f0-9]{40}$/i.test(headCommit || '')) missing.push('verified_head_commit');
+  if (!conclusion) missing.push('workflow_conclusion');
+  return {
+    migrationStatus: problems.length ? 'REJECTED_SCHEMA_OR_BINDING' :
+      missing.length ? 'CANDIDATE_INTEGRITY_VALID_PROVENANCE_INCOMPLETE'
+        : 'CANDIDATE_INTEGRITY_AND_RUN_PROVENANCE_VALID_REVIEW_REQUIRED',
+    featureId: candidate.featureId,
+    artifactPath: candidate.artifactPath,
+    artifactDigest: candidate.artifactDigest,
+    schema: typeof document.schema === 'string' ? document.schema : null,
+    verifiedJsonPointers: pointers.sort(),
+    workflowRunId: runId,
+    workflowRunUrl: workflowUrl,
+    headCommit,
+    workflowConclusion: conclusion,
+    problems,
+    missing,
+    independentAcceptance: 'NOT_ESTABLISHED',
+    lifecyclePromotion: false,
+  };
+}
+
+function migrateEvidenceCandidates(candidates, evidenceRoot) {
+  const records = (Array.isArray(candidates) ? candidates : [])
+    .map((candidate) => {
+      const validation = validateEvidenceCandidate(candidate, evidenceRoot);
+      const migrationBody = {
+        featureId: validation.featureId,
+        artifactPath: validation.artifactPath || null,
+        artifactDigest: validation.artifactDigest || null,
+        migrationStatus: validation.migrationStatus,
+        validationProblems: validation.problems,
+        missingProvenance: validation.missing,
+      };
+      return {
+        migrationId: sha256(stable(migrationBody)),
+        ...migrationBody,
+        independentAcceptance: 'NOT_ESTABLISHED',
+        lifecyclePromotion: false,
+      };
+    })
+    .sort((a, b) => String(a.featureId).localeCompare(String(b.featureId)) ||
+      String(a.artifactPath).localeCompare(String(b.artifactPath)));
+  return {
+    status: records.length ? 'PROPOSAL_ONLY_MIGRATION_PLAN' : 'NO_EXPLICIT_CANDIDATES',
+    recordCount: records.length,
+    acceptedCount: 0,
+    records,
   };
 }
 
@@ -401,4 +586,4 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
   });
 }
 
-module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts };
+module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts, validateEvidenceCandidate, migrateEvidenceCandidates };
