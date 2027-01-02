@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.3-D",
+  "title": "Trusted Public GitHub Actions Evidence Verifier",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; PUBLIC_RUN_MANUALLY_CONFIRMED; RUNTIME_AUTHENTICATION_ADAPTER_OPT_IN",
+  "recordedAt": "2027-01-02T08:30:45Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "implementationCommit": "922e71a3848a4144d62a3132aebdc4866f3a616f",
+  "verifiedWorkflowRun": {
+    "runId": 53272434514,
+    "repository": "713566-ai/ai-galaxy-core",
+    "workflowPath": ".github/workflows/galaxy-vnext-ci.yml",
+    "headSha": "922e71a3848a4144d62a3132aebdc4866f3a616f",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272434514",
+    "verificationMethod": "Read-only GitHub Actions run API lookup during this continuation; returned repository, workflow path, run ID, head SHA, completed status, success conclusion and html_url matched."
+  },
+  "ci": {
+    "workflow": "Galaxy VNext CI",
+    "runId": 53272434514,
+    "conclusion": "success",
+    "integratedSuite": "121/121",
+    "targetedA1": "5/5 scripts",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33",
+    "controlPlaneRegression": "passed"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "publicAdapter": "createPublicGitHubActionsVerifier",
+    "trustedWrapper": "createTrustedCiEvidenceVerifier",
+    "runtimeEntryPoint": "controlPlaneReconciler.verifyCandidate(candidate)",
+    "requestMethod": "GET only",
+    "authentication": "No token or Authorization header; public GitHub Actions API.",
+    "exactChecks": [
+      "Repository full name",
+      "Workflow path",
+      "Run ID and URL",
+      "Head commit SHA",
+      "Completed status",
+      "Success conclusion",
+      "Returned HTML URL"
+    ],
+    "mismatchAndErrorHandling": "Fail closed; mismatches/errors are not accepted as verified provenance.",
+    "acceptanceBoundary": {
+      "independentAcceptance": "NOT_ESTABLISHED",
+      "lifecyclePromotion": false,
+      "productionTaskAdmission": false
+    }
+  },
+  "testEvidence": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "result": "passed in run 53272434514",
+    "scope": "Adapter contract tests use an injected fetch fixture; they verify exact field matching, mismatched head rejection and no-auth request shape.",
+    "liveAdapterCallFromTest": false
+  },
+  "limitations": [
+    "The CI test exercises the adapter contract with an injected fetch fixture, not a live network call.",
+    "The public GitHub Actions run above was independently fetched and matched during this continuation, but the project runtime verifier was not invoked against that live run.",
+    "Private repositories require a separately authorized adapter; no credentials are embedded or logged.",
+    "CI provenance verification does not itself establish governance acceptance or feature implementation evidence."
+  ],
+  "nextPermittedWork": "Expose optional public GitHub verifier configuration through the Engineering Runtime Factory, then add a real public-run integration test that is isolated from the deterministic regression suite. Keep governance receipt verification and lifecycle promotion fail-closed."
+}
