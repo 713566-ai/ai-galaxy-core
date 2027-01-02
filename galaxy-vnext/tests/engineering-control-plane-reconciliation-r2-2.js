@@ -196,6 +196,15 @@ assert.equal(first.summary.roadmapDependencyAnchorUnresolvedCount, 1);
 assert.equal(first.roadmap.dependencyCycles.length, 1);
 assert.ok(first.gaps.some((item) => item.kind === 'ROADMAP_DEPENDENCY_CYCLE'));
 assert.ok(first.gaps.some((item) => item.kind === 'ROADMAP_DEPENDENCY_ANCHOR_UNKNOWN_IDENTIFIERS'));
+assert.equal(first.summary.roadmapDependencySourceReconciliationCount, 3);
+assert.equal(first.summary.roadmapTypedGraphMismatchCount, 2);
+assert.equal(first.summary.roadmapCatalogMismatchCount, 2);
+assert.equal(first.roadmap.dependencySourceReconciliation.find((item) =>
+  item.subsystemId === 'GAL-CORE').status, 'SOURCE_MISMATCH');
+assert.equal(first.roadmap.dependencySourceReconciliation.find((item) =>
+  item.subsystemId === 'SHARED-INFRA').status, 'MISSING_WORKSTREAM');
+assert.ok(first.gaps.some((item) => item.kind === 'ROADMAP_TYPED_GRAPH_MISMATCH'));
+assert.ok(first.gaps.some((item) => item.kind === 'ROADMAP_CATALOG_MISMATCH'));
 assert.ok(first.gaps.some((item) =>
   item.kind === 'ROADMAP_MILESTONE_ACCEPTANCE_RECONCILIATION' &&
   item.subjectId === 'DEV-009'));
@@ -253,6 +262,9 @@ assert.ok(realReport.summary.roadmapMilestoneCount > 0,
   'real canonical roadmap milestones are reconciled');
 assert.ok(realReport.summary.roadmapWorkstreamCount > 0,
   'real whole-ecosystem workstreams are reconciled');
+assert.equal(realReport.summary.roadmapDependencySourceReconciliationCount,
+  realReport.summary.subsystemCount,
+  'each canonical subsystem is reconciled against roadmap workstream sources');
 assert.ok(realReport.features.some((item) =>
   item.featureId === 'F-CORE-001' && item.mappingStatus === 'MISSING_SPECIFICATION'));
 assert.ok(realReport.features.every((item) => item.subsystemStatusCandidates.every((candidate) =>
