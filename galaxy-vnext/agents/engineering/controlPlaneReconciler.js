@@ -445,6 +445,17 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     }
   }
 
+  for (const candidate of (evidenceScan.candidates || []).filter((item) =>
+    item.classification === 'UNKNOWN_FEATURE_REFERENCE')) {
+    gaps.push(gap(
+      `unknown-feature-evidence:${candidate.featureId}:${sha256(candidate.artifactPath).slice(0, 12)}`,
+      'UNKNOWN_FEATURE_EVIDENCE_REFERENCE',
+      candidate.featureId,
+      'An evidence artifact explicitly references a feature ID absent from the current canonical registry.',
+      [{ document: candidate.artifactPath, digest: candidate.artifactDigest }],
+    ));
+  }
+
   for (const subsystem of subsystems) {
     if (!subsystem || typeof subsystem.id !== 'string' || !subsystem.id) continue;
     const evidence = subsystem.dependencyEvidence || {};
@@ -524,6 +535,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       total + item.explicitEvidenceArtifactCandidates.length, 0),
     evidenceMigrationCandidateCount: evidenceMigrationPlan.recordCount,
     evidenceMigrationAcceptedCount: evidenceMigrationPlan.acceptedCount,
+    unknownEvidenceReferenceCount: (evidenceScan.candidates || []).filter((item) =>
+      item.classification === 'UNKNOWN_FEATURE_REFERENCE').length,
     subsystemCount: dependencyRecords.length,
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
