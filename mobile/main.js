@@ -78,13 +78,15 @@ async function requestPermissions() {
 }
 
 async function startScan() {
-  await requestPermissions();
+  const permission = await requestPermissions();
+  if (permission && permission.granted === false) throw new Error('Bluetooth permissions were not granted.');
   const result = await callRadio('startBleDiscovery', { durationMs: 15000 });
   log('BLE discovery started', result);
 }
 
 async function startServer() {
-  await requestPermissions();
+  const permission = await requestPermissions();
+  if (permission && permission.granted === false) throw new Error('Bluetooth permissions were not granted.');
   const result = await callRadio('startGattServer');
   log('GATT server start requested', result);
   await refreshCapabilities();
@@ -94,7 +96,8 @@ async function connectPeer(address) {
   if (!/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(address)) {
     throw new Error('Enter a valid Bluetooth address.');
   }
-  await requestPermissions();
+  const permission = await requestPermissions();
+  if (permission && permission.granted === false) throw new Error('Bluetooth permissions were not granted.');
   const result = await callRadio('connectGatt', { address });
   log('GATT peer ready', result);
   await refreshCapabilities();
