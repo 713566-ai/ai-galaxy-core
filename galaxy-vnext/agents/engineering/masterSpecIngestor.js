@@ -348,7 +348,8 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
     const rawLine = lines[index];
     const declaration = rawLine.trim();
     if (!declaration) continue;
-    for (const subsystemId of known) {
+    const isTypedDeclaration = /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\\s*:/.test(declaration);
+    if (!isTypedDeclaration) for (const subsystemId of known) {
       if (!new RegExp('(^|[^A-Z0-9-])' + subsystemId + '($|[^A-Z0-9-])').test(rawLine)) continue;
       entries.add(subsystemId);
       visualDeclarations.push({

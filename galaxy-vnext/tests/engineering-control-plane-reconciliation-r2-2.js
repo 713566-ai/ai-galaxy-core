@@ -60,6 +60,7 @@ const typedDependencyGraph = parseDependencyGraph([
   'DEPENDS_ON: GAL-CORE -> AI-INTEL',
   'DEPENDENT_OF: GAL-NET -> SHARED-INFRA',
   'OWNS: SHARED-INFRA -> GAL-NET',
+  '  ├── GAL-CORE (visual hierarchy only)',
 ].join('\n'), ['GAL-CORE', 'AI-INTEL', 'GAL-NET', 'SHARED-INFRA'],
 dependencyGraphSourceRef);
 assert.deepEqual(typedDependencyGraph.edges.map((edge) => ({
@@ -72,7 +73,8 @@ assert.deepEqual(typedDependencyGraph.edges.map((edge) => ({
 ]);
 assert.deepEqual(typedDependencyGraph.entries,
   ['AI-INTEL', 'GAL-CORE', 'GAL-NET', 'SHARED-INFRA']);
-assert.equal(typedDependencyGraph.visualDeclarations.length, 4);
+assert.equal(typedDependencyGraph.visualDeclarations.length, 1);
+assert.equal(typedDependencyGraph.visualDeclarations[0].subsystemId, 'GAL-CORE');
 assert.ok(typedDependencyGraph.visualDeclarations.every((item) =>
   item.classification === 'VISUAL_NODE_ONLY_NOT_A_TYPED_DEPENDENCY_EDGE' &&
   Number.isSafeInteger(item.line) && item.sourceRef.document === 'docs/DEPENDENCY_GRAPH.md'));
