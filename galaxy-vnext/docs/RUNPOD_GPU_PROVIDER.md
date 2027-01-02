@@ -42,5 +42,6 @@ The adapter uses the asynchronous `/run` → `/status/{jobId}` flow, retains the
 
 - Submission uses `POST /run`; status is polled using `GET /status/{jobId}` until a terminal status is observed.
 - Caller aborts and local deadlines trigger a bounded `POST /cancel/{jobId}` attempt. Cancellation is recorded as confirmed only when RunPod returns `CANCELLED`.
+- Every status and cancellation response must carry the exact submitted job ID; mismatched or missing IDs are rejected. Transient status-read failures (HTTP 429/5xx or network `TypeError`) retry against the same job ID with bounded exponential backoff; inference submission is never retried automatically.
 - Backend job ID and status are retained in provider history and the inference result store. These fields are provenance, not cryptographically verified ENG-010 evidence.
 - The adapter's total client deadline defaults to 5 minutes to allow for Serverless cold starts; status poll interval defaults to 1 second. The Provider Router applies a per-provider timeout to RunPod without extending the timeout of other providers. Provider Router waits up to 5 seconds for adapter abort cleanup so confirmed backend cancellation can be retained. No live endpoint was invoked in regression tests.
