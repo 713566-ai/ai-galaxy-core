@@ -223,3 +223,13 @@ inventing individual edges to every subsystem.
 Engineering verification passed on commit
 `c80934d81bbc0886937b65a4e337d049146e042c`:
 [Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53221336196).
+
+## DEV-008 catalog/graph mismatch register status
+
+The latest import contains 19 canonical subsystem comparisons. Only two
+(`FIN-PLATFORM` and `SHARED-INFRA`) currently match exactly; 17 retain
+catalog-vs-graph differences. Nineteen catalog dependency fragments remain
+unresolved. Each mismatch keeps the catalog source reference, graph source
+references, and separate `graphOnly` / `catalogOnly` sets. No dependency is
+silently added, removed, or reversed to force a match. This remains an open
+canonical reconciliation item requiring authoritative architecture decisions.
