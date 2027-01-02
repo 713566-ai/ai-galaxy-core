@@ -140,14 +140,13 @@ silently invalidate the protected architecture evidence.
 
 ## Explicitly not implemented or not qualified
 
-- Android BLE discovery and GATT server/client have source-level
-  implementation only. The tracked Android scaffold is not currently
-  build-qualified: generated `capacitor.settings.gradle` /
-  `capacitor.build.gradle` files and tracked Capacitor package dependencies
-  are absent. No Gradle build, phone scan, GATT connection, cryptographic
-  NodeIdentity binding or physical BLE interoperability test is claimed.
-  BLE remains unavailable to TransportManager until that binding is
-  implemented and verified.
+- Android BLE discovery and GATT server/client compile successfully
+  through the pinned Capacitor/Vite build workflow; `npx cap sync android`
+  generates the Gradle integration files and `assembleDebug` produces a
+  radio-diagnostics APK. Physical phone scan/GATT interoperability has not yet
+  been performed. Native Android NodeIdentity/SecureChannel binding remains
+  unimplemented, so BLE is not registered with TransportManager and
+  `bleDataTransportAvailable` remains false.
 - Tor-equivalent onion routing with layered per-hop encryption and traffic-analysis
   protections.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
