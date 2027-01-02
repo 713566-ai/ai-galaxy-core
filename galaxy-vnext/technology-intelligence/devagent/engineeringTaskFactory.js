@@ -25,6 +25,8 @@ function createTaskFromOpportunity(opp, options = {}, maxHistory = 30) {
     opportunityArea: opp.opportunityArea,
     knowledgeId: opp.technologyId,
     evaluationId: opp.sourceReferences && opp.sourceReferences.evaluationId ? opp.sourceReferences.evaluationId : null,
+    detailedEvaluationId: opp.sourceReferences && opp.sourceReferences.detailedEvaluationId ? opp.sourceReferences.detailedEvaluationId : null,
+    evaluationInputFingerprint: opp.sourceReferences && opp.sourceReferences.evaluationInputFingerprint ? opp.sourceReferences.evaluationInputFingerprint : null,
     integrationProposalId: opp.sourceReferences && opp.sourceReferences.integrationProposalId ? opp.sourceReferences.integrationProposalId : null,
     goal: cleanText(`Assess ${opp.technologyName} for ${opp.opportunityArea} in ${opp.targetSubsystem}`, 240),
     problemDescription: cleanText(opp.rationale || opp.engineeringReason || 'Technology opportunity analysis', 500),
