@@ -323,7 +323,7 @@ function createEngineeringController(options = {}) {
     const priority = b.priority - a.priority;
     return priority || (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0);
   }
-  function chooseTask() {
+  function listReadyTasks() {
     const order = ['INTEGRATING', 'APPROVED', 'REVIEW_REQUIRED', 'PAUSED', 'RETRY_WAIT', 'ASSIGNED', 'READY'];
     const tasks = ledger.list();
     const unresolvedTaskIds = new Set(workerLifecycle
@@ -331,12 +331,13 @@ function createEngineeringController(options = {}) {
         .filter((attempt) => ['STARTING', 'RUNNING', 'UNCERTAIN'].includes(attempt.state))
         .map((attempt) => attempt.taskId)
       : []);
-    for (const status of order) {
-      const match = tasks.filter((task) => task.status === status &&
-        !task.workerFence && !unresolvedTaskIds.has(task.taskId)).sort(taskOrder)[0];
-      if (match) return match;
-    }
-    return null;
+    return order.flatMap((status) => tasks
+      .filter((task) => task.status === status &&
+        !task.workerFence && !unresolvedTaskIds.has(task.taskId))
+      .sort(taskOrder));
+  }
+  function chooseTask() {
+    return listReadyTasks()[0] || null;
   }
   function updateStatus(status, action) {
     state.status = status;
@@ -1424,6 +1425,7 @@ function createEngineeringController(options = {}) {
         activeAbortController = null;
       }
     },
+    listReadyTasks,
     status: statusSnapshot,
   });
 }
