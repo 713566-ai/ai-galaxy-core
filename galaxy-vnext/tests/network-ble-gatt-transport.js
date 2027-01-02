@@ -30,6 +30,7 @@ function makeSecureProvider(options = {}) {
   const peerNode = options.peerNode || 'peer-node';
   const authenticated = options.authenticated !== false;
   return {
+    identityBindingVerified: options.identityBindingVerified !== false,
     encryptForNode: async (nodeId, value) => ({
       address,
       frame: Buffer.from(JSON.stringify({ sender: localNode, recipient: nodeId, value })),
@@ -112,6 +113,7 @@ async function runBleGattTransportTests() {
   const adapter = new BleGattTransportAdapter({ plugin, secureChannelProvider: provider, maxQueue: 2 });
   await adapter.ready;
   assert.equal(adapter.capabilities().available, true);
+  assert.equal(adapter.capabilities().identityBound, true);
   const discovery = await adapter.discover({ durationMs: 2000 });
   assert.deepEqual(discovery, { started: true, durationMs: 2000 });
 
@@ -142,6 +144,18 @@ async function runBleGattTransportTests() {
   const received = await adapter.receive({ timeoutMs: 100 });
   assert.deepEqual(received.value, { reply: 'secure' });
   assert.equal(received.from, 'peer-node');
+
+  const unboundPlugin = makePlugin();
+  const unboundAdapter = new BleGattTransportAdapter({
+    plugin: unboundPlugin,
+    secureChannelProvider: makeSecureProvider({ identityBindingVerified: false }),
+  });
+  await unboundAdapter.ready;
+  assert.equal(unboundAdapter.capabilities().available, false);
+  assert.equal(unboundAdapter.capabilities().identityBound, false);
+  await assert.rejects(unboundAdapter.send('peer-node', { x: 1 }),
+    (error) => error.code === 'galaxy_net.ble_identity_binding_unavailable');
+  unboundAdapter.close();
 
   const unauthenticatedPlugin = makePlugin();
   const unauthenticatedAdapter = new BleGattTransportAdapter({
