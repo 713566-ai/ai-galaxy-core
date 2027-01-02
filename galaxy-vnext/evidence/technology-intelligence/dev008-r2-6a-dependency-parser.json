@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.6-A",
+  "title": "Catalog dependency phrase and identifier parsing",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "codex/dependency-grammar-reconciliation-2027-01-02",
+  "testedCommit": "e3018c3fabab31ab6c864e5499289a04bc2c4c73",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53293178082,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293178082",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/masterSpecIngestor.js",
+    "parser": "parseCatalogDependencies",
+    "behavior": [
+      "Multiple documented subsystem aliases within one fragment",
+      "Explicit subsystem IDs embedded in prose",
+      "Positive and negative dependency declarations kept separate",
+      "Ambiguous aliases surfaced as unresolved",
+      "Unrecognized substantive terms preserved as unresolved"
+    ],
+    "inferencePolicy": "Explicit documented alias allowlist and exact identifier matching only; no fuzzy substring inference."
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "Comma-separated phrase lists resolve all documented dependencies.",
+      "Explicit subsystem IDs joined by prose connectives resolve correctly.",
+      "Mixed positive and negative declarations do not create false positive edges.",
+      "GAL-NET's no-Kernel dependency remains a negative declaration.",
+      "Integrated DEV-008 reconciliation regression passes."
+    ]
+  },
+  "limitations": [
+    "Textual grammar parsing does not prove dependency semantics beyond explicit source declarations.",
+    "Unresolved catalog terms remain visible and require reconciliation; no canonical catalog or graph was changed.",
+    "No lifecycle promotion, task admission or execution."
+  ]
+}

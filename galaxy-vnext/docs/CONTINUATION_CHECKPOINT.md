@@ -974,3 +974,25 @@ or `git push` was performed.
 - GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
 - No canonical specifications, registries, protected manifests or lifecycle
   states were changed; no task was admitted or executed.
+
+
+## DEV-008 R2.6-A — Catalog dependency phrase and identifier parsing
+
+- Catalog dependency parsing now recognizes multiple documented aliases within
+  a comma/semicolon-separated phrase, explicit subsystem IDs embedded in prose,
+  and positive/negative declarations separately. Ambiguous aliases and
+  substantive unknown terms remain visible as unresolved records.
+- Alias resolution is an explicit allowlist plus exact token-boundary matching;
+  no fuzzy substring inference is used. Regression cases cover phrase lists,
+  explicit IDs, mixed positive/negative declarations and the GAL-NET no-Kernel
+  boundary.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293178082 on commit `e3018c3fabab31ab6c864e5499289a04bc2c4c73`: SUCCESS. Integrated
+  Kernel, A1, Technology Intelligence 5.0-C–F, DEV-008 R2.2, governance,
+  provider and authorization inventory tests passed. Opt-in external evidence
+  verification remained skipped.
+- Canonical catalog/dependency graph and protected evidence were not modified.
+  Unresolved prose remains unresolved; no lifecycle promotion, task admission
+  or execution occurred.
+- Next: reconcile every canonical catalog dependency declaration against the
+  typed graph, preserving source-backed differences and negative declarations;
+  no automatic rewrite of either canonical source.

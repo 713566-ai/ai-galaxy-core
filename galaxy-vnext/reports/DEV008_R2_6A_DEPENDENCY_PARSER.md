@@ -1,6 +1,8 @@
 # DEV-008 R2.6-A — Catalog dependency phrase and identifier parsing
 
-**Status:** implementation and focused regressions added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions run `53293178082`, conclusion `success`, tested commit `e3018c3fabab31ab6c864e5499289a04bc2c4c73`.
 
 The catalog dependency parser now tokenizes documented subsystem aliases within
 comma/semicolon-separated dependency phrases rather than requiring each whole
