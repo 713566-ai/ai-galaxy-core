@@ -661,3 +661,27 @@ or `git push` was performed.
   acceptance. No independent acceptance receipt exists and no lifecycle
   promotion is permitted.
 
+
+## DEV-008 R2.3-D — Trusted GitHub Actions verifier
+
+- Added a read-only public GitHub Actions API adapter
+  `createPublicGitHubActionsVerifier` and strict wrapper
+  `createTrustedCiEvidenceVerifier`. The runtime exposes
+  `controlPlaneReconciler.verifyCandidate(candidate)`; the adapter remains
+  opt-in through the injected `ciEvidenceVerifier`.
+- The verifier matches repository, workflow path, run ID, URL, head SHA,
+  completed status and successful conclusion. Mismatches and API errors fail
+  closed. Public API requests use GET and no Authorization header.
+- Unit coverage verifies exact matching, wrong-head rejection and no-auth
+  request shape. This is adapter-contract coverage, not a live network test.
+- Separately, the current public GitHub Actions run was fetched and its
+  repository/workflow/run/head/status/conclusion/URL fields matched:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272434514
+  commit `922e71a3848a4144d62a3132aebdc4866f3a616f`, SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C 16/16;
+  5.0-D 20/20; 5.0-E 21/21; 5.0-F 33/33.
+- Evidence: `evidence/technology-intelligence/dev008-r2-3d-trusted-ci-verifier.json`.
+- No evidence acceptance receipt or lifecycle promotion is created. Runtime
+  verifier is opt-in and private repositories require a separately authorized
+  adapter; no credentials are embedded or logged.
+
