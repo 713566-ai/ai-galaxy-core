@@ -6,7 +6,7 @@ const MAGIC = Buffer.from([0x47, 0x4e]);
 const VERSION = 1;
 const HEADER_BYTES = 16;
 const DEFAULT_MTU = 23;
-const MAX_MTU = 517;
+const MAX_MTU = 515;
 const MAX_MESSAGE_BYTES = 32 * 1024;
 const MAX_FRAGMENTS = 512;
 
