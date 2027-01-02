@@ -1738,6 +1738,10 @@ function createRoadmapEngine(options = {}) {
         item.latestInReport === true).length,
       supersededOrAbsentFromLatestReport: reconciliationProposalInbox.filter((item) =>
         item.latestInReport !== true).length,
+      supersededByNewGapRevision: reconciliationProposalInbox.filter((item) =>
+        item.reconciliationStatus === 'SUPERSEDED_BY_NEW_GAP_REVISION').length,
+      absentFromLatestReportUnresolved: reconciliationProposalInbox.filter((item) =>
+        item.reconciliationStatus === 'ABSENT_FROM_LATEST_REPORT_UNRESOLVED').length,
       staleSourceSnapshot: reconciliationProposalInbox.filter((item) =>
         !SHA256.test(String(item.sourceSnapshotDigest || '')) ||
         item.sourceSnapshotDigest !== hashJson(sourceDigests)).length,
