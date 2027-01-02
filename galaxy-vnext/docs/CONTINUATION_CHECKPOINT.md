@@ -544,3 +544,42 @@ or `git push` was performed.
   traceability and produce proposal-only gaps where canonical source contracts
   are absent. Do not invent contracts, reduce the 18-domain scope, or start
   DEV-009/DEV-010 execution/runtime components.
+
+## DEV-008 R2.2 — Control Plane traceability reconciliation
+
+- Implemented `agents/engineering/controlPlaneReconciler.js` and exposed
+  `controlPlaneReconciler.reconcile()` from the Engineering Runtime Factory.
+- Reconciliation consumes a fresh canonical MasterSpec import and preserves
+  source-document digests. It emits deterministic feature records, dependency
+  records, stable proposal-only gap IDs and a SHA-256 report digest.
+- Feature mapping, implementation-evidence posture, typed graph/catalog
+  mismatches, unresolved dependency declarations and canonical blocking
+  findings remain distinct. No feature contract or dependency was invented.
+- Added real-source and synthetic boundary tests in
+  `tests/engineering-control-plane-reconciliation-r2-2.js`. The real import
+  asserts 73 feature registry rows, at least 18 subsystem rows and preserves
+  F-CORE-001 as MISSING_SPECIFICATION.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53270810417
+  commit `da07a53d95eb9777479525d91bc9073983e84d73`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C 16/16;
+  5.0-D 20/20; 5.0-E 21/21; 5.0-F 33/33; DEV-008 R2.2 step passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-2-control-plane-reconciliation.json`.
+- A GitHub checkout post-job cleanup warning remains: stale submodule path
+  `temp_manual_1776024508276` has no matching .gitmodules URL. The workflow
+  conclusion is SUCCESS; no root-level/legacy files were changed to address
+  this unrelated repository cleanup warning.
+- R2.2 is implementation/test evidence only. It does not close canonical
+  feature contracts, advance feature lifecycle, admit tasks, or claim DEV-008
+  acceptance. DEV-007 review/acceptance remains an upstream prerequisite.
+
+## Next DEV-008 implementation boundary
+
+- Continue status/evidence ingestion and migration using only explicit
+  feature-scoped references and their source digests.
+- Separate discovered evidence candidates from verified evidence. File
+  presence, test-name matches, and subsystem-level reports must not promote
+  feature lifecycle or be represented as proof of a feature-level contract.
+- Preserve missing/unbound evidence as unresolved proposal-only gaps.
+- Keep canonical documents, FEATURE_REGISTRY, APPROVED_SUITES, protected
+  manifests, SimulationKernel/WorldState and GAL-NET boundaries unchanged.
