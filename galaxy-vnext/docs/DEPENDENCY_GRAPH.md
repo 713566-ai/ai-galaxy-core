@@ -65,8 +65,8 @@ SHARED-INFRA (identity, policy, security, data/event, resources, ops)
 
 CREATES: AGENT-FACTORY -> AGENT-CIV
 CREATES: AGENT-FACTORY -> SWARM
-META-EVOL → proposals for any subsystem (never direct authority)
-SELF-DEV → coordinates tasks for every domain (not a runtime domain owner)
+PROPOSES_TO: META-EVOL -> ALL_SUBSYSTEMS
+COORDINATES: SELF-DEV -> ALL_SUBSYSTEMS
 ```
 
 ## Distributed node civilization (`DNC-01`)
