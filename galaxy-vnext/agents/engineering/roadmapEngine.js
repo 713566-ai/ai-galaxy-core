@@ -2516,6 +2516,14 @@ function createRoadmapEngine(options = {}) {
       });
     }
     const currentState = state();
+    if (report.schemaVersion !== 1 ||
+        report.specificationVersion !== currentState.specificationVersion ||
+        !report.sourceDocuments ||
+        hashJson(report.sourceDocuments) !== hashJson(currentState.sourceDocuments || {})) {
+      throw Object.assign(new Error(
+        'control-plane reconciliation source snapshot is stale or does not match the current canonical import',
+      ), { code: 'roadmap.reconciliation_source_snapshot_stale' });
+    }
     const ledgerSnapshot = ledger.snapshot();
     const existing = currentState.reconciliationProposalInbox || [];
     const byKey = new Map(existing.map((item) => [item.proposalDigest, {
