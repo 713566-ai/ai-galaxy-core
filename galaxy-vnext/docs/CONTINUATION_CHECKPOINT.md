@@ -733,3 +733,30 @@ or `git push` was performed.
 - Live execution remains available through manual workflow dispatch with
   `live_public_ci_verifier=true`; it is not claimed as executed in this turn.
 
+
+## DEV-008 R2.4 — Read-only roadmap reconciliation
+
+- Control Plane now imports canonical `roadmapProgramMilestones`,
+  `roadmapMilestoneReconciliation` and `wholeEcosystemWorkstreams` from the
+  existing MasterSpec result.
+- Milestone records preserve roadmap objective, prerequisites, deliverables,
+  acceptance criteria, blockers, next item, source line/digest and matching
+  acceptance-matrix state. Missing/incomplete acceptance entries and duplicate
+  milestone IDs become stable proposal-only gaps.
+- Workstream records preserve subsystem ID, objective, dependency anchor,
+  status claim and source line/digest. Duplicate rows, unknown subsystem IDs
+  and catalog subsystems without a workstream become proposal-only gaps.
+- No canonical roadmap or acceptance-matrix file was changed. Status claims
+  are not interpreted as proof of completion; no milestone acceptance,
+  lifecycle promotion or task admission occurs.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273317476
+  commit `45b99a3886b20e3af3b2af3cd8a6cca24bbd2b2d`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C extended 6/6,
+  Stage 5.0-C 16/16, 5.0-D 20/20, 5.0-E 21/21, 5.0-F 33/33;
+  Control Plane regression and live-test syntax check passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-4-roadmap-reconciliation.json`.
+- Next: reconcile exact canonical subsystem/milestone IDs inside workstream
+  dependency anchors while preserving raw text and surfacing ambiguous or
+  unknown references. Do not rewrite the roadmap.
+
