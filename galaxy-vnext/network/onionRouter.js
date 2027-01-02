@@ -269,18 +269,27 @@ class OnionRouter extends EventEmitter {
         !this.network.directory.get(event.from) || !packet.layer || typeof packet.layer !== 'object') {
       return this._reject('invalid_delivery_packet');
     }
-    if (this.replays.has(packet.deliveryId)) return this._reject('delivery_replay');
-    let payload;
-    try { payload = openLayer(this.keyPair.privateKey, packet.layer,
-      packet.deliveryId, this.network.identity.nodeId, -1); }
-    catch (_) { return this._reject('onion_delivery_authentication_failed'); }
-    if (payload.kind !== 'message' || payload.deliveryId !== packet.deliveryId ||
-        payload.expiresAt !== packet.expiresAt || payload.dataClass !== packet.dataClass ||
-        !Object.prototype.hasOwnProperty.call(payload, 'value')) return this._reject('invalid_delivery_payload');
-    this.replays.set(packet.deliveryId, packet.expiresAt);
-    this.delivered += 1;
-    this.emit('message', { from: event.from, deliveryId: packet.deliveryId,
-      dataClass: packet.dataClass, value: payload.value, receivedAt: now });
+    if (this.replays.has(packet.deliveryId) || this.processing.has(packet.deliveryId)) {
+      return this._reject('delivery_replay');
+    }
+    if (this.processing.size >= MAX_IN_FLIGHT) return this._reject('in_flight_limit');
+    if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
+    this.processing.add(packet.deliveryId);
+    try {
+      let payload;
+      try { payload = openLayer(this.keyPair.privateKey, packet.layer,
+        packet.deliveryId, this.network.identity.nodeId, -1); }
+      catch (_) { return this._reject('onion_delivery_authentication_failed'); }
+      if (payload.kind !== 'message' || payload.deliveryId !== packet.deliveryId ||
+          payload.expiresAt !== packet.expiresAt || payload.dataClass !== packet.dataClass ||
+          !Object.prototype.hasOwnProperty.call(payload, 'value')) return this._reject('invalid_delivery_payload');
+      this.replays.set(packet.deliveryId, packet.expiresAt);
+      this.delivered += 1;
+      this.emit('message', { from: event.from, deliveryId: packet.deliveryId,
+        dataClass: packet.dataClass, value: payload.value, receivedAt: now });
+    } finally {
+      this.processing.delete(packet.deliveryId);
+    }
     this._prune(now);
   }
 
@@ -290,7 +299,7 @@ class OnionRouter extends EventEmitter {
       trackedPeers: this.peerRates.size, inFlight: this.processing.size,
       maxRouteHops: this.maxRouteHops, mode: 'onion-multi-hop',
       privacy: 'each relay learns only its previous hop and next hop; global traffic analysis is not prevented',
-      consentRequired: true };
+      consentRequired: true, lastError: this.lastError };
   }
 
   close() {
