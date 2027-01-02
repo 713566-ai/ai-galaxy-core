@@ -1,6 +1,6 @@
 'use strict';
 
-const DEFAULT_TIMEOUT_MS = 60000;
+const DEFAULT_TIMEOUT_MS = 300000;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const MAX_PROMPT_BYTES = 128 * 1024;
 const { createProviderAdapterSurface } = require('./providerAdapterContract');
