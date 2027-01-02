@@ -685,3 +685,31 @@ or `git push` was performed.
   verifier is opt-in and private repositories require a separately authorized
   adapter; no credentials are embedded or logged.
 
+
+## DEV-008 R2.3-E — Optional runtime CI verifier integration
+
+- Engineering Runtime Factory now supports opt-in
+  `options.publicCiEvidenceVerification` with `enabled`, exact repository
+  full name and workflow path. A caller-supplied trusted adapter remains
+  supported and takes precedence.
+- Runtime creation and ordinary reconciliation do not perform network access.
+  The public GitHub adapter issues a read-only GET only when
+  `controlPlaneReconciler.verifyCandidate(candidate)` is explicitly called.
+  No Authorization header or embedded credentials are used.
+- Tests cover the runtime verification entry point, exact trusted adapter
+  result binding, wrong-head rejection and the unconfigured-verifier state.
+  These use a deterministic injected adapter, not a live network call.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272784676
+  commit `0e1192295cee4f7952b51aff66f79a1807e39d8e`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C 16/16;
+  5.0-D 20/20; 5.0-E 21/21; 5.0-F 33/33.
+- The run's public API record was separately fetched and matched exact
+  repository, workflow path, run ID, head SHA, completed status, success
+  conclusion and URL. The project adapter itself was not invoked against that
+  live run.
+- Evidence: `evidence/technology-intelligence/dev008-r2-3e-runtime-ci-verifier-integration.json`.
+- Next: separate opt-in live public-run integration test with bounded timeout
+  and SKIP semantics for unavailable network/API. Governance evidence
+  acceptance and lifecycle promotion remain disabled.
+
