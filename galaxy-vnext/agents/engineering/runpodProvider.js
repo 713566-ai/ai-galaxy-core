@@ -37,6 +37,40 @@ function normalizeContent(payload) {
   return candidates.find((value) => typeof value === 'string' && value.trim()) || null;
 }
 
+async function readBoundedResponseText(response) {
+  if (!response || !response.body || typeof response.body.getReader !== 'function') {
+    const raw = await response.text();
+    if (Buffer.byteLength(raw, 'utf8') > MAX_RESPONSE_BYTES) {
+      throw Object.assign(new Error('RunPod response exceeded the configured limit'), {
+        code: 'provider.response_too_large',
+      });
+    }
+    return raw;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const item = await reader.read();
+      if (item.done) break;
+      const chunk = Buffer.from(item.value);
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        try { await reader.cancel(); } catch (_) { /* preserve the size-limit failure */ }
+        throw Object.assign(new Error('RunPod response exceeded the configured limit'), {
+          code: 'provider.response_too_large',
+        });
+      }
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks, totalBytes).toString('utf8');
+  } finally {
+    if (typeof reader.releaseLock === 'function') reader.releaseLock();
+  }
+}
+
 function createRunPodProvider(options = {}) {
   const endpointId = requiredString(options.endpointId, 'endpointId', 128);
   const apiKey = requiredString(options.apiKey, 'apiKey', 4096);
@@ -80,12 +114,7 @@ function createRunPodProvider(options = {}) {
         }),
         signal: controller.signal,
       });
-      const raw = await response.text();
-      if (Buffer.byteLength(raw, 'utf8') > MAX_RESPONSE_BYTES) {
-        throw Object.assign(new Error('RunPod response exceeded the configured limit'), {
-          code: 'provider.response_too_large',
-        });
-      }
+      const raw = await readBoundedResponseText(response);
       if (!response.ok) {
         const error = new Error(`RunPod HTTP ${response.status}`);
         error.status = response.status;
