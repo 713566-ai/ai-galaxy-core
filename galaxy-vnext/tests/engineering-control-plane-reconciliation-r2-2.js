@@ -237,6 +237,7 @@ assert.equal(first.summary.domainNameMissingCount, 0);
 assert.equal(first.domainCoverage.domains.find((item) =>
   item.domainId === 'GAL-CORE').nameStatus, 'EXACT_NAME_MATCH');
 const nameMismatchArchitecture = JSON.parse(JSON.stringify(architecture));
+nameMismatchArchitecture.domainRegisterIntegrity.declaredDomainCount = 3;
 nameMismatchArchitecture.subsystems.find((item) => item.id === 'GAL-NET').name = 'Galaxy Mesh';
 const nameMismatchReport = reconcileArchitecture(nameMismatchArchitecture, metadata);
 assert.equal(nameMismatchReport.summary.domainNameMismatchCount, 1);
