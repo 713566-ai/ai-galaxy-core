@@ -45,6 +45,7 @@ function run() {
     ],
   });
   assert.equal(fixedResult.label, NON_AUTHORITATIVE);
+  assert.equal(fixedResult.authorityConclusion, 'NO_AUTHORITY_CREATED_OR_TESTED');
   assert.equal(fixedResult.counts.fixedDenominator, 8);
   assert.equal(fixedResult.counts.suspendedOrRecusedSlots, 2);
   assert.equal(fixedResult.checks.fixedDenominatorPreserved, true);
@@ -196,6 +197,7 @@ function run() {
     ],
   });
   assert.equal(bft.label, NON_AUTHORITATIVE);
+  assert.equal(bft.authorityConclusion, 'NO_AUTHORITY_CREATED_OR_TESTED');
   assert.equal(bft.theoreticalMinimumIntersection, 3);
   assert.equal(bft.exhaustiveEnumeration.quorumSetCount, 21);
   assert.equal(bft.exhaustiveEnumeration.orderedPairCount, 441);
@@ -215,6 +217,7 @@ function run() {
       { replacements: [{ from: 'original-4', to: 'replacement-4' }] },
     ],
   });
+  assert.equal(turnover.authorityConclusion, 'NO_AUTHORITY_CREATED_OR_TESTED');
   assert.equal(turnover.epochs.every((epoch) => epoch.capPassed), true);
   assert.equal(turnover.allOriginalSeatsReplaced, true);
   assert.equal(turnover.antiCaptureGuarantee, 'NONE',
