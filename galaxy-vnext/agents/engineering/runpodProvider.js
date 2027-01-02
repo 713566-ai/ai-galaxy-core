@@ -119,7 +119,6 @@ function waitForPoll(ms, signal) {
       cleanup();
       resolve();
     }, ms);
-    if (typeof timer.unref === 'function') timer.unref();
   });
 }
 
