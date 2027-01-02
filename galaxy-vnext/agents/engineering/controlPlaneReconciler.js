@@ -1705,6 +1705,64 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     ? 'ALL_FEATURES_HAVE_EXACT_CONTRACT_REFERENCES'
     : 'FEATURE_CONTRACT_TRACEABILITY_INCOMPLETE';
   const sourceDocuments = importMetadata.sourceDocuments || {};
+  const roadmapTraceForGap = (item) => {
+    const exactSubsystemIds = new Set();
+    const exactMilestoneIds = new Set();
+    if (subsystemIds.has(item.subjectId)) exactSubsystemIds.add(item.subjectId);
+    if (knownMilestoneIds.has(item.subjectId)) exactMilestoneIds.add(item.subjectId);
+    const feature = featureRecords.find((record) => record.featureId === item.subjectId);
+    if (feature) {
+      for (const id of feature.subsystemIds) {
+        if (subsystemIds.has(id)) exactSubsystemIds.add(id);
+      }
+    }
+    const interaction = interactionRecords.find((record) =>
+      record.source && (item.evidence || []).some((evidence) =>
+        evidence && evidence.document === record.source.document &&
+        evidence.line === record.source.line));
+    if (interaction) {
+      for (const id of interaction.endpointSubsystemIds) exactSubsystemIds.add(id);
+    }
+    const subsystemIdsForGap = Array.from(exactSubsystemIds).sort();
+    const milestoneIdsForGap = Array.from(exactMilestoneIds).sort();
+    const linkedWorkstreams = workstreamRecords.filter((record) =>
+      subsystemIdsForGap.includes(record.subsystemId));
+    const linkedSubsystemEdges = roadmapDependencyEdges.filter((edge) =>
+      subsystemIdsForGap.includes(edge.from) || subsystemIdsForGap.includes(edge.to));
+    const linkedMilestoneEdges = roadmapMilestonePrerequisiteEdges.filter((edge) =>
+      milestoneIdsForGap.includes(edge.from) || milestoneIdsForGap.includes(edge.to));
+    const sourceRefs = [
+      ...linkedWorkstreams.map((record) => record.source),
+      ...linkedSubsystemEdges.map((edge) => edge.source),
+      ...linkedMilestoneEdges.map((edge) => edge.source),
+    ].filter(Boolean);
+    const uniqueSourceRefs = Array.from(new Map(sourceRefs.map((entry) =>
+      [stable(entry), entry])).values()).sort((a, b) =>
+      String(a.document).localeCompare(String(b.document)) ||
+      Number(a.line || 0) - Number(b.line || 0));
+    const status = subsystemIdsForGap.length || milestoneIdsForGap.length
+      ? linkedWorkstreams.length || milestoneIdsForGap.length
+        ? 'EXACT_CANONICAL_ROADMAP_LINK'
+        : 'CANONICAL_TARGET_WITHOUT_WORKSTREAM'
+      : 'NO_EXACT_CANONICAL_ROADMAP_TARGET';
+    const body = {
+      status,
+      subsystemIds: subsystemIdsForGap,
+      milestoneIds: milestoneIdsForGap,
+      workstreams: linkedWorkstreams.map((record) => ({
+        subsystemId: record.subsystemId,
+        source: record.source,
+        dependencyAnchor: record.dependencyAnchor,
+        resolvedSubsystemDependencies: record.resolvedSubsystemDependencies,
+        resolvedMilestoneDependencies: record.resolvedMilestoneDependencies,
+      })),
+      subsystemDependencyEdges: linkedSubsystemEdges,
+      milestoneDependencyEdges: linkedMilestoneEdges,
+      sourceRefs: uniqueSourceRefs,
+      inferencePolicy: 'EXACT_CANONICAL_IDS_ONLY_NO_DESCRIPTIVE_TEXT_EDGE_INFERENCE',
+    };
+    return { ...body, traceDigest: sha256(stable(body)) };
+  };
   const taskProposals = gaps.map((item) => {
     const proposalCore = {
       proposalId: `GAP-${sha256(stable({
@@ -1718,6 +1776,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       title: `Resolve ${item.kind}: ${item.subjectId}`,
       rationale: item.reason,
       remediation: remediationForGap(item.kind),
+      roadmapTrace: roadmapTraceForGap(item),
       sourceRefs: clone(item.evidence),
       sourceDocumentDigests: Array.from(new Set((item.evidence || [])
         .map((entry) => entry && entry.digest).filter((digest) =>
