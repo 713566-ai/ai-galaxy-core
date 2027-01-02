@@ -1,6 +1,8 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -30,6 +32,151 @@ function gap(id, kind, subjectId, reason, evidence = []) {
   return { ...body, gapDigest: sha256(stable(body)) };
 }
 
+function scanStructuredEvidenceArtifacts(evidenceRoot, knownFeatureIds, limits = {}) {
+  if (typeof evidenceRoot !== 'string' || !path.isAbsolute(evidenceRoot)) {
+    return {
+      status: 'NOT_CONFIGURED', artifactsScanned: 0, bytesScanned: 0,
+      skipped: [], candidates: [],
+    };
+  }
+  if (!fs.existsSync(evidenceRoot)) {
+    return {
+      status: 'NOT_FOUND', artifactsScanned: 0, bytesScanned: 0,
+      skipped: [], candidates: [],
+    };
+  }
+  const root = fs.realpathSync(evidenceRoot);
+  const maxFiles = Number.isInteger(limits.maxFiles) ? limits.maxFiles : 512;
+  const maxFileBytes = Number.isInteger(limits.maxFileBytes) ? limits.maxFileBytes : 5 * 1024 * 1024;
+  const maxTotalBytes = Number.isInteger(limits.maxTotalBytes) ? limits.maxTotalBytes : 32 * 1024 * 1024;
+  const maxNodesPerFile = Number.isInteger(limits.maxNodesPerFile) ? limits.maxNodesPerFile : 20000;
+  const known = new Set(knownFeatureIds);
+  const files = [];
+  const skipped = [];
+  let truncated = false;
+
+  function walk(directory) {
+    if (files.length + skipped.length >= maxFiles) {
+      truncated = true;
+      return;
+    }
+    const entries = fs.readdirSync(directory, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (files.length + skipped.length >= maxFiles) {
+        truncated = true;
+        return;
+      }
+      const filename = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) {
+        skipped.push({ path: path.relative(root, filename).split(path.sep).join('/'), reason: 'SYMLINK_NOT_FOLLOWED' });
+      } else if (entry.isDirectory()) {
+        walk(filename);
+      } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.json')) {
+        const relative = path.relative(root, filename).split(path.sep).join('/');
+        const stat = fs.statSync(filename);
+        if (stat.size > maxFileBytes) {
+          skipped.push({ path: relative, reason: 'FILE_SIZE_LIMIT', bytes: stat.size });
+        } else files.push({ filename, relative, bytes: stat.size });
+      }
+    }
+  }
+  walk(root);
+
+  const candidateMap = new Map();
+  let bytesScanned = 0;
+  for (const file of files) {
+    if (bytesScanned + file.bytes > maxTotalBytes) {
+      skipped.push({ path: file.relative, reason: 'TOTAL_SIZE_LIMIT', bytes: file.bytes });
+      truncated = true;
+      continue;
+    }
+    let raw;
+    let parsed;
+    try {
+      raw = fs.readFileSync(file.filename);
+      parsed = JSON.parse(raw.toString('utf8'));
+    } catch (error) {
+      skipped.push({
+        path: file.relative,
+        reason: error instanceof SyntaxError ? 'INVALID_JSON' : 'READ_ERROR',
+      });
+      continue;
+    }
+    bytesScanned += raw.length;
+    const artifactDigest = sha256(raw);
+    let nodes = 0;
+    const visit = (value, pointer = '', depth = 0) => {
+      if (!value || typeof value !== 'object' || depth > 12 || nodes >= maxNodesPerFile) return;
+      nodes += 1;
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => visit(item, `${pointer}/${index}`, depth + 1));
+        return;
+      }
+      const explicitIds = [];
+      for (const key of ['featureId', 'canonicalFeatureId', 'feature_id']) {
+        if (typeof value[key] === 'string') explicitIds.push(value[key]);
+      }
+      for (const key of ['featureIds', 'canonicalFeatureIds', 'feature_ids']) {
+        if (Array.isArray(value[key])) explicitIds.push(...value[key].filter((item) => typeof item === 'string'));
+      }
+      for (const featureId of new Set(explicitIds)) {
+        if (!/^F-[A-Z0-9]+(?:-[A-Z0-9]+)+$/.test(featureId)) continue;
+        const key = `${file.relative}:${featureId}`;
+        if (!candidateMap.has(key)) candidateMap.set(key, {
+          featureId,
+          artifactPath: `evidence/${file.relative}`,
+          artifactDigest,
+          jsonPointers: [],
+          declaredStatusSignals: [],
+          classification: known.has(featureId)
+            ? 'EXPLICIT_FEATURE_REFERENCE_CANDIDATE'
+            : 'UNKNOWN_FEATURE_REFERENCE',
+          verificationState: 'NOT_VERIFIED_BY_DISCOVERY',
+        });
+        const candidate = candidateMap.get(key);
+        candidate.jsonPointers.push(pointer || '/');
+        for (const statusKey of ['status', 'evidentiaryStatus', 'verificationStatus']) {
+          if (typeof value[statusKey] === 'string' && value[statusKey].trim()) {
+            candidate.declaredStatusSignals.push({
+              key: statusKey, value: value[statusKey].slice(0, 160),
+            });
+          }
+        }
+        if (typeof value.passed === 'boolean') {
+          candidate.declaredStatusSignals.push({ key: 'passed', value: value.passed });
+        }
+      }
+      for (const [key, item] of Object.entries(value)) {
+        if (key === 'featureId' || key === 'canonicalFeatureId' || key === 'feature_id' ||
+            key === 'featureIds' || key === 'canonicalFeatureIds' || key === 'feature_ids') continue;
+        visit(item, `${pointer}/${key.replace(/~/g, '~0').replace(/\\//g, '~1')}`, depth + 1);
+      }
+    };
+    visit(parsed);
+    if (nodes >= maxNodesPerFile) {
+      skipped.push({ path: file.relative, reason: 'JSON_NODE_LIMIT', maxNodesPerFile });
+    }
+  }
+  const candidates = Array.from(candidateMap.values())
+    .map((item) => ({
+      ...item,
+      jsonPointers: Array.from(new Set(item.jsonPointers)).sort(),
+      declaredStatusSignals: item.declaredStatusSignals.sort((a, b) =>
+        a.key.localeCompare(b.key) || String(a.value).localeCompare(String(b.value))),
+    }))
+    .sort((a, b) => a.featureId.localeCompare(b.featureId) ||
+      a.artifactPath.localeCompare(b.artifactPath));
+  return {
+    status: skipped.length || truncated ? 'PARTIAL_BOUNDED_SCAN' : 'COMPLETE_BOUNDED_SCAN',
+    artifactsScanned: files.length - skipped.filter((item) =>
+      ['INVALID_JSON', 'READ_ERROR', 'TOTAL_SIZE_LIMIT'].includes(item.reason)).length,
+    bytesScanned,
+    skipped,
+    candidates,
+  };
+}
+
 function reconcileArchitecture(architecture, importMetadata = {}) {
   if (!architecture || typeof architecture !== 'object' || Array.isArray(architecture)) {
     throw new TypeError('canonical architecture object is required');
@@ -40,6 +187,14 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   const featureRecords = [];
   const dependencyRecords = [];
   const gaps = [];
+  const evidenceScan = importMetadata.evidenceArtifactScan || {
+    status: 'NOT_CONFIGURED', artifactsScanned: 0, bytesScanned: 0, skipped: [], candidates: [],
+  };
+  const evidenceByFeature = new Map();
+  for (const candidate of evidenceScan.candidates || []) {
+    if (!evidenceByFeature.has(candidate.featureId)) evidenceByFeature.set(candidate.featureId, []);
+    evidenceByFeature.get(candidate.featureId).push(candidate);
+  }
 
   for (const feature of features) {
     if (!feature || typeof feature.id !== 'string' || !feature.id) continue;
@@ -68,6 +223,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       implementationEvidenceState: implementation.state || 'NOT_ESTABLISHED',
       implementationEvidenceReason: implementation.reason || null,
       subsystemStatusCandidates,
+      explicitEvidenceArtifactCandidates: clone(evidenceByFeature.get(feature.id) || []),
     };
     featureRecords.push(record);
     if (record.mappingStatus !== 'EXACT_FEATURE_CONTRACT') {
@@ -165,6 +321,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.implementationEvidenceState === 'ESTABLISHED').length,
     subsystemStatusCandidateCount: featureRecords.reduce((total, item) =>
       total + item.subsystemStatusCandidates.length, 0),
+    explicitEvidenceArtifactCandidateCount: featureRecords.reduce((total, item) =>
+      total + item.explicitEvidenceArtifactCandidates.length, 0),
     subsystemCount: dependencyRecords.length,
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
@@ -181,6 +339,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     summary,
     features: featureRecords,
     dependencies: dependencyRecords,
+    evidenceArtifactScan: clone(evidenceScan),
     gaps,
     authorityBoundary: {
       canonicalSourcesAreReadOnly: true,
@@ -195,7 +354,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   return Object.freeze({ ...body, reconciliationDigest: sha256(stable(body)) });
 }
 
-function createControlPlaneReconciler({ masterSpec } = {}) {
+function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLimits } = {}) {
   if (!masterSpec || typeof masterSpec.ingest !== 'function') {
     throw new TypeError('masterSpec.ingest is required');
   }
@@ -214,9 +373,20 @@ function createControlPlaneReconciler({ masterSpec } = {}) {
           paths: imported.missingCanonicalDocuments || [],
         });
       }
-      return reconcileArchitecture(imported.canonicalArchitecture, imported);
+      const resolvedEvidenceRoot = evidenceRoot ||
+        (typeof masterSpec.repositoryRoot === 'string'
+          ? path.join(masterSpec.repositoryRoot, 'evidence') : null);
+      const evidenceArtifactScan = scanStructuredEvidenceArtifacts(
+        resolvedEvidenceRoot,
+        (imported.canonicalArchitecture.features || []).map((feature) => feature.id),
+        evidenceScanLimits,
+      );
+      return reconcileArchitecture(imported.canonicalArchitecture, {
+        ...imported,
+        evidenceArtifactScan,
+      });
     },
   });
 }
 
-module.exports = { createControlPlaneReconciler, reconcileArchitecture };
+module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts };
