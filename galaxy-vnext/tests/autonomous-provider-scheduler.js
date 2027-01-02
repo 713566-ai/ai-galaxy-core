@@ -96,7 +96,8 @@ async function main() {
           inferencePrompt: 'Return a bounded scheduler integration response.',
         }];
       },
-      async step() {
+      async step(expectedTaskId) {
+        assert.equal(expectedTaskId, 'gateway-scheduler-task');
         gatewayStepCount += 1;
         return { status: gatewayStepCount >= 2 ? 'COMPLETED' : 'RUNNING' };
       },
