@@ -63,6 +63,8 @@ const architecture = {
     {
       id: 'GAL-CORE',
       name: 'Galaxy Core',
+      owner: 'SimulationKernel owns WorldState; Persistence owns Kernel artifacts.',
+      sourceRef: { document: 'docs/SUBSYSTEM_CATALOG.md', line: 10, digest: 'c'.repeat(64) },
       dependencies: ['SHARED-INFRA'],
       catalogDerivedDependencies: ['SHARED-INFRA'],
       dependencyEvidence: {
@@ -77,6 +79,9 @@ const architecture = {
     {
       id: 'GAL-NET',
       name: 'Galaxy Network',
+      owner: 'GAL-NET is authoritative for node identity records and lifecycle decisions.',
+      specificationText: 'GAL-NET is authoritative for node identity records and lifecycle decisions.',
+      sourceRef: { document: 'docs/SUBSYSTEM_CATALOG.md', line: 20, digest: 'c'.repeat(64) },
       dependencies: [],
       catalogDerivedDependencies: ['SHARED-INFRA'],
       dependencyEvidence: {
@@ -91,6 +96,9 @@ const architecture = {
     {
       id: 'SHARED-INFRA',
       name: 'Shared Infrastructure',
+      owner: 'SHARED-INFRA operates key custody and is not an identity authority; it does not own GAL-NET identity records.',
+      specificationText: 'SHARED-INFRA operates key custody and is not an identity authority; it does not own GAL-NET identity records.',
+      sourceRef: { document: 'docs/SUBSYSTEM_CATALOG.md', line: 27, digest: 'c'.repeat(64) },
       dependencies: [],
       catalogDerivedDependencies: [],
       dependencyEvidence: {
@@ -326,6 +334,11 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
   .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
 assert.equal(first.summary.subsystemCount, 3);
+assert.equal(first.summary.subsystemOwnerMissingCount, 0);
+assert.equal(first.summary.networkIdentityAuthorityStatus,
+  'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT');
+assert.equal(first.subsystemOwnership.length, 3);
+assert.ok(first.subsystemOwnership.every((item) => item.ownershipStatus === 'OWNER_DECLARED'));
 assert.equal(first.summary.interactionCount, 3);
 assert.equal(first.summary.interactionsWithExplicitEndpointIds, 1);
 assert.equal(first.summary.interactionsWithPartialEndpointIds, 0);
@@ -467,11 +480,32 @@ assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
+assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,
+  'all canonical subsystems declare a primary state owner');
+assert.equal(realReport.summary.networkIdentityAuthorityStatus,
+  'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT',
+  'GAL-NET identity authority remains separate from SHARED-INFRA key custody');
 assert.ok(realReport.summary.interactionCount > 0,
   'canonical interaction map rows are ingested');
 assert.equal(realReport.interactions.length, realReport.summary.interactionCount);
 assert.ok(realReport.interactions.every((item) =>
   item.source && item.source.document === 'docs/INTERACTION_AND_INTEGRATION_MAP.md'));
+const missingOwnerArchitecture = JSON.parse(JSON.stringify(architecture));
+delete missingOwnerArchitecture.subsystems.find((item) => item.id === 'GAL-CORE').owner;
+const missingOwnerReport = reconcileArchitecture(missingOwnerArchitecture, metadata);
+assert.equal(missingOwnerReport.summary.subsystemOwnerMissingCount, 1);
+assert.ok(missingOwnerReport.gaps.some((item) =>
+  item.kind === 'SUBSYSTEM_OWNER_MISSING' && item.subjectId === 'GAL-CORE'));
+const invalidNetworkOwnerArchitecture = JSON.parse(JSON.stringify(architecture));
+invalidNetworkOwnerArchitecture.subsystems.find((item) => item.id === 'SHARED-INFRA').owner =
+  'SHARED-INFRA is authoritative for all GAL-NET identity records.';
+invalidNetworkOwnerArchitecture.subsystems.find((item) => item.id === 'SHARED-INFRA').specificationText =
+  'SHARED-INFRA is authoritative for all GAL-NET identity records.';
+const invalidNetworkOwnerReport = reconcileArchitecture(invalidNetworkOwnerArchitecture, metadata);
+assert.equal(invalidNetworkOwnerReport.summary.networkIdentityAuthorityStatus,
+  'GAL_NET_SHARED_INFRA_IDENTITY_BOUNDARY_UNRESOLVED');
+assert.ok(invalidNetworkOwnerReport.gaps.some((item) =>
+  item.kind === 'GAL_NET_SHARED_INFRA_IDENTITY_AUTHORITY_BOUNDARY_UNRESOLVED'));
 assert.ok(realReport.summary.roadmapMilestoneCount > 0,
   'real canonical roadmap milestones are reconciled');
 assert.ok(realReport.summary.roadmapWorkstreamCount > 0,
