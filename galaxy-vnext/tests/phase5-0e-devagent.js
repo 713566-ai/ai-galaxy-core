@@ -499,6 +499,62 @@ async function run() {
     }
   }));
 
+  results.push(await test('20. DevAgent opportunity analysis rejects detailed policy-blocked evaluations', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = makeTi(dir);
+      seedPipeline(ti, 'advisor-blocked');
+      const record = ti.knowledgeStore.get('manual:advisor-blocked');
+      const mirror = record.analysis.latestEvaluation.detailedReport;
+      assert.equal(record.analysis.latestEvaluation.recommendation, 'suitable_for_prototype');
+      ti.evaluationEngine.evaluationStore.appendReport({
+        ...mirror,
+        recommendation: 'blocked',
+        blockReasons: ['critical_security_risk_detected'],
+      });
+
+      const opportunities = ti.analyzeTechnologyOpportunities();
+      assert.ok(opportunities.opportunities.every(
+        (item) => item.technologyId !== 'manual:advisor-blocked',
+      ));
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
+  results.push(await test('21. DevAgent task planning and proposals reject stale evaluation references', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = makeTi(dir);
+      seedPipeline(ti, 'stale-devagent');
+      const created = ti.createEngineeringTasks({ nowMs: FIXED_NOW + 500 });
+      const task = created.tasks[0];
+      assert.ok(task);
+      assert.ok(task.detailedEvaluationId);
+      assert.ok(task.evaluationInputFingerprint);
+
+      ti.updateKnowledge('manual:stale-devagent', {
+        description: 'Knowledge changed after engineering task creation.',
+      }, { nowMs: FIXED_NOW + 1000 });
+      ti.evaluateTechnology('manual:stale-devagent', { nowMs: FIXED_NOW + 2000 });
+
+      assert.throws(
+        () => ti.planEngineeringTask(task.taskId, { nowMs: FIXED_NOW + 3000 }),
+        (error) => error.code === 'validation.invalid',
+      );
+      assert.throws(
+        () => ti.createChangeProposal(task.taskId, { nowMs: FIXED_NOW + 4000 }),
+        (error) => error.code === 'validation.invalid',
+      );
+      await assert.rejects(
+        () => ti.assignEngineeringTask(task.taskId, { nowMs: FIXED_NOW + 5000 }),
+        (error) => error.code === 'validation.invalid',
+      );
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
   const failed = results.filter(r => !r.ok).length;
   console.log(`\nPhase 5.0-E DevAgent Integration Tests: ${results.length - failed}/${results.length} passed`);
   if (failed) process.exitCode = 1;
