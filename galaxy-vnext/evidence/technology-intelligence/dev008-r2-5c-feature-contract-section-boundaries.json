@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-C",
+  "title": "Exact feature contract subsection boundaries and provenance",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "codex/feature-contract-section-boundaries-2027-01-02",
+  "testedCommit": "f8ed8795ee72dfc9a8be13c150b0c7178217b811",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53290873317,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53290873317",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "ingestor": "agents/engineering/masterSpecIngestor.js",
+    "reconciler": "agents/engineering/controlPlaneReconciler.js",
+    "dncBoundary": "Exact DNC-01 level-three subsection through the next level-two/three heading.",
+    "preservedReferenceFields": [
+      "document",
+      "digest",
+      "line",
+      "subsystemIds",
+      "contractLines",
+      "heading",
+      "sectionLine",
+      "subsectionHeading",
+      "subsectionLine",
+      "contractKind"
+    ],
+    "canonicalDocumentsModified": false,
+    "lifecyclePromotion": false,
+    "taskAdmission": false,
+    "taskExecution": false
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "Exact contract rows resolve to the canonical Subsystem Specifications document and digest.",
+      "Exact contract line numbers resolve to feature-ID table rows.",
+      "Section and subsection heading/line references resolve to actual source headings.",
+      "F-NODE-001 through F-NODE-005 map as DNC-01 cross-subsystem contracts.",
+      "Canonical F-NET-001 through F-NET-004 remain missing exact feature-level contract rows; subsystem-section candidates are not promoted.",
+      "A temporary copy of canonical documents inserts an F-NET-001 row under NET-01 and proves it maps only as a NET-specific contract, not DNC-01."
+    ]
+  },
+  "limitations": [
+    "Textual table-row and heading traceability does not prove the normative completeness or semantic adequacy of each contract.",
+    "The opt-in external GitHub Actions API evidence verification step was skipped.",
+    "No governance approval or lifecycle promotion is implied."
+  ]
+}

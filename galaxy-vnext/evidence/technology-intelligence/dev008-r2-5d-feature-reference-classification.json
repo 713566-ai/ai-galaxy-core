@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-D",
+  "title": "Feature contract reference classification provenance",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "codex/feature-contract-section-boundaries-2027-01-02",
+  "testedCommit": "59c1b4c1105dee8d6024dd4ca40af7ed22b5181c",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53291541522,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53291541522",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "sourceClassification": "agents/engineering/masterSpecIngestor.js",
+    "retainedClasses": [
+      "exactFeatureContractLines",
+      "groupedReferenceLines",
+      "contextualMentionLines",
+      "wrongSubsystemLines"
+    ],
+    "sourceRoot": "docs/SUBSYSTEM_SPECIFICATIONS.md",
+    "sourceDigestRetained": true,
+    "sourceLinesUniqueAndSorted": true,
+    "groupedExactRowsMappedByEveryContractLine": true,
+    "lifecyclePromotion": false,
+    "taskAdmission": false,
+    "taskExecution": false
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "canonicalFeatureCount": 73,
+    "assertions": [
+      "All four reference classes are retained for every canonical feature.",
+      "Reference-class line sets are unique, sorted, positive and non-overlapping.",
+      "Every classified source line contains the exact feature ID.",
+      "Reference classification source document and digest match the canonical import.",
+      "Mapped contract lines plus wrong-subsystem lines equal all exact feature contract lines.",
+      "Mapping status agrees with exact, grouped, contextual, wrong-subsystem, ambiguous or missing evidence."
+    ]
+  },
+  "limitations": [
+    "Reference classification is textual source reconciliation, not semantic approval of contract adequacy.",
+    "The opt-in external GitHub Actions API evidence verification step was skipped.",
+    "No governance approval or lifecycle promotion is implied."
+  ]
+}

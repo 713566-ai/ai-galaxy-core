@@ -677,6 +677,135 @@ assert.ok(realReport.summary.subsystemSectionCandidateFeatureCount > 0,
 assert.ok(realReport.features.filter((item) => item.subsystemSectionCandidates.length > 0)
   .every((item) => item.subsystemSectionCandidates.every((candidate) =>
     candidate.candidateClass === 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT')));
+
+const specificationLines = fs.readFileSync(
+  path.resolve(__dirname, '..', 'docs', 'SUBSYSTEM_SPECIFICATIONS.md'), 'utf8',
+).split(/\r?\n/);
+for (const feature of realReport.features.filter((item) =>
+  item.mappingStatus === 'EXACT_FEATURE_CONTRACT')) {
+  assert.equal(feature.specificationSources.length, 1,
+    `exact feature ${feature.featureId} must have one unambiguous contract source`);
+  const reference = feature.specificationSources[0];
+  assert.equal(reference.document, 'docs/SUBSYSTEM_SPECIFICATIONS.md');
+  assert.equal(reference.digest, realReport.sourceDocuments[reference.document]);
+  assert.ok(Number.isSafeInteger(reference.line) && reference.line > 0);
+  assert.ok(Number.isSafeInteger(reference.sectionLine) && reference.sectionLine > 0);
+  assert.ok(reference.contractLines.includes(reference.line));
+  assert.ok(reference.contractLines.length > 0);
+  assert.ok(reference.subsystemIds.length > 0);
+  assert.ok(reference.subsystemIds.every((id) => feature.subsystemIds.includes(id)));
+  assert.ok(specificationLines[reference.sectionLine - 1].includes(reference.heading));
+  if (reference.subsectionHeading) {
+    assert.ok(Number.isSafeInteger(reference.subsectionLine) && reference.subsectionLine > 0);
+    assert.ok(specificationLines[reference.subsectionLine - 1].includes(reference.subsectionHeading));
+  }
+  for (const lineNumber of reference.contractLines) {
+    const sourceLine = specificationLines[lineNumber - 1] || '';
+    assert.ok(sourceLine.trim().startsWith(`| \`${feature.featureId}\` |`),
+      `feature ${feature.featureId} contract line ${lineNumber} must be its exact table row`);
+  }
+}
+for (const id of ['F-NODE-001', 'F-NODE-002', 'F-NODE-003', 'F-NODE-004', 'F-NODE-005']) {
+  const feature = realReport.features.find((item) => item.featureId === id);
+  assert.ok(feature, `missing distributed-node feature ${id}`);
+  assert.equal(feature.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+  assert.ok(feature.specificationSources[0].subsectionHeading.startsWith('DNC-01'));
+  assert.equal(feature.specificationSources[0].contractKind,
+    'explicit cross-subsystem DNC-01 requirement rows');
+  assert.deepEqual(feature.specificationSources[0].subsystemIds, feature.subsystemIds);
+}
+for (const id of ['F-NET-001', 'F-NET-002', 'F-NET-003', 'F-NET-004']) {
+  const feature = realReport.features.find((item) => item.featureId === id);
+  assert.ok(feature, `missing Galaxy Network feature ${id}`);
+  assert.equal(feature.mappingStatus, 'MISSING_SPECIFICATION',
+    `${id} has a subsystem section but no exact feature-level contract row`);
+  assert.equal(feature.specificationSources.length, 0);
+  assert.ok(feature.subsystemSectionCandidates.some((candidate) =>
+    candidate.subsystemId === 'GAL-NET' &&
+    candidate.candidateClass === 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT'));
+}
+
+const boundaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-dnc-contract-boundary-'));
+try {
+  const sourceDocs = path.resolve(__dirname, '..', 'docs');
+  fs.cpSync(sourceDocs, path.join(boundaryRoot, 'docs'), { recursive: true });
+  const specificationPath = path.join(boundaryRoot, 'docs', 'SUBSYSTEM_SPECIFICATIONS.md');
+  const originalSpecifications = fs.readFileSync(specificationPath, 'utf8');
+  const netHeading = '### NET-01 — P2P / Mesh mode contract';
+  assert.ok(originalSpecifications.includes(netHeading));
+  const syntheticNetContract = `| Feature ID | Normative requirement |\n| --- | --- |\n| \`F-NET-001\` | Synthetic NET-01 feature-level contract row for parser-boundary regression. |`;
+  fs.writeFileSync(specificationPath,
+    originalSpecifications.replace(netHeading, netHeading + '\n\n' + syntheticNetContract));
+  const syntheticImport = createMasterSpecIngestor(boundaryRoot).ingest();
+  const syntheticFeatures = syntheticImport.canonicalArchitecture.features;
+  const syntheticNet = syntheticFeatures.find((item) => item.id === 'F-NET-001');
+  assert.equal(syntheticNet.traceability.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+  assert.equal(syntheticNet.traceability.subsystemSpecifications.length, 1);
+  assert.equal(syntheticNet.traceability.subsystemSpecifications[0].subsectionHeading,
+    'NET-01 — P2P / Mesh mode contract');
+  assert.equal(syntheticNet.traceability.subsystemSpecifications[0].contractKind,
+    'feature-specific normative requirement rows');
+  assert.deepEqual(syntheticNet.traceability.subsystemSpecifications[0].subsystemIds, ['GAL-NET']);
+  const syntheticNode = syntheticFeatures.find((item) => item.id === 'F-NODE-001');
+  assert.equal(syntheticNode.traceability.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+  assert.equal(syntheticNode.traceability.subsystemSpecifications[0].subsectionHeading,
+    'DNC-01 — Distributed Galaxy Node Civilization');
+  assert.equal(syntheticNode.traceability.subsystemSpecifications[0].contractKind,
+    'explicit cross-subsystem DNC-01 requirement rows');
+  assert.deepEqual(syntheticNode.traceability.subsystemSpecifications[0].subsystemIds,
+    ['GAL-NET', 'SHARED-INFRA']);
+} finally {
+  fs.rmSync(boundaryRoot, { recursive: true, force: true });
+}
+
+for (const feature of realReport.features) {
+  const classification = feature.referenceClassification;
+  assert.ok(classification && typeof classification === 'object');
+  for (const key of ['exactFeatureContractLines', 'groupedReferenceLines',
+    'contextualMentionLines', 'wrongSubsystemLines']) {
+    assert.ok(Array.isArray(classification[key]));
+    assert.ok(classification[key].every((line) => Number.isSafeInteger(line) && line > 0));
+    assert.deepEqual(classification[key], Array.from(new Set(classification[key])).sort((a, b) => a - b));
+  }
+  assert.equal(feature.referenceClassificationSource.document, 'docs/SUBSYSTEM_SPECIFICATIONS.md');
+  assert.equal(feature.referenceClassificationSource.digest,
+    realReport.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md']);
+  const classifiedLines = [
+    ...classification.exactFeatureContractLines,
+    ...classification.groupedReferenceLines,
+    ...classification.contextualMentionLines,
+  ];
+  assert.equal(new Set(classifiedLines).size, classifiedLines.length,
+    `feature ${feature.featureId} reference classes must not overlap`);
+  for (const lineNumber of classifiedLines) {
+    assert.ok((specificationLines[lineNumber - 1] || '').includes(feature.featureId),
+      `feature ${feature.featureId} classification line ${lineNumber} must contain its exact ID`);
+  }
+  const mappedContractLines = feature.specificationSources.flatMap((reference) =>
+    reference.contractLines);
+  assert.deepEqual(
+    [...mappedContractLines, ...classification.wrongSubsystemLines].sort((a, b) => a - b),
+    classification.exactFeatureContractLines,
+    `feature ${feature.featureId} exact rows must be mapped or explicitly classified as wrong-subsystem`
+  );
+  if (feature.mappingStatus === 'WRONG_SUBSYSTEM') {
+    assert.deepEqual(classification.exactFeatureContractLines, classification.wrongSubsystemLines);
+    assert.equal(feature.specificationSources.length, 0);
+  } else if (feature.mappingStatus === 'GROUPED_REFERENCE') {
+    assert.ok(classification.groupedReferenceLines.length > 0);
+  } else if (feature.mappingStatus === 'CONTEXTUAL_MENTION') {
+    assert.ok(classification.contextualMentionLines.length > 0);
+  } else if (feature.mappingStatus === 'MISSING_SPECIFICATION') {
+    assert.equal(classifiedLines.length, 0);
+  } else if (feature.mappingStatus === 'AMBIGUOUS_MAPPING') {
+    assert.ok(feature.specificationSources.length > 1);
+  } else {
+    assert.equal(feature.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+    assert.equal(feature.specificationSources.length, 1);
+  }
+}
+
+
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.deepEqual(realReport.canonicalIntegrity.missingFeatureIds, ['F-EXT-METRIC-001']);
@@ -731,12 +860,85 @@ assert.equal(realReport.summary.externalEconomySubsystemCount, 1,
   'external economy remains a separate extension outside the eighteen core domains');
 assert.equal(realReport.domainCoverage.expectedDomainCount, 18);
 assert.equal(realReport.domainCoverage.domains.length, 18);
+const realDomainFeatureIds = [];
+for (const domain of realReport.domainCoverage.domains) {
+  assert.equal(domain.domainId, domain.subsystemId,
+    'each core domain must map to its exact canonical subsystem ID');
+  assert.equal(domain.mappedFeatureCount, domain.mappedFeatureIds.length);
+  assert.deepEqual(domain.mappedFeatures.map((item) => item.featureId), domain.mappedFeatureIds,
+    `domain ${domain.domainId} feature IDs and provenance records must agree`);
+  for (const feature of domain.mappedFeatures) {
+    realDomainFeatureIds.push(feature.featureId);
+    assert.ok(['ESTABLISHED', 'NOT_ESTABLISHED'].includes(feature.implementationEvidenceState),
+      `feature ${feature.featureId} must expose an explicit implementation evidence state`);
+    assert.ok(Array.isArray(feature.evidenceArtifactCandidates));
+    assert.ok(feature.evidenceArtifactCandidates.every((candidate) =>
+      typeof candidate.artifactPath === 'string' && candidate.artifactPath.length > 0 &&
+      (candidate.artifactDigest === null || /^[a-f0-9]{64}$/.test(candidate.artifactDigest))),
+    `feature ${feature.featureId} evidence candidates must retain bounded artifact provenance`);
+    assert.ok(feature.featureRegistrySource &&
+      feature.featureRegistrySource.document === 'docs/FEATURE_REGISTRY.md' &&
+      Number.isSafeInteger(feature.featureRegistrySource.line) &&
+      feature.featureRegistrySource.line > 0 &&
+      feature.featureRegistrySource.digest ===
+        realReport.sourceDocuments['docs/FEATURE_REGISTRY.md'],
+    `feature ${feature.featureId} must retain exact feature-registry provenance`);
+    assert.ok(feature.subsystemContractSources.every((source) =>
+      source.document === 'docs/SUBSYSTEM_SPECIFICATIONS.md' &&
+      source.digest === realReport.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md'] &&
+      Number.isSafeInteger(source.line) && source.line > 0 &&
+      Array.isArray(source.contractLines)),
+    `feature ${feature.featureId} subsystem contract provenance must be source-bound`);
+    assert.ok(feature.subsystemContractSources.every((source) =>
+      source.contractLines.every((line) => Number.isSafeInteger(line) && line > 0)));
+  }
+}
+for (const domain of realReport.domainCoverage.domains) {
+  const ids = domain.mappedFeatures.map((item) => item.featureId);
+  assert.deepEqual(ids, ids.slice().sort(),
+    `domain ${domain.domainId} feature ordering must be deterministic`);
+}
+const actualDomainFeaturePairs = realReport.domainCoverage.domains.flatMap((domain) =>
+  domain.mappedFeatures.map((feature) => `${domain.domainId}:${feature.featureId}`));
+assert.equal(new Set(actualDomainFeaturePairs).size, actualDomainFeaturePairs.length,
+  'a feature may occur only once within each domain crosswalk');
+const expectedDomainFeaturePairs = realReport.features.flatMap((feature) =>
+  feature.subsystemIds.filter((id) => realReport.domainCoverage.domains
+    .some((domain) => domain.domainId === id))
+    .map((id) => `${id}:${feature.featureId}`)).sort();
+assert.deepEqual(actualDomainFeaturePairs.slice().sort(), expectedDomainFeaturePairs,
+  'every core-domain feature link must appear exactly once; legitimate multi-subsystem features may appear in multiple domains');
+
 assert.equal(realReport.summary.domainNameMismatchCount, 0,
   'all eighteen canonical domain labels match subsystem catalog names exactly');
 assert.equal(realReport.summary.domainNameMissingCount, 0,
   'all eighteen canonical domain/subsystem name pairs are present');
 assert.ok(realReport.domainCoverage.domains.every((item) => item.nameStatus === 'EXACT_NAME_MATCH'));
-assert.equal(realReport.domainCoverage.externalExtensions.length, 1);
+assert.equal(realReport.domainCoverage.externalExtensions.length, 1);const externalExtension = realReport.domainCoverage.externalExtensions[0];
+assert.equal(externalExtension.id, 'GALAXY-ECON-EXT');
+assert.equal(externalExtension.subsystemId, 'GALAXY-ECON-EXT');
+assert.equal(externalExtension.mappedFeatureCount, externalExtension.mappedFeatureIds.length);
+assert.deepEqual(externalExtension.mappedFeatures.map((item) => item.featureId),
+  externalExtension.mappedFeatureIds,
+  'external economy feature IDs and provenance records must agree');
+for (const feature of externalExtension.mappedFeatures) {
+  assert.ok(feature.featureRegistrySource &&
+    feature.featureRegistrySource.document === 'docs/FEATURE_REGISTRY.md' &&
+    feature.featureRegistrySource.digest === realReport.sourceDocuments['docs/FEATURE_REGISTRY.md'] &&
+    Number.isSafeInteger(feature.featureRegistrySource.line) && feature.featureRegistrySource.line > 0);
+}
+const allSubsystemFeaturePairs = [
+  ...actualDomainFeaturePairs,
+  ...externalExtension.mappedFeatures.map((feature) =>
+    `${externalExtension.id}:${feature.featureId}`),
+].sort();
+const expectedAllSubsystemFeaturePairs = realReport.features.flatMap((feature) =>
+  feature.subsystemIds.filter((id) => realReport.featureSubsystemCoverage
+    .some((subsystem) => subsystem.subsystemId === id))
+    .map((id) => `${id}:${feature.featureId}`)).sort();
+assert.deepEqual(allSubsystemFeaturePairs, expectedAllSubsystemFeaturePairs,
+  'core domains plus the separately classified external extension must account for every known subsystem-feature link');
+
 assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
 assert.ok(realReport.summary.subsystemCount >= 18,

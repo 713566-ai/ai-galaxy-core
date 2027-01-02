@@ -23,6 +23,13 @@ function comparableDomainName(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').toLowerCase() : '';
 }
 
+function positiveSourceLines(value) {
+  return Array.isArray(value)
+    ? Array.from(new Set(value.filter((line) => Number.isSafeInteger(line) && line > 0)))
+      .sort((a, b) => a - b)
+    : [];
+}
+
 function sourceRef(value) {
   if (!value || typeof value !== 'object') return null;
   const document = typeof value.document === 'string' ? value.document : null;
@@ -882,7 +889,42 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       lifecycleState: feature.lifecycleState || null,
       mappingStatus: traceability.mappingStatus || 'UNCLASSIFIED',
       registrySource: sourceRef(traceability.registry),
-      specificationSources: refs.map(sourceRef).filter(Boolean),
+      referenceClassification: {
+        exactFeatureContractLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.exactFeatureContractLines),
+        groupedReferenceLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.groupedReferenceLines),
+        contextualMentionLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.contextualMentionLines),
+        wrongSubsystemLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.wrongSubsystemLines),
+      },
+      referenceClassificationSource: sourceRef({
+        document: 'docs/SUBSYSTEM_SPECIFICATIONS.md',
+        digest: importMetadata.sourceDocuments &&
+          importMetadata.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md'],
+      }),
+      specificationSources: refs.map((reference) => {
+        const normalized = sourceRef(reference);
+        if (!normalized) return null;
+        return {
+          ...normalized,
+          subsystemIds: Array.isArray(reference.subsystemIds)
+            ? reference.subsystemIds.filter((id) => typeof id === 'string').slice().sort() : [],
+          contractLines: Array.isArray(reference.contractLines)
+            ? reference.contractLines.filter((line) => Number.isSafeInteger(line) && line > 0)
+              .slice().sort((a, b) => a - b) : [],
+          heading: typeof reference.heading === 'string' ? reference.heading : null,
+          sectionLine: Number.isSafeInteger(reference.sectionLine) && reference.sectionLine > 0
+            ? reference.sectionLine : null,
+          subsectionHeading: typeof reference.subsectionHeading === 'string'
+            ? reference.subsectionHeading : null,
+          subsectionLine: Number.isSafeInteger(reference.subsectionLine) && reference.subsectionLine > 0
+            ? reference.subsectionLine : null,
+          contractKind: typeof reference.contractKind === 'string'
+            ? reference.contractKind : null,
+        };
+      }).filter(Boolean),
       subsystemSectionCandidates: clone(Array.isArray(traceability.subsystemSectionCandidates)
         ? traceability.subsystemSectionCandidates : []),
       implementationEvidenceState: implementation.state || 'NOT_ESTABLISHED',
@@ -1026,6 +1068,34 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       subsystemName: subsystem ? subsystem.subsystemName : null,
       mappedFeatureIds: subsystem ? subsystem.mappedFeatureIds.slice() : [],
       mappedFeatureCount: subsystem ? subsystem.mappedFeatureCount : 0,
+      mappedFeatures: featureRecords.filter((feature) =>
+        feature.subsystemIds.includes(domain.id))
+        .map((feature) => ({
+          featureId: feature.featureId,
+          lifecycleState: feature.lifecycleState,
+          mappingStatus: feature.mappingStatus,
+          implementationEvidenceState: feature.implementationEvidenceState,
+          implementationEvidenceReason: feature.implementationEvidenceReason,
+          evidenceArtifactCandidates: feature.explicitEvidenceArtifactCandidates.map((candidate) => ({
+            artifactPath: candidate.artifactPath,
+            artifactDigest: candidate.artifactDigest || null,
+          })),
+          featureRegistrySource: sourceRef(feature.registrySource),
+          subsystemContractSources: feature.specificationSources
+            .filter((reference) => reference.subsystemIds.includes(domain.id))
+            .map((reference) => ({
+              document: reference.document,
+              digest: reference.digest || null,
+              line: reference.line || null,
+              heading: reference.heading || null,
+              sectionLine: reference.sectionLine || null,
+              subsectionHeading: reference.subsectionHeading || null,
+              subsectionLine: reference.subsectionLine || null,
+              contractLines: reference.contractLines.slice(),
+              contractKind: reference.contractKind || null,
+            })),
+        }))
+        .sort((a, b) => a.featureId.localeCompare(b.featureId)),
       status: !subsystem ? 'DOMAIN_WITHOUT_SUBSYSTEM'
         : !subsystem.mappedFeatureCount ? 'DOMAIN_WITHOUT_FEATURE_MAPPING'
           : 'MAPPED_BY_EXACT_ID',
@@ -1097,12 +1167,49 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       [sourceRef(domainRegisterIntegrity.sourceRef)].filter(Boolean),
     ));
   }
-  const externalExtensionRecords = externalExtensions.map((item) => ({
-    id: item.id,
-    domainName: item.domainName || null,
-    normativeArchitecture: item.normativeArchitecture || null,
-    source: sourceRef(item.sourceRef),
-  })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const externalExtensionRecords = externalExtensions.map((item) => {
+    const subsystem = featureSubsystemCoverage.find((record) =>
+      record.subsystemId === item.id) || null;
+    return {
+      id: item.id,
+      domainName: item.domainName || null,
+      normativeArchitecture: item.normativeArchitecture || null,
+      subsystemId: subsystem ? subsystem.subsystemId : null,
+      subsystemName: subsystem ? subsystem.subsystemName : null,
+      mappedFeatureIds: subsystem ? subsystem.mappedFeatureIds.slice() : [],
+      mappedFeatureCount: subsystem ? subsystem.mappedFeatureCount : 0,
+      mappedFeatures: featureRecords.filter((feature) =>
+        feature.subsystemIds.includes(item.id))
+        .map((feature) => ({
+          featureId: feature.featureId,
+          lifecycleState: feature.lifecycleState,
+          mappingStatus: feature.mappingStatus,
+          implementationEvidenceState: feature.implementationEvidenceState,
+          implementationEvidenceReason: feature.implementationEvidenceReason,
+          evidenceArtifactCandidates: feature.explicitEvidenceArtifactCandidates.map((candidate) => ({
+            artifactPath: candidate.artifactPath,
+            artifactDigest: candidate.artifactDigest || null,
+          })),
+          featureRegistrySource: sourceRef(feature.registrySource),
+          subsystemContractSources: feature.specificationSources
+            .filter((reference) => reference.subsystemIds.includes(item.id))
+            .map((reference) => ({
+              document: reference.document,
+              digest: reference.digest || null,
+              line: reference.line || null,
+              heading: reference.heading || null,
+              sectionLine: reference.sectionLine || null,
+              subsectionHeading: reference.subsectionHeading || null,
+              subsectionLine: reference.subsectionLine || null,
+              contractLines: reference.contractLines.slice(),
+              contractKind: reference.contractKind || null,
+            })),
+        }))
+        .sort((a, b) => a.featureId.localeCompare(b.featureId)),
+      source: sourceRef(item.sourceRef),
+      subsystemSource: subsystem ? subsystem.source : null,
+    };
+  }).sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
 
   const matrixMilestones = Array.isArray(architecture.milestones) ? architecture.milestones : [];

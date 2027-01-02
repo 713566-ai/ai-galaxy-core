@@ -885,3 +885,92 @@ or `git push` was performed.
   reconcile domain names/IDs against subsystem and feature mappings. Do not
   infer aliases or create missing IDs.
 
+
+
+## DEV-008 R2.5-C — Exact feature contract subsection boundaries
+
+- MasterSpec ingestion now bounds cross-subsystem DNC-01 mapping to the actual
+  DNC-01 level-three subsection, ending at the next level-two/three heading.
+  Later NET mode subsections cannot inherit the DNC-01 classification.
+- Reconciliation preserves the exact contract reference fields: subsystem IDs,
+  contract row lines, level-two heading/line, level-three subsection heading/
+  line, contract kind, document path and digest. The previous normalization
+  discarded this metadata; the allowlisted projection now retains it.
+- Real-source tests validate exact contract table rows and source digests.
+  F-NODE-001..005 are asserted as DNC-01 cross-subsystem contracts. The current
+  canonical specifications do not contain exact feature-level rows for
+  F-NET-001..004; their subsystem-section candidates remain unpromoted. A
+  temporary copy of the canonical documents adds a NET-01 F-NET-001 row to
+  verify that the parser classifies it as NET-specific, not DNC-01.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53290873317
+  on commit `f8ed8795ee72dfc9a8be13c150b0c7178217b811`: SUCCESS. Integrated
+  suite, A1, Stage 5.0-C–F, R2.2, governance model, provider inventory,
+  authorization inventory and syntax check passed. The opt-in public API
+  evidence step was skipped.
+- PR #14 remains open and unmerged. The change does not alter canonical
+  specifications, registries or lifecycle state and does not admit/execute
+  tasks.
+- Next: continue feature-level contract gaps by exact source-backed references;
+  keep F-NET-001..004 and all other unresolved feature rows as visible
+  proposal-only gaps until canonical feature-level contracts exist. Do not
+  fabricate contract rows or infer closure from subsystem-level prose.
+
+
+## DEV-008 R2.5-D — Complete feature contract reference classification provenance
+
+- Reconciliation now retains exact feature-contract rows, grouped references,
+  contextual mentions and wrong-subsystem exact rows for every feature, together
+  with the canonical Subsystem Specifications digest.
+- Line arrays are normalized to unique, sorted, positive safe integers.
+  Regression tests assert disjoint classes, exact feature-ID presence on every
+  source line, source digest equality and consistency between mapped contract
+  rows and wrong-subsystem rows.
+- A CI failure exposed a classifier bug: for multiple exact rows grouped under
+  one DNC contract, the ingestor compared a candidate line only to the group's
+  first line. Later rows were falsely classified as wrong-subsystem. The
+  comparison now checks all `contractLines` in each reference.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53291541522
+  on commit `59c1b4c1105dee8d6024dd4ca40af7ed22b5181c`: SUCCESS. Integrated
+  suite, A1, Stage 5.0-C–F, R2.2, governance model, provider inventory,
+  authorization inventory and syntax-check steps passed. The opt-in public API
+  evidence step was skipped.
+- PR #14 remains open and unmerged. This work preserves unresolved contract
+  classes; it does not create canonical contracts, promote lifecycle states or
+  admit/execute tasks.
+
+
+## DEV-008 R2.5-E — Source-bound domain-to-feature crosswalk
+
+- Each of the eighteen core domain records now exposes mapped feature rows with
+  canonical FEATURE_REGISTRY source line/digest, lifecycle/mapping status and
+  subsystem-specific contract references (document digest, line, section and
+  subsection anchors, exact contract rows and contract kind).
+- Tests verify exact domain/subsystem IDs, feature-ID/provenance equality,
+  registry and subsystem source digests, deterministic per-domain ordering,
+  unique domain-feature pairs, and complete mapping of all canonical feature
+  links. Legitimate multi-subsystem features are retained in each declared
+  subsystem rather than collapsed into a single domain.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
+
+## DEV-008 R2.5-F — External economy extension feature crosswalk
+
+- `GALAXY-ECON-EXT` remains separate from the eighteen core domains and now
+  has its own source-bound feature crosswalk with registry provenance and
+  extension-specific contract references.
+- Regression verifies extension identity, ID/count equality, registry source
+  provenance and complete reconciliation of known subsystem-feature pairs
+  across core domains plus the separate extension.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
+
+## DEV-008 R2.5-G — Domain feature implementation-evidence crosswalk
+
+- Core domain and external-extension feature rows now expose implementation
+  evidence state/reason and discovered evidence candidates (artifact path and
+  SHA-256 digest). Candidates remain unverified references and cannot promote
+  lifecycle state.
+- Regression checks explicit evidence state and bounded candidate provenance.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
+- No canonical specifications, registries, protected manifests or lifecycle
+  states were changed; no task was admitted or executed.

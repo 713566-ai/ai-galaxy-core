@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-E",
+  "title": "Source-bound domain-to-feature crosswalk",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "testedCommit": "b6182f47915147d15876c12d05a53068019502d3",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53292446026,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "coreDomainCount": 18,
+    "featureProvenance": [
+      "FEATURE_REGISTRY source line and digest",
+      "Subsystem specification document digest, section/subsection line, exact contract row lines and contract kind"
+    ],
+    "crossSubsystemFeatures": "A feature may appear in multiple domains only when its canonical subsystemIds declare those exact subsystem links."
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "Each domain's mapped feature IDs equal its detailed provenance rows.",
+      "Each feature registry source reference resolves to the canonical document digest and a positive line.",
+      "Each subsystem contract reference retains document digest, line and contract row lines.",
+      "Per-domain feature rows are deterministic.",
+      "Domain-feature pair uniqueness and complete pair coverage are verified without collapsing legitimate multi-subsystem features."
+    ]
+  },
+  "limitations": [
+    "Source traceability is not semantic contract approval or implementation verification.",
+    "No lifecycle promotion, task admission or execution."
+  ]
+}

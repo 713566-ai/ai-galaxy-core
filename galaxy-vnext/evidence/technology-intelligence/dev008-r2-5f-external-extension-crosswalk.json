@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-F",
+  "title": "External economy extension feature crosswalk",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "testedCommit": "b6182f47915147d15876c12d05a53068019502d3",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53292446026,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "extensionId": "GALAXY-ECON-EXT",
+    "coreDomainSeparation": "External extension remains separate from the eighteen core domains.",
+    "featureProvenance": [
+      "FEATURE_REGISTRY source line and digest",
+      "Extension-specific subsystem contract references where present"
+    ]
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "External extension ID resolves to its exact subsystem ID.",
+      "Extension mapped feature IDs and provenance rows agree.",
+      "Extension feature registry references match canonical source digest and line.",
+      "All known subsystem-feature pairs reconcile across eighteen core domains and the separate extension."
+    ]
+  },
+  "limitations": [
+    "Source traceability is not semantic contract approval or implementation verification.",
+    "No lifecycle promotion, task admission or execution."
+  ]
+}
