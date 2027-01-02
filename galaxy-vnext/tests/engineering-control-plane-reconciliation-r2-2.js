@@ -7,7 +7,7 @@ const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvide
   require('../agents/engineering/controlPlaneReconciler');
 const fs = require('node:fs');
 const os = require('node:os');
-const { createMasterSpecIngestor, parseCatalogDependencies } =
+const { createMasterSpecIngestor, parseCatalogDependencies, parseDependencyGraph } =
   require('../agents/engineering/masterSpecIngestor');
 const path = require('node:path');
 
@@ -49,6 +49,60 @@ const parsedCatalogNegative = parseCatalogDependencies(
 assert.deepEqual(parsedCatalogNegative.dependencies, ['PLATFORM', 'SHARED-INFRA']);
 assert.ok(parsedCatalogNegative.negativeDeclarations.some((item) =>
   item.subsystemId === 'GAL-CORE'));
+
+
+const dependencyGraphSourceRef = {
+  document: 'docs/DEPENDENCY_GRAPH.md',
+  digest: 'd'.repeat(64),
+};
+const typedDependencyGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE -> AI-INTEL',
+  'DEPENDENT_OF: GAL-NET -> SHARED-INFRA',
+  'OWNS: SHARED-INFRA -> GAL-NET',
+].join('\\n'), ['GAL-CORE', 'AI-INTEL', 'GAL-NET', 'SHARED-INFRA'],
+dependencyGraphSourceRef);
+assert.deepEqual(typedDependencyGraph.edges.map((edge) => ({
+  prerequisiteId: edge.prerequisiteId,
+  dependentId: edge.dependentId,
+  relationshipType: edge.relationshipType,
+})), [
+  { prerequisiteId: 'AI-INTEL', dependentId: 'GAL-CORE', relationshipType: 'DEPENDS_ON' },
+  { prerequisiteId: 'GAL-NET', dependentId: 'SHARED-INFRA', relationshipType: 'DEPENDENT_OF' },
+]);
+assert.deepEqual(typedDependencyGraph.entries,
+  ['AI-INTEL', 'GAL-CORE', 'GAL-NET', 'SHARED-INFRA']);
+const unknownTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE -> UNKNOWN-SUBSYSTEM',
+].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(unknownTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_unknown_subsystem')));
+assert.equal(unknownTypedGraph.edges.length, 0);
+const malformedTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE => AI-INTEL',
+].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(malformedTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_malformed_declaration')));
+const ambiguousTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  '  ├── GAL-CORE (visual hierarchy only)',
+].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(ambiguousTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_ambiguous_declaration')));
+const cyclicTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE -> AI-INTEL',
+  'DEPENDS_ON: AI-INTEL -> GAL-CORE',
+].join('\\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(cyclicTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_cycle')));
+const missingTypedGraph = parseDependencyGraph(
+  '## Not the canonical graph section\\nDEPENDS_ON: GAL-CORE -> AI-INTEL',
+  ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(missingTypedGraph.findings.some((item) =>
+  item.id === 'dependency.graph_section_missing'));
 
 const architecture = {
   features: [
