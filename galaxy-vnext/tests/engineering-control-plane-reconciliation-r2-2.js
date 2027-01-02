@@ -50,6 +50,25 @@ assert.deepEqual(parsedCatalogNegative.dependencies, ['PLATFORM', 'SHARED-INFRA'
 assert.ok(parsedCatalogNegative.negativeDeclarations.some((item) =>
   item.subsystemId === 'GAL-CORE'));
 
+for (const negativeText of [
+  'no dependency on Kernel',
+  'no Kernel dependency',
+  'does not depend on Kernel',
+  'is not dependent on Kernel',
+  'independent of Kernel',
+]) {
+  const parsed = parseCatalogDependencies(negativeText, 'GAL-NET', phraseParserRows,
+    { document: 'docs/SUBSYSTEM_CATALOG.md', line: 11, digest: 'c'.repeat(64) });
+  assert.deepEqual(parsed.dependencies, [], negativeText);
+  assert.ok(parsed.negativeDeclarations.some((item) =>
+    item.subsystemId === 'GAL-CORE'), negativeText);
+}
+const positiveKernelDependency = parseCatalogDependencies(
+  'Kernel and platform runtime.', 'GAL-NET', phraseParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 12, digest: 'c'.repeat(64) });
+assert.deepEqual(positiveKernelDependency.dependencies, ['GAL-CORE', 'PLATFORM']);
+
+
 
 const dependencyGraphSourceRef = {
   document: 'docs/DEPENDENCY_GRAPH.md',
