@@ -688,8 +688,9 @@ class BackupManager {
       throw err;
     }
     const ingressConsistency = check.manifest.ingressConsistency || null;
-    const replayReconciliationRequired = Boolean(ingressConsistency &&
-      ingressConsistency.pointInTimeCoordinated !== true);
+    // Older manifests without a point-in-time decision are unproven, not implicitly consistent.
+    const replayReconciliationRequired = !ingressConsistency ||
+      ingressConsistency.pointInTimeCoordinated !== true;
     if (replayReconciliationRequired && options.allowReplayReconciliation !== true) {
       const error = new Error(
         'backup is not a proven point-in-time set; explicit replay reconciliation is required before restore'

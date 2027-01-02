@@ -1764,6 +1764,38 @@ async function main() {
     }
   });
 
+  await check('legacy backup manifests without ingress consistency require explicit replay reconciliation', async () => {
+    const sourceDir = tempDir('legacy-consistency-source');
+    const targetDir = tempDir('legacy-consistency-target');
+    cleanup(sourceDir);
+    cleanup(targetDir);
+    fs.mkdirSync(sourceDir, { recursive: true });
+    fs.mkdirSync(targetDir, { recursive: true });
+    const markerPath = path.join(targetDir, 'preserve-on-refusal.txt');
+    fs.writeFileSync(markerPath, 'target remains untouched');
+    const backup = new BackupManager(sourceDir).create('legacy-manifest');
+    const manifestPath = path.join(backup.dir, 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    delete manifest.ingressConsistency;
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    try {
+      assert.strictEqual(new BackupManager(sourceDir).verifyBackup(backup.dir).ok, true);
+      assert.throws(
+        () => new BackupManager(sourceDir).restoreFrom(backup.dir, targetDir),
+        error => error.code === 'backup.replay_reconciliation_required'
+      );
+      assert.strictEqual(fs.readFileSync(markerPath, 'utf8'), 'target remains untouched');
+      const restored = new BackupManager(sourceDir).restoreFrom(backup.dir, targetDir, {
+        allowReplayReconciliation: true,
+      });
+      assert.strictEqual(restored.replayReconciliationRequired, true);
+      assert.strictEqual(fs.readFileSync(markerPath, 'utf8'), 'target remains untouched');
+    } finally {
+      cleanup(targetDir);
+      cleanup(sourceDir);
+    }
+  });
+
   await check('capture and restore fences refuse to overlap in either admission order', async () => {
     const sourceDir = tempDir('capture-restore-source');
     const targetDir = tempDir('capture-restore-target');
