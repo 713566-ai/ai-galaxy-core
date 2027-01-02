@@ -13,7 +13,7 @@ const AREA_RULES = Object.freeze([
   { area: 'performance', terms: ['wal', 'cache', 'latency', 'fast', 'streaming', 'compact'], subsystem: 'runtime/watchdog' },
 ]);
 
-function analyzeOpportunities({ knowledgeStore, sandboxStore, options = {} }) {
+function analyzeOpportunities({ knowledgeStore, sandboxStore, evaluationEngine, options = {} }) {
   const records = knowledgeStore.values();
   const proposals = sandboxStore ? sandboxStore.list() : [];
   const proposalsByKnowledge = new Map();
@@ -30,6 +30,23 @@ function analyzeOpportunities({ knowledgeStore, sandboxStore, options = {} }) {
     if (!ev) continue;
     if (ev.recommendation === 'not_recommended' || ev.recommendation === 'insufficient_information') continue;
     if (ev.overallScore < minScore) continue;
+    const mirroredReport = ev.detailedReport;
+    if (!evaluationEngine || typeof evaluationEngine.getEvaluationReport !== 'function' ||
+        !mirroredReport || typeof mirroredReport.evaluationId !== 'string' ||
+        typeof mirroredReport.inputFingerprint !== 'string') continue;
+    const authoritativeReport = evaluationEngine.getEvaluationReport(mirroredReport.evaluationId);
+    const latestReport = evaluationEngine.getEvaluationReport(rec.id);
+    if (!authoritativeReport || !latestReport ||
+        authoritativeReport.technologyId !== rec.id ||
+        authoritativeReport.evaluationId !== mirroredReport.evaluationId ||
+        latestReport.evaluationId !== mirroredReport.evaluationId ||
+        authoritativeReport.inputFingerprint !== mirroredReport.inputFingerprint ||
+        !Array.isArray(authoritativeReport.blockReasons) ||
+        authoritativeReport.blockReasons.length > 0 ||
+        authoritativeReport.recommendation === 'blocked' ||
+        authoritativeReport.recommendation === 'not_recommended' ||
+        authoritativeReport.grantsAdoptionPermission !== false ||
+        authoritativeReport.allowCodeExecution !== false) continue;
 
     const text = [
       rec.name || '',
@@ -64,10 +81,12 @@ function analyzeOpportunities({ knowledgeStore, sandboxStore, options = {} }) {
           'Must preserve SimulationKernel determinism, WAL, snapshots, recovery, and C1-C20',
           'No automatic code application',
         ],
-        confidence: ev.confidence,
+        confidence: Math.min(Number(ev.confidence) || 0, Number(authoritativeReport.confidence) || 0),
         sourceReferences: {
           knowledgeId: rec.id,
           evaluationId: `${rec.id}@${ev.evaluatedAt}`,
+          detailedEvaluationId: authoritativeReport.evaluationId,
+          evaluationInputFingerprint: authoritativeReport.inputFingerprint,
           integrationProposalId: primaryProposal ? primaryProposal.id : null,
           url: rec.url,
         },
@@ -76,6 +95,9 @@ function analyzeOpportunities({ knowledgeStore, sandboxStore, options = {} }) {
           knowledgeSource: rec.provenance && rec.provenance.source,
           evaluationScore: ev.overallScore,
           evaluationRecommendation: ev.recommendation,
+          detailedEvaluationRecommendation: authoritativeReport.recommendation,
+          detailedEvaluationId: authoritativeReport.evaluationId,
+          evaluationInputFingerprint: authoritativeReport.inputFingerprint,
           sandboxStatus: primaryProposal ? primaryProposal.status : 'none',
         },
       });
