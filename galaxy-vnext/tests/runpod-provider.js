@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { createRunPodProvider, normalizeContent } = require('../agents/engineering/runpodProvider');
 const { createProviderRouter } = require('../agents/engineering/providerRouter');
+const { resolveModelRoute, RUNPOD_PROVIDER_ID } = require('../agents/engineering/engineeringRuntimeFactory');
 
 function response(body, status = 200) {
   const raw = typeof body === 'string' ? body : JSON.stringify(body);
@@ -45,6 +46,12 @@ async function main() {
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'https://api.runpod.ai/v2/endpoint_123/runsync');
   assert.equal(calls[0].init.headers.authorization, 'Bearer test-secret');
+  const route = resolveModelRoute({ taskId: 'route-test', workflowState: {} }, [
+    { providerId: 'runpod', modelId: 'galaxy-model', priority: 50, inferenceVerified: true },
+  ]);
+  assert.equal(RUNPOD_PROVIDER_ID, 'runpod');
+  assert.equal(route.providerId, 'runpod', 'configured RunPod is a default fallback when the GPT primary is unavailable');
+
   assert.equal(JSON.parse(calls[0].init.body).input.prompt, 'bounded test prompt');
 
   const rateLimited = createRunPodProvider({
