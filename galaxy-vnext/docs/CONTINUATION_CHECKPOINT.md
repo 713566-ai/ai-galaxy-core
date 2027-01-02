@@ -865,3 +865,23 @@ or `git push` was performed.
   all 18 Global Master Plan domains and reporting orphan/unknown mappings
   without changing canonical contracts.
 
+
+## DEV-008 R2.5-A — Feature/subsystem coverage and 18-domain scope
+
+- Control Plane now builds a source-linked feature-to-subsystem coverage matrix,
+  listing feature IDs per subsystem and surfacing unmapped features, unknown
+  raw subsystem references and core subsystems with no mapped feature rows.
+- The canonical catalog has 18 core subsystem rows plus the separate
+  `GALAXY-ECON-EXT` extension. The report treats the 18 core subsystem count
+  as a coverage proxy only; no unsupported 1:1 domain-name mapping is inferred.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53275037115
+  commit `6441d6e2585d913a4100ab9d264febeb0f5f9a43`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C extended 6/6,
+  Stage 5.0-C 16/16, 5.0-D 20/20, 5.0-E 21/21, 5.0-F 33/33;
+  Control Plane regression passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-5-feature-subsystem-domain-coverage.json`.
+- Next: extract the explicit 18-domain register from Global Master Plan and
+  reconcile domain names/IDs against subsystem and feature mappings. Do not
+  infer aliases or create missing IDs.
+
