@@ -5,6 +5,7 @@ const { EventEmitter } = require('node:events');
 const { SecureChannel } = require('./secureChannel');
 const { RelayForwarder } = require('./relayForwarder');
 const { OnionRouter } = require('./onionRouter');
+const { SecureTunnelGateway, SecureTunnelClient } = require('./secureTunnel');
 const { StunBindingClient } = require('./stun');
 const dgram = require('node:dgram');
 const net = require('node:net');
@@ -344,6 +345,12 @@ class GalaxyNetwork extends EventEmitter {
     this.onionRouter = options.onion && options.onion.enabled === true
       ? new OnionRouter(this, options.onion)
       : null;
+    this.tunnelGateway = options.tunnelGateway && options.tunnelGateway.enabled === true
+      ? new SecureTunnelGateway(this, options.tunnelGateway)
+      : null;
+    this.tunnelClient = options.tunnelClient && options.tunnelClient.enabled === true
+      ? new SecureTunnelClient(this, options.tunnelClient)
+      : null;
     this.handshakeTimeoutMs = Number.isInteger(options.handshakeTimeoutMs)
       ? Math.max(1000, Math.min(options.handshakeTimeoutMs, 15000)) : 5000;
     this.stunServers = Array.isArray(options.stunServers) ? options.stunServers.slice(0, 8) : [];
@@ -385,9 +392,13 @@ class GalaxyNetwork extends EventEmitter {
     const relayAuthorized = Boolean(this.relayForwarder && this.relayForwarder.canAdvertise());
     const onionEnabled = Boolean(this.onionRouter && !this.onionRouter.closed);
     const onionRelayAuthorized = Boolean(onionEnabled && this.onionRouter.canRelay());
+    const tunnelGatewayAuthorized = Boolean(this.tunnelGateway && this.tunnelGateway.canAdvertise());
+    const tunnelClientEnabled = Boolean(this.tunnelClient && !this.tunnelClient.closed);
     const filteredCapabilities = advertisedCapabilities.filter((capability) =>
       (capability !== 'relay-forwarding' || relayAuthorized) &&
-      (capability !== 'onion-routing' || onionRelayAuthorized)
+      (capability !== 'onion-routing' || onionRelayAuthorized) &&
+      (capability !== 'secure-tunnel-gateway' || tunnelGatewayAuthorized) &&
+      (capability !== 'secure-tunnel-client' || tunnelClientEnabled)
     );
     if (relayAuthorized && !filteredCapabilities.includes('relay-forwarding')) {
       filteredCapabilities.push('relay-forwarding');
@@ -397,6 +408,12 @@ class GalaxyNetwork extends EventEmitter {
     }
     if (onionRelayAuthorized && !filteredCapabilities.includes('onion-routing')) {
       filteredCapabilities.push('onion-routing');
+    }
+    if (tunnelGatewayAuthorized && !filteredCapabilities.includes('secure-tunnel-gateway')) {
+      filteredCapabilities.push('secure-tunnel-gateway');
+    }
+    if (tunnelClientEnabled && !filteredCapabilities.includes('secure-tunnel-client')) {
+      filteredCapabilities.push('secure-tunnel-client');
     }
     const profile = onionEnabled
       ? { ...this.identity.profile, onionPublicKeyPem: this.onionRouter.publicKeyPem }
@@ -1249,6 +1266,8 @@ class GalaxyNetwork extends EventEmitter {
       pendingPathProbes: this.pendingPathProbes.size,
       relay: this.relayForwarder ? this.relayForwarder.health() : { enabled: false },
       onion: this.onionRouter ? this.onionRouter.health() : { enabled: false },
+      tunnelGateway: this.tunnelGateway ? this.tunnelGateway.health() : { enabled: false },
+      tunnelClient: this.tunnelClient ? this.tunnelClient.health() : { enabled: false },
       lastError: this.lastError,
     };
   }
@@ -1259,10 +1278,9 @@ class GalaxyNetwork extends EventEmitter {
         this.relayForwarder.close();
         this.relayForwarder = null;
       }
-      if (this.onionRouter) {
-        this.onionRouter.close();
-        this.onionRouter = null;
-      }
+      if (this.onionRouter) { this.onionRouter.close(); this.onionRouter = null; }
+      if (this.tunnelGateway) { this.tunnelGateway.close(); this.tunnelGateway = null; }
+      if (this.tunnelClient) { this.tunnelClient.close(); this.tunnelClient = null; }
       if (this.ownsRegistry && this.registry) this.registry.close();
       this.ingressRates.clear();
       this.state = 'stopped';
@@ -1288,10 +1306,9 @@ class GalaxyNetwork extends EventEmitter {
       this.relayForwarder.close();
       this.relayForwarder = null;
     }
-    if (this.onionRouter) {
-      this.onionRouter.close();
-      this.onionRouter = null;
-    }
+    if (this.onionRouter) { this.onionRouter.close(); this.onionRouter = null; }
+    if (this.tunnelGateway) { this.tunnelGateway.close(); this.tunnelGateway = null; }
+    if (this.tunnelClient) { this.tunnelClient.close(); this.tunnelClient = null; }
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
     if (this.pathProbeTimer) clearInterval(this.pathProbeTimer);
@@ -1312,4 +1329,4 @@ class GalaxyNetwork extends EventEmitter {
   }
 }
 
-module.exports = { NodeIdentity, PeerDirectory, GalaxyNetwork, RelayForwarder, OnionRouter, canonical };
+module.exports = { NodeIdentity, PeerDirectory, GalaxyNetwork, RelayForwarder, OnionRouter, SecureTunnelGateway, SecureTunnelClient, canonical };

@@ -11,6 +11,27 @@ const {
   NodeConsentStore, CONSENT_GRANT_CONTEXT, consentKeyFingerprint, signConsentPayload,
 } = require('../agents/network/nodeConsentStore');
 
+function createVpnGatewayGrant(owner, nodeId, sequence = 3) {
+  const payload = {
+    schemaVersion: 'galnet-consent-grant-v1',
+    grantId: 'cg-' + crypto.randomBytes(16).toString('hex'),
+    sequence,
+    nodeId,
+    ownerKeyFingerprint: consentKeyFingerprint(owner.publicKey),
+    roles: [{ role: 'vpn-gateway', mode: 'vpn',
+      allowedDestinations: ['client-node'],
+      allowedSegments: ['127.0.0.1'],
+      egressPolicy: 'deny-all-except-declared-segments',
+      dataClasses: ['galaxy-internal'] }],
+    validFrom: new Date(Date.now() - 1000).toISOString(),
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    nonce: crypto.randomBytes(16).toString('hex'),
+    policyVersion: 'runtime-vpn-test-v1',
+  };
+  return { ...payload, signature: { alg: 'Ed25519', context: CONSENT_GRANT_CONTEXT,
+    value: signConsentPayload(owner.privateKey, CONSENT_GRANT_CONTEXT, payload) } };
+}
+
 function createOnionGrant(owner, nodeId, sequence = 2) {
   const payload = {
     schemaVersion: 'galnet-consent-grant-v1',
@@ -161,6 +182,37 @@ async function runNetworkRuntimeRelayConfigTests() {
       assert.equal(onionAuthorized.started.onion.relayAuthorized, true);
       assert.ok(onionAuthorized.started.advertisementCapabilities.includes('onion-routing'));
     } finally { await onionAuthorized.stop(); }
+
+    const tunnelTargetsFile = path.join(root, 'tunnel-targets.json');
+    fs.writeFileSync(tunnelTargetsFile, JSON.stringify([{ host: '127.0.0.1', port: 54321 }]));
+    const tunnelGatewayEnv = { ...baseEnv, GALAXY_NET_TUNNEL_GATEWAY_ENABLED: '1',
+      GALAXY_NET_TUNNEL_TARGETS_FILE: tunnelTargetsFile, GALAXY_NET_RELAY_ENABLED: '0',
+      GALAXY_NET_ONION_ENABLED: '0' };
+    const missingTunnelOwner = spawnSync(process.execPath, [path.join(__dirname, '..', 'run-network.js')], {
+      encoding: 'utf8', env: { ...process.env, GALAXY_NET_TUNNEL_GATEWAY_ENABLED: '1',
+        GALAXY_NET_TUNNEL_TARGETS_FILE: tunnelTargetsFile,
+        GALAXY_NET_DATA_DIR: path.join(root, 'missing-tunnel-owner') },
+    });
+    assert.equal(missingTunnelOwner.status, 1);
+    assert.match(missingTunnelOwner.stderr, /requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE/);
+    const missingTargets = spawnSync(process.execPath, [path.join(__dirname, '..', 'run-network.js')], {
+      encoding: 'utf8', env: { ...tunnelGatewayEnv, GALAXY_NET_TUNNEL_TARGETS_FILE: '',
+        GALAXY_NET_DATA_DIR: path.join(root, 'missing-tunnel-targets') },
+    });
+    assert.equal(missingTargets.status, 1);
+    assert.match(missingTargets.stderr, /requires GALAXY_NET_TUNNEL_TARGETS_FILE/);
+    const tunnelDenied = await startRuntime(tunnelGatewayEnv);
+    try {
+      assert.equal(tunnelDenied.started.tunnelGateway.enabled, true);
+      assert.equal(tunnelDenied.started.tunnelGateway.authorized, false);
+      assert.ok(!tunnelDenied.started.advertisementCapabilities.includes('secure-tunnel-gateway'));
+    } finally { await tunnelDenied.stop(); }
+    assert.equal(store.applyGrant(createVpnGatewayGrant(owner, identity.nodeId, 3)).accepted, true);
+    const tunnelAuthorized = await startRuntime(tunnelGatewayEnv);
+    try {
+      assert.equal(tunnelAuthorized.started.tunnelGateway.authorized, true);
+      assert.ok(tunnelAuthorized.started.advertisementCapabilities.includes('secure-tunnel-gateway'));
+    } finally { await tunnelAuthorized.stop(); }
 
     store.close();
     process.stdout.write('PASS Domain 11 standalone runtime owner-consented relay configuration and default-deny\n');
