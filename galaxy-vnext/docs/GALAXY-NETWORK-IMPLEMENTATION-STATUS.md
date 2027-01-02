@@ -96,18 +96,21 @@ silently invalidate the protected architecture evidence.
   runtimes disable redundant adapter buffering while retaining the existing
   authenticated network event fan-out. Explicit manager receive consumers can
   opt into bounded buffering.
-- An Android Capacitor native plugin, `GalaxyRadioPlugin`, now provides
-  bounded BLE service-UUID discovery, permission requests, hardware capability
-  reporting and lifecycle cleanup. It emits discovery hints only; it does not
-  connect to GATT peers, carry GAL-NET frames, authenticate node identities or
-  register as a Transport Manager adapter. See
-  `android/GALAXY-RADIO-BRIDGE.md`.
-- This remains the first verified NET-04 slice plus an unqualified Android
-  discovery probe. IP/UDP is the only production adapter currently registered
-  by these runtimes. BLE data transport, Bluetooth Classic, Wi-Fi Direct,
-  SDR/LoRa/radio, NFC and infrared adapters are not implemented or advertised
-  as available. Parallel manager behavior is unit-tested with contract adapters;
-  actual physical multi-radio fan-out is not claimed.
+- The Android Capacitor `GalaxyRadioPlugin` now has source-level BLE
+  discovery plus a primary GATT server/client, service advertising, RX write
+  and TX notification characteristics, MTU negotiation, serialized bounded
+  writes/notifications, permission checks and lifecycle cleanup.
+- `agents/network/bleFrameCodec.js` implements bounded fragmentation and
+  out-of-order reassembly; `bleGattTransportAdapter.js` requires an injected
+  authenticated GAL-NET secure-channel provider and refuses operation unless
+  its identity-binding qualification is explicit. The adapter is not wired
+  into the Composition Root or Transport Manager because native NodeIdentity
+  binding is not yet implemented.
+- This remains source-level NET-04 work, not a build-qualified Android
+  transport. IP/UDP remains the only production adapter registered by these
+  runtimes. Bluetooth Classic, Wi-Fi Direct, SDR/LoRa/radio, NFC and infrared
+  adapters are not implemented or advertised as available. Physical BLE
+  interoperability and multi-radio fan-out are not claimed.
 
 ## Verification actually performed
 
@@ -137,11 +140,14 @@ silently invalidate the protected architecture evidence.
 
 ## Explicitly not implemented or not qualified
 
-- Android BLE discovery has source-level implementation only. The tracked
-  Android scaffold is not currently build-qualified: generated
-  `capacitor.settings.gradle` / `capacitor.build.gradle` files and tracked
-  Capacitor package dependencies are absent. No Gradle build, phone scan or
-  physical BLE interoperability test is claimed.
+- Android BLE discovery and GATT server/client have source-level
+  implementation only. The tracked Android scaffold is not currently
+  build-qualified: generated `capacitor.settings.gradle` /
+  `capacitor.build.gradle` files and tracked Capacitor package dependencies
+  are absent. No Gradle build, phone scan, GATT connection, cryptographic
+  NodeIdentity binding or physical BLE interoperability test is claimed.
+  BLE remains unavailable to TransportManager until that binding is
+  implemented and verified.
 - Tor-equivalent onion routing with layered per-hop encryption and traffic-analysis
   protections.
 - VPN tunnel interface, TUN/VpnService integration, IP routing, DNS handling,
