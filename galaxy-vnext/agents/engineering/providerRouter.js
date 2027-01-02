@@ -404,18 +404,40 @@ function createProviderRouter(options = {}) {
           serviceProfileId: candidate.serviceProfileId || null,
           routingPolicy: requestContext.routingPolicy || null,
         }));
+        let abortRequested = false;
+        let abortOutcome = null;
+        let resolveAbortOutcome = null;
         const executionOutcome = executionPromise.then(
-          (result) => ({ result }),
-          (error) => ({ error }),
+          (result) => {
+            const outcome = { result };
+            if (abortRequested) {
+              abortOutcome = outcome;
+              if (resolveAbortOutcome) resolveAbortOutcome(outcome);
+            }
+            return outcome;
+          },
+          (error) => {
+            const outcome = { error };
+            if (abortRequested) {
+              abortOutcome = outcome;
+              if (resolveAbortOutcome) resolveAbortOutcome(outcome);
+              return new Promise(() => {});
+            }
+            return outcome;
+          },
         );
         const timedOut = new Promise((resolve, reject) => {
           timer = setTimeout(async () => {
+            abortRequested = true;
             controller.abort(Object.assign(new Error('provider execution timed out'), {
               code: 'provider.timeout',
             }));
             let graceTimer;
             const cleanup = await Promise.race([
-              executionOutcome,
+              new Promise((resolve) => {
+                resolveAbortOutcome = resolve;
+                if (abortOutcome) resolve(abortOutcome);
+              }),
               new Promise((resolve) => {
                 graceTimer = setTimeout(() => resolve(null), abortGraceMs);
               }),
