@@ -568,9 +568,14 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     !Array.isArray(importMetadata.canonicalImportIntegrity)
     ? importMetadata.canonicalImportIntegrity : null;
   const unresolvedHistorical = Array.isArray(importMetadata.unresolvedHistorical)
-    ? importMetadata.unresolvedHistorical : [];
+    ? importMetadata.unresolvedHistorical
+    : Array.isArray(architecture.unresolvedHistorical) ? architecture.unresolvedHistorical : [];
   const lifecycleDefinitions = Array.isArray(importMetadata.lifecycle)
-    ? importMetadata.lifecycle : [];
+    ? importMetadata.lifecycle
+    : Array.isArray(architecture.lifecycle) ? architecture.lifecycle : [];
+  const implementationStatusClaims = Array.isArray(importMetadata.implementationStatusRows)
+    ? importMetadata.implementationStatusRows
+    : Array.isArray(architecture.implementationStatusRows) ? architecture.implementationStatusRows : [];
   const integrityArrayCount = (key) => Array.isArray(canonicalIntegrity[key])
     ? canonicalIntegrity[key].length : 0;
   const featureRecords = [];
@@ -1476,6 +1481,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     canonicalSourceDigestCount: Object.keys(sourceDocuments).length,
     unresolvedHistoricalItemCount: unresolvedHistorical.length,
     lifecycleDefinitionCount: lifecycleDefinitions.length,
+    implementationStatusClaimCount: implementationStatusClaims.length,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureContractCoverage.exactFeatureContractIds.length,
@@ -1569,6 +1575,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       unresolvedItems: clone(unresolvedHistorical),
     },
     lifecycleDefinitions: clone(lifecycleDefinitions),
+    implementationStatusClaims: clone(implementationStatusClaims),
     features: featureRecords,
     featureContractCoverage,
     featureSubsystemCoverage,
