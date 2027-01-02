@@ -76,6 +76,9 @@ jobs:
       - name: Run non-authoritative synthetic governance model regressions
         working-directory: galaxy-vnext
         run: npm run test:governance-model-lab
+      - name: Run non-authoritative provider side-effect inventory regressions
+        working-directory: galaxy-vnext
+        run: npm run test:provider-effect-map
       - name: Syntax-check opt-in live CI verifier
         working-directory: galaxy-vnext
         run: node --check tests/engineering-public-github-actions-live.js
