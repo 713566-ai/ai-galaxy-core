@@ -399,6 +399,65 @@ function validateEvidenceCandidate(candidate, evidenceRoot, repositoryRoot) {
   };
 }
 
+function createPublicGitHubActionsVerifier({
+  repositoryFullName,
+  workflowPath,
+  fetchImpl = typeof fetch === 'function' ? fetch : null,
+} = {}) {
+  if (typeof repositoryFullName !== 'string' ||
+      !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repositoryFullName) ||
+      typeof workflowPath !== 'string' || !workflowPath.startsWith('.github/workflows/') ||
+      workflowPath.includes('..') || typeof fetchImpl !== 'function') {
+    throw new TypeError('public GitHub verifier requires repository, workflow path and fetch implementation');
+  }
+  return Object.freeze({
+    async verifyWorkflowRun({ runId, expectedHeadSha, expectedWorkflowRunUrl }) {
+      if (!Number.isInteger(runId) || runId <= 0) {
+        return { verified: false, reason: 'invalid_run_id' };
+      }
+      const url = `https://api.github.com/repos/${repositoryFullName}/actions/runs/${runId}`;
+      let response;
+      let data;
+      try {
+        response = await fetchImpl(url, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'User-Agent': 'AI-Galaxy-Evidence-Verifier',
+          },
+        });
+        if (!response || response.ok !== true) {
+          return { verified: false, reason: 'github_api_request_failed' };
+        }
+        data = await response.json();
+      } catch (_) {
+        return { verified: false, reason: 'github_api_unavailable' };
+      }
+      const observedRepository = data && data.repository &&
+        typeof data.repository.full_name === 'string' ? data.repository.full_name : null;
+      const exact = data && data.id === runId &&
+        observedRepository === repositoryFullName &&
+        data.path === workflowPath &&
+        String(data.head_sha || '').toLowerCase() === String(expectedHeadSha || '').toLowerCase() &&
+        data.status === 'completed' &&
+        data.conclusion === 'success' &&
+        data.html_url === expectedWorkflowRunUrl;
+      return {
+        verified: exact,
+        repositoryFullName: observedRepository,
+        workflowPath: data && data.path || null,
+        runId: data && data.id || null,
+        headSha: data && data.head_sha || null,
+        status: data && data.status || null,
+        conclusion: data && data.conclusion || null,
+        htmlUrl: data && data.html_url || null,
+        reason: exact ? null : 'github_run_fields_do_not_match_claim',
+      };
+    },
+  });
+}
+
 function createTrustedCiEvidenceVerifier({ adapter, repositoryFullName, workflowPath } = {}) {
   if (typeof repositoryFullName !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repositoryFullName) ||
       typeof workflowPath !== 'string' || !workflowPath.startsWith('.github/workflows/') ||
@@ -428,6 +487,7 @@ function createTrustedCiEvidenceVerifier({ adapter, repositoryFullName, workflow
           workflowPath,
           runId: validation.workflowRunId,
           expectedHeadSha: validation.headCommit,
+          expectedWorkflowRunUrl: validation.workflowRunUrl,
         });
       } catch (_) {
         return { status: 'VERIFIER_ERROR', independentAcceptance: 'NOT_ESTABLISHED', lifecyclePromotion: false };
@@ -437,6 +497,8 @@ function createTrustedCiEvidenceVerifier({ adapter, repositoryFullName, workflow
         observed.workflowPath === workflowPath &&
         observed.runId === validation.workflowRunId &&
         String(observed.headSha || '').toLowerCase() === validation.headCommit.toLowerCase() &&
+        observed.status === 'completed' &&
+        observed.htmlUrl === validation.workflowRunUrl &&
         observed.conclusion === 'success';
       return {
         status: exact ? 'VERIFIED_CI_RUN_PROVENANCE' : 'CI_RUN_CLAIM_MISMATCH',
@@ -754,4 +816,4 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
   });
 }
 
-module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts, validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences, createTrustedCiEvidenceVerifier };
+module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts, validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences, createTrustedCiEvidenceVerifier, createPublicGitHubActionsVerifier };
