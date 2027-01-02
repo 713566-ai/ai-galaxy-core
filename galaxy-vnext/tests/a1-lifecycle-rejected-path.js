@@ -65,7 +65,7 @@ async function main() {
       "'use strict';",
       "module.exports = { createAdapter() { return { identifyProvider() { return { providerId: 'rejected-test' }; } }; } };",
       '',
-    ].join('\\n');
+    ].join('\n');
     const incompletePath = path.join(stateRoot, 'generated', 'incomplete.cjs');
     fs.writeFileSync(incompletePath, incompleteSource, { mode: 0o600 });
     const incompleteSha = crypto.createHash('sha256').update(incompleteSource).digest('hex');
