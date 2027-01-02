@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.4-F",
+  "title": "Repeated-Import Reconciliation Determinism and Provenance Stability",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02T08:54:05Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "63fc101f401860d6b98283890d9956c346ce6053",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53274766380,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274766380",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "repeatedCanonicalImportComparison": "Deep structural equality of complete Control Plane report.",
+    "reconciliationDigest": "SHA-256 stable digest over canonical source and reconciliation output.",
+    "sourceDocuments": "Exact canonical source digests compared across repeated imports.",
+    "deterministicOrdering": "Feature, subsystem, milestone, workstream, dependency, cycle and gap records sorted deterministically.",
+    "returnedReportIsolation": "Returned report mutation does not mutate canonical import input."
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "Two synthetic reconciliations are deeply equal.",
+      "Two real canonical MasterSpec imports produce deeply equal complete reports.",
+      "Reconciliation digest remains identical across repeated imports.",
+      "Canonical source digest map remains identical across repeated imports.",
+      "Mutating returned report arrays does not mutate canonical architecture input."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5cExtended": "6/6",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33",
+    "controlPlaneRegression": "passed",
+    "liveVerifierSyntax": "passed",
+    "livePublicVerifierStep": "skipped on push event"
+  },
+  "limitations": [
+    "Determinism is proven for the current canonical repository snapshot and the current bounded evidence scan; external evidence acceptance remains separate.",
+    "No canonical source, acceptance record or lifecycle state was changed."
+  ],
+  "nextPermittedWork": "R2.5 feature-to-subsystem/domain coverage reconciliation: validate stable feature IDs and mappings against the canonical subsystem catalog and preserve all 18 Global Master Plan domains, emitting proposal-only gaps for orphan/unknown mappings."
+}
