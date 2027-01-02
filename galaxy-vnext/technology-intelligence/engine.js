@@ -102,6 +102,7 @@ function createTechnologyIntelligence(configOverrides = {}, deps = {}) {
     devAgentStore,
     knowledgeStore,
     sandboxStore,
+    evaluationEngine,
     operatorAuthAdapter: deps.operatorAuthAdapter || null,
   });
 
