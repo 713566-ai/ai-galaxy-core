@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DOMAIN-4",
+  "component": "GAL-NET",
+  "stage": "CONSENT_GATED_ONION_MULTI_HOP",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "work/galnet-onion-routing-2027-01-02",
+  "testedCommit": "e66474b6f77a728903f160acb4973cb68b4e0d8c",
+  "workflow": {
+    "name": "Galaxy Domain4+Network",
+    "runId": 53297327865,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53297327865",
+    "conclusion": "success"
+  },
+  "cryptography": {
+    "keyAgreement": "ephemeral X25519 per layer",
+    "kdf": "HKDF-SHA256",
+    "aead": "ChaCha20-Poly1305",
+    "circuitIdentifiers": "independent random ID per hop",
+    "maxHops": 4,
+    "maxPacketTtlMs": 30000,
+    "maxPlaintextBytesPerLayer": 24576
+  },
+  "authorization": {
+    "role": "onion-relay",
+    "mode": "onion",
+    "scope": "owner-signed allowedDestinations includes the relay's immediate next hop and dataClass"
+  },
+  "runtime": {
+    "envFlag": "GALAXY_NET_ONION_ENABLED=1",
+    "ownerKeyRequired": true,
+    "consentFile": "GALAXY_NET_CONSENT_FILE",
+    "defaultEnabled": false,
+    "endpointCapability": "onion-endpoint",
+    "relayCapability": "onion-routing only when consent is valid"
+  },
+  "tests": {
+    "files": [
+      "tests/onion-router.js",
+      "tests/network-runtime-relay-config.js"
+    ],
+    "coverage": [
+      "X25519/ChaCha20-Poly1305 seal/open and tamper rejection",
+      "two-hop mock peer transport",
+      "real four-node UDP loopback through two relays",
+      "origin secure channel established only to first relay",
+      "relay adjacency visibility and destination last-hop identity",
+      "replay rejection",
+      "invalid layer authentication rejection",
+      "missing owner consent fail-closed",
+      "signed onion endpoint advertisement",
+      "runtime opt-in, owner-key requirement, default-deny and owner-consent enablement"
+    ],
+    "integratedSuite": "PASS",
+    "domain4Transport": "PASS",
+    "domain11AuthenticatedLoopbackAndPersistence": "PASS"
+  },
+  "limitations": [
+    "Not Tor; no directory consensus, guard-node policy, traffic padding, cover traffic, congestion control or protection against global traffic correlation.",
+    "Not an OS-level VPN/TUN interface.",
+    "Relays still observe their immediate previous and next peers.",
+    "No public listener is enabled by this change."
+  ]
+}

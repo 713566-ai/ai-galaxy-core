@@ -203,3 +203,32 @@ It does not implement a complete VPN/TUN tunnel, Tor-like onion routing, a
 public rendezvous service, distributed consensus, or production-grade
 multi-host NAT traversal. The local STUN test uses an in-process UDP responder;
 it is not evidence of a public STUN service or independent VPS qualification.
+
+
+## Consent-gated onion multi-hop forwarding
+
+Galaxy Network has an opt-in onion packet mode in `network/onionRouter.js`.
+A node started with `onion: { enabled: true }` advertises a signed ephemeral
+X25519 onion endpoint key and the `onion-endpoint` capability. It advertises
+`onion-routing` only when its owner consent store grants role
+`onion-relay`, mode `onion`.
+
+An origin calls `network.onionRouter.send(relayNodeIds, destinationNodeId,
+value, options)`. The route is explicit and bounded to four relays. Each hop
+uses a separate random circuit identifier and an independently encrypted
+layer. Layers use ephemeral X25519 Diffie-Hellman, HKDF-SHA256 and
+ChaCha20-Poly1305. Relays learn only their authenticated previous peer and the
+next hop inside their own layer; the final destination decrypts the innermost
+message and sees the last relay as its transport peer.
+
+Each relay requires an owner-signed `onion-relay` grant whose allowed
+destination includes its next hop and whose data-class policy allows the
+packet. The default mode is disabled. Onion keys are ephemeral per process
+start and are included only in signed advertisements.
+
+**Privacy boundary:** this is a Tor-like layered forwarding primitive, not the
+Tor network. It does not provide directory consensus, guard-node policy,
+traffic padding, cover traffic, congestion control or protection against a
+global timing/traffic-correlation observer. It is not an OS-level VPN and does
+not create a TUN interface. Relay metadata still reveals each relay's adjacent
+peers. Do not describe it as production anonymity.

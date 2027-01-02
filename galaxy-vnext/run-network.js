@@ -37,10 +37,13 @@ async function main() {
   const identityPath = path.join(dataDir, 'node-identity.json');
   const identity = NodeIdentity.loadOrCreate(identityPath);
   let relay;
-  if (process.env.GALAXY_NET_RELAY_ENABLED === '1') {
+  let onion;
+  const relayEnabled = process.env.GALAXY_NET_RELAY_ENABLED === '1';
+  const onionEnabled = process.env.GALAXY_NET_ONION_ENABLED === '1';
+  if (relayEnabled || onionEnabled) {
     const ownerPublicKeyFile = process.env.GALAXY_NET_OWNER_PUBLIC_KEY_FILE;
     if (!ownerPublicKeyFile) {
-      throw new Error('GALAXY_NET_RELAY_ENABLED=1 requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE');
+      throw new Error('GALAXY_NET_RELAY_ENABLED=1 or GALAXY_NET_ONION_ENABLED=1 requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE');
     }
     const ownerKeyPath = path.resolve(ownerPublicKeyFile);
     const ownerKeyStat = fs.lstatSync(ownerKeyPath);
@@ -55,7 +58,8 @@ async function main() {
       nodeId: identity.nodeId,
       ownerPublicKeyPem,
     });
-    relay = { enabled: true, consentStore };
+    if (relayEnabled) relay = { enabled: true, consentStore };
+    if (onionEnabled) onion = { enabled: true, consentStore };
   }
 
   const network = new GalaxyNetwork({
@@ -75,6 +79,7 @@ async function main() {
       ? 300000 : Number(process.env.GALAXY_NET_STUN_REFRESH_MS),
     capabilities,
     relay,
+    onion,
     refreshIntervalMs: process.env.GALAXY_NET_REFRESH_MS === undefined
       ? 30_000
       : Number(process.env.GALAXY_NET_REFRESH_MS),
@@ -121,7 +126,7 @@ async function main() {
     transportManager: transportManager.health(),
     advertisementCapabilities: network.advertisement().capabilities,
     dataDir,
-    note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Relay forwarding is opt-in and requires a valid owner-signed mesh-relay consent grant. This is not full ICE, VPN or onion routing.',
+    note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Mesh relay and layered onion forwarding are opt-in and require owner-signed consent. Onion mode is not Tor or a complete anonymity system; no OS-level VPN/TUN is provided.',
   }) + '\n');
 }
 
