@@ -2503,7 +2503,10 @@ function createRoadmapEngine(options = {}) {
     const currentState = state();
     const ledgerSnapshot = ledger.snapshot();
     const existing = currentState.reconciliationProposalInbox || [];
-    const byKey = new Map(existing.map((item) => [item.proposalDigest, item]));
+    const byKey = new Map(existing.map((item) => [item.proposalDigest, {
+      ...item,
+      latestInReport: false,
+    }]));
     let inserted = 0;
     for (const proposal of acceptedProposals) {
       const key = proposal.proposalDigest.toLowerCase();
@@ -2512,10 +2515,13 @@ function createRoadmapEngine(options = {}) {
         proposalDigest: key,
         sourceGapDigest: proposal.sourceGapDigest.toLowerCase(),
         reconciliationDigest: report.reconciliationDigest.toLowerCase(),
-        proposalId: proposal.id || null,
+        proposalId: proposal.proposalId,
+        sourceGapId: proposal.sourceGapId,
         kind: proposal.kind || null,
         subjectId: proposal.subjectId || null,
-        objective: proposal.objective || null,
+        title: proposal.title || null,
+        rationale: proposal.rationale || null,
+        requiresOwnerOrGovernanceReview: proposal.requiresOwnerOrGovernanceReview === true,
         remediation: cloneJson(proposal.remediation || null),
         roadmapTrace: cloneJson(proposal.roadmapTrace || null),
         sourceRefs: cloneJson(proposal.sourceRefs || []),
@@ -2523,6 +2529,7 @@ function createRoadmapEngine(options = {}) {
         admissionState: 'NOT_ADMITTED',
         executionState: 'NOT_EXECUTED',
         lifecyclePromotion: false,
+        latestInReport: true,
       };
       if (!existingItem) {
         byKey.set(key, nextItem);
@@ -2532,6 +2539,9 @@ function createRoadmapEngine(options = {}) {
         throw Object.assign(new Error('proposal digest collision across different source gaps'), {
           code: 'roadmap.reconciliation_proposal_digest_collision',
         });
+      } else {
+        byKey.set(key, { ...existingItem, latestInReport: true,
+          reconciliationDigest: report.reconciliationDigest.toLowerCase() });
       }
     }
     const inbox = Array.from(byKey.values()).sort((a, b) =>
