@@ -309,14 +309,18 @@ function validateEvidenceCandidate(candidate, evidenceRoot) {
     document.workflow && typeof document.workflow.url === 'string' ? document.workflow.url : null;
   const conclusion = document.workflow && typeof document.workflow.conclusion === 'string'
     ? document.workflow.conclusion : null;
-  if (!runId) missing.push('workflow_run_id');
+  if (!Number.isInteger(runId) || runId <= 0) missing.push('workflow_run_id');
   if (!workflowUrl) missing.push('workflow_run_url');
-  if (!/^[a-f0-9]{40}$/i.test(headCommit || '')) missing.push('verified_head_commit');
+  else if (!/^https:\/\/github\\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/\\d+$/.test(workflowUrl)) {
+    problems.push('workflow_run_url_invalid');
+  }
+  if (!/^[a-f0-9]{40}$/i.test(headCommit || '')) missing.push('head_commit_claim');
   if (!conclusion) missing.push('workflow_conclusion');
+  else if (conclusion !== 'success') problems.push('workflow_run_not_successful');
   return {
     migrationStatus: problems.length ? 'REJECTED_SCHEMA_OR_BINDING' :
-      missing.length ? 'CANDIDATE_INTEGRITY_VALID_PROVENANCE_INCOMPLETE'
-        : 'CANDIDATE_INTEGRITY_AND_RUN_PROVENANCE_VALID_REVIEW_REQUIRED',
+      missing.length ? 'CANDIDATE_FIELDS_PRESENT_PROVENANCE_INCOMPLETE'
+        : 'CANDIDATE_ARTIFACT_FIELDS_PRESENT_REVIEW_REQUIRED',
     featureId: candidate.featureId,
     artifactPath: candidate.artifactPath,
     artifactDigest: candidate.artifactDigest,
