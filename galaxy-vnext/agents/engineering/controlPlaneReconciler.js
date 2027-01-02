@@ -635,6 +635,26 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   const implementationStatusClaims = Array.isArray(importMetadata.implementationStatusRows)
     ? importMetadata.implementationStatusRows
     : Array.isArray(architecture.implementationStatusRows) ? architecture.implementationStatusRows : [];
+  const implementationStatusReconciliation = implementationStatusClaims.map((claim, index) => {
+    const label = claim && typeof claim.system === 'string' ? claim.system.trim() : '';
+    const normalized = normalize(label);
+    const matches = subsystems.filter((subsystem) =>
+      normalized && (normalized === normalize(subsystem.id) ||
+        normalized === normalize(subsystem.name)));
+    return {
+      claimId: `implementation-status-claim:${index + 1}`,
+      system: label,
+      reportedStatus: claim && claim.reportedStatus || null,
+      reportedEvidence: claim && claim.reportedEvidence || null,
+      exitEvidence: claim && claim.exitEvidence || null,
+      sourceRef: sourceRef(claim && claim.sourceRef),
+      mappedSubsystemIds: matches.map((item) => item.id).sort(),
+      mappingStatus: matches.length === 1 ? 'EXACT_SUBSYSTEM_MATCH'
+        : matches.length > 1 ? 'AMBIGUOUS_SUBSYSTEM_MATCH' : 'UNMAPPED_DOCUMENTARY_CLAIM',
+      evidenceClass: 'DOCUMENTARY_STATUS_ONLY_NOT_IMPLEMENTATION_VERIFICATION',
+      lifecyclePromotion: false,
+    };
+  });
   const integrityArrayCount = (key) => Array.isArray(canonicalIntegrity[key])
     ? canonicalIntegrity[key].length : 0;
   const featureRecords = [];
@@ -1567,6 +1587,12 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     unresolvedHistoricalItemCount: unresolvedHistorical.length,
     lifecycleDefinitionCount: lifecycleDefinitions.length,
     implementationStatusClaimCount: implementationStatusClaims.length,
+    implementationStatusClaimsExactlyMappedCount: implementationStatusReconciliation.filter((item) =>
+      item.mappingStatus === 'EXACT_SUBSYSTEM_MATCH').length,
+    implementationStatusClaimsAmbiguousCount: implementationStatusReconciliation.filter((item) =>
+      item.mappingStatus === 'AMBIGUOUS_SUBSYSTEM_MATCH').length,
+    implementationStatusClaimsUnmappedCount: implementationStatusReconciliation.filter((item) =>
+      item.mappingStatus === 'UNMAPPED_DOCUMENTARY_CLAIM').length,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureContractCoverage.exactFeatureContractIds.length,
@@ -1667,6 +1693,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     },
     lifecycleDefinitions: clone(lifecycleDefinitions),
     implementationStatusClaims: clone(implementationStatusClaims),
+    implementationStatusReconciliation: clone(implementationStatusReconciliation),
     features: featureRecords,
     featureContractCoverage,
     featureSubsystemCoverage,
