@@ -616,13 +616,19 @@ public final class GalaxyRadioPlugin extends Plugin {
             BluetoothGattCallback callback = new BluetoothGattCallback() {
                 @Override
                 public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
+                    if (clientConnections.get(address) != gatt) {
+                        if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                            try { gatt.close(); } catch (RuntimeException ignored) { }
+                        }
+                        return;
+                    }
                     if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                         JSObject event = new JSObject();
                         event.put("address", address);
                         notifyListeners("gattPeerConnected", event);
                         if (!gatt.requestMtu(247)) gatt.discoverServices();
                     } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                        if (clientConnections.get(address) == gatt) clientConnections.remove(address);
+                        clientConnections.remove(address);
                         readyClientPeers.remove(address);
                         peerMtu.remove(address);
                         clientWriteBusy.remove(address);
