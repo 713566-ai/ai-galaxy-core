@@ -11,6 +11,25 @@ const {
   NodeConsentStore, CONSENT_GRANT_CONTEXT, consentKeyFingerprint, signConsentPayload,
 } = require('../agents/network/nodeConsentStore');
 
+function createOnionGrant(owner, nodeId, sequence = 2) {
+  const payload = {
+    schemaVersion: 'galnet-consent-grant-v1',
+    grantId: 'cg-' + crypto.randomBytes(16).toString('hex'),
+    sequence,
+    nodeId,
+    ownerKeyFingerprint: consentKeyFingerprint(owner.publicKey),
+    roles: [{ role: 'onion-relay', mode: 'onion',
+      allowedDestinations: ['destination-node'],
+      dataClasses: ['galaxy-internal'] }],
+    validFrom: new Date(Date.now() - 1000).toISOString(),
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    nonce: crypto.randomBytes(16).toString('hex'),
+    policyVersion: 'runtime-onion-test-v1',
+  };
+  return { ...payload, signature: { alg: 'Ed25519', context: CONSENT_GRANT_CONTEXT,
+    value: signConsentPayload(owner.privateKey, CONSENT_GRANT_CONTEXT, payload) } };
+}
+
 function createRelayGrant(owner, nodeId) {
   const payload = {
     schemaVersion: 'galnet-consent-grant-v1',
@@ -80,6 +99,14 @@ async function runNetworkRuntimeRelayConfigTests() {
     assert.equal(missingOwner.status, 1);
     assert.match(missingOwner.stderr, /requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE/);
 
+    const missingOnionOwner = spawnSync(process.execPath, [path.join(__dirname, '..', 'run-network.js')], {
+      encoding: 'utf8',
+      env: { ...process.env, GALAXY_NET_ONION_ENABLED: '1',
+        GALAXY_NET_DATA_DIR: path.join(root, 'missing-onion-owner') },
+    });
+    assert.equal(missingOnionOwner.status, 1);
+    assert.match(missingOnionOwner.stderr, /requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE/);
+
     const dataDir = path.join(root, 'node');
     fs.mkdirSync(dataDir, { recursive: true });
     const identity = NodeIdentity.loadOrCreate(path.join(dataDir, 'node-identity.json'));
@@ -118,6 +145,23 @@ async function runNetworkRuntimeRelayConfigTests() {
       assert.ok(authorized.started.advertisementCapabilities.includes('relay-forwarding'),
         'runtime advertises relay only after loading a valid owner-signed grant');
     } finally { await authorized.stop(); }
+    const onionOnlyEnv = { ...baseEnv, GALAXY_NET_ONION_ENABLED: '1' };
+    delete onionOnlyEnv.GALAXY_NET_RELAY_ENABLED;
+    const onionDenied = await startRuntime(onionOnlyEnv);
+    try {
+      assert.equal(onionDenied.started.onion.enabled, true);
+      assert.equal(onionDenied.started.onion.relayAuthorized, false);
+      assert.ok(onionDenied.started.advertisementCapabilities.includes('onion-endpoint'));
+      assert.ok(!onionDenied.started.advertisementCapabilities.includes('onion-routing'));
+    } finally { await onionDenied.stop(); }
+
+    assert.equal(store.applyGrant(createOnionGrant(owner, identity.nodeId, 2)).accepted, true);
+    const onionAuthorized = await startRuntime(onionOnlyEnv);
+    try {
+      assert.equal(onionAuthorized.started.onion.relayAuthorized, true);
+      assert.ok(onionAuthorized.started.advertisementCapabilities.includes('onion-routing'));
+    } finally { await onionAuthorized.stop(); }
+
     store.close();
     process.stdout.write('PASS Domain 11 standalone runtime owner-consented relay configuration and default-deny\n');
   } finally {
