@@ -3,12 +3,14 @@ name: Galaxy Domain 4 + Network
 on:
   push:
     branches:
-      - work/domain4-domain11-runtime-integration
+      - work/**
     paths:
       - "galaxy-vnext/agents/**"
       - "galaxy-vnext/network/**"
       - "galaxy-vnext/civilization/**"
       - "galaxy-vnext/api/server.js"
+      - "galaxy-vnext/instrument.js"
+      - "galaxy-vnext/tests/sentry-instrumentation.js"
       - "galaxy-vnext/run-runtime.js"
       - "galaxy-vnext/run-network.js"
       - "galaxy-vnext/tests/phase7-1-composition-root.js"
@@ -71,6 +73,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install Galaxy VNext dependencies
+        working-directory: galaxy-vnext
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - name: Run canonical Galaxy VNext regression suite
         working-directory: galaxy-vnext
         run: npm test
