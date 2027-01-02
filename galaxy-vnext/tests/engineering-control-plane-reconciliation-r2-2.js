@@ -643,6 +643,12 @@ assert.equal(realReport.summary.implementationStatusClaimsExactlyMappedCount +
   realReport.summary.implementationStatusClaimsAmbiguousCount +
   realReport.summary.implementationStatusClaimsUnmappedCount,
 realReport.summary.implementationStatusClaimCount);
+const featureContractProposal = realReport.taskProposals.find((item) =>
+  item.kind === 'FEATURE_CONTRACT_TRACEABILITY');
+assert.ok(featureContractProposal);
+assert.equal(featureContractProposal.remediation.workType, 'FEATURE_CONTRACT_RECONCILIATION');
+assert.ok(featureContractProposal.remediation.requiredEvidence.includes('exact_contract_section'));
+assert.equal(featureContractProposal.status, 'PROPOSAL_ONLY');
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
 assert.equal(realReport.summary.domainRegisterCount, 18,
