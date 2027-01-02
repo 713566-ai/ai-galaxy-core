@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { createRunPodProvider, normalizeContent } = require('../agents/engineering/runpodProvider');
+const { createRunPodProvider, normalizeContent, registerRunPodProvider } = require('../agents/engineering/runpodProvider');
 const { createProviderRouter } = require('../agents/engineering/providerRouter');
 const { resolveModelRoute, RUNPOD_PROVIDER_ID } = require('../agents/engineering/engineeringRuntimeFactory');
 
@@ -60,6 +60,18 @@ async function main() {
   assert.equal(failed.errorClass, 'rate_limited');
 
   assert.throws(() => createRunPodProvider({ endpointId: '../bad', apiKey: 'secret', modelId: 'm' }), /endpointId format/);
+  const registrationRouter = createProviderRouter();
+  assert.equal(registerRunPodProvider(registrationRouter, {}), null, 'RunPod stays disabled without explicit configuration');
+  assert.throws(() => registerRunPodProvider(registrationRouter, {
+    apiKey: 'secret', endpointId: 'endpoint_123',
+  }), /RUNPOD_MODEL_ID/);
+  const registered = registerRunPodProvider(registrationRouter, {
+    apiKey: 'secret', endpointId: 'endpoint_123', modelId: 'galaxy-model',
+    fetch: async () => response({ status: 'COMPLETED', output: 'registered' }),
+  });
+  assert.equal(registered.id, 'runpod');
+  assert.equal(registrationRouter.status()[0].providerId, 'runpod');
+
   assert.throws(() => createRunPodProvider({ endpointId: 'valid', apiKey: 'secret', modelId: 'm', timeoutMs: 10 }), /timeoutMs/);
   console.log('RunPod provider: ok (mocked HTTP; no paid endpoint invoked)');
 }
