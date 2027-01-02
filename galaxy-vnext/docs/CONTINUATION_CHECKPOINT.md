@@ -477,9 +477,20 @@ or `git push` was performed.
   authenticated loopback/persistence steps all passed.
 - Evidence:
   `evidence/galaxy-network-runtime/galnet-ble-gatt-source-implementation.json`.
-- Android build/device qualification remains pending: generated Capacitor
-  Gradle files and tracked Capacitor package dependencies are absent. No
-  physical scan, GATT connection or BLE interoperability is claimed. Native
+- Restored a reproducible Android debug build path: pinned Capacitor
+  `8.7.2`, Vite `7.3.1`, JDK `21`, Android SDK/build-tools `36`; added a
+  Vite-based native radio diagnostics shell under `mobile/`, build scripts,
+  generated Capacitor sync and a dedicated Android CI workflow. The package
+  lock was generated and committed by the scoped CI lock step
+  (`1854f653848da2053490607eee7d787d2afbd0e8`).
+- Android GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53319804909
+  on commit `17718082b382319a5784ae2d962317c3c413277a`: SUCCESS, including
+  `npm ci`, Vite build, `npx cap sync android`, and Gradle
+  `assembleDebug`. A debug APK artifact was uploaded (4,145,206 bytes,
+  SHA-256 `14d90d8401578928c22867add49fcd736fdb953f41e02452637e810bb31ca160`).
+- The APK is a radio diagnostics shell, not a full Galaxy release. No physical
+  scan, GATT connection or BLE interoperability test is claimed. Native
   Android NodeIdentity/SecureChannel binding is not implemented, so
   `bleDataTransportAvailable` remains false and no BLE adapter is registered.
 - Protected architecture-only
@@ -487,6 +498,7 @@ or `git push` was performed.
   not changed. Runtime implementation evidence is kept in a separate folder.
 - Draft PR #21 remains open and unmerged:
   https://github.com/713566-ai/ai-galaxy-core/pull/21.
-- Next implementation dependency: restore a reproducible Capacitor Android
-  build toolchain, compile the plugin, then implement and verify native
-  NodeIdentity binding before enabling BLE in TransportManager.
+- Next implementation dependency: install the debug radio-console APK on
+  physical Android hardware and verify scan/advertising/connect/notifications/
+  disconnect; then implement native NodeIdentity binding before enabling BLE
+  in TransportManager.
