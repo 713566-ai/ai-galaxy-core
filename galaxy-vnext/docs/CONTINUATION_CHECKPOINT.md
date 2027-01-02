@@ -476,3 +476,29 @@ or `git push` was performed.
 - Next: real inference requires an explicitly configured endpoint/API key and
   user authorization for a paid request. Until then, keep RunPod opt-in and
   keep `inferenceVerified` false until an actual inference succeeds.
+
+## 2027-01-02 — Autonomous provider scheduler to inference gateway regression
+
+- Added a component-level integration regression for the existing
+  `autonomousProviderScheduler`: it receives the existing
+  `GalaxyInferenceGateway`, calls the existing Provider Router, and records
+  the returned provider/model/attempt/session/response references.
+- The test verifies `responseRef` and `responseHash` survive scheduler-state
+  restart recovery and that the inference result store can retrieve the
+  corresponding persisted response record.
+- The test uses a mocked provider and controller. It proves scheduler-to-gateway
+  wiring when the gateway is explicitly injected; it does not claim a live
+  provider call or that the scheduler is automatically started by the runtime
+  factory.
+- A CI portability defect in the test's former Termux-only evidence path was
+  fixed. `GALAXY_EVIDENCE_DIR` can select a persistent output directory;
+  otherwise the test writes under its temporary test root.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53325990187
+  on commit `086ec24bad898e502c7567f9dc28f26d0be9e1f0`: SUCCESS.
+  Canonical VNext suite 140/140; RunPod provider contract; scheduler gateway
+  inference-reference/restart regression; Domain 4, Agent Factory/Swarm,
+  Galaxy Network and Domain 11 suites all passed.
+- The scheduler remains an explicit component and is not auto-started. Real
+  provider inference, autonomous task admission and runtime activation remain
+  separately gated.
