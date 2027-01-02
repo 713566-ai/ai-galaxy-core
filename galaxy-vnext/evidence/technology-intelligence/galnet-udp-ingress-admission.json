@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DOMAIN-4",
+  "component": "GAL-NET",
+  "stage": "UDP_INGRESS_ADMISSION_HARDENING",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "work/domain4-ingress-admission-hardening",
+  "testedCommit": "0069a022718b480a24e468b9575204d07b1a40f6",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53288887788,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53288887788",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "network/index.js",
+    "policy": "Per-source-IP fixed-window admission before STUN parsing, JSON decoding, signature checks and handshake processing.",
+    "defaultLimitPerSourcePerMinute": 240,
+    "windowMs": 60000,
+    "defaultMaxTrackedSources": 4096,
+    "sourcePortRotationBypass": false,
+    "boundedSourceState": true,
+    "healthCounters": [
+      "accepted",
+      "rateLimited",
+      "invalidSource"
+    ],
+    "shutdownCleanup": true
+  },
+  "tests": {
+    "file": "tests/galaxy-network.js",
+    "assertions": [
+      "Changing UDP source ports does not bypass a source-IP quota.",
+      "Independent source addresses receive independent buckets.",
+      "Tracked source state remains bounded under address churn.",
+      "Invalid source metadata is rejected.",
+      "Admission state is cleared on shutdown."
+    ]
+  },
+  "limitations": [
+    "This is not a complete DDoS solution and does not prevent source spoofing, distributed-source attacks or upstream bandwidth exhaustion.",
+    "Source churn can evict a legitimate bucket when the bounded table is full.",
+    "No public listener or relay was enabled."
+  ]
+}

@@ -371,3 +371,24 @@ the consumer may run twice after restart. Consumers must be idempotent by
 
 No release, deployment, payment, external execution, public network activity,
 or `git push` was performed.
+
+
+## GAL-NET — UDP ingress admission hardening
+
+- UDP ingress now applies a fixed-window per-source-IP admission limit before
+  STUN parsing, JSON decoding, advertisement verification, handshakes and secure
+  message processing. Source-port rotation shares the same bucket. Defaults:
+  240 datagrams/source/60 seconds and 4,096 tracked source addresses; state is
+  bounded, health counters are exposed and shutdown clears the table.
+- Regression tests cover source-port rotation, independent addresses, bounded
+  source churn, invalid source metadata and shutdown cleanup.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53288887788
+  on commit `0069a022718b480a24e468b9575204d07b1a40f6`: SUCCESS, including the
+  full integrated suite, Domain 4 Network, Swarm and Domain 11 tests.
+- PR #12 remains open and unmerged. This is local ingress resource control, not
+  complete anti-DDoS protection; spoofed/distributed sources and upstream
+  bandwidth exhaustion remain outside the verification claim.
+- The protected `evidence/galaxy-network/galaxy-network-manifest.json` and its
+  protected companion artifacts were not changed.
+
