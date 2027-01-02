@@ -292,6 +292,11 @@ async function main() {
   assert.throws(() => engine.ingestReconciliationProposals(staleSourceReport),
     (error) => error.code === 'roadmap.reconciliation_source_snapshot_stale');
   assert.equal(engine.listReconciliationProposals().length, 1);
+  const storedProposal = engine.listReconciliationProposals()[0];
+  assert.equal(storedProposal.specificationVersion, state.specificationVersion);
+  assert.equal(storedProposal.sourceSnapshotDigest,
+    sha256(stableStringify(state.sourceDocuments)));
+  assert.deepEqual(storedProposal.sourceDocumentDigests, []);
   const nextProposalCore = {
     ...proposalCore,
     sourceGapId: 'feature-contract:F-CORE-002',
