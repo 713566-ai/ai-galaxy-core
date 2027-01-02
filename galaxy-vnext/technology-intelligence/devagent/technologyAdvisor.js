@@ -29,7 +29,7 @@ function analyzeOpportunities({ knowledgeStore, sandboxStore, evaluationEngine, 
     const ev = rec.analysis && rec.analysis.latestEvaluation;
     if (!ev) continue;
     if (ev.recommendation === 'not_recommended' || ev.recommendation === 'insufficient_information') continue;
-    if (ev.overallScore < minScore) continue;
+    if (!Number.isFinite(Number(ev.overallScore)) || Number(ev.overallScore) < minScore) continue;
     const mirroredReport = ev.detailedReport;
     if (!evaluationEngine || typeof evaluationEngine.getEvaluationReport !== 'function' ||
         !mirroredReport || typeof mirroredReport.evaluationId !== 'string' ||
