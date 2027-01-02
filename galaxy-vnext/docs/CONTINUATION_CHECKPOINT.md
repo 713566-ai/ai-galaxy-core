@@ -499,3 +499,48 @@ or `git push` was performed.
 - Remaining boundaries: a live external DevAgent adapter requires separate
   permission/credential isolation and audit; local SHA-256 is not authenticated
   against a privileged writer; independent review is still required.
+
+## Technology Intelligence continuation — Stage 5.0-F and cross-store integrity
+
+- Final GitHub Actions run:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165
+  commit `41fafa1b3682cdd1a5950f1999fd78bebe6fc455`, Node 22 / ubuntu-latest.
+- Results: integrated suite **121/121**; A1 **5/5 scripts**; Stage 5.0-C
+  **16/16**; Stage 5.0-D **20/20**; Stage 5.0-E **21/21**; Stage 5.0-F
+  **33/33**.
+- Knowledge Store and Evaluation Store now use v2 content digests, v1 read
+  compatibility, atomic replacement, file/directory fsync, pre-rename rollback
+  and detached read snapshots. Sandbox, DevAgent and Adoption stores also
+  return detached snapshots; their integrity/atomic persistence remains covered
+  by their respective store implementations and tests.
+- Stage 5.0-F binds operator approval to proposal/version, file manifest,
+  patch bytes and the configured workspace root. Policy is rechecked before
+  approval, application and verification. A caller cannot replace the
+  operator-auth adapter or redirect the workspace root.
+- Adoption refuses stale or policy-blocked Evaluation evidence, mismatched
+  Sandbox evidence, undeclared target paths and post-approval patch mutation.
+  Rollback refuses to overwrite newer user changes.
+- Local adoption verification only checks applied-file hashes and runs
+  `node --check`; it never executes targeted test scripts. Those require
+  GitHub Actions or an authorized OS-isolated runner.
+- All application/rollback tests use temporary workspaces. This session did
+  not apply any production patch, invoke a live provider/DevAgent adapter,
+  modify SimulationKernel/WorldState, alter GAL-NET or change APPROVED_SUITES.
+- Stage 5.0-F evidence:
+  `evidence/technology-intelligence/stage5-0f-adoption-report.json`.
+- Remaining blockers: external governance approval, hardened OS-isolated runner,
+  authenticated audit/key custody, and separate authorization for production
+  patch application.
+
+## Next continuation boundary
+
+- The A1 targeted closure work is implemented and CI-verified, including the
+  optional lifecycle REJECTED-path fixture. A1-GAP-03 remains explicitly
+  limited to normal child-process exit; abrupt-crash recovery is not claimed.
+- Do not modify `APPROVED_SUITES`, canonical feature specifications or
+  architecture status without the established governance authority.
+- The next permitted engineering work is DEV-008 R2.2 Control Plane
+  ingestion/reconciliation: improve machine-readable feature/dependency
+  traceability and produce proposal-only gaps where canonical source contracts
+  are absent. Do not invent contracts, reduce the 18-domain scope, or start
+  DEV-009/DEV-010 execution/runtime components.
