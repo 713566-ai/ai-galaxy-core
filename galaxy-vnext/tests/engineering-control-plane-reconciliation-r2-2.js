@@ -17,7 +17,21 @@ const architecture = {
         registry: { document: 'docs/FEATURE_REGISTRY.md', line: 9, digest: 'a'.repeat(64) },
         subsystemSpecifications: [],
       },
-      implementationEvidence: { state: 'NOT_ESTABLISHED', reason: 'No feature-scoped evidence.' },
+      implementationEvidence: {
+        state: 'NOT_ESTABLISHED',
+        reason: 'No feature-scoped evidence.',
+        reportedSubsystemStatus: [{
+          status: 'PARTIAL',
+          reportedEvidence: 'Subsystem-level implementation report.',
+          exitEvidence: 'Feature-scoped tests remain required.',
+          sourceRef: {
+            document: 'docs/IMPLEMENTATION_STATUS.md',
+            line: 32,
+            digest: 'e'.repeat(64),
+          },
+          evidenceClass: 'canonical_documentary_status_claim_not_direct_feature_verification',
+        }],
+      },
     },
     {
       id: 'F-NET-001',
@@ -85,6 +99,12 @@ assert.deepEqual(first, second, 'reconciliation is deterministic');
 assert.equal(first.summary.featureCount, 2);
 assert.equal(first.summary.exactFeatureContractCount, 1);
 assert.equal(first.summary.implementationEvidenceEstablishedCount, 1);
+assert.equal(first.summary.subsystemStatusCandidateCount, 1);
+assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
+  .implementationEvidenceState, 'NOT_ESTABLISHED',
+'subsystem-level status must not promote feature-level evidence');
+assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
+  .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
 assert.equal(first.summary.subsystemCount, 2);
 assert.equal(first.summary.dependencyMismatchCount, 1);
 assert.ok(first.gaps.some((item) => item.id === 'feature-contract:F-CORE-001'));
@@ -134,6 +154,11 @@ assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.ok(realReport.features.some((item) =>
   item.featureId === 'F-CORE-001' && item.mappingStatus === 'MISSING_SPECIFICATION'));
+assert.ok(realReport.features.every((item) => item.subsystemStatusCandidates.every((candidate) =>
+  candidate.scope === 'SUBSYSTEM_ONLY' && candidate.featureBinding === 'NOT_ESTABLISHED')),
+'subsystem evidence candidates must remain explicitly unbound to feature verification');
+assert.equal(realReport.summary.implementationEvidenceEstablishedCount, 0,
+'no feature-scoped verification evidence is inferred from subsystem status rows');
 assert.ok(realReport.gaps.some((item) =>
   item.id === 'feature-contract:F-CORE-001'));
 assert.ok(Object.keys(realReport.sourceDocuments).includes('docs/FEATURE_REGISTRY.md'));
