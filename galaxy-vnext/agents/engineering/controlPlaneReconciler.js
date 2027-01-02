@@ -230,6 +230,36 @@ function remediationForGap(kind) {
       requiredEvidence: ['finding_id', 'authoritative_source_reference', 'source_digest', 'resolution_record'],
       completionCondition: 'The finding is resolved at source or remains explicitly blocking with provenance.',
     },
+    ROADMAP_MILESTONE_ACCEPTANCE_RECONCILIATION: {
+      workType: 'MILESTONE_ACCEPTANCE_RECONCILIATION',
+      action: 'Reconcile the roadmap milestone with its acceptance-matrix record without inferring acceptance.',
+      requiredEvidence: ['milestone_id', 'roadmap_milestone_source', 'acceptance_matrix_source', 'explicit_resolution'],
+      completionCondition: 'The milestone and acceptance matrix agree, and acceptance remains evidence-backed.',
+    },
+    ROADMAP_MILESTONE_DUPLICATE_ID: {
+      workType: 'ROADMAP_IDENTITY_RECONCILIATION',
+      action: 'Resolve duplicate milestone IDs at the canonical source while preserving historical references.',
+      requiredEvidence: ['duplicate_milestone_id', 'all_source_locations', 'canonical_resolution'],
+      completionCondition: 'Each milestone ID is unique or duplicate source rows remain explicitly unresolved.',
+    },
+    ROADMAP_WORKSTREAM_DUPLICATE_SUBSYSTEM: {
+      workType: 'ROADMAP_IDENTITY_RECONCILIATION',
+      action: 'Reconcile duplicate workstream rows for the subsystem without silently merging conflicting declarations.',
+      requiredEvidence: ['subsystem_id', 'all_workstream_source_rows', 'canonical_resolution'],
+      completionCondition: 'The subsystem has one canonical workstream record or an explicit unresolved conflict.',
+    },
+    GAL_NET_SHARED_INFRA_IDENTITY_AUTHORITY_BOUNDARY_UNRESOLVED: {
+      workType: 'NETWORK_AUTHORITY_RECONCILIATION',
+      action: 'Establish GAL-NET as the node-identity authority and SHARED-INFRA as key-custody infrastructure in canonical ownership sources.',
+      requiredEvidence: ['gal_net_identity_authority_source', 'shared_infra_key_custody_source', 'explicit_authority_boundary'],
+      completionCondition: 'Node identity authority and key custody are separately assigned with traceable source authority.',
+    },
+    UNKNOWN_FEATURE_EVIDENCE_REFERENCE: {
+      workType: 'IMPLEMENTATION_EVIDENCE_RECONCILIATION',
+      action: 'Resolve the feature identifier referenced by the evidence artifact against the canonical Feature Registry.',
+      requiredEvidence: ['artifact_path', 'artifact_digest', 'canonical_feature_id_or_unresolved_decision'],
+      completionCondition: 'The artifact references a registered feature or remains explicitly unassigned.',
+    },
   };
   return rules[kind] || {
     workType: 'ARCHITECTURE_RECONCILIATION',
