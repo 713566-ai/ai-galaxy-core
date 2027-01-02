@@ -19,13 +19,7 @@ Optional runtime settings:
 - `runpodFetch` (dependency injection for tests)
 
 When any required value is absent, the runtime does not register RunPod.
-The adapter submits synchronous jobs to
-`https://api.runpod.ai/v2/{endpointId}/runsync` using
-`input.prompt` and `input.model`. The endpoint worker must implement that
-input contract and return text in one of the recognized output shapes. A
-worker that expects a different payload requires a provider-specific mapping
-before production use.
-
+The adapter uses the asynchronous `/run` → `/status/{jobId}` flow, retains the backend job ID and terminal status in inference history, and attempts `/cancel/{jobId}` when the client aborts or the request deadline expires. RunPod status responses are not cryptographically signed under ENG-010, so this does not qualify as authoritative lifecycle evidence; the adapter remains LIMITED for unattended lifecycle claims.
 ## Safety and evidence
 
 - Discovery is configuration discovery only; it does not verify credentials,
@@ -40,3 +34,11 @@ before production use.
 - No cloud resource is provisioned by startup or discovery. RunPod spend occurs
   only when an already-configured endpoint receives a job.
 - The default router remains unchanged when RunPod configuration is absent.
+
+
+### Async job lifecycle
+
+- Submission uses `POST /run`; status is polled using `GET /status/{jobId}` until a terminal status is observed.
+- Caller aborts and local deadlines trigger a bounded `POST /cancel/{jobId}` attempt. Cancellation is recorded as confirmed only when RunPod returns `CANCELLED`.
+- Backend job ID and status are retained in provider history and the inference result store. These fields are provenance, not cryptographically verified ENG-010 evidence.
+- The adapter's total client deadline defaults to 60 seconds; status poll interval defaults to 1 second. No live endpoint was invoked in regression tests.
