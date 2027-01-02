@@ -1,0 +1,62 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {
+  getProviderEffectMap,
+  validateProviderEffectMap,
+  NON_AUTHORITATIVE,
+} = require('../agents/engineering/providerEffectMap');
+
+function run() {
+  const entries = getProviderEffectMap();
+  const validation = validateProviderEffectMap(entries);
+  assert.equal(validation.label, NON_AUTHORITATIVE);
+  assert.equal(validation.authorityConclusion, 'NO_AUTHORITY_CREATED_OR_TESTED');
+  assert.equal(validation.enforcement, 'NONE_INVENTORY_ONLY');
+  assert.equal(validation.entryCount, 6);
+
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const ollama = byId.get('ollama-local-provider');
+  assert.equal(ollama.network.destination, 'CONFIGURED_LOOPBACK_HTTP_ONLY');
+  assert.equal(ollama.network.externalInternetByAdapter, false);
+  assert.ok(ollama.data.inference.includes('PROMPT_SENT'));
+
+  const cli = byId.get('opencode-cli-provider-discovery');
+  assert.equal(cli.process.spawn, true);
+  assert.equal(cli.credentials.secretMaterialRetainedByAdapter, false);
+  assert.equal(cli.credentials.rawCliOutputRetained, false);
+
+  const opencode = byId.get('opencode-agent-adapter');
+  assert.equal(opencode.filesystem.directWrites, true);
+  assert.equal(opencode.credentials.authorizationHeaderForwarded, true);
+  assert.equal(opencode.publication, 'DELEGATED_TOOL_ACCESS_UNKNOWN');
+
+  const discovery = byId.get('internet-model-discovery');
+  assert.equal(discovery.network.externalInternetByAdapter, true);
+  assert.ok(discovery.network.observedEndpoints.some((url) =>
+    url === 'https://api.groq.com/openai/v1/models'));
+  assert.ok(discovery.network.observedEndpoints.some((url) =>
+    url.startsWith('dynamic researched')));
+  assert.equal(discovery.data.inference, false);
+
+  const router = byId.get('provider-router');
+  assert.deepEqual(router.filesystem.persistedData, ['MODEL_METADATA', 'EXECUTION_HISTORY']);
+  assert.equal(router.network.externalInternetByAdapter, 'DELEGATED');
+
+  const routed = byId.get('routed-opencode-agent-adapter');
+  assert.equal(routed.credentials.accountBinding, 'OPTIONAL_ACCOUNT_REFERENCE');
+  assert.ok(routed.unknowns.length > 0);
+
+  assert.throws(() => validateProviderEffectMap(entries.slice(0, -1)), /complete bounded inventory/);
+  const duplicate = entries.concat([entries[0]]);
+  assert.throws(() => validateProviderEffectMap(duplicate), /complete bounded inventory/);
+  const mutableCopy = getProviderEffectMap();
+  mutableCopy[0].component = 'tampered';
+  assert.notEqual(getProviderEffectMap()[0].component, 'tampered',
+    'returned inventory must not mutate the source declaration');
+
+  console.log('PASS non-authoritative provider effect inventory');
+}
+
+if (require.main === module) run();
+module.exports = { run };
