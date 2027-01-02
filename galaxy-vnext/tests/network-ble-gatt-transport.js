@@ -1,6 +1,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { NodeIdentity } = require('../network');
+const { SecureChannel } = require('../network/secureChannel');
 const { BleFragmentReassembler, decodeFragment, encodeMessage } = require('../agents/network/bleFrameCodec');
 const { BleGattTransportAdapter } = require('../agents/network/bleGattTransportAdapter');
 
@@ -107,6 +112,101 @@ async function runBleGattTransportTests() {
   assert.equal(capacityAssembler.accept('peer-A', first.frames[0], { mtu: 32 }).accepted, true);
   assert.deepEqual(capacityAssembler.accept('peer-A', second.frames[0], { mtu: 32 }),
     { accepted: false, reason: 'reassembly_capacity' });
+
+  const identityRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'galnet-ble-identities-'));
+  try {
+    const localIdentity = NodeIdentity.loadOrCreate(path.join(identityRoot, 'local', 'identity.json'));
+    const peerIdentity = NodeIdentity.loadOrCreate(path.join(identityRoot, 'peer', 'identity.json'));
+    const localChannel = new SecureChannel(localIdentity, {
+      nodeId: peerIdentity.nodeId, publicKeyPem: peerIdentity.publicKeyPem,
+    });
+    const peerChannel = new SecureChannel(peerIdentity, {
+      nodeId: localIdentity.nodeId, publicKeyPem: localIdentity.publicKeyPem,
+    });
+    const localHello = localChannel.createHello();
+    const peerHello = peerChannel.createHello();
+    assert.equal(localChannel.acceptHello(peerHello).accepted, true);
+    assert.equal(peerChannel.acceptHello(localHello).accepted, true);
+    const localAck = localChannel.createHelloAck();
+    const peerAck = peerChannel.createHelloAck();
+    assert.equal(localChannel.acceptHelloAck(peerAck).accepted, true);
+    assert.equal(peerChannel.acceptHelloAck(localAck).accepted, true);
+    const secureAddress = '12:34:56:78:9A:BC';
+    const secureProvider = {
+      identityBindingVerified: true,
+      encryptForNode: async (nodeId, value) => {
+        assert.equal(nodeId, peerIdentity.nodeId);
+        return {
+          address: secureAddress,
+          frame: Buffer.from(JSON.stringify(localChannel.encrypt(value))),
+        };
+      },
+      decryptFromAddress: async (address, bytes) => {
+        assert.equal(address, secureAddress);
+        const envelope = JSON.parse(Buffer.from(bytes).toString('utf8'));
+        assert.equal(envelope.sender, peerIdentity.nodeId);
+        assert.equal(envelope.recipient, localIdentity.nodeId);
+        const opened = localChannel.decrypt(envelope);
+        if (!opened.accepted) throw new Error('GAL-NET secure-channel rejected BLE envelope: ' + opened.reason);
+        return { nodeId: envelope.sender, value: opened.value };
+      },
+      isPeerAuthenticated: (nodeId, address) =>
+        nodeId === peerIdentity.nodeId && address === secureAddress &&
+        localChannel.state === 'established' && peerChannel.state === 'established' &&
+        localChannel.localHelloAcknowledged && peerChannel.localHelloAcknowledged,
+      mtuForAddress: () => 48,
+    };
+    const securePlugin = makePlugin();
+    const secureAdapter = new BleGattTransportAdapter({
+      plugin: securePlugin, secureChannelProvider: secureProvider,
+    });
+    await secureAdapter.ready;
+    const sentSecure = await secureAdapter.send(peerIdentity.nodeId, {
+      type: 'ble.secure.test', payload: { sequence: 1 },
+    });
+    const outboundReassembler = new BleFragmentReassembler();
+    let outboundEnvelope = null;
+    for (const item of securePlugin.sent) {
+      const result = outboundReassembler.accept(secureAddress,
+        Buffer.from(item.value, 'base64'), { mtu: 48 });
+      if (result.complete) outboundEnvelope = JSON.parse(result.payload.toString('utf8'));
+    }
+    assert.ok(outboundEnvelope);
+    assert.equal(outboundEnvelope.sender, localIdentity.nodeId);
+    assert.equal(outboundEnvelope.recipient, peerIdentity.nodeId);
+    const peerOpened = peerChannel.decrypt(outboundEnvelope);
+    assert.equal(peerOpened.accepted, true);
+    assert.deepEqual(peerOpened.value, {
+      type: 'ble.secure.test', payload: { sequence: 1 },
+    });
+
+    const inboundEnvelope = peerChannel.encrypt({ type: 'ble.secure.reply', payload: { ok: true } });
+    const inboundFrames = encodeMessage(Buffer.from(JSON.stringify(inboundEnvelope)),
+      { mtu: 48, messageId: 0x0badcafe });
+    for (const frame of inboundFrames.frames.slice().reverse()) {
+      securePlugin.emit('gattFrameReceived', {
+        address: secureAddress, mtu: 48, value: frame.toString('base64'),
+      });
+      await flush();
+    }
+    const secureReceived = await secureAdapter.receive({ timeoutMs: 100 });
+    assert.equal(secureReceived.from, peerIdentity.nodeId);
+    assert.deepEqual(secureReceived.value, {
+      type: 'ble.secure.reply', payload: { ok: true },
+    });
+
+    for (const frame of inboundFrames.frames) {
+      securePlugin.emit('gattFrameReceived', {
+        address: secureAddress, mtu: 48, value: frame.toString('base64'),
+      });
+      await flush();
+    }
+    assert.ok(secureAdapter.rejectedMessages > 0,
+      'replayed GAL-NET secure envelopes must be rejected after BLE reassembly');
+    secureAdapter.close();
+  } finally {
+    fs.rmSync(identityRoot, { recursive: true, force: true });
+  }
 
   const plugin = makePlugin();
   const provider = makeSecureProvider();
