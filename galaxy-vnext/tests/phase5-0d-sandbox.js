@@ -504,6 +504,61 @@ async function run() {
     }
   }));
 
+  results.push(await test('17. Detailed evaluation policy blocks override a favorable legacy score', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = makeTi(dir);
+      const evaluation = seedEvaluatedTech(ti, 'detailed-block');
+      assert.equal(evaluation.recommendation, 'suitable_for_prototype');
+
+      const record = ti.knowledgeStore.get('manual:detailed-block');
+      record.analysis.latestEvaluation.detailedReport.recommendation = 'blocked';
+      record.analysis.latestEvaluation.detailedReport.blockReasons = ['critical_security_risk_detected'];
+      ti.knowledgeStore.set(record);
+      ti.knowledgeStore.save();
+
+      const { proposal } = ti.createIntegrationProposal('manual:detailed-block', {
+        targetSubsystem: 'agents/memory',
+        nowMs: FIXED_NOW,
+      });
+      const validated = ti.validateIntegration(proposal.id, { nowMs: FIXED_NOW + 1000 });
+      assert.equal(validated.status, 'validation_failed');
+      assert.ok(validated.validationReport.conflicts.some(
+        (item) => item.type === 'detailed_evaluation_policy_block',
+      ));
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
+  results.push(await test('18. Reject sandbox validation when the referenced evaluation becomes stale', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = makeTi(dir);
+      seedEvaluatedTech(ti, 'stale-evaluation');
+      const { proposal } = ti.createIntegrationProposal('manual:stale-evaluation', {
+        targetSubsystem: 'agents/memory',
+        nowMs: FIXED_NOW,
+      });
+
+      ti.updateKnowledge('manual:stale-evaluation', {
+        description: 'Updated technology description after the proposal was created.',
+      }, { nowMs: FIXED_NOW + 1000 });
+      ti.evaluateTechnology('manual:stale-evaluation', { nowMs: FIXED_NOW + 2000 });
+
+      const validated = ti.validateIntegration(proposal.id, { nowMs: FIXED_NOW + 3000 });
+      assert.equal(validated.status, 'validation_failed');
+      assert.ok(validated.validationReport.conflicts.some(
+        (item) => item.type === 'stale_evaluation_reference',
+      ));
+      assert.ok(validated.validationReport.conflicts.some(
+        (item) => item.type === 'stale_detailed_evaluation_reference',
+      ));
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
   const failed = results.filter(r => !r.ok).length;
   console.log(`\nPhase 5.0-D Integration Sandbox Tests: ${results.length - failed}/${results.length} passed`);
   if (failed) process.exitCode = 1;
