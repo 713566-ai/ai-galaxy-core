@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.verification-suite-approval-proposal.v1",
-  "timestamp": "2027-01-02T01:04:26Z",
+  "timestamp": "2027-01-02T01:09:03Z",
   "status": "PROPOSAL_ONLY_NOT_APPROVED",
   "proposedSuites": [
     {
@@ -131,8 +131,10 @@
         "durable source/registry persistence after normal child-process exit"
       ],
       "evidence": [
-        "GitHub Actions workflow Galaxy VNext CI",
-        "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+        "tests/a1-source-extraction-unit.js",
+        "tests/a1-lifecycle-rejected-path.js",
+        "tests/a1-child-process-persistence.js",
+        "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840",
         "evidence/targeted-closure/a1-coverage-gaps.json",
         "evidence/targeted-closure/a1-assertion-property-mapping.json"
       ],
@@ -140,7 +142,9 @@
         "exitCode": 0,
         "scriptsPassed": 3,
         "sourceExtractionTableCases": 8,
-        "status": "passed"
+        "lifecycleRejectionScenarios": 2,
+        "status": "passed",
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840"
       },
       "limitations": [
         "Synthetic provider source",
