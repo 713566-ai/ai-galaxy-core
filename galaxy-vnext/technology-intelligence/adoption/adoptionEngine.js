@@ -80,7 +80,6 @@ class AdoptionEngine {
       return { action: 'deduplicated', adoption: existing };
     }
 
-    this._resolveContext(changeProposal);
     const filePatches = Array.isArray(options.filePatches) && options.filePatches.length > 0
       ? options.filePatches.map(p => ({
           path: String(p.path || ''),
