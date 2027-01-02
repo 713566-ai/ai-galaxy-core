@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.a1-coverage-gaps.v1",
-  "timestamp": "2027-01-02T01:09:03Z",
+  "timestamp": "2027-01-02T01:53:57Z",
   "gaps": [
     {
       "id": "A1-GAP-01",
@@ -16,8 +16,8 @@
         "test": "tests/a1-source-extraction-unit.js",
         "tableCases": 8,
         "negativeCases": 3,
-        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
-        "commit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9"
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+        "commit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455"
       }
     },
     {
@@ -39,11 +39,11 @@
       "recommendedTest": "Spawn a small lifecycle runner script against a persistent evidence/temp state root, let it exit, then reopen registry and verify source.",
       "autonomous": true,
       "blocksGovernanceApproval": false,
-      "status": "PARTIALLY_VERIFIED",
+      "status": "PARTIALLY_VERIFIED_NORMAL_CHILD_EXIT_ONLY",
       "evidence": {
         "test": "tests/a1-child-process-persistence.js",
-        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
-        "commit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9",
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+        "commit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
         "boundary": "Normal child-process exit; no SIGKILL/crash claim."
       }
     },
@@ -63,8 +63,8 @@
           "syntax_invalid",
           "contract_methods_missing"
         ],
-        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840",
-        "commit": "2e480dacf13a1d08c646b9cf179a49783821c844"
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+        "commit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455"
       }
     },
     {
@@ -87,20 +87,22 @@
     }
   ],
   "nextAutonomousTestPriority": [
-    "Optional lifecycle negative fixture for syntactically valid source missing contract methods",
-    "Evidence bundle maintenance for the executed A1 tests",
-    "A1-GAP-05 remains blocked on governance authority; do not edit APPROVED_SUITES",
-    "A1-GAP-06 historical live artifact remains unavailable"
+    "A1-GAP-03 remains limited to normal child-process exit; abrupt-crash recovery requires a separate approved crash-matrix test and is not inferred.",
+    "A1-GAP-05 remains blocked on an externally established governance authority; do not edit APPROVED_SUITES.",
+    "A1-GAP-06 historical live artifact remains unavailable and no live provider generation is authorized.",
+    "Next permitted implementation: DEV-008 R2.2 Control Plane ingestion/reconciliation and proposal-only feature/dependency traceability; canonical specifications remain unchanged pending governance."
   ],
-  "blockerClassification": "IMPLEMENTATION_REQUIRED for optional test hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED for approved suite status.",
+  "blockerClassification": "A1_AUTONOMOUS_TEST_GAPS_CLOSED_FOR_TARGETED_SCOPE; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED for A1-GAP-05; HISTORICAL_ARTIFACT_UNAVAILABLE for A1-GAP-06; ABRUPT_CRASH_RECOVERY_NOT_VERIFIED for A1-GAP-03.",
   "executionEvidence": {
-    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840",
-    "headCommit": "2e480dacf13a1d08c646b9cf179a49783821c844",
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+    "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
     "fullSuite": "121/121 passed",
     "targetedA1": "5/5 scripts passed",
     "sourceExtractionTableCases": 8,
     "rejectedLifecycleScenarios": 2,
+    "childProcess": "Normal child-process exit only",
     "node": "22",
-    "runner": "ubuntu-latest"
+    "runner": "ubuntu-latest",
+    "approvedSuites": "Unchanged"
   }
 }
