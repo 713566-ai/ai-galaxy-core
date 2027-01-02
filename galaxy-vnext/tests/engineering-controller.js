@@ -285,6 +285,8 @@ async function main() {
     const callsBeforeAdmissionFailure = workerCalls;
     assert.equal((await controller.step()).status, 'FAILED');
     assert.equal(ledger.get('controller-admission-fail').status, 'FAILED');
+    assert.equal(ledger.get('controller-admission-fail').failureInfo.code, 'engineering.task_admission_rejected');
+    assert.equal(ledger.get('controller-admission-fail').failureInfo.admissionCode, 'test.admission_rejected');
     assert.equal(workerCalls, callsBeforeAdmissionFailure,
       'admission rejection happens before workspace or worker dispatch');
     assert.ok(admissionCalls.includes('controller-admission-fail'));
