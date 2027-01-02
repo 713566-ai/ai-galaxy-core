@@ -177,6 +177,13 @@ assert.ok(architecture.findings.some((item) =>
 assert.ok(!architecture.findings.some((item) =>
   item.id === 'dependency.graph_subsystem_entry_missing'),
 'all 19 canonical subsystem IDs are represented in the imported graph');
+assert.ok(architecture.dependencyGraph.mismatches.length > 0,
+'catalog/graph differences remain explicit until authoritative reconciliation');
+assert.ok(architecture.dependencyGraph.mismatches.every((item) =>
+  (item.graphOnly.length || item.catalogOnly.length) &&
+  item.catalogSourceRef.document === 'docs/SUBSYSTEM_CATALOG.md' &&
+  item.graphSourceRefs.every((ref) => ref.document === 'docs/DEPENDENCY_GRAPH.md')),
+'every unresolved dependency mismatch retains both source sides and exact references');
 const core = architecture.features.find((item) => item.id === 'F-CORE-001');
 assert.equal(core.lifecycleState, 'VERIFIED_BOUNDED');
 assert.equal(core.traceability.mappingStatus, 'MISSING_SPECIFICATION');
