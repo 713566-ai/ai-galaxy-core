@@ -483,7 +483,7 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
   for (const [phrase, ids] of Array.from(byName.entries()).sort((a, b) => b[0].length - a[0].length)) {
     const escaped = phrase.split(/\s+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s_-]+');
     const negativePattern = new RegExp(
-      `\\b(?:no\\s+(?:dependency|dependence)\\s+on|does\\s+not\\s+depend\\s+on|independent\\s+of)\\s+${escaped}\\b|\\bno\\s+${escaped}\\s+dependency\\b`,
+      `\\b(?:no\\s+(?:dependency|dependence)\\s+(?:on|upon)|does\\s+not\\s+depend\\s+(?:on|upon)|doesn['’]?t\\s+depend\\s+(?:on|upon)|(?:is\\s+)?not\\s+dependent\\s+on|independent\\s+(?:of|from))\\s+${escaped}\\b|\\bno\\s+${escaped}\\s+dependency\\b`,
       'gi');
     for (const match of residual.matchAll(negativePattern)) {
       if (ids.size === 1) negative.push({ subsystemId: Array.from(ids)[0], declaration: match[0] });
