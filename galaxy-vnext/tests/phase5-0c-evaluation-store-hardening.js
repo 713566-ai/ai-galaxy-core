@@ -53,6 +53,13 @@ function main() {
 
     const reopened = new EvaluationStore(storePath);
     assert.equal(reopened.getReport('eval_one').overallScore, 72);
+    const detachedReport = reopened.getReport('eval_one');
+    detachedReport.overallScore = 999;
+    assert.equal(reopened.getReport('eval_one').overallScore, 72,
+      'report getters must not expose mutable in-memory store objects');
+    const detachedHistory = reopened.getHistoryForTechnology('tech:store');
+    detachedHistory[0].overallScore = 888;
+    assert.equal(reopened.getLatestForTechnology('tech:store').overallScore, 72);
     assert.equal(reopened.stats().integrityStatus, 'verified');
 
     const legacyPath = path.join(root, 'legacy-v1.json');
