@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { EvaluationStore } = require('../technology-intelligence/evaluation/evaluationStore');
+const { KnowledgeStore } = require('../technology-intelligence/knowledge/knowledgeStore');
 
 function digest(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -113,6 +114,66 @@ function main() {
       bounded.getHistoryForTechnology('tech:bounded').map((item) => item.evaluationId),
       ['eval_mid', 'eval_new'],
     );
+
+    const knowledgePath = path.join(root, 'knowledge.json');
+    const knowledgeRecord = {
+      id: 'manual:knowledge-store',
+      source: 'manual',
+      externalId: 'knowledge-store',
+      name: 'Knowledge Store Integrity Fixture',
+      url: 'https://example.com/knowledge-store',
+      status: 'indexed',
+      confirmedFacts: {},
+      discoveryMetadata: {},
+      analysis: {},
+      provenance: { source: 'manual' },
+      history: [],
+      updatedAt: '2026-12-20T00:00:00.000Z',
+    };
+    const knowledge = new KnowledgeStore(knowledgePath);
+    assert.equal(knowledge.set(knowledgeRecord), true);
+    knowledge.save();
+    const knowledgeSaved = JSON.parse(fs.readFileSync(knowledgePath, 'utf8'));
+    assert.equal(knowledgeSaved.version, 2);
+    assert.equal(knowledgeSaved.integrityDigest, digest(JSON.stringify(knowledgeSaved.records)));
+
+    const knowledgeReopened = new KnowledgeStore(knowledgePath);
+    const detachedKnowledge = knowledgeReopened.get(knowledgeRecord.id);
+    detachedKnowledge.name = 'mutated outside store';
+    assert.equal(knowledgeReopened.get(knowledgeRecord.id).name, knowledgeRecord.name);
+    assert.equal(knowledgeReopened.stats().integrityStatus, 'verified');
+
+    const knowledgeLegacyPath = path.join(root, 'knowledge-legacy-v1.json');
+    fs.writeFileSync(knowledgeLegacyPath, JSON.stringify({
+      version: 1,
+      records: [knowledgeRecord],
+    }));
+    const knowledgeLegacy = new KnowledgeStore(knowledgeLegacyPath);
+    assert.equal(knowledgeLegacy.get(knowledgeRecord.id).name, knowledgeRecord.name);
+    assert.equal(knowledgeLegacy.stats().integrityStatus, 'verified_legacy');
+
+    const knowledgeTamperedPath = path.join(root, 'knowledge-tampered-v2.json');
+    const knowledgeTampered = JSON.parse(fs.readFileSync(knowledgePath, 'utf8'));
+    knowledgeTampered.records[0].name = 'tampered without digest update';
+    fs.writeFileSync(knowledgeTamperedPath, JSON.stringify(knowledgeTampered));
+    const knowledgeRejected = new KnowledgeStore(knowledgeTamperedPath);
+    assert.equal(knowledgeRejected.get(knowledgeRecord.id), null);
+    assert.equal(knowledgeRejected.stats().integrityStatus, 'corrupt');
+
+    const knowledgeOriginalBytes = fs.readFileSync(knowledgePath, 'utf8');
+    const knowledgeFaultFs = {
+      ...fs,
+      renameSync() {
+        const error = new Error('injected Knowledge Store rename failure');
+        error.code = 'EIO';
+        throw error;
+      },
+    };
+    const knowledgeFaulted = new KnowledgeStore(knowledgePath, 500, null, { fs: knowledgeFaultFs });
+    knowledgeFaulted.set({ ...knowledgeRecord, name: 'not durably saved' });
+    assert.throws(() => knowledgeFaulted.save(), (error) => error.code === 'EIO');
+    assert.equal(fs.readFileSync(knowledgePath, 'utf8'), knowledgeOriginalBytes);
+    assert.equal(knowledgeFaulted.get(knowledgeRecord.id).name, knowledgeRecord.name);
 
     console.log('PASS Stage 5.0-C evaluation store: v2 content digest, v1 migration, tamper rejection, atomic rollback and bounded retention');
   } finally {
