@@ -760,3 +760,26 @@ or `git push` was performed.
   dependency anchors while preserving raw text and surfacing ambiguous or
   unknown references. Do not rewrite the roadmap.
 
+
+## DEV-008 R2.4-B — Exact-ID dependency anchor reconciliation
+
+- Workstream dependency anchors are tokenized only for exact canonical
+  subsystem and milestone IDs. Typed IDs are preserved separately from raw
+  anchor text; unknown identifier tokens and descriptive text remain
+  unresolved rather than being converted into guessed dependencies.
+- Built a directed workstream dependency graph and deterministic cycle
+  detection. Duplicate rows, unknown subsystem references, missing workstream
+  rows, unresolved anchor text and dependency cycles become stable
+  proposal-only gaps.
+- Synthetic two-node cycle and unknown identifier tests pass. No canonical
+  dependency graph or roadmap text was changed, and no cycle is auto-repaired.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273705702
+  commit `9e7e5cd4ad9acfe6db5bf9d0b975ba31298f8c4a`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C extended 6/6,
+  Stage 5.0-C 16/16, 5.0-D 20/20, 5.0-E 21/21, 5.0-F 33/33;
+  Control Plane regression passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-4b-dependency-anchor-reconciliation.json`.
+- Next: reconcile roadmap-derived edges against the separately typed canonical
+  Dependency Graph and catalog declarations; keep all source graphs distinct.
+
