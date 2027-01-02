@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "stage": "5.0-E",
+  "title": "Technology Intelligence DevAgent Integration",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED_WITH_EXTERNAL_ADAPTER_BOUNDARY",
+  "recordedAt": "2027-01-02T01:37:36Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "cb7a783f2c419c1cc96bf553fec1e1d947ec2d50",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53230450612,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53230450612",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "tests": {
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "a1Targeted": {
+      "scriptsPassed": 5,
+      "scriptsFailed": 0
+    },
+    "stage5cEvaluation": {
+      "passed": 16,
+      "failed": 0
+    },
+    "stage5dSandbox": {
+      "passed": 20,
+      "failed": 0
+    },
+    "stage5eDevAgent": {
+      "passed": 21,
+      "failed": 0,
+      "file": "tests/phase5-0e-devagent.js"
+    }
+  },
+  "implementation": {
+    "opportunityAnalysis": {
+      "requiresAuthoritativeDetailedEvaluation": true,
+      "rejectsPolicyBlockedDetailedReports": true,
+      "rejectsMissingOrStaleReportReferences": true,
+      "preservesKnowledgeBaseAndSandboxProvenance": true
+    },
+    "engineeringTasks": {
+      "carriesTopLevelEvaluationId": true,
+      "carriesDetailedEvaluationId": true,
+      "carriesEvaluationInputFingerprint": true,
+      "rejectsStaleEvaluationBeforeAssignment": true,
+      "rejectsStaleEvaluationBeforePlanning": true,
+      "rejectsStaleEvaluationBeforeChangeProposal": true
+    },
+    "changeProposals": {
+      "carryDetailedEvaluationProvenance": true,
+      "autoApplyAllowed": false,
+      "approvalGranted": false,
+      "fileModification": false
+    },
+    "persistence": {
+      "storeFormatVersion": 2,
+      "legacyVersion1ReadCompatibility": true,
+      "fullTaskAndProposalContentSha256": true,
+      "tamperRejection": true,
+      "atomicTempFileRename": true,
+      "fileAndDirectoryFsync": true,
+      "failedPreRenameSaveRestoresLastDurableMemoryState": true,
+      "boundedCollections": true,
+      "maximumStoreBytes": 16777216
+    }
+  },
+  "safetyBoundaries": {
+    "automaticCodeApplication": false,
+    "automaticApproval": false,
+    "directKernelOrWorldStateMutation": false,
+    "childProcessUseInsideDevAgentSubsystem": false,
+    "externalDevAgentAdapterInvokedByThisVerification": false
+  },
+  "limitations": [
+    {
+      "id": "TI-DEVAGENT-EXTERNAL-ADAPTER",
+      "status": "OPEN",
+      "description": "The bridge can call a configured DevAgent adapter for task analysis. CI uses fixtures and does not establish safety or authorization for a live external adapter.",
+      "nextAction": "Require a separately permissioned adapter, bounded context, explicit credential isolation and operator-visible audit before enabling a live adapter."
+    },
+    {
+      "id": "TI-DEVAGENT-LOCAL-STORE-AUTHENTICITY",
+      "status": "OPEN",
+      "description": "The DevAgent store uses unkeyed SHA-256 integrity and atomic persistence. This detects corruption but is not an authenticated signature against a privileged local writer.",
+      "nextAction": "Use protected key custody or a trusted host audit log only after governance approval."
+    },
+    {
+      "id": "TI-DEVAGENT-INDEPENDENT-REVIEW",
+      "status": "OPEN",
+      "description": "CI execution evidence does not constitute independent architecture or governance acceptance.",
+      "nextAction": "Keep implementation tested-not-accepted until independent review is recorded."
+    }
+  ],
+  "protectedBoundaries": {
+    "simulationKernelRemainsSoleWorldStateOwner": true,
+    "galaxyNetworkRemainsIndependentFromSimulationKernel": true,
+    "noSimulationKernelOrWorldStateFilesChanged": true
+  }
+}
