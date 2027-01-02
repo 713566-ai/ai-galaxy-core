@@ -305,7 +305,10 @@ class AdoptionEngine {
     }
 
     rec = this._transition(rec, 'canary', 'running_canary_stage_checks', nowIso);
-    const canaryReport = evaluateCanaryStage(rec, verificationReport, { nowMs: options.nowMs });
+    const canaryReport = evaluateCanaryStage(rec, verificationReport, {
+      nowMs: options.nowMs,
+      canaryCheck: typeof options.canaryCheck === 'function' ? options.canaryCheck : undefined,
+    });
     rec.canaryReport = canaryReport;
 
     if (!canaryReport.passed) {
