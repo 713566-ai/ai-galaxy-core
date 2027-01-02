@@ -242,6 +242,11 @@ function analyzeBftQuorumIntersection(input) {
       !Number.isSafeInteger(q) || q < 1 || q > n) {
     throw new TypeError('replicaCount and quorumSize are invalid');
   }
+  if (!Array.isArray(input.replicaIds) || input.replicaIds.length !== n) {
+    throw new TypeError('replicaIds must enumerate the fixed replica set');
+  }
+  unique(input.replicaIds.map((id) => { requireId(id, 'replica ID'); return id; }), 'replica IDs');
+  const replicaSet = new Set(input.replicaIds);
   const certificates = input.certificates === undefined ? [] : input.certificates;
   if (!Array.isArray(certificates) || certificates.length > 128) {
     throw new TypeError('certificates must be a bounded array');
@@ -252,6 +257,7 @@ function analyzeBftQuorumIntersection(input) {
     }
     unique(certificate.map((id) => {
       requireId(id, 'replica ID');
+      if (!replicaSet.has(id)) throw new TypeError('certificate references a replica outside the fixed set');
       return id;
     }), 'certificate replica IDs');
     return new Set(certificate);
@@ -271,6 +277,8 @@ function analyzeBftQuorumIntersection(input) {
     quorumSize: q,
     theoreticalMinimumIntersection: Math.max(0, 2 * q - n),
     certificatePairs: intersections.length,
+    pairIntersectionsMeetBound: intersections.every((pair) =>
+      pair.overlap >= Math.max(0, 2 * q - n)),
     intersections,
     protocolSafetyConclusion: 'NOT_EVALUATED_PROTOCOL_REQUIRED',
     limitations: [
