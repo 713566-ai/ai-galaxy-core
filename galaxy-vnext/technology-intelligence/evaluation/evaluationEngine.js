@@ -141,17 +141,27 @@ class EvaluationEngine {
 
   evaluateAll(options = {}) {
     const records = this.knowledgeStore.values();
-    const limit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
+    const candidates = options.onlyIndexed
+      ? records.filter((record) => record.status === 'indexed')
+      : records;
+    const requestedCount = candidates.length;
+    const requestedLimit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
       ? Math.floor(Number(options.limit))
-      : records.length;
+      : requestedCount;
+    const boundedLimit = Math.min(
+      requestedCount,
+      requestedLimit,
+      this.evalConfig.maxBatchSize,
+    );
 
     const results = [];
-    for (const rec of records.slice(0, limit)) {
-      if (options.onlyIndexed && rec.status !== 'indexed') continue;
+    for (const rec of candidates.slice(0, boundedLimit)) {
       results.push(this.evaluateTechnology(rec.id, options));
     }
     return {
+      requestedCount,
       evaluatedCount: results.length,
+      truncated: requestedCount > boundedLimit,
       results,
     };
   }
