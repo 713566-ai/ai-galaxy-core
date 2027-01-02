@@ -299,6 +299,48 @@ async function main() {
   assert.equal(timedOutFallbackCalls, 0,
     'an unconfirmed timeout must not trigger duplicate provider failover');
 
+  let abortErrorFallbackCalls = 0;
+  const abortErrorProvider = {
+    id: 'abort-error-provider',
+    async discover() {
+      return [{ id: 'abort-error-model', capabilities: ['completion'], endpointAvailable: true }];
+    },
+    async execute(_model, _prompt, context) {
+      return new Promise((resolve, reject) => {
+        context.signal.addEventListener('abort', () => {
+          const error = new Error('remote request aborted locally');
+          error.name = 'AbortError';
+          reject(error);
+        }, { once: true });
+      });
+    },
+  };
+  const abortErrorFallback = {
+    id: 'abort-error-fallback',
+    async discover() {
+      return [{ id: 'abort-error-fallback-model', capabilities: ['completion'], endpointAvailable: true }];
+    },
+    async execute() {
+      abortErrorFallbackCalls += 1;
+      return { content: 'must not execute after unconfirmed abort' };
+    },
+  };
+  const abortErrorRouter = createProviderRouter({
+    providerTimeouts: { 'abort-error-provider': 100 },
+    abortGraceMs: 500,
+    maxAttempts: 3,
+  });
+  abortErrorRouter.register(abortErrorProvider, 1);
+  abortErrorRouter.register(abortErrorFallback, 2);
+  await abortErrorRouter.discover();
+  await assert.rejects(
+    () => abortErrorRouter.run({ taskId: 'abort-error-task', title: 'abort without terminal proof' }, 'prompt', ['completion']),
+    (error) => error && error.code === 'provider.uncertain_submission',
+    'an abort error without backend cancellation evidence must remain uncertain',
+  );
+  assert.equal(abortErrorFallbackCalls, 0,
+    'a local AbortError is not proof that the remote inference stopped');
+
   const rateLimited = createRunPodProvider({
     endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
     fetch: async () => response({ error: 'rate limited' }, 429),
