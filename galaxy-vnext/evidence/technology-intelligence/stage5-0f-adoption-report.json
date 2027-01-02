@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "stage": "5.0-F",
+  "title": "Controlled Adoption and Operator-Gated Patch Application",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED_WITH_OPERATOR_GATE; OS_ISOLATED_TEST_EXECUTION_EXTERNAL",
+  "recordedAt": "2027-01-02T01:53:57Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53232258165,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "tests": {
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": {
+      "scriptsPassed": 5,
+      "scriptsFailed": 0
+    },
+    "stage5cEvaluation": {
+      "passed": 16,
+      "failed": 0
+    },
+    "stage5dSandbox": {
+      "passed": 20,
+      "failed": 0
+    },
+    "stage5eDevAgent": {
+      "passed": 21,
+      "failed": 0
+    },
+    "stage5fAdoption": {
+      "passed": 33,
+      "failed": 0,
+      "file": "tests/phase5-0f-adoption.js"
+    }
+  },
+  "implementation": {
+    "authoritativeEvidence": {
+      "taskMustMatchChangeProposal": true,
+      "knowledgeEvaluationReferenceMustBeCurrent": true,
+      "detailedEvaluationMustMatchEvaluationStoreLatest": true,
+      "sandboxProposalMustMatchSameEvaluationAndFingerprint": true,
+      "blockReasonsMustBeEmpty": true,
+      "adoptionPermissionAndCodeExecutionRemainFalse": true,
+      "policyRevalidatedBeforeApproval": true,
+      "policyRevalidatedBeforeApply": true,
+      "policyRevalidatedBeforeVerification": true
+    },
+    "approval": {
+      "explicitOperatorAuthAdapterRequired": true,
+      "callerCannotOverrideOperatorAuthAdapter": true,
+      "approvalBindsProposalIdVersionAndContentHash": true,
+      "contentHashBindsWorkspaceRootFilesManifestAndPatchBytes": true,
+      "contentHashRecomputedBeforeApprovalAndApply": true,
+      "workspaceRootAndBackupRootComeFromTrustedConfiguration": true,
+      "callerCannotRedirectWorkspaceRoot": true,
+      "adoptionTargetsMustBeSubsetOfChangeProposalAffectedFiles": true
+    },
+    "persistence": {
+      "storeFormatVersion": 2,
+      "legacyVersion1ReadCompatibility": true,
+      "fullAdoptionAndApprovalAuditSha256": true,
+      "tamperRejection": true,
+      "atomicTempFileRename": true,
+      "fileAndDirectoryFsync": true,
+      "preRenameFailureRestoresLastDurableMemoryState": true,
+      "detachedReadSnapshots": true,
+      "maximumStoreBytes": 16777216,
+      "maximumAuditEntries": 500
+    },
+    "verification": {
+      "appliedFileHashVerification": true,
+      "JavaScriptSyntaxCheckOnly": true,
+      "localTargetedTestScriptExecution": false,
+      "targetedTestReferencesRequireCiOrOsIsolatedRunner": true,
+      "callerCannotOverrideTestAllowlist": true,
+      "arbitraryCustomVerifierExecution": false
+    },
+    "rollback": {
+      "backupIntegrityVerification": true,
+      "refusesToOverwriteNewerUserChanges": true
+    }
+  },
+  "safetyBoundaries": {
+    "automaticApproval": false,
+    "automaticCodeApplication": false,
+    "actualApplicationRequiresExplicitOperatorApproval": true,
+    "thisSessionAppliedNoProductionPatches": true,
+    "allApplicationTestsUseTemporaryWorkspace": true,
+    "noLiveProviderAuthenticationOrInference": true,
+    "noLiveDevAgentAdapterInvoked": true,
+    "noSimulationKernelOrWorldStateMutation": true,
+    "noProtectedManifestOrApprovedSuitesModification": true
+  },
+  "limitations": [
+    {
+      "id": "TI-ADOPTION-OS-ISOLATION",
+      "status": "OPEN_EXTERNAL",
+      "description": "The local adoption process deliberately does not execute targeted test scripts. It verifies hashes and uses node --check only. Full test execution belongs in GitHub Actions or a separately authorized OS-isolated runner.",
+      "nextAction": "Provision and verify the external Linux container/VM runner before enabling any test-script execution from adoption."
+    },
+    {
+      "id": "TI-ADOPTION-STORE-AUTHENTICITY",
+      "status": "OPEN",
+      "description": "Store digests use unkeyed SHA-256. They detect accidental corruption and uncoordinated tampering but are not authenticated against a privileged local writer.",
+      "nextAction": "Use protected key custody or an independently controlled append-only audit service only after governance approval."
+    },
+    {
+      "id": "TI-ADOPTION-GOVERNANCE",
+      "status": "BLOCKED_EXTERNAL",
+      "description": "CI success is execution evidence, not governance acceptance. APPROVED_SUITES and canonical architecture status remain unchanged.",
+      "nextAction": "An externally established governance authority must review the proposal and issue a verifiable approval record."
+    },
+    {
+      "id": "TI-ADOPTION-PRODUCTION-APPLICATION",
+      "status": "NOT_EXECUTED",
+      "description": "No production repository patch was applied by this session. Apply/rollback behavior was exercised only in temporary test workspaces.",
+      "nextAction": "Keep production application disabled until a separately authorized operator workflow and isolated runner are available."
+    }
+  ],
+  "protectedBoundaries": {
+    "simulationKernelRemainsSoleWorldStateOwner": true,
+    "galaxyNetworkRemainsIndependentFromSimulationKernel": true,
+    "protectedManifestsUnchanged": true,
+    "approvedSuitesUnchanged": true
+  }
+}
