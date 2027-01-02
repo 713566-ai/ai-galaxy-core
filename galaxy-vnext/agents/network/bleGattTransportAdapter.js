@@ -82,7 +82,7 @@ class BleGattTransportAdapter extends TransportAbstraction {
       cost: this.metrics.cost,
       speed: this.metrics.speed,
       reliability: this.metrics.reliability,
-      secure: true,
+      secure: this.identityBindingVerified,
       identityBound: this.identityBindingVerified,
       gattAvailable: nativeAvailable,
       connectedPeers: this.nativeCapabilities &&
