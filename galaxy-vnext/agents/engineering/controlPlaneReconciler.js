@@ -1480,7 +1480,9 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       total + item.negativeGraphConflicts.length, 0),
     unresolvedGapCount: gaps.length,
     blockingGapCount: gaps.filter((item) =>
-      item.kind === 'CANONICAL_IMPORT_FINDING' || item.kind === 'DEPENDENCY_SOURCE_MISMATCH').length,
+      item.kind === 'CANONICAL_IMPORT_FINDING' ||
+      item.kind === 'DEPENDENCY_SOURCE_MISMATCH' ||
+      item.kind === 'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION').length,
   };
   const body = {
     schemaVersion: 1,
