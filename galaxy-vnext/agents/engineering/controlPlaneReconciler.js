@@ -894,7 +894,18 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
         document: 'docs/FEATURE_REGISTRY.md',
         digest: traceability.registry && traceability.registry.digest,
       }),
-      specificationSources: refs.map(sourceRef).filter(Boolean),
+      specificationSources: refs.map((item) => ({
+        ...sourceRef(item),
+        ...(Array.isArray(item.subsystemIds)
+          ? { subsystemIds: item.subsystemIds.slice().sort() } : {}),
+        ...(typeof item.heading === 'string' ? { heading: item.heading } : {}),
+        ...(Number.isInteger(item.sectionLine) && item.sectionLine > 0
+          ? { sectionLine: item.sectionLine } : {}),
+        contractLines: Array.isArray(item.contractLines)
+          ? item.contractLines.filter((line) => Number.isInteger(line) && line > 0).slice()
+          : [],
+        contractKind: typeof item.contractKind === 'string' ? item.contractKind : null,
+      })).filter((item) => item.document),
       referenceClassification: {
         exactFeatureContractLines: referenceLines('exactFeatureContractLines'),
         groupedReferenceLines: referenceLines('groupedReferenceLines'),
