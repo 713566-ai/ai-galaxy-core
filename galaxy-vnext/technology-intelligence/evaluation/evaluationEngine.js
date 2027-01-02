@@ -27,6 +27,18 @@ class EvaluationEngine {
   _buildInputFingerprint(rec, versionTag, options = {}, context = {}) {
     const profile = context.profile || {};
     const evaluationConfig = context.evaluationConfig || {};
+    const enrichment = profile.enrichment || {};
+    const stableEnrichment = {
+      subcategory: enrichment.subcategory || null,
+      platformCompatibility: enrichment.platformCompatibility || [],
+      sourceQualityRating: Number.isFinite(enrichment.sourceQualityRating) ? enrichment.sourceQualityRating : null,
+      confidenceLevel: enrichment.confidenceLevel || null,
+      evidenceScore: Number.isFinite(enrichment.evidenceScore) ? enrichment.evidenceScore : null,
+      verificationStatus: enrichment.verificationStatus || null,
+      licenseAssessment: enrichment.licenseAssessment || null,
+      usedTechnologies: enrichment.usedTechnologies || [],
+      architecturalFeatures: enrichment.architecturalFeatures || [],
+    };
     const fingerprintInput = {
       technology: {
         id: rec.id,
@@ -45,7 +57,7 @@ class EvaluationEngine {
         provenance: rec.provenance,
       },
       knowledgeBase: {
-        enrichment: profile.enrichment || null,
+        enrichment: stableEnrichment,
         versions: profile.versions || null,
         dependencies: profile.dependencies || null,
         related: profile.related || [],
