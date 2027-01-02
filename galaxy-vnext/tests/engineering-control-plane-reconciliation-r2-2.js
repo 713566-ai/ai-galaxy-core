@@ -717,11 +717,45 @@ for (const id of ['F-NODE-001', 'F-NODE-002', 'F-NODE-003', 'F-NODE-004', 'F-NOD
 for (const id of ['F-NET-001', 'F-NET-002', 'F-NET-003', 'F-NET-004']) {
   const feature = realReport.features.find((item) => item.featureId === id);
   assert.ok(feature, `missing Galaxy Network feature ${id}`);
-  assert.equal(feature.mappingStatus, 'EXACT_FEATURE_CONTRACT');
-  assert.ok(!feature.specificationSources[0].subsectionHeading.startsWith('DNC-01'),
-    `${id} NET-specific contract must not be misclassified as DNC-01`);
-  assert.equal(feature.specificationSources[0].contractKind,
+  assert.equal(feature.mappingStatus, 'MISSING_SPECIFICATION',
+    `${id} has a subsystem section but no exact feature-level contract row`);
+  assert.equal(feature.specificationSources.length, 0);
+  assert.ok(feature.subsystemSectionCandidates.some((candidate) =>
+    candidate.subsystemId === 'GAL-NET' &&
+    candidate.candidateClass === 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT'));
+}
+
+const boundaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-dnc-contract-boundary-'));
+try {
+  const sourceDocs = path.resolve(__dirname, '..', 'docs');
+  fs.cpSync(sourceDocs, path.join(boundaryRoot, 'docs'), { recursive: true });
+  const specificationPath = path.join(boundaryRoot, 'docs', 'SUBSYSTEM_SPECIFICATIONS.md');
+  const originalSpecifications = fs.readFileSync(specificationPath, 'utf8');
+  const netHeading = '### NET-01 — P2P / Mesh mode contract';
+  assert.ok(originalSpecifications.includes(netHeading));
+  const syntheticNetContract = `| Feature ID | Normative requirement |\\n| --- | --- |\\n| \`F-NET-001\` | Synthetic NET-01 feature-level contract row for parser-boundary regression. |`;
+  fs.writeFileSync(specificationPath,
+    originalSpecifications.replace(netHeading, netHeading + '\\n\\n' + syntheticNetContract));
+  const syntheticImport = createMasterSpecIngestor(boundaryRoot).ingest();
+  const syntheticFeatures = syntheticImport.canonicalArchitecture.features;
+  const syntheticNet = syntheticFeatures.find((item) => item.id === 'F-NET-001');
+  assert.equal(syntheticNet.traceability.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+  assert.equal(syntheticNet.traceability.subsystemSpecifications.length, 1);
+  assert.equal(syntheticNet.traceability.subsystemSpecifications[0].subsectionHeading,
+    'NET-01 — P2P / Mesh mode contract');
+  assert.equal(syntheticNet.traceability.subsystemSpecifications[0].contractKind,
     'feature-specific normative requirement rows');
+  assert.deepEqual(syntheticNet.traceability.subsystemSpecifications[0].subsystemIds, ['GAL-NET']);
+  const syntheticNode = syntheticFeatures.find((item) => item.id === 'F-NODE-001');
+  assert.equal(syntheticNode.traceability.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+  assert.equal(syntheticNode.traceability.subsystemSpecifications[0].subsectionHeading,
+    'DNC-01 — Distributed Galaxy Node Civilization');
+  assert.equal(syntheticNode.traceability.subsystemSpecifications[0].contractKind,
+    'explicit cross-subsystem DNC-01 requirement rows');
+  assert.deepEqual(syntheticNode.traceability.subsystemSpecifications[0].subsystemIds,
+    ['GAL-NET', 'SHARED-INFRA']);
+} finally {
+  fs.rmSync(boundaryRoot, { recursive: true, force: true });
 }
 
 assert.equal(realReport.summary.featureCount, 73,
