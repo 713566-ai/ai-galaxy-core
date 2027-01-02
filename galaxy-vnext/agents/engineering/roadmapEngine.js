@@ -2634,7 +2634,7 @@ function createRoadmapEngine(options = {}) {
           (edge.source === null || validCanonicalSourceRef(edge.source))) &&
         trace.milestoneDependencyEdges.every((edge) => edge &&
           knownMilestoneIds.has(edge.from) && knownMilestoneIds.has(edge.to) &&
-          (edge.source === null || validSourceRef(edge.source)));
+          (edge.source === null || validCanonicalSourceRef(edge.source)));
       const hasCanonicalTarget = trace.subsystemIds.length > 0 || trace.milestoneIds.length > 0;
       const expectedTraceStatus = !hasCanonicalTarget
         ? 'NO_EXACT_CANONICAL_ROADMAP_TARGET'
