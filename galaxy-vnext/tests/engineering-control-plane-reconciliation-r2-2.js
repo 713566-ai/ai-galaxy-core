@@ -20,6 +20,14 @@ const architecture = {
         mappingStatus: 'MISSING_SPECIFICATION',
         registry: { document: 'docs/FEATURE_REGISTRY.md', line: 9, digest: 'a'.repeat(64) },
         subsystemSpecifications: [],
+        subsystemSectionCandidates: [{
+          subsystemId: 'GAL-CORE',
+          document: 'docs/SUBSYSTEM_SPECIFICATIONS.md',
+          line: 12,
+          heading: '`GAL-CORE` — Galaxy Core & Simulation',
+          digest: 'b'.repeat(64),
+          candidateClass: 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT',
+        }],
       },
       implementationEvidence: {
         state: 'NOT_ESTABLISHED',
@@ -268,6 +276,11 @@ assert.equal(first.summary.featureContractCoverageStatus, 'FEATURE_CONTRACT_TRAC
 assert.deepEqual(first.featureContractCoverage.exactFeatureContractIds, ['F-NET-001']);
 assert.deepEqual(first.featureContractCoverage.missingSpecificationIds, ['F-CORE-001']);
 assert.equal(first.featureContractCoverage.totalFeatureCount, 2);
+assert.equal(first.summary.subsystemSectionCandidateFeatureCount, 1);
+assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
+  .subsystemSectionCandidates[0].candidateClass, 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT');
+assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001').mappingStatus,
+  'MISSING_SPECIFICATION', 'section candidates must not promote exact feature-contract mapping');
 assert.equal(first.summary.implementationEvidenceEstablishedCount, 1);
 assert.equal(first.summary.subsystemStatusCandidateCount, 1);
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
@@ -379,6 +392,11 @@ assert.equal(new Set([
   ...realReport.featureContractCoverage.contextualMentionIds,
   ...realReport.featureContractCoverage.missingSpecificationIds,
 ]).size, 73, 'every canonical feature is classified exactly once in contract coverage');
+assert.ok(realReport.summary.subsystemSectionCandidateFeatureCount > 0,
+  'subsystem-level contract candidates are surfaced without exact feature-level promotion');
+assert.ok(realReport.features.filter((item) => item.subsystemSectionCandidates.length > 0)
+  .every((item) => item.subsystemSectionCandidates.every((candidate) =>
+    candidate.candidateClass === 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT')));
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
