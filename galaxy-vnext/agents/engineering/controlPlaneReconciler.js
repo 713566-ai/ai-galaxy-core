@@ -1826,6 +1826,12 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.mappingStatus === 'AMBIGUOUS_SUBSYSTEM_MATCH').length,
     implementationStatusClaimsUnmappedCount: implementationStatusReconciliation.filter((item) =>
       item.mappingStatus === 'UNMAPPED_DOCUMENTARY_CLAIM').length,
+    taskProposalRoadmapLinkedCount: taskProposals.filter((item) =>
+      item.roadmapTrace.status === 'EXACT_CANONICAL_ROADMAP_LINK').length,
+    taskProposalCanonicalTargetWithoutWorkstreamCount: taskProposals.filter((item) =>
+      item.roadmapTrace.status === 'CANONICAL_TARGET_WITHOUT_WORKSTREAM').length,
+    taskProposalRoadmapUnlinkedCount: taskProposals.filter((item) =>
+      item.roadmapTrace.status === 'NO_EXACT_CANONICAL_ROADMAP_TARGET').length,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureContractCoverage.exactFeatureContractIds.length,
