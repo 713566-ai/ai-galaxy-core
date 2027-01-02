@@ -634,15 +634,40 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     }
   }
 
+  const matrixMilestones = Array.isArray(architecture.milestones) ? architecture.milestones : [];
+  const knownMilestoneIds = new Set([
+    ...roadmapMilestones.filter((item) => item && typeof item.id === 'string').map((item) => item.id),
+    ...matrixMilestones.filter((item) => item && typeof item.id === 'string').map((item) => item.id),
+  ]);
+  function parseMilestonePrerequisites(rawValue) {
+    const raw = String(rawValue || '');
+    const tokens = Array.from(new Set(
+      raw.match(/[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) || [],
+    )).sort();
+    return {
+      raw,
+      resolvedIds: tokens.filter((id) => knownMilestoneIds.has(id)),
+      unknownIdentifierTokens: tokens.filter((id) => !knownMilestoneIds.has(id)),
+      unresolvedText: raw
+        .replace(/[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g, '')
+        .replace(/[;,]/g, ' ')
+        .replace(/\band\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    };
+  }
   const milestoneRecords = roadmapMilestones
     .filter((item) => item && typeof item.id === 'string' && item.id)
     .map((item) => {
       const reconciliation = roadmapReconciliation.find((record) =>
         record && record.milestoneId === item.id) || null;
+      const matrixRecord = matrixMilestones.find((record) =>
+        record && record.id === item.id) || null;
       return {
         milestoneId: item.id,
         objective: item.objective || null,
         prerequisites: item.prerequisites || null,
+        matrixPrerequisites: matrixRecord ? matrixRecord.prerequisites || null : null,
         deliverables: item.deliverables || null,
         acceptanceCriteria: item.acceptanceCriteria || null,
         blockers: item.blockers || null,
@@ -652,6 +677,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
           ? reconciliation.acceptanceMatrixPresent === true : false,
         acceptanceMatrixSource: reconciliation
           ? sourceRef(reconciliation.acceptanceMatrixRef) : null,
+        matrixSource: matrixRecord ? sourceRef(matrixRecord.sourceRef) : null,
         matrixParseState: reconciliation ? reconciliation.matrixParseState || null : null,
         reconciliationState: reconciliation
           ? reconciliation.reconciliation || 'UNCLASSIFIED'
@@ -659,13 +685,62 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       };
     }).sort((a, b) => a.milestoneId.localeCompare(b.milestoneId));
 
+  const milestonePrerequisiteReconciliation = milestoneRecords.map((milestone) => {
+    const roadmap = parseMilestonePrerequisites(milestone.prerequisites);
+    const matrix = parseMilestonePrerequisites(milestone.matrixPrerequisites);
+    const roadmapOnlyMatrix = roadmap.resolvedIds.filter((id) => !matrix.resolvedIds.includes(id));
+    const matrixOnlyRoadmap = matrix.resolvedIds.filter((id) => !roadmap.resolvedIds.includes(id));
+    const unresolved = roadmap.unknownIdentifierTokens.length ||
+      matrix.unknownIdentifierTokens.length || roadmap.unresolvedText || matrix.unresolvedText;
+    const status = !milestone.acceptanceMatrixPresent ? 'MISSING_ACCEPTANCE_MATRIX'
+      : milestone.matrixParseState ? 'INCOMPLETE_ACCEPTANCE_MATRIX'
+        : unresolved ? 'UNRESOLVED_PREREQUISITE_REFERENCE'
+          : roadmapOnlyMatrix.length || matrixOnlyRoadmap.length
+            ? 'PREREQUISITE_MISMATCH' : 'MATCHED';
+    return {
+      milestoneId: milestone.milestoneId,
+      status,
+      roadmapPrerequisiteIds: roadmap.resolvedIds,
+      matrixPrerequisiteIds: matrix.resolvedIds,
+      roadmapOnlyMatrix,
+      matrixOnlyRoadmap,
+      roadmapUnknownIdentifiers: roadmap.unknownIdentifierTokens,
+      matrixUnknownIdentifiers: matrix.unknownIdentifierTokens,
+      roadmapUnresolvedText: roadmap.unresolvedText,
+      matrixUnresolvedText: matrix.unresolvedText,
+      roadmapSource: milestone.roadmapSource,
+      matrixSource: milestone.matrixSource,
+    };
+  }).sort((a, b) => a.milestoneId.localeCompare(b.milestoneId));
+  const roadmapMilestonePrerequisiteEdges = milestonePrerequisiteReconciliation.flatMap((item) =>
+    item.roadmapPrerequisiteIds.map((prerequisiteId) => ({
+      from: item.milestoneId,
+      to: prerequisiteId,
+      source: item.roadmapSource,
+    }))).sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  for (const item of milestonePrerequisiteReconciliation) {
+    if (item.status === 'PREREQUISITE_MISMATCH') {
+      gaps.push(gap(
+        `roadmap-milestone-prerequisite-mismatch:${item.milestoneId}`,
+        'ROADMAP_MILESTONE_PREREQUISITE_MISMATCH',
+        item.milestoneId,
+        'Roadmap milestone prerequisites differ from the acceptance-matrix prerequisite record.',
+        [item.roadmapSource, item.matrixSource].filter(Boolean),
+      ));
+    }
+    if (item.status === 'UNRESOLVED_PREREQUISITE_REFERENCE') {
+      gaps.push(gap(
+        `roadmap-milestone-prerequisite-unresolved:${item.milestoneId}`,
+        'ROADMAP_MILESTONE_PREREQUISITE_UNRESOLVED',
+        item.milestoneId,
+        'Milestone prerequisite text contains unknown identifiers or descriptive text that was not inferred.',
+        [item.roadmapSource, item.matrixSource].filter(Boolean),
+      ));
+    }
+  }
+
   const subsystemIds = new Set(subsystems
     .filter((item) => item && typeof item.id === 'string').map((item) => item.id));
-  const knownMilestoneIds = new Set([
-    ...roadmapMilestones.filter((item) => item && typeof item.id === 'string').map((item) => item.id),
-    ...(Array.isArray(architecture.milestones) ? architecture.milestones : [])
-      .filter((item) => item && typeof item.id === 'string').map((item) => item.id),
-  ]);
   const workstreamRecords = roadmapWorkstreams
     .filter((item) => item && typeof item.subsystemId === 'string' && item.subsystemId)
     .map((item) => {
@@ -991,6 +1066,11 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     roadmapMilestoneAcceptanceGapCount: milestoneRecords.filter((item) =>
       item.reconciliationState !== 'RECONCILED' || !item.acceptanceMatrixPresent ||
       item.matrixParseState).length,
+    roadmapMilestonePrerequisiteMismatchCount: milestonePrerequisiteReconciliation.filter((item) =>
+      item.status === 'PREREQUISITE_MISMATCH').length,
+    roadmapMilestonePrerequisiteUnresolvedCount: milestonePrerequisiteReconciliation.filter((item) =>
+      item.status === 'UNRESOLVED_PREREQUISITE_REFERENCE').length,
+    roadmapMilestonePrerequisiteEdgeCount: roadmapMilestonePrerequisiteEdges.length,
     roadmapWorkstreamCount: workstreamRecords.length,
     roadmapWorkstreamsUnknownSubsystemCount: workstreamRecords.filter((item) =>
       !item.subsystemKnown).length,
@@ -1023,6 +1103,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     dependencies: dependencyRecords,
     roadmap: {
       milestones: milestoneRecords,
+      milestonePrerequisiteReconciliation,
+      milestonePrerequisiteEdges: roadmapMilestonePrerequisiteEdges,
       workstreams: workstreamRecords,
       dependencyEdges: roadmapDependencyEdges,
       dependencyCycles: roadmapDependencyCycles,
