@@ -83,7 +83,7 @@ const INVENTORY = Object.freeze([
       workspaceScopeConfig: true,
     },
     cost: 'PROVIDER_COST_DEPENDS_ON_OPENCODE_ROUTING_AND_ACCOUNT',
-    publication: false,
+    publication: 'DELEGATED_TOOL_ACCESS_UNKNOWN',
     sourceRefs: [
       { path: 'galaxy-vnext/agents/engineering/openCodeAgentAdapter.js', symbols: ['resolveOpenCodeService', 'installScopedConfig', 'run', 'request'] },
     ],
@@ -142,7 +142,7 @@ const INVENTORY = Object.freeze([
     credentials: { providerCredentialRead: 'DELEGATED_TO_ADAPTERS', secretLoggingObserved: false },
     data: { discovery: 'PROVIDER_MODEL_METADATA', inference: 'PROMPT_AND_TASK_DELEGATED_TO_ADAPTER' },
     cost: 'UNKNOWN_AND_PROVIDER_DEPENDENT',
-    publication: false,
+    publication: 'NOT_DIRECTLY_OBSERVED; ADAPTER_DEPENDENT',
     sourceRefs: [
       { path: 'galaxy-vnext/agents/engineering/providerRouter.js', symbols: ['register', 'discover', 'run', 'persist'] },
     ],
@@ -163,7 +163,7 @@ const INVENTORY = Object.freeze([
     credentials: { accountBinding: 'OPTIONAL_ACCOUNT_REFERENCE', secretMaterialHandledByBoundAdapter: true },
     data: { inference: 'TASK_AND_RESUME_CONTEXT_FORWARDED_TO_SELECTED_ADAPTER' },
     cost: 'UNKNOWN_AND_ACCOUNT_PROVIDER_DEPENDENT',
-    publication: false,
+    publication: 'NOT_DIRECTLY_OBSERVED; DELEGATED_ADAPTER',
     sourceRefs: [
       { path: 'galaxy-vnext/agents/engineering/routedOpenCodeAgentAdapter.js', symbols: ['run', 'forExecutionBinding', 'recordExecution'] },
     ],
@@ -186,7 +186,8 @@ function validateProviderEffectMap(entries = INVENTORY) {
         !entry.filesystem || !entry.credentials || !entry.data ||
         !Array.isArray(entry.sourceRefs) || !entry.sourceRefs.length ||
         !Array.isArray(entry.unknowns) || !entry.unknowns.length ||
-        typeof entry.publication !== 'boolean') {
+        !(typeof entry.publication === 'boolean' ||
+          (typeof entry.publication === 'string' && entry.publication.length <= 128))) {
       throw new TypeError('provider effect map entry is incomplete or duplicated');
     }
     ids.add(entry.id);
