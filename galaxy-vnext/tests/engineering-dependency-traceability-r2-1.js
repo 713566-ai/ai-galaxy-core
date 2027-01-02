@@ -142,6 +142,9 @@ assert.equal(architecture.features.length, 73,
   'the current feature total is derived from the actual registry, not the earlier report');
 assert.ok(architecture.findings.some((item) =>
   item.id === 'feature.registry_entry_missing.f-ext-metric-001'));
+assert.ok(!architecture.findings.some((item) =>
+  item.id === 'dependency.graph_subsystem_entry_missing'),
+'all 19 canonical subsystem IDs are represented in the imported graph');
 const core = architecture.features.find((item) => item.id === 'F-CORE-001');
 assert.equal(core.lifecycleState, 'VERIFIED_BOUNDED');
 assert.equal(core.traceability.mappingStatus, 'MISSING_SPECIFICATION');
