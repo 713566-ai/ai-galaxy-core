@@ -10,12 +10,13 @@ const { checkCanaryConstraints, evaluateCanaryStage } = require('./canaryManager
 const { executeRollback } = require('./rollbackManager');
 
 class AdoptionEngine {
-  constructor({ config, adoptionStore, devAgentStore, knowledgeStore, sandboxStore, operatorAuthAdapter = null }) {
+  constructor({ config, adoptionStore, devAgentStore, knowledgeStore, sandboxStore, evaluationEngine, operatorAuthAdapter = null }) {
     this.config = config;
     this.adoptionStore = adoptionStore;
     this.devAgentStore = devAgentStore;
     this.knowledgeStore = knowledgeStore;
     this.sandboxStore = sandboxStore;
+    this.evaluationEngine = evaluationEngine || null;
     this.operatorAuthAdapter = operatorAuthAdapter;
   }
 
@@ -53,6 +54,20 @@ class AdoptionEngine {
     return { task, knowledgeRecord, sandboxProposal };
   }
 
+  _evaluateCurrentPolicy(adoption, changeProposal, requireApproval = false) {
+    const { task, knowledgeRecord, sandboxProposal } = this._resolveContext(changeProposal);
+    return evaluateAdoptionPolicy({
+      adoption,
+      changeProposal,
+      task,
+      knowledgeRecord,
+      sandboxProposal,
+      evaluationEngine: this.evaluationEngine,
+      workspaceRoot: adoption.workspaceRoot,
+      requireApproval,
+    });
+  }
+
   createAdoptionPlan(proposalId, options = {}) {
     const changeProposal = this.devAgentStore.getProposal(proposalId);
     if (!changeProposal) {
@@ -86,7 +101,7 @@ class AdoptionEngine {
       filesManifest,
       filePatches,
       contentHash,
-      workspaceRoot: options.workspaceRoot ? require('path').resolve(options.workspaceRoot) : this.config.workspaceRoot,
+      workspaceRoot: this.config.workspaceRoot,
       status: 'proposed',
       approval: null,
       policyReport: null,
@@ -102,14 +117,7 @@ class AdoptionEngine {
       history: [{ from: null, to: 'proposed', at: nowIso, reason: 'adoption_plan_created' }],
     };
 
-    const policy = evaluateAdoptionPolicy({
-      adoption: rec,
-      changeProposal,
-      knowledgeRecord,
-      sandboxProposal,
-      workspaceRoot: rec.workspaceRoot,
-      requireApproval: false,
-    });
+    const policy = this._evaluateCurrentPolicy(rec, changeProposal, false);
 
     rec = this._transition(rec, 'policy_check', 'evaluating_adoption_policy', nowIso);
     rec.policyReport = policy;
@@ -133,6 +141,11 @@ class AdoptionEngine {
     let rec = this._requireAdoption(id);
     const changeProposal = this.devAgentStore.getProposal(rec.proposalId);
     const nowIso = new Date(Number.isFinite(options.nowMs) ? options.nowMs : Date.now()).toISOString();
+    const policy = this._evaluateCurrentPolicy(rec, changeProposal, false);
+    if (!policy.allowed) {
+      throw err('auth.forbidden', 'Adoption policy no longer permits approval: ' +
+        policy.violations.map((violation) => violation.code).join(', '), { policy });
+    }
 
     if (rec.status === 'policy_check' || rec.status === 'rejected') {
       rec = this._transition(rec, 'awaiting_approval', 'approval_requested', nowIso);
@@ -152,10 +165,16 @@ class AdoptionEngine {
     if (rec.status !== 'awaiting_approval') {
       throw err('validation.invalid', `adoption must be awaiting_approval before approving (current: ${rec.status})`);
     }
+    const changeProposal = this.devAgentStore.getProposal(rec.proposalId);
+    const policy = this._evaluateCurrentPolicy(rec, changeProposal, false);
+    if (!policy.allowed) {
+      throw err('auth.forbidden', 'Adoption policy no longer permits approval: ' +
+        policy.violations.map((violation) => violation.code).join(', '), { policy });
+    }
 
     const verifiedApproval = verifyOperatorApproval(rec, approval, {
-      ...options,
-      operatorAuthAdapter: options.operatorAuthAdapter || this.operatorAuthAdapter,
+      authContext: options.authContext || approval && approval.authContext,
+      operatorAuthAdapter: this.operatorAuthAdapter,
     });
 
     const nowIso = verifiedApproval.approvedAt;
@@ -204,7 +223,7 @@ class AdoptionEngine {
 
   dryRunAdoption(id, options = {}) {
     const rec = this._requireAdoption(id);
-    const workspaceRoot = options.workspaceRoot ? require('path').resolve(options.workspaceRoot) : rec.workspaceRoot;
+    const workspaceRoot = rec.workspaceRoot;
     const dry = dryRunPatches(rec, workspaceRoot, this.config.maxAdoptionChangeBytes);
     rec.dryRunReport = dry;
     this.adoptionStore.set(rec);
@@ -222,17 +241,8 @@ class AdoptionEngine {
     }
 
     const changeProposal = this.devAgentStore.getProposal(rec.proposalId);
-    const { knowledgeRecord, sandboxProposal } = this._resolveContext(changeProposal);
-    const workspaceRoot = options.workspaceRoot ? require('path').resolve(options.workspaceRoot) : rec.workspaceRoot;
-
-    const policy = evaluateAdoptionPolicy({
-      adoption: rec,
-      changeProposal,
-      knowledgeRecord,
-      sandboxProposal,
-      workspaceRoot,
-      requireApproval: true,
-    });
+    const workspaceRoot = rec.workspaceRoot;
+    const policy = this._evaluateCurrentPolicy(rec, changeProposal, true);
     if (!policy.allowed) {
       throw err('auth.forbidden', `Adoption policy blocked apply: ${policy.violations.map(v => v.code).join(', ')}`, { policy });
     }
@@ -245,7 +255,7 @@ class AdoptionEngine {
     rec = this._transition(rec, 'staging', 'staging_approved_changes', nowIso);
     rec = this._transition(rec, 'applying', 'applying_verified_staged_changes', nowIso);
 
-    const backupRoot = options.backupDir || this.config.adoptionBackupDir;
+    const backupRoot = this.config.adoptionBackupDir;
     const applied = applyApprovedPatches(rec, workspaceRoot, backupRoot, this.config.maxAdoptionChangeBytes, nowMs);
 
     rec.dryRunReport = dry;
@@ -267,7 +277,10 @@ class AdoptionEngine {
 
     const nowIso = new Date(Number.isFinite(options.nowMs) ? options.nowMs : Date.now()).toISOString();
     const workspaceRoot = options.workspaceRoot ? require('path').resolve(options.workspaceRoot) : rec.workspaceRoot;
-    const verificationReport = runVerification(rec, workspaceRoot, options);
+    const verificationReport = runVerification(rec, workspaceRoot, {
+      targetedTests: Array.isArray(options.targetedTests) ? options.targetedTests : [],
+      nowMs: options.nowMs,
+    });
     rec.verificationReport = verificationReport;
 
     if (verificationReport.status === 'failed') {
@@ -284,7 +297,7 @@ class AdoptionEngine {
     }
 
     rec = this._transition(rec, 'canary', 'running_canary_stage_checks', nowIso);
-    const canaryReport = evaluateCanaryStage(rec, verificationReport, options);
+    const canaryReport = evaluateCanaryStage(rec, verificationReport, { nowMs: options.nowMs });
     rec.canaryReport = canaryReport;
 
     if (!canaryReport.passed) {
