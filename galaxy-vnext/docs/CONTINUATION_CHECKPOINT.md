@@ -827,3 +827,21 @@ or `git push` was performed.
 - Next: add deterministic milestone prerequisite cycle detection. No automatic
   prerequisite repair or milestone acceptance is permitted.
 
+
+## DEV-008 R2.4-E — Milestone prerequisite cycle detection
+
+- Added deterministic directed-cycle detection over exact-ID roadmap milestone
+  prerequisite edges. Cycle IDs are stable and cycles are emitted as
+  `ROADMAP_MILESTONE_PREREQUISITE_CYCLE` gaps.
+- Synthetic `DEV-009 -> DEV-010 -> DEV-009` cycle is detected. No prerequisite
+  is removed or repaired and no milestone is accepted.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274565054
+  commit `0c412a681e5c73fdf06faadbe5db4273d3c200c1`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C extended 6/6,
+  Stage 5.0-C 16/16, 5.0-D 20/20, 5.0-E 21/21, 5.0-F 33/33;
+  Control Plane regression and live verifier syntax check passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-4e-milestone-prerequisite-cycles.json`.
+- Next: repeated-import determinism and provenance stability checks for the
+  full Control Plane reconciliation output.
+
