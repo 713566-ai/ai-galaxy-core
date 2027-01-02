@@ -404,6 +404,8 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 assert.equal(first.summary.subsystemCount, 3);
 assert.deepEqual(first.canonicalIntegrity, {},
   'fixture reports without ingestor integrity metadata must expose an empty canonical integrity object');
+assert.equal(first.canonicalImportIntegrity, null);
+assert.equal(first.summary.canonicalImportCompleteSourceSet, null);
 assert.equal(first.summary.canonicalMissingFeatureCount, 0);
 assert.equal(first.summary.subsystemOwnerMissingCount, 0);
 assert.equal(first.summary.networkIdentityAuthorityStatus,
@@ -572,6 +574,11 @@ assert.deepEqual(realReport.canonicalIntegrity.unregisteredFeatureIds, ['F-EXT-M
 assert.equal(realReport.summary.canonicalMissingFeatureCount, 1);
 assert.equal(realReport.summary.canonicalUnregisteredFeatureCount, 1);
 assert.equal(realReport.summary.canonicalDuplicateFeatureCount, 0);
+assert.equal(realReport.canonicalImportIntegrity.completeSourceSet, true);
+assert.equal(realReport.summary.canonicalImportCompleteSourceSet, true);
+assert.equal(realReport.summary.canonicalRequiredDocumentCount, 11);
+assert.equal(realReport.summary.canonicalSourceDigestCount,
+  Object.keys(realReport.sourceDocuments).length);
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
 assert.equal(realReport.summary.domainRegisterCount, 18,
