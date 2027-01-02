@@ -408,7 +408,7 @@ function createProviderRouter(options = {}) {
           (result) => ({ result }),
           (error) => ({ error }),
         );
-        const timedOut = new Promise((_, reject) => {
+        const timedOut = new Promise((resolve, reject) => {
           timer = setTimeout(async () => {
             controller.abort(Object.assign(new Error('provider execution timed out'), {
               code: 'provider.timeout',
