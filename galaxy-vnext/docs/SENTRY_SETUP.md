@@ -51,11 +51,25 @@ npm run test:sentry-instrumentation
 ```
 
 This is a deterministic configuration/privacy test; it does not prove that a
-real application event has reached Sentry. End-to-end verification requires
-starting the actual API with `SENTRY_DSN` configured, triggering a genuine
-server-side 5xx through the running API, and confirming the resulting issue
-through Sentry. Do not add a permanent public test endpoint or expose a
-deliberate-failure route.
+real application event has reached Sentry.
+
+For end-to-end verification, start the actual API with the DSN configured and
+the temporary verification trigger enabled:
+
+```sh
+SENTRY_VERIFY_ERROR=1 npm start
+```
+
+From a second Termux session, call the loopback-only trigger:
+
+```sh
+curl -i http://127.0.0.1:8787/__sentry_verify__
+```
+
+The API should return HTTP 500. The trigger is available only when
+`SENTRY_VERIFY_ERROR=1` and the request originates from loopback. After the
+issue appears in Sentry, disable the flag and remove the temporary trigger
+before merging or deploying this branch. Do not expose it publicly.
 
 For production JavaScript builds, inspect the actual emitted stack frames first.
 If the running server is bundled or minified, emit hidden source maps and upload
