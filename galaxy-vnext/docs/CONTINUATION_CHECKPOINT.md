@@ -444,3 +444,31 @@ or `git push` was performed.
 - Stage 5.0-C is **IMPLEMENTED AND CI-VERIFIED WITH OPEN LIMITATIONS**, not
   independently accepted. Proceeding to the next bounded sandbox stage does
   not close those limitations.
+
+## Technology Intelligence continuation — Stage 5.0-D
+
+- Implemented and tested Integration Sandbox evidence binding and persistence.
+  Final CI run:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53229475024
+  (Node 22 / ubuntu-latest; successful).
+- Results: integrated suite **121/121**; A1 **5/5 scripts**; Stage 5.0-C
+  **16/16**; Stage 5.0-D **20/20**.
+- Sandbox proposals now bind to the exact top-level evaluation timestamp,
+  detailed evaluation ID and input fingerprint. Sandbox resolves the
+  authoritative digest-verified detailed report from EvaluationStore rather
+  than trusting the denormalized Knowledge Store copy.
+- Detailed policy blocks, missing detailed evidence and stale evaluation
+  references fail closed. Evaluation evidence is checked again immediately
+  before mock simulation; a stale proposal is rejected instead of simulated.
+- SandboxStore now writes version 2 with full proposal-content SHA-256,
+  reads legacy v1 stores, rejects digest mismatches, uses atomic temp-file
+  replacement plus fsync, bounds retained proposals and restores last durable
+  memory state after a pre-rename failure.
+- The sandbox is **mock-only**: policy/compatibility checks and deterministic
+  simulated scenarios. It is not an OS-level isolation boundary, does not run
+  external code, and does not apply changes. SHA-256 is unkeyed integrity, not
+  authenticated protection against a privileged local writer.
+- Evidence report:
+  `evidence/technology-intelligence/stage5-0d-sandbox-report.json`.
+- No automatic approval/adoption and no SimulationKernel/WorldState mutation.
+  Proceeding to Stage 5.0-E does not authorize real code execution or adoption.
