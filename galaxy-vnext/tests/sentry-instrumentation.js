@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const packageInfo = require('../package.json');
 
 const { initializeSentry, parseSampleRate, scrubEvent } = require('../instrument');
 
@@ -8,6 +9,19 @@ assert.equal(parseSampleRate(undefined, 0.1), 0.1);
 assert.equal(parseSampleRate('0.25', 0.1), 0.25);
 assert.equal(parseSampleRate('2', 0.1), 0.1);
 assert.equal(parseSampleRate('not-a-number', 0.1), 0.1);
+
+// Every supported production entrypoint must preload the same Sentry owner.
+// This prevents the API, Supervisor runtime, standalone network and tick
+// processes from silently running without the configured telemetry.
+for (const scriptName of ['start', 'runtime', 'network', 'tick']) {
+  assert.match(
+    packageInfo.scripts[scriptName] || '',
+    /node\s+--import\s+\.\/instrument\.js/,
+    `npm ${scriptName} must preload Sentry instrumentation`,
+  );
+}
+assert.match(packageInfo.scripts.test, /tests\/sentry-instrumentation\.js/,
+  'npm test must execute the Sentry instrumentation regression');
 
 let capturedConfig = null;
 const fakeSdk = {
