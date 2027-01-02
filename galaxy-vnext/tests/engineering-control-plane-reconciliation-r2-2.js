@@ -409,9 +409,13 @@ assert.equal(first.summary.canonicalImportCompleteSourceSet, null);
 assert.deepEqual(first.historicalReconciliation, { unresolvedCount: 0, unresolvedItems: [] });
 assert.deepEqual(first.lifecycleDefinitions, []);
 assert.deepEqual(first.implementationStatusClaims, []);
+assert.deepEqual(first.implementationStatusReconciliation, []);
 assert.equal(first.summary.unresolvedHistoricalItemCount, 0);
 assert.equal(first.summary.lifecycleDefinitionCount, 0);
 assert.equal(first.summary.implementationStatusClaimCount, 0);
+assert.equal(first.summary.implementationStatusClaimsExactlyMappedCount, 0);
+assert.equal(first.summary.implementationStatusClaimsAmbiguousCount, 0);
+assert.equal(first.summary.implementationStatusClaimsUnmappedCount, 0);
 const historicalGapArchitecture = structuredClone(architecture);
 historicalGapArchitecture.unresolvedHistorical = [{
   line: 42,
@@ -630,6 +634,15 @@ assert.equal(realReport.summary.implementationStatusClaimCount,
   realReport.implementationStatusClaims.length);
 assert.ok(realReport.implementationStatusClaims.every((item) =>
   item.sourceRef && item.sourceRef.document === 'docs/IMPLEMENTATION_STATUS.md'));
+assert.equal(realReport.implementationStatusReconciliation.length,
+  realReport.implementationStatusClaims.length);
+assert.ok(realReport.implementationStatusReconciliation.every((item) =>
+  item.evidenceClass === 'DOCUMENTARY_STATUS_ONLY_NOT_IMPLEMENTATION_VERIFICATION' &&
+  item.lifecyclePromotion === false));
+assert.equal(realReport.summary.implementationStatusClaimsExactlyMappedCount +
+  realReport.summary.implementationStatusClaimsAmbiguousCount +
+  realReport.summary.implementationStatusClaimsUnmappedCount,
+realReport.summary.implementationStatusClaimCount);
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
 assert.equal(realReport.summary.domainRegisterCount, 18,
