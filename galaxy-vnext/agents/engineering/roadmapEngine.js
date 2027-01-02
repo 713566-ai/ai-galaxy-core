@@ -1729,6 +1729,22 @@ function createRoadmapEngine(options = {}) {
     ].map((state) => [state, featureReconciliation.filter((item) =>
       item.reconciliation === state).length]));
 
+    const reconciliationProposalInbox = previousState &&
+      Array.isArray(previousState.reconciliationProposalInbox)
+      ? previousState.reconciliationProposalInbox : [];
+    const reconciliationProposalSummary = {
+      total: reconciliationProposalInbox.length,
+      latestInReport: reconciliationProposalInbox.filter((item) =>
+        item.latestInReport === true).length,
+      supersededOrAbsentFromLatestReport: reconciliationProposalInbox.filter((item) =>
+        item.latestInReport !== true).length,
+      admitted: reconciliationProposalInbox.filter((item) =>
+        item.admissionState !== 'NOT_ADMITTED').length,
+      executed: reconciliationProposalInbox.filter((item) =>
+        item.executionState !== 'NOT_EXECUTED').length,
+      lifecyclePromoted: reconciliationProposalInbox.filter((item) =>
+        item.lifecyclePromotion === true).length,
+    };
     const acceptance = resolveAcceptanceRecords(nextSpec, previousState);
     const acceptanceEvidenceFindings = acceptance.validated.filter((item) => !item.valid)
       .map((item, index) => ({
@@ -2381,9 +2397,8 @@ function createRoadmapEngine(options = {}) {
           previousHistoryEntriesPreserved: previous.length,
         },
       },
-      reconciliationProposalInbox: previousState &&
-        Array.isArray(previousState.reconciliationProposalInbox)
-        ? previousState.reconciliationProposalInbox : [],
+      reconciliationProposalInbox,
+      reconciliationProposalSummary,
       history: trimmedHistory,
     };
     return base;
