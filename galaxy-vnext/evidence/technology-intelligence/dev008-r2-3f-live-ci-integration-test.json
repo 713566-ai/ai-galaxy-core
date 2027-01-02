@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.3-F",
+  "title": "Opt-in Live Public GitHub Actions Provenance Integration Test",
+  "status": "IMPLEMENTED_AND_SYNTAX_CI_VERIFIED; LIVE_TEST_SKIPPED_ON_PUSH_EVENT",
+  "recordedAt": "2027-01-02T08:36:25Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "6c7ea8b4384bb41d3d142f3468deb5c6697b2efb",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53273023959,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273023959",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "script": "tests/engineering-public-github-actions-live.js",
+    "trigger": "workflow_dispatch input live_public_ci_verifier=true",
+    "boundedTimeoutMs": 10000,
+    "network": "Read-only public GitHub Actions API GET; no Authorization header.",
+    "selection": "Find a previous completed successful run for the same repository, branch and workflow, excluding the current in-progress run.",
+    "verification": "Exact repository, workflow path, run ID, head SHA, completed status, success conclusion and HTML URL.",
+    "networkUnavailable": "Explicit SKIP; not counted as PASS.",
+    "noPreviousRun": "Explicit SKIP; not counted as PASS.",
+    "deterministicSuite": "Remains network-independent."
+  },
+  "tests": {
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33",
+    "controlPlaneRegression": "passed",
+    "liveVerifierSyntaxCheck": "passed",
+    "livePublicVerifierStep": "SKIPPED because this workflow was triggered by push, not workflow_dispatch."
+  },
+  "liveObservation": {
+    "currentRunId": 53273023959,
+    "repository": "713566-ai/ai-galaxy-core",
+    "workflowPath": ".github/workflows/galaxy-vnext-ci.yml",
+    "headSha": "6c7ea8b4384bb41d3d142f3468deb5c6697b2efb",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273023959",
+    "method": "Separate public GitHub Actions API lookup during this continuation.",
+    "projectLiveTestInvoked": false
+  },
+  "limitations": [
+    "The live test was not executed because the workflow run was a push event; the step is intentionally manual-dispatch-only.",
+    "A manual workflow_dispatch with live_public_ci_verifier=true is required to execute the live test.",
+    "The separately fetched current run record is an observation, not a governance evidence acceptance receipt."
+  ],
+  "nextPermittedWork": "Continue read-only canonical roadmap milestone/workstream reconciliation while the optional live integration test remains available for explicit workflow dispatch."
+}
