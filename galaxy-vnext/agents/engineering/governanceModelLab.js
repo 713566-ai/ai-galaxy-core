@@ -85,6 +85,7 @@ function analyzeBallotScenario(input) {
 
   const uf = unionFind(input.seats.map((seat) => seat.seatId));
   const knownDomainGroups = new Map();
+  const knownControllerGroups = new Map();
   const unknownDomainSeats = [];
   const unknownControllerSeats = [];
   for (const seat of input.seats) {
@@ -98,9 +99,17 @@ function analyzeBallotScenario(input) {
     }
     if (typeof seat.controllerId !== 'string' || !seat.controllerId.trim()) {
       unknownControllerSeats.push(seat.seatId);
+    } else {
+      const controller = seat.controllerId.trim();
+      const members = knownControllerGroups.get(controller) || [];
+      members.push(seat.seatId);
+      knownControllerGroups.set(controller, members);
     }
   }
   for (const members of knownDomainGroups.values()) {
+    for (let i = 1; i < members.length; i += 1) uf.join(members[0], members[i]);
+  }
+  for (const members of knownControllerGroups.values()) {
     for (let i = 1; i < members.length; i += 1) uf.join(members[0], members[i]);
   }
   for (let i = 1; i < unknownDomainSeats.length; i += 1) {
@@ -125,7 +134,7 @@ function analyzeBallotScenario(input) {
   const yesControllers = new Map();
   for (const seat of yesVoters) {
     const controller = typeof seat.controllerId === 'string' && seat.controllerId.trim()
-      ? seat.controllerId : 'UNKNOWN-CONTROLLER';
+      ? seat.controllerId.trim() : 'UNKNOWN-CONTROLLER';
     yesControllers.set(controller, (yesControllers.get(controller) || 0) + 1);
   }
   const controllerCap = policy.maxYesPerController === undefined
