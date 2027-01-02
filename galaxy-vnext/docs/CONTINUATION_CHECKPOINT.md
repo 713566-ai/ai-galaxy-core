@@ -502,3 +502,16 @@ or `git push` was performed.
 - The scheduler remains an explicit component and is not auto-started. Real
   provider inference, autonomous task admission and runtime activation remain
   separately gated.
+
+
+## 2027-01-02 — Scheduler fail-closed execution regression
+
+- Corrected the autonomous provider scheduler so a failed/errored inference
+  cannot advance the engineering controller for that task. The task remains
+  active and retryable; the cycle records an inference failure.
+- Added a regression using a quota-failing gateway and a controller that would
+  otherwise report completion. The test asserts the controller is never stepped,
+  the task is not marked complete, and the active task survives scheduler
+  restart recovery.
+- This is a mocked provider/gateway/controller failure-path test; it does not
+  claim live provider execution or change runtime auto-start policy.
