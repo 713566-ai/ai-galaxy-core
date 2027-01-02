@@ -7,6 +7,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createProviderRouter } = require('../agents/engineering/providerRouter');
 const { createCheckpointManager } = require('../agents/engineering/checkpointManager');
+const { createInferenceResultStore } = require('../agents/engineering/inferenceResultStore');
+const { createGalaxyInferenceGateway } = require('../agents/engineering/galaxyInferenceGateway');
 const { createAutonomousProviderScheduler } = require('../agents/providers/autonomousProviderScheduler');
 
 async function main() {
@@ -61,6 +63,92 @@ async function main() {
     assert.equal(recovered.activeTaskIds.includes('scheduler-task'), false);
     assert.equal(stepCount, 2);
     assert.equal(firstSession, `ses_eng-${crypto.createHash('sha256').update('scheduler-task').digest('hex').slice(0,24)}-1`);
+
+    // Exercise the real Scheduler -> Inference Gateway -> existing Router path.
+    // The earlier controller-only test intentionally had no gateway and could
+    // not prove that inferenceRefs were populated or survived restart.
+    const inferenceResultStore = createInferenceResultStore(path.join(root, 'gateway-results.json'));
+    const gatewayRouter = createProviderRouter({
+      timeoutMs: 1000,
+      inferenceResultStore,
+    });
+    gatewayRouter.register({
+      id: 'scheduler-gateway',
+      async discover() {
+        return [{ id: 'scheduler-model', capabilities: ['completion'] }];
+      },
+      async execute() {
+        return { content: 'gateway-backed scheduled inference' };
+      },
+    });
+    await gatewayRouter.discover();
+    const inferenceGateway = createGalaxyInferenceGateway({
+      providerRouter: gatewayRouter,
+      checkpointManager,
+      inferenceResultStore,
+    });
+    let gatewayStepCount = 0;
+    const gatewayController = {
+      listReadyTasks() {
+        return [{
+          taskId: 'gateway-scheduler-task',
+          title: 'Persist gateway-backed inference',
+          inferencePrompt: 'Return a bounded scheduler integration response.',
+        }];
+      },
+      async step() {
+        gatewayStepCount += 1;
+        return { status: gatewayStepCount >= 2 ? 'COMPLETED' : 'RUNNING' };
+      },
+    };
+    const gatewayStatePath = path.join(root, 'gateway-scheduler.json');
+    let gatewayScheduler = createAutonomousProviderScheduler({
+      providerRouter: gatewayRouter,
+      inferenceGateway,
+      controller: gatewayController,
+      checkpointManager,
+      statePath: gatewayStatePath,
+      intervalMs: 0,
+    });
+    await gatewayScheduler.start();
+    const firstGatewayCycle = gatewayScheduler.status().cycles.at(-1);
+    assert.equal(firstGatewayCycle.inferenceRefs.length, 1);
+    assert.equal(firstGatewayCycle.inferenceRefs[0].providerId, 'scheduler-gateway');
+    assert.equal(firstGatewayCycle.inferenceRefs[0].modelId, 'scheduler-model');
+    assert.equal(firstGatewayCycle.inferenceRefs[0].status, 'SUCCEEDED');
+    assert.match(firstGatewayCycle.inferenceRefs[0].responseHash, /^[a-f0-9]{64}$/);
+    const firstGatewayResponseRef = firstGatewayCycle.inferenceRefs[0].responseRef;
+    assert.ok(firstGatewayResponseRef);
+
+    await gatewayScheduler.runCycle('manual-gateway-completion');
+    const completedGatewayCycle = gatewayScheduler.status().cycles.at(-1);
+    assert.equal(completedGatewayCycle.inferenceRefs.length, 1);
+    assert.equal(completedGatewayCycle.tasksProcessed[0].state, 'completed');
+    assert.equal(completedGatewayCycle.tasksProcessed[0].lastInferenceRef.responseRef,
+      completedGatewayCycle.inferenceRefs[0].responseRef);
+    const completedGatewayResponseRef = completedGatewayCycle.inferenceRefs[0].responseRef;
+    const completedGatewayResponseHash = completedGatewayCycle.inferenceRefs[0].responseHash;
+    await gatewayScheduler.stop();
+
+    gatewayScheduler = createAutonomousProviderScheduler({
+      providerRouter: gatewayRouter,
+      inferenceGateway,
+      controller: gatewayController,
+      checkpointManager,
+      statePath: gatewayStatePath,
+      intervalMs: 0,
+    });
+    const gatewayRecovery = gatewayScheduler.recover();
+    assert.equal(gatewayRecovery.completedTaskIds.includes('gateway-scheduler-task'), true);
+    assert.equal(gatewayRecovery.activeTaskIds.includes('gateway-scheduler-task'), false);
+    assert.ok(gatewayRecovery.cycles.some((cycle) =>
+      cycle.inferenceRefs.some((ref) => ref.responseRef === completedGatewayResponseRef &&
+        ref.responseHash === completedGatewayResponseHash)));
+    const reopenedResults = createInferenceResultStore(path.join(root, 'gateway-results.json'));
+    const persistedGatewayResult = reopenedResults.get(completedGatewayResponseRef);
+    assert.ok(persistedGatewayResult);
+    assert.equal(persistedGatewayResult.responseHash, completedGatewayResponseHash);
+    assert.equal(firstGatewayResponseRef.length > 0, true);
 
     const trace = {
       traceKind: 'autonomous-provider-scheduler',
