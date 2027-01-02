@@ -1,0 +1,203 @@
+'use strict';
+
+// Paper-only source inventory. This module does not instantiate providers,
+// read credentials, contact endpoints, spawn processes, or enforce permissions.
+const LABEL = 'NON-AUTHORITATIVE';
+const INVENTORY = Object.freeze([
+  Object.freeze({
+    id: 'ollama-local-provider',
+    component: 'ollamaProvider.js',
+    operation: 'MODEL_DISCOVERY_AND_INFERENCE',
+    network: {
+      direction: 'OUTBOUND',
+      destination: 'CONFIGURED_LOOPBACK_HTTP_ONLY',
+      observedEndpoints: ['/api/tags', '/api/show', '/api/chat'],
+      remoteService: 'LOCAL_OLLAMA_SERVICE',
+      externalInternetByAdapter: false,
+    },
+    process: { spawn: false, serviceLifecycleMayStartOrCheckService: true },
+    filesystem: { directWrites: false, configuredModelInventoryPersistence: false },
+    credentials: { providerCredentialRead: false, authorizationHeader: false },
+    data: {
+      discovery: 'MODEL_NAMES_CAPABILITIES_AND_CONTEXT_METADATA',
+      inference: 'USER_PROMPT_SENT_TO_CONFIGURED_LOOPBACK_SERVICE',
+      promptLimitBytes: 32768,
+    },
+    cost: 'NO_BILLING_LOGIC_IN_ADAPTER; LOCAL_RESOURCE_COST_REMAINS',
+    publication: false,
+    sourceRefs: [
+      { path: 'galaxy-vnext/agents/engineering/ollamaProvider.js', symbols: ['validateLoopbackUrl', 'request', 'execute', 'discover'] },
+    ],
+    unknowns: ['Local Ollama host configuration and host-level logging are outside this source file.'],
+  }),
+  Object.freeze({
+    id: 'opencode-cli-provider-discovery',
+    component: 'openCodeCliProvider.js',
+    operation: 'LOCAL_MODEL_AND_AUTH_METADATA_DISCOVERY',
+    network: {
+      direction: 'INDIRECT_OR_UNKNOWN',
+      destination: 'OPENCODE_CLI_CONFIGURATION',
+      observedEndpoints: [],
+      externalInternetByAdapter: 'NOT_DIRECTLY_OBSERVED',
+    },
+    process: { spawn: true, commands: ['opencode models', 'opencode auth list'], shell: false },
+    filesystem: { directWrites: false, indirectCliReads: 'UNKNOWN' },
+    credentials: {
+      providerCredentialRead: 'AUTH_METADATA_ONLY_VIA_CLI_OUTPUT',
+      secretMaterialRetainedByAdapter: false,
+      rawCliOutputRetained: false,
+    },
+    data: { discovery: 'MODEL_IDS_AND_PROVIDER_AUTHENTICATED_BOOLEAN_METADATA' },
+    cost: 'NO_INFERENCE_EXECUTION_IN_THIS_ADAPTER',
+    publication: false,
+    sourceRefs: [
+      { path: 'galaxy-vnext/agents/engineering/openCodeCliProvider.js', symbols: ['discoverModels', 'discoverAuth'] },
+    ],
+    unknowns: ['OpenCode CLI internal network, storage, telemetry, and credential handling are not established by this adapter.'],
+  }),
+  Object.freeze({
+    id: 'opencode-agent-adapter',
+    component: 'openCodeAgentAdapter.js',
+    operation: 'TASK_SCOPED_AGENT_EXECUTION',
+    network: {
+      direction: 'OUTBOUND',
+      destination: 'CONFIGURED_LOOPBACK_OPENCODE_SERVER',
+      observedEndpoints: ['/api/session', '/api/session/active', '/api/session/{id}'],
+      externalInternetByAdapter: 'INDIRECT_VIA_OPENCODE_SERVICE_OR_CHILD_PROCESS',
+    },
+    process: { spawn: true, command: 'CONFIGURED_OPENCODE_EXECUTABLE', shell: false },
+    filesystem: {
+      directWrites: true,
+      paths: ['TASK_WORKSPACE/.opencode/config.json'],
+      temporaryConfigWriteAndRename: true,
+      mode: 'RESTRICTED_FILE_MODE',
+    },
+    credentials: {
+      providerCredentialRead: 'SERVICE_CONFIGURATION',
+      authorizationHeaderForwarded: true,
+      rawCredentialLoggingObserved: false,
+    },
+    data: {
+      discovery: 'NONE',
+      inference: 'TASK_AND_RESUME_CONTEXT_SENT_TO_OPENCODE_AGENT',
+      workspaceScopeConfig: true,
+    },
+    cost: 'PROVIDER_COST_DEPENDS_ON_OPENCODE_ROUTING_AND_ACCOUNT',
+    publication: false,
+    sourceRefs: [
+      { path: 'galaxy-vnext/agents/engineering/openCodeAgentAdapter.js', symbols: ['resolveOpenCodeService', 'installScopedConfig', 'run', 'request'] },
+    ],
+    unknowns: ['Actual provider, model hosting, account billing, retention, region, and service-side tools depend on runtime configuration.'],
+  }),
+  Object.freeze({
+    id: 'internet-model-discovery',
+    component: 'internetModelDiscovery.js',
+    operation: 'PUBLIC_CATALOG_DISCOVERY',
+    network: {
+      direction: 'OUTBOUND',
+      destination: 'FIXED_PUBLIC_MODEL_AND_PROVIDER_CATALOG_URLS',
+      observedEndpoints: [
+        'openrouter.ai/api/v1/models',
+        'huggingface.co/api/models',
+        'huggingface.co/api/inference-providers',
+        'openrouter.ai/api/v1/providers',
+        'groq.com/api/v1/models',
+        'cerebras.ai/v1/models',
+        'mistral.ai/v1/models',
+        'together.xyz/v1/models',
+        'fireworks.ai/inference/v1/models',
+      ],
+      externalInternetByAdapter: true,
+    },
+    process: { spawn: false },
+    filesystem: {
+      directWrites: 'OPTIONAL_CONFIGURED_INVENTORY_FILE',
+      atomicTemporaryWriteAndRename: true,
+    },
+    credentials: { providerCredentialRead: false, catalogAuthenticationMayBeRequired: true },
+    data: { discovery: 'PUBLIC_CATALOG_METADATA_ONLY', inference: false },
+    cost: 'NO_INFERENCE_BILLING; NETWORK_AND_CATALOG_SERVICE_COSTS_UNKNOWN',
+    publication: false,
+    sourceRefs: [
+      { path: 'galaxy-vnext/agents/engineering/internetModelDiscovery.js', symbols: ['CATALOGS', 'fetchCatalog', 'createInternetModelDiscovery', 'save'] },
+    ],
+    unknowns: ['Catalog operators may log requests; service availability, terms, and downstream provider semantics are external facts.'],
+  }),
+  Object.freeze({
+    id: 'provider-router',
+    component: 'providerRouter.js',
+    operation: 'PROVIDER_DISCOVERY_ROUTING_AND_EXECUTION_DELEGATION',
+    network: {
+      direction: 'INDIRECT_THROUGH_REGISTERED_ADAPTERS',
+      destination: 'REGISTERED_PROVIDER_ADAPTERS',
+      observedEndpoints: [],
+      externalInternetByAdapter: 'DELEGATED',
+    },
+    process: { spawn: false, adapterMaySpawn: true },
+    filesystem: {
+      directWrites: 'OPTIONAL_ROUTER_STATE_FILE',
+      persistedData: ['MODEL_METADATA', 'EXECUTION_HISTORY'],
+      atomicTemporaryWriteAndRename: true,
+    },
+    credentials: { providerCredentialRead: 'DELEGATED_TO_ADAPTERS', secretLoggingObserved: false },
+    data: { discovery: 'PROVIDER_MODEL_METADATA', inference: 'PROMPT_AND_TASK_DELEGATED_TO_ADAPTER' },
+    cost: 'UNKNOWN_AND_PROVIDER_DEPENDENT',
+    publication: false,
+    sourceRefs: [
+      { path: 'galaxy-vnext/agents/engineering/providerRouter.js', symbols: ['register', 'discover', 'run', 'persist'] },
+    ],
+    unknowns: ['Actual network, cost, and data effects depend on the registered adapter implementation and configuration.'],
+  }),
+  Object.freeze({
+    id: 'routed-opencode-agent-adapter',
+    component: 'routedOpenCodeAgentAdapter.js',
+    operation: 'PROVIDER_SELECTION_AND_TASK_DELEGATION',
+    network: {
+      direction: 'INDIRECT_THROUGH_ROUTER_AND_AGENT_ADAPTER',
+      destination: 'SELECTED_PROVIDER_AND_OPENCODE_ADAPTER',
+      observedEndpoints: [],
+      externalInternetByAdapter: 'DELEGATED',
+    },
+    process: { spawn: false, delegatedAdapterMaySpawn: true },
+    filesystem: { directWrites: false, delegatedAdapterMayWriteWorkspaceConfig: true },
+    credentials: { accountBinding: 'OPTIONAL_ACCOUNT_REFERENCE', secretMaterialHandledByBoundAdapter: true },
+    data: { inference: 'TASK_AND_RESUME_CONTEXT_FORWARDED_TO_SELECTED_ADAPTER' },
+    cost: 'UNKNOWN_AND_ACCOUNT_PROVIDER_DEPENDENT',
+    publication: false,
+    sourceRefs: [
+      { path: 'galaxy-vnext/agents/engineering/routedOpenCodeAgentAdapter.js', symbols: ['run', 'forExecutionBinding', 'recordExecution'] },
+    ],
+    unknowns: ['Provider-side effects are not inspectable at this routing layer.'],
+  }),
+]);
+
+function getProviderEffectMap() {
+  return JSON.parse(JSON.stringify(INVENTORY));
+}
+
+function validateProviderEffectMap(entries = INVENTORY) {
+  if (!Array.isArray(entries) || entries.length !== INVENTORY.length) {
+    throw new TypeError('provider effect map must contain the complete bounded inventory');
+  }
+  const ids = new Set();
+  for (const entry of entries) {
+    if (!entry || typeof entry.id !== 'string' || ids.has(entry.id) ||
+        typeof entry.component !== 'string' || !entry.network || !entry.process ||
+        !entry.filesystem || !entry.credentials || !entry.data ||
+        !Array.isArray(entry.sourceRefs) || !entry.sourceRefs.length ||
+        !Array.isArray(entry.unknowns) || !entry.unknowns.length ||
+        typeof entry.publication !== 'boolean') {
+      throw new TypeError('provider effect map entry is incomplete or duplicated');
+    }
+    ids.add(entry.id);
+  }
+  return {
+    label: LABEL,
+    authorityConclusion: 'NO_AUTHORITY_CREATED_OR_TESTED',
+    enforcement: 'NONE_INVENTORY_ONLY',
+    entryCount: entries.length,
+    completeAgainstDeclaredInventory: true,
+  };
+}
+
+module.exports = { getProviderEffectMap, validateProviderEffectMap, NON_AUTHORITATIVE: LABEL };
