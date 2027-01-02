@@ -316,8 +316,10 @@ async function main() {
       'engineering planner receives the persisted team proposal');
     assert.deepEqual(workerTeamPlan, teamPlan,
       'execution worker receives the persisted team proposal in its resume context');
-    assert.equal(verificationCalls, checksBeforeFailure + 1);
-    assert.equal(reviewCalls, reviewsBeforeFailure + 1);
+    assert.equal(verificationCalls, checksBeforeFailure + 2,
+      'independent and team-context tasks each pass the verification pipeline');
+    assert.equal(reviewCalls, reviewsBeforeFailure + 2,
+      'independent and team-context tasks each pass independent review');
     assert.equal(controller.stop().status, 'STOPPED');
     ledger.add(task('controller-restart', 'src/cancel.txt'));
     ledger.transition('controller-restart', 'ASSIGNED', {
