@@ -46,7 +46,8 @@
     "test:dev009-sandbox-architecture": "node tests/dev009-sandbox-architecture-parallel.js",
     "test:a1-persistence-order": "node tests/a1-generator-persistence-order.js",
     "test:a1-targeted": "node tests/a1-source-extraction-unit.js && node tests/a1-lifecycle-rejected-path.js && node tests/a1-child-process-persistence.js && node tests/a1-generator-persistence-order.js && node tests/a1-generate-return-contract.js",
-    "test:phase5-0c": "node tests/phase5-0-c-evaluation.js && node tests/phase5-0c-evaluation.js && node tests/phase5-0c-evaluation-store-hardening.js"
+    "test:phase5-0c": "node tests/phase5-0-c-evaluation.js && node tests/phase5-0c-evaluation.js && node tests/phase5-0c-evaluation-store-hardening.js",
+    "test:phase5-0d": "node tests/phase5-0d-sandbox.js"
   },
   "engines": {
     "node": ">=18"
