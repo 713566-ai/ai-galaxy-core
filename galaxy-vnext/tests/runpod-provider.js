@@ -1,9 +1,13 @@
 'use strict';
 
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const assert = require('node:assert/strict');
 const { createRunPodProvider, normalizeContent, MAX_RESPONSE_BYTES } = require('../agents/engineering/runpodProvider');
 const { createProviderRouter } = require('../agents/engineering/providerRouter');
 const { resolveModelRoute, RUNPOD_PROVIDER_ID } = require('../agents/engineering/engineeringRuntimeFactory');
+const { createInferenceResultStore } = require('../agents/engineering/inferenceResultStore');
 
 function response(body, status = 200) {
   const raw = typeof body === 'string' ? body : JSON.stringify(body);
@@ -40,7 +44,9 @@ async function main() {
   const models = await provider.discover();
   assert.deepEqual(models.map((model) => model.id), ['galaxy-model']);
   assert.equal(models[0].inferenceVerified, null, 'discovery is not inference evidence');
-  const router = createProviderRouter();
+  const resultStorePath = path.join(os.tmpdir(), `runpod-provider-results-${process.pid}-${Date.now()}.json`);
+  const resultStore = createInferenceResultStore(resultStorePath);
+  const router = createProviderRouter({ inferenceResultStore: resultStore });
   router.register(provider, 10);
   await router.discover();
   const result = await router.run({ taskId: 'runpod-test', title: 'test inference' }, 'bounded test prompt', ['completion']);
@@ -57,6 +63,8 @@ async function main() {
   assert.equal(result.jobStatus, 'COMPLETED');
   assert.equal(router.history().at(-1).backendJobId, 'job-1');
   assert.equal(router.history().at(-1).backendJobStatus, 'COMPLETED');
+  assert.equal(resultStore.get(result.attemptId).backendJobId, 'job-1');
+  assert.equal(resultStore.get(result.attemptId).backendJobStatus, 'COMPLETED');
   const route = resolveModelRoute({ taskId: 'route-test', workflowState: {} }, [
     { providerId: 'runpod', modelId: 'galaxy-model', priority: 50, inferenceVerified: true },
   ]);
@@ -140,6 +148,35 @@ async function main() {
   );
   assert.equal(oversizedBodyCancelled, true, 'oversized response stream must be cancelled');
 
+  let routerTimeoutCancellationConfirmed = false;
+  const routerTimeoutProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
+    timeoutMs: 1000, pollIntervalMs: 50, cancelTimeoutMs: 500,
+    fetch: async (url) => {
+      if (url.endsWith('/run')) return response({ id: 'router-timeout-job', status: 'IN_QUEUE' });
+      if (url.endsWith('/status/router-timeout-job')) {
+        return response({ id: 'router-timeout-job', status: 'IN_PROGRESS' });
+      }
+      if (url.endsWith('/cancel/router-timeout-job')) {
+        routerTimeoutCancellationConfirmed = true;
+        return response({ id: 'router-timeout-job', status: 'CANCELLED' });
+      }
+      throw new Error(`unexpected router-timeout URL: ${url}`);
+    },
+  });
+  const routerTimeout = createProviderRouter({ timeoutMs: 150, abortGraceMs: 1000 });
+  routerTimeout.register(routerTimeoutProvider);
+  await routerTimeout.discover();
+  const routerTimeoutResult = await routerTimeout.run(
+    { title: 'outer timeout cancellation' }, 'prompt', ['completion'],
+  );
+  assert.equal(routerTimeoutResult.status, 'RETRY_WAIT');
+  assert.equal(routerTimeoutResult.errors[0].errorClass, 'timeout');
+  assert.equal(routerTimeoutResult.errors[0].details.jobId, 'router-timeout-job');
+  assert.equal(routerTimeoutResult.errors[0].details.backendCancellationConfirmed, true);
+  assert.equal(routerTimeoutCancellationConfirmed, true,
+    'Provider Router must await adapter abort cleanup before recording timeout');
+
   const rateLimited = createRunPodProvider({
     endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
     fetch: async () => response({ error: 'rate limited' }, 429),
@@ -157,6 +194,7 @@ async function main() {
   assert.throws(() => createRunPodProvider({
     endpointId: 'valid', apiKey: 'secret', modelId: 'm', timeoutMs: 10,
   }), /timeoutMs/);
+  fs.rmSync(resultStorePath, { force: true });
   console.log('RunPod provider: ok (mocked HTTP; no paid endpoint invoked)');
 }
 
