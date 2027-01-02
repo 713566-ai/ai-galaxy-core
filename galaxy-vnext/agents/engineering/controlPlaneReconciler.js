@@ -375,6 +375,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   const evidenceScan = importMetadata.evidenceArtifactScan || {
     status: 'NOT_CONFIGURED', artifactsScanned: 0, bytesScanned: 0, skipped: [], candidates: [],
   };
+  const evidenceMigrationPlan = importMetadata.evidenceMigrationPlan ||
+    migrateEvidenceCandidates(evidenceScan.candidates || [], importMetadata.evidenceRoot || null);
   const evidenceByFeature = new Map();
   for (const candidate of evidenceScan.candidates || []) {
     if (!evidenceByFeature.has(candidate.featureId)) evidenceByFeature.set(candidate.featureId, []);
@@ -520,6 +522,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       total + item.subsystemStatusCandidates.length, 0),
     explicitEvidenceArtifactCandidateCount: featureRecords.reduce((total, item) =>
       total + item.explicitEvidenceArtifactCandidates.length, 0),
+    evidenceMigrationCandidateCount: evidenceMigrationPlan.recordCount,
+    evidenceMigrationAcceptedCount: evidenceMigrationPlan.acceptedCount,
     subsystemCount: dependencyRecords.length,
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
@@ -537,6 +541,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     features: featureRecords,
     dependencies: dependencyRecords,
     evidenceArtifactScan: clone(evidenceScan),
+    evidenceMigrationPlan: clone(evidenceMigrationPlan),
     gaps,
     authorityBoundary: {
       canonicalSourcesAreReadOnly: true,
@@ -580,6 +585,7 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
       );
       return reconcileArchitecture(imported.canonicalArchitecture, {
         ...imported,
+        evidenceRoot: resolvedEvidenceRoot,
         evidenceArtifactScan,
       });
     },
