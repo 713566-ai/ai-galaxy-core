@@ -153,13 +153,25 @@ async function main() {
     // A failed inference must never advance the engineering controller.
     // Otherwise a task can execute without the provider result it depends on.
     let failedControllerSteps = 0;
+    let inferenceCalls = 0;
+    let fakeNow = Date.now();
     const failedGatewaySchedulerOptions = {
       providerRouter: gatewayRouter,
       inferenceGateway: {
         async submitInference() {
-          const error = new Error('provider quota exhausted');
-          error.code = 'provider.quota_exhausted';
-          throw error;
+          inferenceCalls += 1;
+          if (inferenceCalls === 1) {
+            const error = new Error('provider quota exhausted');
+            error.code = 'provider.quota_exhausted';
+            throw error;
+          }
+          return {
+            status: 'SUCCEEDED',
+            providerId: 'scheduler-gateway',
+            modelId: 'scheduler-model',
+            responseRef: 'retry-response-ref',
+            responseHash: 'a'.repeat(64),
+          };
         },
       },
       controller: {
@@ -174,20 +186,42 @@ async function main() {
       checkpointManager,
       statePath: path.join(root, 'failed-inference-scheduler.json'),
       intervalMs: 0,
+      inferenceRetryBaseMs: 1000,
+      inferenceRetryMaxMs: 4000,
+      now: () => fakeNow,
     };
     const failedScheduler = createAutonomousProviderScheduler(failedGatewaySchedulerOptions);
     const failedCycle = await failedScheduler.start();
     assert.equal(failedControllerSteps, 0);
+    assert.equal(inferenceCalls, 1);
     assert.equal(failedCycle.tasksProcessed[0].state, 'inference_failed');
     assert.equal(failedCycle.after.activeTaskIds.includes('failed-inference-task'), true);
     assert.equal(failedCycle.after.completedTaskIds.includes('failed-inference-task'), false);
     assert.equal(failedCycle.errors[0].code, 'provider.quota_exhausted');
+    const retryAt = Date.parse(failedCycle.after.activeTaskBindings['failed-inference-task'].nextInferenceAt);
+    assert.equal(retryAt, fakeNow + 1000);
     await failedScheduler.stop();
     const failedRecoveryScheduler = createAutonomousProviderScheduler(failedGatewaySchedulerOptions);
     const failedRecovery = failedRecoveryScheduler.recover();
     assert.equal(failedRecovery.activeTaskIds.includes('failed-inference-task'), true);
     assert.equal(failedRecovery.completedTaskIds.includes('failed-inference-task'), false);
+    assert.equal(failedRecovery.activeTasks['failed-inference-task'].nextInferenceAt,
+      new Date(retryAt).toISOString());
     assert.equal(failedControllerSteps, 0);
+
+    const deferredCycle = await failedRecoveryScheduler.runCycle('retry-backoff-not-due');
+    assert.equal(deferredCycle.tasksProcessed[0].state, 'retry_wait');
+    assert.equal(inferenceCalls, 1, 'backoff must prevent another provider request before retryAt');
+    assert.equal(failedControllerSteps, 0, 'controller must remain blocked while inference is in retry wait');
+
+    fakeNow = retryAt;
+    const retriedCycle = await failedRecoveryScheduler.runCycle('retry-backoff-due');
+    assert.equal(inferenceCalls, 2);
+    assert.equal(failedControllerSteps, 1);
+    assert.equal(retriedCycle.tasksProcessed[0].state, 'completed');
+    assert.equal(retriedCycle.after.completedTaskIds.includes('failed-inference-task'), true);
+    assert.equal(retriedCycle.after.activeTaskIds.includes('failed-inference-task'), false);
+    await failedRecoveryScheduler.stop();
 
     const trace = {
       traceKind: 'autonomous-provider-scheduler',
