@@ -63,7 +63,8 @@ SHARED-INFRA (identity, policy, security, data/event, resources, ops)
        ├── HUMAN-AI (human customers/owners/partners, with consent)
        └── SELF-DEV (approved sustainable reinvestment into development)
 
-AGENT-FACTORY → AGENT-CIV and SWARM (created/versioned populations/teams)
+CREATES: AGENT-FACTORY -> AGENT-CIV
+CREATES: AGENT-FACTORY -> SWARM
 META-EVOL → proposals for any subsystem (never direct authority)
 SELF-DEV → coordinates tasks for every domain (not a runtime domain owner)
 ```
