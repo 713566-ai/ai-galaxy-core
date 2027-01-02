@@ -445,6 +445,9 @@ assert.equal(contradictoryDependencyReport.summary.dependencyNegationGraphConfli
 assert.ok(contradictoryDependencyReport.gaps.some((item) =>
   item.kind === 'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION' &&
   item.subjectId === 'GAL-CORE'));
+assert.equal(contradictoryDependencyReport.summary.blockingGapCount,
+  first.summary.blockingGapCount + 1,
+  'dependency negation contradictions must contribute to blocking gap totals');
 assert.ok(first.gaps.some((item) => item.id === 'feature-contract:F-CORE-001'));
 assert.ok(first.gaps.some((item) => item.id === 'feature-evidence:F-CORE-001'));
 assert.ok(first.gaps.some((item) => item.id === 'dependency-mismatch:GAL-NET'));
