@@ -531,3 +531,10 @@ or `git push` was performed.
 - Added a per-ref GitHub Actions concurrency group for the Domain 4/Network workflow; newer commits cancel superseded runs on the same ref instead of running several full integration suites concurrently.
 - Removed duplicate path filters and raised the authenticated path-probe test timeout from 500 ms to 1,500 ms. The probe interval and two-miss failure threshold are unchanged; production network behavior is not altered.
 - The latest full workflow exposed a path-liveness test timeout while multiple full workflows were running concurrently. This is treated as CI contention until the serialized rerun confirms otherwise; no production transport defect is claimed from the test failure alone.
+
+
+## 2027-01-02 — Controller task identity fencing
+
+- Engineering Controller now accepts an optional expected task ID and returns `TASK_SELECTION_MISMATCH` before any step/worker side effect if its priority selector chooses a different task.
+- Autonomous Provider Scheduler passes the inferred task ID into the controller, records selection mismatches as errors without claiming completion, and stops processing the cycle on inference failure or retry wait. This prevents a later task's successful inference from accidentally advancing an earlier failed task.
+- Added regressions proving mismatched controller selection does not increment the step count or dispatch a worker, and scheduler passes the expected task identity.
