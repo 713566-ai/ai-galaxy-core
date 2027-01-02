@@ -28,9 +28,6 @@ on:
       - "galaxy-vnext/tests/network-stun.js"
       - "galaxy-vnext/tests/network-runtime-relay-config.js"
       - "galaxy-vnext/tests/network-path-liveness.js"
-      - "galaxy-vnext/tests/network-stun.js"
-      - "galaxy-vnext/tests/network-runtime-relay-config.js"
-      - "galaxy-vnext/tests/network-path-liveness.js"
       - "galaxy-vnext/tests/network-lan-discovery.js"
       - "galaxy-vnext/tests/network-transport-recovery.js"
       - "galaxy-vnext/tests/network-swarm-node-bridge.js"
@@ -61,6 +58,10 @@ on:
       - "galaxy-vnext/tests/phase7-4-domain4-galaxy-net-integration.js"
       - "galaxy-vnext/package.json"
       - ".github/workflows/galaxy-domain4-network.yml"
+
+concurrency:
+  group: galaxy-domain4-network-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
