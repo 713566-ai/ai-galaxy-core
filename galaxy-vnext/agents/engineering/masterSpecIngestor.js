@@ -357,7 +357,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
       if (!declaration) continue;
       if (inFence) {
         const fencedExplicit = declaration.match(
-          /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
+          /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH|PROPOSES_TO|COORDINATES)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*(ALL_SUBSYSTEMS|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
         if (fencedExplicit) {
           const [, relationshipType, left, right] = fencedExplicit;
           const targetScope = right === 'ALL_SUBSYSTEMS' ? right : null;
@@ -434,7 +434,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
         continue;
       }
       const explicit = declaration.match(
-      /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
+      /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH|PROPOSES_TO|COORDINATES)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*(ALL_SUBSYSTEMS|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
     if (explicit) {
       const [, relationshipType, left, right] = explicit;
       const targetScope = right === 'ALL_SUBSYSTEMS' ? right : null;
