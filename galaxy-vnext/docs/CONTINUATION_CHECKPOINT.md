@@ -583,3 +583,33 @@ or `git push` was performed.
 - Preserve missing/unbound evidence as unresolved proposal-only gaps.
 - Keep canonical documents, FEATURE_REGISTRY, APPROVED_SUITES, protected
   manifests, SimulationKernel/WorldState and GAL-NET boundaries unchanged.
+
+## DEV-008 R2.3-A — Status and evidence candidate ingestion
+
+- Extended `controlPlaneReconciler` to preserve canonical subsystem status
+  claims as `SUBSYSTEM_ONLY` candidates. They remain unbound to feature-level
+  implementation evidence and cannot advance feature lifecycle.
+- Added bounded, read-only structured JSON evidence discovery under
+  `galaxy-vnext/evidence/`. Only explicit feature ID fields are accepted;
+  narrative mentions are ignored. Each candidate records artifact SHA-256,
+  JSON pointers, declared status signals and known/unknown feature-ID class.
+- Symlinks are not followed. File-count, per-file size, total-byte and JSON
+  traversal limits are bounded; malformed/oversized artifacts are surfaced as
+  skipped rather than accepted.
+- Every discovered candidate remains `NOT_VERIFIED_BY_DISCOVERY`. A declared
+  `VERIFIED`/PASS signal is preserved as a claim only, not proof. Existing
+  subsystem-level status rows remain distinct.
+- The initial scanner implementation exposed a JSON-pointer escaping defect
+  (`ReferenceError: g is not defined`) in CI. It was fixed and the corrected
+  code passed the subsequent full workflow.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271374647
+  commit `695d6e6335252747d857d5796201fa9c6e7e4195`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C 16/16;
+  5.0-D 20/20; 5.0-E 21/21; 5.0-F 33/33; control-plane reconciliation step passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-3a-status-evidence-candidates.json`.
+- This is partial ingestion, not evidence verification or DEV-008 acceptance.
+  Next work is schema/provenance validation and migration of explicitly bound
+  feature evidence, with all candidates remaining unverified until independent
+  acceptance.
+
