@@ -244,6 +244,18 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
         [record.registrySource].filter(Boolean),
       ));
     }
+    if (record.explicitEvidenceArtifactCandidates.length) {
+      gaps.push(gap(
+        `feature-evidence-candidate:${feature.id}`,
+        'FEATURE_EVIDENCE_CANDIDATE_REQUIRES_VERIFICATION',
+        feature.id,
+        'Structured evidence artifacts explicitly reference this feature, but discovery alone does not verify their claims or authorize lifecycle advancement.',
+        record.explicitEvidenceArtifactCandidates.map((item) => ({
+          document: item.artifactPath,
+          digest: item.artifactDigest,
+        })),
+      ));
+    }
   }
 
   for (const subsystem of subsystems) {
