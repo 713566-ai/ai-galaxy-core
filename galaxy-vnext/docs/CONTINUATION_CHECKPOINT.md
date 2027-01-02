@@ -406,3 +406,19 @@ or `git push` was performed.
   on commit `1a1f1e4b5f7a3253e26ecc4fa9b3e2aa47a767c0`: SUCCESS, including
   canonical VNext, composition, Agent Factory/Swarm, GAL-NET transport and all
   Domain 11 suites including path liveness and restart recovery.
+
+
+## GAL-NET relay resource-bound hardening
+
+- RelayForwarder now bounds peer rate state to 4,096 authenticated peer
+  identities and expires buckets at the 60-second fixed-window boundary.
+  New peers fail closed when the table is full; active rate state is not
+  evicted. Concurrent authorization/forwarding work is capped at 1,024
+  in-flight packets. Health exposes the in-flight count.
+- Tests verify table saturation, overflow rejection, expiry reclamation and
+  in-flight rejection before authorization or forwarding.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294634751 on commit `6184696ac4201527c2038c0940d539448e784d48`: SUCCESS, including the
+  canonical Galaxy VNext suite, composition/civilization, Agent Factory/Swarm,
+  Domain 4 transport and Domain 11 authenticated discovery/persistence.
+- This is relay resource hardening only. It does not implement onion routing,
+  anonymity or VPN tunneling. PR #16 remains open and stacked on PR #12.

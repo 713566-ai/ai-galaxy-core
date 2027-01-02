@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DOMAIN-4",
+  "component": "GAL-NET RelayForwarder",
+  "stage": "RELAY_RESOURCE_BOUNDS",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "work/galnet-relay-resource-bounds-2027-01-02",
+  "testedCommit": "6184696ac4201527c2038c0940d539448e784d48",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53294634751,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294634751",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "network/relayForwarder.js",
+    "maxTrackedPeerRateBuckets": 4096,
+    "rateWindowMs": 60000,
+    "maxInFlightPackets": 1024,
+    "overflowPolicy": "Reject new peer identities while the fixed-window table is full; do not evict active rate state.",
+    "healthFields": [
+      "trackedPeers",
+      "inFlight"
+    ],
+    "protocolSemantics": "Opaque relay forwarding only; no onion or VPN claim."
+  },
+  "tests": {
+    "file": "tests/relay-forwarder.js",
+    "assertions": [
+      "Rate table fills to the configured bound.",
+      "Overflow peer is rejected.",
+      "Expired buckets are reclaimed after 60 seconds.",
+      "In-flight saturation rejects before authorization/forwarding.",
+      "Full Galaxy VNext, Domain 4 transport and Domain 11 workflows pass."
+    ]
+  },
+  "limitations": [
+    "Relay metadata remains visible to relays.",
+    "Current origin-to-destination SecureChannel handshake is direct.",
+    "No onion routing, anonymity or IP tunneling is implemented."
+  ]
+}
