@@ -34,9 +34,57 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
+      - name: Exclude unconfigured legacy gitlinks from ephemeral CI index
+        shell: bash
+        run: |
+          configured_paths=""
+          if [[ -f .gitmodules ]]; then
+            configured_paths="$(git config -f .gitmodules --get-regexp '^submodule\\..*\\.path      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+      - name: Run kernel and integrated regression suite
+        working-directory: galaxy-vnext
+        run: npm test
+      - name: Run targeted A1 adapter lifecycle regressions
+        working-directory: galaxy-vnext
+        run: npm run test:a1-targeted
+      - name: Run Technology Intelligence Stage 5.0-C evaluation regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0c
+      - name: Run Technology Intelligence Stage 5.0-D sandbox regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0d
+      - name: Run Technology Intelligence Stage 5.0-E DevAgent integration regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0e
+      - name: Run Technology Intelligence Stage 5.0-F controlled adoption regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0f
+      - name: Run DEV-008 R2.2 control-plane reconciliation regressions
+        working-directory: galaxy-vnext
+        run: npm run test:engineering-r2-2
+      - name: Syntax-check opt-in live CI verifier
+        working-directory: galaxy-vnext
+        run: node --check tests/engineering-public-github-actions-live.js
+      - name: Live public GitHub Actions evidence verification (opt-in)
+        if: github.event_name == 'workflow_dispatch' && inputs.live_public_ci_verifier
+        working-directory: galaxy-vnext
+        env:
+          GALAXY_LIVE_CI_VERIFIER: "1"
+          GALAXY_CI_WORKFLOW_PATH: ".github/workflows/galaxy-vnext-ci.yml"
+        run: node tests/engineering-public-github-actions-live.js
+ 2>/dev/null | awk '{print $2}' || true)"
+          fi
+          while read -r mode object stage path; do
+            if [[ "$mode" == "160000" ]] && ! grep -Fxq -- "$path" <<< "$configured_paths"; then
+              echo "Exclude unconfigured gitlink from ephemeral CI index: $path"
+              git update-index --force-remove -- "$path"
+            fi
+          done < <(git ls-files --stage)
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "22"
       - name: Run kernel and integrated regression suite
