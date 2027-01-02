@@ -1070,8 +1070,44 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     });
   }
 
-  const interactionRows = tables(interaction).flatMap((table) => table.rows)
-    .filter((row) => row.producer && row.consumer)
+  const interactionTables = tables(interaction).filter((table) =>
+    table.headers.includes('producer') && table.headers.includes('consumer'));
+  if (!interactionTables.length) findings.push({
+    id: 'interaction.table_missing',
+    severity: 'blocking_for_interaction_integrity',
+    status: 'unresolved',
+    evidence: [{ document: interactionPath, digest: sourceDocuments[interactionPath] }],
+    conclusion: 'The canonical Interaction Map has no table with producer and consumer columns.',
+  });
+  for (const table of interactionTables) {
+    for (const row of table.malformedRows) findings.push({
+      id: `interaction.malformed_row.line-${row.sourceLine}`,
+      severity: 'blocking_for_interaction_integrity',
+      status: 'unresolved',
+      evidence: [{
+        document: interactionPath, line: row.sourceLine,
+        expectedCellCount: row.expectedCellCount, actualCellCount: row.actualCellCount,
+        raw: row.raw, digest: sourceDocuments[interactionPath],
+      }],
+      conclusion: 'A canonical Interaction Map row has a malformed cell count and was not interpreted.',
+    });
+  }
+  const allInteractionRows = interactionTables.flatMap((table) => table.rows);
+  for (const row of allInteractionRows.filter((item) =>
+    !cleanCell(item.producer) || !cleanCell(item.consumer))) findings.push({
+    id: `interaction.endpoint_missing.line-${row.sourceLine}`,
+    severity: 'blocking_for_interaction_integrity',
+    status: 'unresolved',
+    evidence: [{
+      document: interactionPath, line: row.sourceLine,
+      producer: cleanCell(row.producer) || null,
+      consumer: cleanCell(row.consumer) || null,
+      digest: sourceDocuments[interactionPath],
+    }],
+    conclusion: 'A canonical Interaction Map row is missing a producer or consumer endpoint.',
+  });
+  const interactionRows = allInteractionRows
+    .filter((row) => cleanCell(row.producer) && cleanCell(row.consumer))
     .map((row) => ({
       producer: cleanCell(row.producer),
       contract: cleanCell(row['contract-data']),
