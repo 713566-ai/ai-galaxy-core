@@ -378,6 +378,13 @@ const INVENTORY = Object.freeze([
   }),
 ]);
 
+function stableStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  return `{${Object.keys(value).sort().map((key) =>
+    `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+}
+
 function getProviderEffectMap() {
   return JSON.parse(JSON.stringify(INVENTORY));
 }
@@ -406,6 +413,9 @@ function validateProviderEffectMap(entries = INVENTORY) {
   if (ids.size !== expectedIds.size ||
       Array.from(expectedIds).some((id) => !ids.has(id))) {
     throw new TypeError('provider effect map does not match the declared inventory');
+  }
+  if (stableStringify(entries) !== stableStringify(INVENTORY)) {
+    throw new TypeError('provider effect map content differs from the source-reviewed declaration');
   }
   return {
     label: LABEL,
