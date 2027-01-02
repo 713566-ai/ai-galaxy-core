@@ -283,7 +283,9 @@ function createRunPodProvider(options = {}) {
         error.details.backendCancellationConfirmed = cancellationConfirmed;
       }
       if (controller.signal.aborted || error && error.name === 'AbortError') {
-        const cancelledByCaller = Boolean(upstreamSignal && upstreamSignal.aborted);
+        const abortReason = upstreamSignal && upstreamSignal.reason;
+        const cancelledByCaller = Boolean(upstreamSignal && upstreamSignal.aborted &&
+          !(abortReason && abortReason.code === 'provider.timeout'));
         throw Object.assign(new Error(cancelledByCaller
           ? 'RunPod inference was cancelled by the caller'
           : 'RunPod inference timed out'), {
