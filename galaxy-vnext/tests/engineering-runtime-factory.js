@@ -109,6 +109,7 @@ async function main() {
   fs.mkdirSync(path.join(source, 'src'), { recursive: true });
   fs.writeFileSync(path.join(source, 'src', 'one.js'), 'module.exports = 1;\n');
   const calls = [];
+  const runpodCalls = [];
   const fetch = async (url, init = {}) => {
     calls.push({ url, method: init.method || 'GET' });
     const body = url.endsWith('/api/tags')
@@ -126,6 +127,22 @@ async function main() {
     const runtime = await createEngineeringRuntime({
       sourceRoot: source, stateRoot, workspaceRoot,
       ollamaFetch: fetch,
+      env: {
+        RUNPOD_API_KEY: 'test-runpod-key',
+        RUNPOD_ENDPOINT_ID: 'runtime-endpoint',
+        RUNPOD_MODEL_ID: 'runtime-model',
+      },
+      runpodTimeoutMs: 1000,
+      runpodPollIntervalMs: 50,
+      runpodCancelTimeoutMs: 500,
+      runpodFetch: async (url, init = {}) => {
+        runpodCalls.push({ url, method: init.method || 'GET' });
+        const payload = url.endsWith('/run')
+          ? { id: 'runtime-runpod-job', status: 'IN_QUEUE' }
+          : { id: 'runtime-runpod-job', status: 'COMPLETED', output: { response: 'runtime GPU inference' } };
+        const raw = JSON.stringify(payload);
+        return { ok: true, status: 200, text: async () => raw };
+      },
       internetDiscoveryFetch: async () => ({ ok: false, status: 503 }),
       internetSourceResearchFetch: async (url) => ({
         ok: true, status: 200, url, headers: { get: () => 'text/html' }, text: async () => '',
@@ -182,13 +199,10 @@ async function main() {
         'shared/global OpenCode auth is excluded from Account Manager routing');
       assert.equal(providers.some((provider) => provider.providerId === 'openrouter'), false,
         'unregistered shared credentials are not a fallback route');
-      assert.deepEqual(providers.map(({ providerId, health, modelCount }) => ({
-        providerId, health, modelCount,
-      })), [{
-        providerId: OLLAMA_PROVIDER_ID,
-        health: 'available',
-        modelCount: 1,
-      }]);
+      assert.equal(providers.some((provider) => provider.providerId === OLLAMA_PROVIDER_ID &&
+        provider.health === 'available' && provider.modelCount === 1), true);
+      assert.equal(providers.some((provider) => provider.providerId === 'runpod' &&
+        provider.modelCount === 1), true, 'configured RunPod public or private endpoint is registered without provisioning');
       assert.equal(runtime.controller.workerStatus().configuredAgents[0], OPENCODE_AGENT_ID);
       assert.equal(
         runtime.providerAdapterGenerator.outputRoot,
@@ -204,6 +218,18 @@ async function main() {
       assert.equal(cycle.service.lastResult.taskGeneration.status, 'BLOCKED');
       assert.equal(cycle.service.lastResult.taskGeneration.reason, 'canonical_plan_source_set_unavailable');
       assert.equal(runtime.controller.listTasks().length, 0);
+      const runpodResult = await runtime.providerRouter.run(
+        { taskId: 'runpod-runtime-task', title: 'runtime provider integration' },
+        'runtime provider integration prompt',
+        ['completion'],
+      );
+      assert.equal(runpodResult.status, 'SUCCEEDED');
+      assert.equal(runpodResult.backendJobId, 'runtime-runpod-job');
+      assert.equal(runpodResult.backendJobStatus, 'COMPLETED');
+      assert.deepEqual(runpodCalls.map((call) => call.url), [
+        'https://api.runpod.ai/v2/runtime-endpoint/run',
+        'https://api.runpod.ai/v2/runtime-endpoint/status/runtime-runpod-job',
+      ]);
       assert.equal(calls.filter((item) => item.url.endsWith('/api/tags')).length, 1);
       assert.equal(calls.filter((item) => item.url.endsWith('/api/show')).length, 1);
       assert.equal(openCodeLaunched, false);
