@@ -249,6 +249,66 @@ function analyzeBallotScenario(input) {
   };
 }
 
+function sweepAvailability(input) {
+  requireObject(input, 'availability sweep');
+  if (!Array.isArray(input.seats) || !input.seats.length) {
+    throw new TypeError('availability sweep requires seat slots');
+  }
+  const activeIndexes = input.seats.map((seat, index) =>
+    seat.state === 'ACTIVE' ? index : -1).filter((index) => index >= 0);
+  if (activeIndexes.length > 12) {
+    throw new RangeError('availability sweep is bounded to 12 active synthetic seats');
+  }
+  const outcomesByActiveSlots = new Map();
+  let passing = 0;
+  let minimumActiveSlotsToPass = null;
+  let maximumUnavailableSlotsWhilePassing = null;
+  const scenarioCount = 2 ** activeIndexes.length;
+  for (let mask = 0; mask < scenarioCount; mask += 1) {
+    const unavailable = new Set();
+    for (let bit = 0; bit < activeIndexes.length; bit += 1) {
+      if (mask & (1 << bit)) unavailable.add(activeIndexes[bit]);
+    }
+    const seatsForScenario = input.seats.map((seat, index) =>
+      unavailable.has(index) ? { ...seat, state: 'UNAVAILABLE', vote: null } : { ...seat });
+    const result = analyzeBallotScenario({ ...input, seats: seatsForScenario });
+    const activeSlots = result.counts.activeSlots;
+    const bucket = outcomesByActiveSlots.get(activeSlots) || { scenarios: 0, passing: 0 };
+    bucket.scenarios += 1;
+    if (result.result === 'SCENARIO_PASSES_DECLARED_INPUTS') {
+      passing += 1;
+      bucket.passing += 1;
+      minimumActiveSlotsToPass = minimumActiveSlotsToPass === null
+        ? activeSlots : Math.min(minimumActiveSlotsToPass, activeSlots);
+      const unavailableCount = activeIndexes.length - activeSlots;
+      maximumUnavailableSlotsWhilePassing = maximumUnavailableSlotsWhilePassing === null
+        ? unavailableCount : Math.max(maximumUnavailableSlotsWhilePassing, unavailableCount);
+    }
+    outcomesByActiveSlots.set(activeSlots, bucket);
+  }
+  return {
+    label: LABEL,
+    authorityConclusion: 'NO_AUTHORITY_CREATED_OR_TESTED',
+    model: 'FIXED_DENOMINATOR_AVAILABILITY_SWEEP',
+    fixedDenominator: input.policy && input.policy.fixedDenominator,
+    activeSeatCountAtStart: activeIndexes.length,
+    totalScenarios: scenarioCount,
+    passingScenarios: passing,
+    blockedOrDeferredScenarios: scenarioCount - passing,
+    passingFraction: passing / scenarioCount,
+    minimumActiveSlotsToPass,
+    maximumUnavailableSlotsWhilePassing,
+    outcomesByActiveSlots: Array.from(outcomesByActiveSlots.entries())
+      .sort(([left], [right]) => left - right)
+      .map(([activeSlots, counts]) => ({ activeSlots, ...counts })),
+    limitations: [
+      'The sweep varies availability only; ballots, policy, domains, and synthetic evidence flags stay fixed.',
+      'This is a bounded scenario sample, not an operational availability forecast.',
+      'A passing scenario is not authority, legitimacy, or a protocol safety result.',
+    ],
+  };
+}
+
 function analyzeBftQuorumIntersection(input) {
   requireObject(input, 'BFT scenario');
   const n = input.replicaCount;
@@ -404,5 +464,6 @@ module.exports = {
   analyzeBallotScenario,
   analyzeBftQuorumIntersection,
   analyzeTurnover,
+  sweepAvailability,
   NON_AUTHORITATIVE: LABEL,
 };
