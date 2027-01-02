@@ -452,3 +452,27 @@ or `git push` was performed.
   congestion control. It is not an OS-level VPN/TUN. No public listener was
   enabled.
 - PR #17 remains open and stacked on PR #16.
+
+## 2027-01-02 — RunPod Serverless provider bounded-response qualification
+
+- Added an opt-in RunPod Serverless provider to the existing Engineering
+  Provider Router. Registration requires explicit `RUNPOD_API_KEY`,
+  `RUNPOD_ENDPOINT_ID` and `RUNPOD_MODEL_ID` configuration; discovery alone
+  is not treated as inference verification.
+- The adapter now reads native fetch response streams incrementally, enforces
+  the 1 MiB response limit while reading, and cancels an oversized stream
+  immediately instead of buffering the full response first.
+- Canonical `npm test` now includes the RunPod provider contract regression.
+  GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53325039883
+  on commit `7567748e649fac473cfa68a2e8a5d1735b2eeca0`: SUCCESS.
+  Integrated VNext suite 140/140; RunPod mocked HTTP contract, Domain 4,
+  Agent Factory/Swarm, Galaxy Network and Domain 11 suites passed.
+- The RunPod regression uses a mocked fetch implementation, including the
+  oversized-stream cancellation case. No paid endpoint, Pod, volume or
+  deployment was provisioned or invoked; real inference remains unverified.
+- PR #20 remains open/draft and stacked on PR #21. No merge or lifecycle
+  qualification is claimed.
+- Next: real inference requires an explicitly configured endpoint/API key and
+  user authorization for a paid request. Until then, keep RunPod opt-in and
+  keep `inferenceVerified` false until an actual inference succeeds.
