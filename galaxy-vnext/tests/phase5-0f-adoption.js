@@ -459,7 +459,7 @@ async function run() {
       // Create a second adoption on a separate file
       fs.writeFileSync(path.join(workspaceRoot, 'agents', 'other.js'), 'module.exports = 1;\n', 'utf8');
       const { adoption: ad2 } = ti.createAdoptionPlan(cp2.proposalId, {
-        filePatches: [{ path: 'agents/other.js', content: 'module.exports = 2;\n' }],
+        filePatches: [{ path: 'agents/other.js', content: 'module.exports = {\n' }],
       });
       approveFlow(ti, ad2.adoptionId, cp2);
       ti.applyApprovedChange(ad2.adoptionId, { nowMs: FIXED_NOW + 800 });
