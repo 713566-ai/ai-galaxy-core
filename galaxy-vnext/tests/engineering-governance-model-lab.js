@@ -131,6 +131,61 @@ function run() {
   });
   assert.equal(cap.checks.controllerCapRespected, false);
 
+  const reviewSeats = seats(6, { yes: 2 });
+  reviewSeats[2].vote = 'NO';
+  reviewSeats[3].vote = 'NO';
+  reviewSeats[4].vote = null;
+  reviewSeats[5].vote = null;
+  const independentReview = analyzeBallotScenario({
+    policy: {
+      lane: 'synthetic-strategic',
+      strategic: true,
+      fixedDenominator: 6,
+      quorum: 4,
+      yesThreshold: 2,
+      yesDomainFloor: 2,
+      reviewerCount: 2,
+      reviewerDomainFloor: 2,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: reviewSeats,
+    proposalRoles: {
+      authorSeatId: 'seat-3',
+      executorSeatId: 'seat-4',
+      evidenceProducerSeatIds: ['seat-2'],
+      implementerControlSeatIds: ['seat-4'],
+    },
+    reviewers: [
+      { reviewerId: 'reviewer-a', seatId: 'seat-5', blindFirstPass: true },
+      { reviewerId: 'reviewer-b', seatId: 'seat-6', blindFirstPass: false },
+    ],
+  });
+  assert.equal(independentReview.checks.reviewersIndependent, true);
+  assert.equal(independentReview.result, 'SCENARIO_PASSES_DECLARED_INPUTS');
+
+  const sharedReviewerController = analyzeBallotScenario({
+    policy: {
+      lane: 'synthetic',
+      fixedDenominator: 4,
+      quorum: 4,
+      yesThreshold: 2,
+      yesDomainFloor: 2,
+      reviewerCount: 1,
+      reviewerDomainFloor: 1,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: [
+      { ...seats(1, { yes: 1 })[0], controllerId: 'author-controller' },
+      { ...seats(1, { yes: 1 })[0], seatId: 'seat-2', domainId: 'domain-2' },
+      { ...seats(1, { yes: 0 })[0], seatId: 'seat-3', domainId: 'domain-3', controllerId: 'author-controller' },
+      { ...seats(1, { yes: 0 })[0], seatId: 'seat-4', domainId: 'domain-4' },
+    ],
+    proposalRoles: { authorSeatId: 'seat-1' },
+    reviewers: [{ reviewerId: 'reviewer-shared', seatId: 'seat-3', blindFirstPass: true }],
+  });
+  assert.equal(sharedReviewerController.checks.reviewersIndependent, false);
+  assert.equal(sharedReviewerController.diagnostics.reviewerRoleControllerOverlap, true);
+
   const bft = analyzeBftQuorumIntersection({
     replicaCount: 7,
     quorumSize: 5,
