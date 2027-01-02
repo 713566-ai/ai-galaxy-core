@@ -677,6 +677,69 @@ assert.ok(realReport.summary.subsystemSectionCandidateFeatureCount > 0,
 assert.ok(realReport.features.filter((item) => item.subsystemSectionCandidates.length > 0)
   .every((item) => item.subsystemSectionCandidates.every((candidate) =>
     candidate.candidateClass === 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT')));
+const featureReferenceClassCounts = {
+  exact: realReport.features.filter((item) => item.mappingStatus === 'EXACT_FEATURE_CONTRACT').length,
+  ambiguous: realReport.features.filter((item) => item.mappingStatus === 'AMBIGUOUS_MAPPING').length,
+  wrongSubsystem: realReport.features.filter((item) => item.mappingStatus === 'WRONG_SUBSYSTEM').length,
+  grouped: realReport.features.filter((item) => item.mappingStatus === 'GROUPED_REFERENCE').length,
+  contextual: realReport.features.filter((item) => item.mappingStatus === 'CONTEXTUAL_MENTION').length,
+  missing: realReport.features.filter((item) => item.mappingStatus === 'MISSING_SPECIFICATION').length,
+};
+assert.equal(featureReferenceClassCounts.exact, realReport.summary.exactFeatureContractCount);
+assert.equal(featureReferenceClassCounts.ambiguous, realReport.summary.ambiguousFeatureContractCount);
+assert.equal(featureReferenceClassCounts.wrongSubsystem, realReport.summary.wrongSubsystemFeatureReferenceCount);
+assert.equal(featureReferenceClassCounts.grouped, realReport.summary.groupedFeatureReferenceCount);
+assert.equal(featureReferenceClassCounts.contextual, realReport.summary.contextualFeatureMentionCount);
+assert.equal(featureReferenceClassCounts.missing, realReport.summary.missingFeatureSpecificationReferenceCount);
+for (const feature of realReport.features) {
+  const classification = feature.referenceClassification;
+  assert.ok(feature.registrySource &&
+    feature.registrySource.document === 'docs/FEATURE_REGISTRY.md' &&
+    Number.isInteger(feature.registrySource.line) && feature.registrySource.line > 0 &&
+    feature.registrySource.digest === realReport.sourceDocuments['docs/FEATURE_REGISTRY.md'],
+  `feature ${feature.featureId} must retain its canonical registry row provenance`);
+  assert.ok(feature.registryReferenceSource &&
+    feature.registryReferenceSource.document === 'docs/FEATURE_REGISTRY.md' &&
+    feature.registryReferenceSource.digest === realReport.sourceDocuments['docs/FEATURE_REGISTRY.md']);
+  assert.ok(feature.registryReferenceLines.every((line) =>
+    Number.isInteger(line) && line > 0));
+  assert.ok(feature.referenceClassificationSource &&
+    feature.referenceClassificationSource.document === 'docs/SUBSYSTEM_SPECIFICATIONS.md' &&
+    feature.referenceClassificationSource.digest ===
+      realReport.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md'],
+  `feature ${feature.featureId} reference classification must bind to the canonical specification digest`);
+  for (const field of [
+    'exactFeatureContractLines', 'groupedReferenceLines',
+    'contextualMentionLines', 'wrongSubsystemLines',
+  ]) {
+    assert.ok(Array.isArray(classification[field]) &&
+      classification[field].every((line) => Number.isInteger(line) && line > 0),
+    `feature ${feature.featureId} ${field} must retain valid source line numbers`);
+  }
+  assert.ok(feature.specificationSources.every((source) =>
+    source.document === 'docs/SUBSYSTEM_SPECIFICATIONS.md' &&
+    Number.isInteger(source.line) && source.line > 0 &&
+    source.digest === realReport.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md'] &&
+    Array.isArray(source.contractLines) && source.contractLines.length > 0 &&
+    source.contractLines.every((line) => Number.isInteger(line) && line > 0)),
+  `feature ${feature.featureId} exact contract refs must retain section/line/digest provenance`);
+  if (feature.mappingStatus === 'EXACT_FEATURE_CONTRACT') {
+    assert.ok(classification.exactFeatureContractLines.length > 0);
+    assert.equal(feature.specificationSources.length, 1);
+  } else {
+    assert.equal(feature.specificationSources.length, 0,
+      `non-exact feature ${feature.featureId} cannot acquire an exact contract source`);
+  }
+  if (feature.mappingStatus === 'GROUPED_REFERENCE') {
+    assert.ok(classification.groupedReferenceLines.length > 0);
+  }
+  if (feature.mappingStatus === 'CONTEXTUAL_MENTION') {
+    assert.ok(classification.contextualMentionLines.length > 0);
+  }
+  if (feature.mappingStatus === 'WRONG_SUBSYSTEM') {
+    assert.ok(classification.wrongSubsystemLines.length > 0);
+  }
+}
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.deepEqual(realReport.canonicalIntegrity.missingFeatureIds, ['F-EXT-METRIC-001']);
@@ -739,6 +802,60 @@ assert.ok(realReport.domainCoverage.domains.every((item) => item.nameStatus === 
 assert.equal(realReport.domainCoverage.externalExtensions.length, 1);
 assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
+const expectedCoreDomains = [
+  ['GAL-CORE', 'Galaxy Core & Simulation'],
+  ['AI-INTEL', 'AI Intelligence & Memory'],
+  ['AI-PROVIDER', 'AI Provider & Model Management'],
+  ['AGENT-CIV', 'Agent Civilization'],
+  ['AGENT-FACTORY', 'Agent Development & Evolution Factory'],
+  ['UNIVERSE', 'Universe & World Simulation'],
+  ['GAME-FACTORY', 'Game Factory & Game Civilization'],
+  ['PRODUCT-FACTORY', 'Product & Service Factory'],
+  ['ECON', 'Business & Economic Civilization'],
+  ['FIN-PLATFORM', 'International Financial Platform'],
+  ['GAL-NET', 'Galaxy Network'],
+  ['HUMAN-AI', 'Human–AI Ecosystem'],
+  ['TECH-INTEL', 'Technology Intelligence & Integration Factory'],
+  ['SWARM', 'Swarm Intelligence'],
+  ['META-EVOL', 'Meta-Evolution'],
+  ['SELF-DEV', 'Autonomous Self-Development System'],
+  ['PLATFORM', 'Platform & Developer Ecosystem'],
+  ['SHARED-INFRA', 'Shared Infrastructure, Security & Scaling'],
+].sort((a, b) => a[0].localeCompare(b[0]));
+assert.deepEqual(realReport.domainCoverage.domains.map((item) =>
+  [item.domainId, item.domainName]), expectedCoreDomains,
+'all eighteen domain IDs and names must match the canonical Master Plan register');
+const featureCoverageBySubsystem = new Map(realReport.featureSubsystemCoverage.map((item) =>
+  [item.subsystemId, item]));
+for (const domain of realReport.domainCoverage.domains) {
+  assert.equal(domain.subsystemId, domain.domainId,
+    `domain ${domain.domainId} must map only by exact canonical ID`);
+  assert.ok(domain.source && domain.source.document === 'docs/GLOBAL_MASTER_PLAN.md' &&
+    Number.isInteger(domain.source.line) && domain.source.line > 0 &&
+    domain.source.digest === realReport.sourceDocuments['docs/GLOBAL_MASTER_PLAN.md'],
+  `domain ${domain.domainId} must retain exact Master Plan row provenance`);
+  assert.ok(domain.subsystemSource &&
+    domain.subsystemSource.document === 'docs/SUBSYSTEM_CATALOG.md' &&
+    Number.isInteger(domain.subsystemSource.line) && domain.subsystemSource.line > 0 &&
+    domain.subsystemSource.digest === realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md'],
+  `domain ${domain.domainId} must retain exact subsystem catalog provenance`);
+  const subsystemCoverage = featureCoverageBySubsystem.get(domain.domainId);
+  assert.ok(subsystemCoverage, `domain ${domain.domainId} must have a subsystem coverage record`);
+  assert.deepEqual(domain.mappedFeatureIds, subsystemCoverage.mappedFeatureIds,
+    `domain ${domain.domainId} feature IDs must come from canonical feature-to-subsystem mappings`);
+  assert.equal(domain.mappedFeatureCount, subsystemCoverage.mappedFeatureCount);
+}
+assert.equal(realReport.domainCoverage.mappingBasis,
+  'Exact Global Master Plan domain ID to canonical subsystem ID equality; no alias inference.');
+assert.equal(realReport.domainCoverage.integrity.sourceRef.document,
+  'docs/GLOBAL_MASTER_PLAN.md');
+assert.equal(realReport.domainCoverage.integrity.sourceRef.digest,
+  realReport.sourceDocuments['docs/GLOBAL_MASTER_PLAN.md']);
+assert.deepEqual(realReport.domainCoverage.externalExtensions.map((item) =>
+  [item.id, item.domainName]), [[
+  'GALAXY-ECON-EXT',
+  'External Economic Activity & Autonomous Business Operations',
+]], 'GALAXY-ECON-EXT must remain a separate extension outside the eighteen core domains');
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,

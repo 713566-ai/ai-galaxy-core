@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-B",
+  "title": "Explicit 18-Domain Identity and Feature-Contract Provenance",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; NOT_INDEPENDENTLY_ACCEPTED",
+  "recordedAt": "2027-01-02T15:10:00Z",
+  "branch": "codex/dev008-r2-5b-domain-traceability-2027-01-02",
+  "headCommit": "5d23503821018dc52d1e62d2bafbcaf7fcac1fd2",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53315456181,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53315456181",
+    "conclusion": "success",
+    "event": "pull_request",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "featureRecordProvenance": {
+      "registryRowSource": true,
+      "registryReferenceLines": true,
+      "registrySourceDigest": true,
+      "specificationReferenceClassification": {
+        "exactFeatureContractLines": true,
+        "groupedReferenceLines": true,
+        "contextualMentionLines": true,
+        "wrongSubsystemLines": true
+      },
+      "classificationSourceDigest": true,
+      "exactContractSectionMetadata": {
+        "heading": true,
+        "sectionLine": true,
+        "contractLines": true,
+        "subsystemIds": true,
+        "contractKind": true
+      }
+    },
+    "domainCoverage": {
+      "all18CanonicalDomainIdsAndNamesAsserted": true,
+      "exactIdOnlyDomainToSubsystemMapping": true,
+      "sourceLineAndDigestForBothRegisters": true,
+      "featureMappingEqualityAgainstCanonicalSubsystemCoverage": true,
+      "externalExtension": "GALAXY-ECON-EXT remains separate"
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "conclusion": "success",
+    "assertions": [
+      "All 18 Global Master Plan domain IDs and names match the canonical register.",
+      "Every domain maps only by exact canonical ID to the subsystem catalog.",
+      "Each domain and subsystem row retains source line and source-document SHA-256 provenance.",
+      "Each domain's feature IDs equal the canonical feature-to-subsystem coverage record.",
+      "All 73 feature registry rows are classified exactly once across exact, ambiguous, wrong-subsystem, grouped, contextual and missing-specification classes.",
+      "Per-feature classification line references retain the FEATURE_REGISTRY and SUBSYSTEM_SPECIFICATIONS document digests.",
+      "Exact feature-contract sources retain heading, section line, contract lines, subsystem IDs and contract kind.",
+      "Non-exact classifications cannot acquire exact contract sources."
+    ],
+    "integratedKernelSuite": "121/121 passed",
+    "targetedA1": "passed",
+    "stage5c": "passed",
+    "stage5d": "passed",
+    "stage5e": "passed",
+    "stage5f": "passed",
+    "controlPlaneRegression": "passed",
+    "governanceProviderAuthorizationRegressions": "passed",
+    "livePublicVerifierStep": "skipped as opt-in"
+  },
+  "authorityBoundary": {
+    "canonicalSpecificationsChanged": false,
+    "canonicalFeatureContractsCreated": false,
+    "featureLifecyclePromoted": false,
+    "taskAdmission": false,
+    "taskExecution": false,
+    "simulationKernelWorldStateAccessed": false,
+    "protectedEvidenceManifestsChanged": false,
+    "independentAcceptance": "NOT_ESTABLISHED"
+  },
+  "limitations": [
+    "DEV-007 independent review/acceptance remains an upstream prerequisite.",
+    "Passing deterministic CI establishes regression evidence, not independent milestone acceptance.",
+    "Missing and ambiguous feature contracts remain unresolved; no contract was inferred or created."
+  ],
+  "pullRequest": {
+    "number": 19,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/pull/19",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "evidenceCommit": "07046d1a34822f4dbc98022d2b98178ca468c3f4",
+  "checkpointCommit": "4e78b9a1c63d69f5dbfebe8bb0a53698c1550533"
+}

@@ -905,3 +905,45 @@ or `git push` was performed.
 - Remaining: make multi-file restore failure recovery transactional, qualify
   the external OS-level DEV-009 runner, and preserve `osLevelSandbox=false`
   until adversarial filesystem/network/credential/process/teardown tests pass.
+
+## DEV-008 R2.5-B — Explicit 18-domain identity and provenance regression
+
+- The existing canonical ingestor extracts the explicit Global Master Plan domain register; the Control Plane reconciler maps each domain to a subsystem only by exact canonical ID and carries feature mappings from the canonical feature registry. No alias inference is permitted.
+- Added regression assertions for the complete 18-row A–R domain ID/name set, exact domain-to-subsystem ID equality, source line and SHA-256 provenance for both the Master Plan and subsystem catalog, and equality of mapped feature IDs with the canonical feature-to-subsystem coverage records.
+- Asserted GALAXY-ECON-EXT remains one separate external extension outside the eighteen core domains.
+- No canonical specifications, source implementation, protected evidence manifests, lifecycle states, task admission, or execution were changed by this test-only step.
+- GitHub Actions PR run: https://github.com/713566-ai/ai-galaxy-core/actions/runs/53314633372 — commit 615a307d08650527048b8b2aa1605e3534f3d2a8, conclusion SUCCESS. All workflow steps passed, including integrated regression, A1, Stage 5.0-C–F, DEV-008 R2.2 and governance/provider/authorization inventory checks.
+- Work is isolated on codex/dev008-r2-5b-domain-traceability-2027-01-02; draft PR #19 targets codex/a1-gap-hardening-2027-01-02 and remains unmerged.
+- Next: strengthen feature-contract traceability regression against the existing canonical classifications and provenance. Keep grouped/contextual references distinct from exact contracts; do not create missing canonical contracts, infer ownership, promote lifecycle state, or treat the report as acceptance.
+
+## DEV-008 R2.5-B — Feature-contract classification provenance
+
+- Extended Control Plane feature records to preserve the canonical ingestor's
+  exact, grouped, contextual and wrong-subsystem reference line classifications.
+  Each classification binds to the SHA-256 digest of
+  `docs/SUBSYSTEM_SPECIFICATIONS.md`; registry mention lines bind to
+  `docs/FEATURE_REGISTRY.md` and its digest.
+- Exact feature-contract references now retain their heading, section line,
+  contract line list, subsystem IDs and contract kind. The previous generic
+  source-reference projection dropped these fields; the first targeted CI
+  attempt exposed that loss, and the projection was corrected before the
+  successful run.
+- Regression checks verify all 73 canonical feature rows are classified
+  exactly once, summary counts match each class, every referenced line is
+  positive and source-bound, and non-exact classes cannot acquire exact
+  contract sources. The R2.5-B domain checks also assert all 18 canonical
+  domain IDs/names, exact-ID mapping, source provenance and feature coverage.
+- GitHub Actions PR run:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53315456181
+  commit `5d23503821018dc52d1e62d2bafbcaf7fcac1fd2`, conclusion SUCCESS.
+  Integrated suite 121/121; A1, Stage 5.0-C–F, DEV-008 R2.2 and governance,
+  provider and authorization regression steps all passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-5b-feature-contract-provenance.json`.
+- No canonical contracts/specifications, protected evidence manifests,
+  lifecycle states, task admission or execution were changed. DEV-007
+  independent acceptance and DEV-008 milestone acceptance remain open.
+- Draft PR #19 remains unmerged on
+  `codex/dev008-r2-5b-domain-traceability-2027-01-02`.
+- Next: continue the remaining DEV-008 reconciliation blockers from the
+  canonical import findings; retain unresolved dependency declarations and
+  feature contracts as explicit gaps rather than inferring or repairing them.

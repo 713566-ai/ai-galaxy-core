@@ -865,6 +865,11 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     const refs = Array.isArray(traceability.subsystemSpecifications)
       ? traceability.subsystemSpecifications : [];
     const implementation = feature.implementationEvidence || {};
+    const referenceClassification = traceability.referenceClassification || {};
+    const sourceDocuments = importMetadata.sourceDocuments || {};
+    const referenceLines = (field) => Array.isArray(referenceClassification[field])
+      ? referenceClassification[field].filter((line) => Number.isInteger(line) && line > 0).slice()
+      : [];
     const subsystemStatusCandidates = (Array.isArray(implementation.reportedSubsystemStatus)
       ? implementation.reportedSubsystemStatus : []).map((candidate) => ({
       scope: 'SUBSYSTEM_ONLY',
@@ -882,7 +887,35 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       lifecycleState: feature.lifecycleState || null,
       mappingStatus: traceability.mappingStatus || 'UNCLASSIFIED',
       registrySource: sourceRef(traceability.registry),
-      specificationSources: refs.map(sourceRef).filter(Boolean),
+      registryReferenceLines: Array.isArray(traceability.registryReferenceLines)
+        ? traceability.registryReferenceLines.filter((line) => Number.isInteger(line) && line > 0).slice()
+        : [],
+      registryReferenceSource: sourceRef({
+        document: 'docs/FEATURE_REGISTRY.md',
+        digest: traceability.registry && traceability.registry.digest,
+      }),
+      specificationSources: refs.map((item) => ({
+        ...sourceRef(item),
+        ...(Array.isArray(item.subsystemIds)
+          ? { subsystemIds: item.subsystemIds.slice().sort() } : {}),
+        ...(typeof item.heading === 'string' ? { heading: item.heading } : {}),
+        ...(Number.isInteger(item.sectionLine) && item.sectionLine > 0
+          ? { sectionLine: item.sectionLine } : {}),
+        contractLines: Array.isArray(item.contractLines)
+          ? item.contractLines.filter((line) => Number.isInteger(line) && line > 0).slice()
+          : [],
+        contractKind: typeof item.contractKind === 'string' ? item.contractKind : null,
+      })).filter((item) => item.document),
+      referenceClassification: {
+        exactFeatureContractLines: referenceLines('exactFeatureContractLines'),
+        groupedReferenceLines: referenceLines('groupedReferenceLines'),
+        contextualMentionLines: referenceLines('contextualMentionLines'),
+        wrongSubsystemLines: referenceLines('wrongSubsystemLines'),
+      },
+      referenceClassificationSource: sourceRef({
+        document: 'docs/SUBSYSTEM_SPECIFICATIONS.md',
+        digest: sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md'],
+      }),
       subsystemSectionCandidates: clone(Array.isArray(traceability.subsystemSectionCandidates)
         ? traceability.subsystemSectionCandidates : []),
       implementationEvidenceState: implementation.state || 'NOT_ESTABLISHED',
