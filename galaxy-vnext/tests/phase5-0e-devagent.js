@@ -406,8 +406,12 @@ async function run() {
       const { proposal } = ti.createChangeProposal(tasks[0].taskId, { nowMs: FIXED_NOW + 100 });
 
       assert.equal(tasks[0].provenance.knowledgeSource, 'manual');
+      assert.ok(tasks[0].detailedEvaluationId);
+      assert.match(tasks[0].evaluationInputFingerprint, /^[a-f0-9]{16}$/);
       assert.equal(proposal.sourceReferences.knowledgeId, 'manual:prov-1');
       assert.equal(proposal.sourceReferences.integrationProposalId, prop.id);
+      assert.equal(proposal.sourceReferences.detailedEvaluationId, tasks[0].detailedEvaluationId);
+      assert.equal(proposal.sourceReferences.evaluationInputFingerprint, tasks[0].evaluationInputFingerprint);
     } finally {
       rmrf(dir);
     }
