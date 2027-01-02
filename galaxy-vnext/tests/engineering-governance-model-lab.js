@@ -189,6 +189,7 @@ function run() {
   const bft = analyzeBftQuorumIntersection({
     replicaCount: 7,
     quorumSize: 5,
+    replicaIds: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'],
     certificates: [
       ['r1', 'r2', 'r3', 'r4', 'r5'],
       ['r3', 'r4', 'r5', 'r6', 'r7'],
@@ -197,6 +198,7 @@ function run() {
   assert.equal(bft.label, NON_AUTHORITATIVE);
   assert.equal(bft.theoreticalMinimumIntersection, 3);
   assert.equal(bft.intersections[0].overlap, 3);
+  assert.equal(bft.pairIntersectionsMeetBound, true);
   assert.equal(bft.protocolSafetyConclusion, 'NOT_EVALUATED_PROTOCOL_REQUIRED');
 
   const turnover = analyzeTurnover({
@@ -216,6 +218,10 @@ function run() {
 
   assert.throws(() => analyzeBftQuorumIntersection({ replicaCount: 7, quorumSize: 8 }),
     /invalid/);
+  assert.throws(() => analyzeBftQuorumIntersection({
+    replicaCount: 7, quorumSize: 5, replicaIds: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'],
+    certificates: [['x1', 'x2', 'x3', 'x4', 'x5']],
+  }), /outside the fixed set/);
   assert.throws(() => analyzeTurnover({
     initialSeats: ['seat-a'], maxReplacementFractionPerEpoch: 0.5,
     epochs: [{ replacements: [{ from: 'seat-a', to: 'seat-b' }, { from: 'seat-a', to: 'seat-c' }] }],
