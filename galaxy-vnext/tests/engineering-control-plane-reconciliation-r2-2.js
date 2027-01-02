@@ -182,6 +182,24 @@ const architecture = {
       sourceRef: { document: 'docs/ACCEPTANCE_MATRIX.md', line: 66, digest: 'e'.repeat(64) },
     },
   ],
+  interactions: [
+    {
+      producer: 'GAL-CORE SimulationKernel',
+      consumer: 'GAL-NET Galaxy Network',
+      contract: 'Committed event transport proposal',
+      authorityRule: 'GAL-NET remains independent of Kernel.',
+      endpointSubsystemIds: ['GAL-CORE', 'GAL-NET'],
+      sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 12, digest: '9'.repeat(64) },
+    },
+    {
+      producer: 'Named external integration',
+      consumer: 'Platform',
+      contract: 'Name-only endpoint fixture',
+      authorityRule: 'No inferred subsystem identity.',
+      endpointSubsystemIds: [],
+      sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 13, digest: '9'.repeat(64) },
+    },
+  ],
   wholeEcosystemWorkstreams: [
     {
       subsystemId: 'GAL-CORE',
@@ -289,6 +307,13 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
   .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
 assert.equal(first.summary.subsystemCount, 3);
+assert.equal(first.summary.interactionCount, 2);
+assert.equal(first.summary.interactionsWithExplicitEndpointIds, 1);
+assert.equal(first.summary.interactionsWithPartialEndpointIds, 0);
+assert.equal(first.summary.interactionsWithNameOnlyOrUnresolvedEndpoints, 1);
+assert.equal(first.interactions[0].endpointMappingStatus, 'EXPLICIT_SUBSYSTEM_ENDPOINTS');
+assert.deepEqual(first.interactions[0].endpointSubsystemIds, ['GAL-CORE', 'GAL-NET']);
+assert.equal(first.interactions[1].endpointMappingStatus, 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS');
 assert.equal(first.summary.roadmapMilestoneCount, 3);
 assert.equal(first.summary.roadmapMilestoneReconciledCount, 2);
 assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
@@ -418,6 +443,11 @@ assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
+assert.ok(realReport.summary.interactionCount > 0,
+  'canonical interaction map rows are ingested');
+assert.equal(realReport.interactions.length, realReport.summary.interactionCount);
+assert.ok(realReport.interactions.every((item) =>
+  item.source && item.source.document === 'docs/INTERACTION_AND_INTEGRATION_MAP.md'));
 assert.ok(realReport.summary.roadmapMilestoneCount > 0,
   'real canonical roadmap milestones are reconciled');
 assert.ok(realReport.summary.roadmapWorkstreamCount > 0,
