@@ -996,3 +996,35 @@ or `git push` was performed.
 - Next: reconcile every canonical catalog dependency declaration against the
   typed graph, preserving source-backed differences and negative declarations;
   no automatic rewrite of either canonical source.
+
+
+## DEV-008 R2.6-A — Catalog dependency phrase and identifier parsing
+
+- Dependency phrase parsing now recognizes multiple documented subsystem
+  aliases within comma/semicolon-separated phrases and explicit subsystem IDs
+  embedded in connective prose. Positive, negative, ambiguous and unresolved
+  declarations are retained separately. Alias matching is exact/token-bounded;
+  fuzzy substring inference is not used.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894 on commit `fbaa425a805adad0d1a63531a5673ceb89d49177`: SUCCESS.
+
+## DEV-008 R2.6-B — Catalog-to-typed-graph dependency provenance
+
+- Control Plane reconciliation now preserves positive and negative catalog
+  declarations, unresolved terms, exact catalog Dependencies-column
+  document/line/digest, and typed graph edge source line/digest references.
+  Catalog-only and graph-only edge sets remain separate.
+- Real-source regressions validate all canonical subsystem provenance and
+  declaration shapes. GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894: SUCCESS.
+
+## DEV-008 R2.6-C — Typed dependency graph parser safety contracts
+
+- Direct regressions cover DEPENDS_ON/DEPENDENT_OF normalization, non-edge
+  ownership relationships, unknown IDs, malformed declarations, ambiguous
+  visual topology, missing sections and directed cycles.
+- Canonical DEPENDENCY_GRAPH.md remains visual/narrative and does not provide a
+  complete typed dependency edge register. The parser deliberately refuses to
+  infer edge direction from indentation or diagram layout.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894 on commit `fbaa425a805adad0d1a63531a5673ceb89d49177`: SUCCESS.
+- Remaining DEV-008 dependency blocker: canonical graph/roadmap/catalog
+  reconciliation and unresolved visual topology require explicit source
+  resolution; no canonical document was silently rewritten.

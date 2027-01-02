@@ -1,6 +1,6 @@
 # DEV-008 R2.6-C — Typed dependency graph parser safety contracts
 
-**Status:** focused regressions added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
 
 The typed dependency graph parser now has direct regression coverage for
 DEPENDS_ON and DEPENDENT_OF normalization, non-dependency relationship entry

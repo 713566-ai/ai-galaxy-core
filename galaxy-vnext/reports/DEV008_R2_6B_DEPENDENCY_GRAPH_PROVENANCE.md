@@ -1,6 +1,6 @@
 # DEV-008 R2.6-B — Catalog-to-typed-graph dependency provenance
 
-**Status:** implementation and regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
 
 ControlPlaneReconciler now retains both sides of each subsystem dependency
 comparison at declaration level: positive catalog declarations, negative
