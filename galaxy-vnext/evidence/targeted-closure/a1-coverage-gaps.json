@@ -1,16 +1,24 @@
 {
   "schema": "ai-galaxy.a1-coverage-gaps.v1",
-  "timestamp": "2026-12-31T23:55:00Z",
+  "timestamp": "2027-01-02T01:04:26Z",
   "gaps": [
     {
       "id": "A1-GAP-01",
       "property": "Source extraction direct unit coverage",
-      "current": "extractSource is exercised indirectly with one valid plain source.",
-      "missing": "Direct cases for fenced js/cjs/javascript, trimmed output, missing fence, empty source, oversized source, and non-string response.",
+      "current": "Direct table-driven extractSource tests executed in GitHub Actions: plain source, js/javascript/cjs/generic fences, outer whitespace, case-insensitive language tag, newline normalization, invalid types, empty source and oversized source.",
+      "missing": "None for the documented extraction behavior.",
       "impact": "A regression in fence parsing could break generation without a focused diagnostic.",
       "recommendedTest": "Unit-test extractSource(content) with table-driven inputs and exact outputs/error codes.",
       "autonomous": true,
-      "blocksGovernanceApproval": false
+      "blocksGovernanceApproval": false,
+      "status": "VERIFIED",
+      "evidence": {
+        "test": "tests/a1-source-extraction-unit.js",
+        "tableCases": 8,
+        "negativeCases": 3,
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+        "commit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9"
+      }
     },
     {
       "id": "A1-GAP-02",
@@ -25,22 +33,35 @@
     {
       "id": "A1-GAP-03",
       "property": "Survival after harness/process exit",
-      "current": "Registry reopen occurs in the same Node test process; source remains until finally cleanup.",
-      "missing": "A child-process lifecycle run that exits, followed by parent verification of source/registry.",
+      "current": "A real child process executes lifecycle generation/validation, exits normally, and the parent reopens the durable registry and verifies persisted source bytes and SHA-256.",
+      "missing": "Abrupt termination/crash during write is not covered by this test; only normal process-exit persistence is verified.",
       "impact": "Does not prove recovery from abrupt test harness cleanup or process crash after write.",
       "recommendedTest": "Spawn a small lifecycle runner script against a persistent evidence/temp state root, let it exit, then reopen registry and verify source.",
       "autonomous": true,
-      "blocksGovernanceApproval": false
+      "blocksGovernanceApproval": false,
+      "status": "PARTIALLY_VERIFIED",
+      "evidence": {
+        "test": "tests/a1-child-process-persistence.js",
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+        "commit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9",
+        "boundary": "Normal child-process exit; no SIGKILL/crash claim."
+      }
     },
     {
       "id": "A1-GAP-04",
       "property": "Invalid lifecycle source/contract negative path",
-      "current": "Validator forbidden-source and registry evidence gates are tested elsewhere.",
-      "missing": "A lifecycle-level test where static validation fails and registry records REJECTED without activation eligibility.",
+      "current": "Lifecycle-level invalid JavaScript fixture fails static syntax validation, records REJECTED, skips the runtime contract runner and blocks activation.",
+      "missing": "A separate lifecycle-level negative fixture for syntactically valid source with missing contract methods remains optional follow-up; existing validator tests cover forbidden ambient capabilities.",
       "impact": "Could clarify order behavior for invalid generated source.",
       "recommendedTest": "Generate forbidden/empty adapter source, call generateAndValidate, assert registryState REJECTED and activation throws.",
       "autonomous": true,
-      "blocksGovernanceApproval": false
+      "blocksGovernanceApproval": false,
+      "status": "VERIFIED_FOR_STATIC_SYNTAX_REJECTION",
+      "evidence": {
+        "test": "tests/a1-lifecycle-rejected-path.js",
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+        "commit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9"
+      }
     },
     {
       "id": "A1-GAP-05",
@@ -62,9 +83,18 @@
     }
   ],
   "nextAutonomousTestPriority": [
-    "A1-GAP-01 direct extractSource table tests",
-    "A1-GAP-04 lifecycle REJECTED path",
-    "A1-GAP-03 child-process persistence test"
+    "Optional lifecycle negative fixture for syntactically valid source missing contract methods",
+    "Evidence bundle maintenance for the executed A1 tests",
+    "A1-GAP-05 remains blocked on governance authority; do not edit APPROVED_SUITES",
+    "A1-GAP-06 historical live artifact remains unavailable"
   ],
-  "blockerClassification": "IMPLEMENTATION_REQUIRED for optional test hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED for approved suite status."
-}
+  "blockerClassification": "IMPLEMENTATION_REQUIRED for optional test hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED for approved suite status.",
+  "executionEvidence": {
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+    "headCommit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9",
+    "fullSuite": "121/121 passed",
+    "targetedA1": "5/5 scripts passed",
+    "node": "22",
+    "runner": "ubuntu-latest"
+  }
+}\n
