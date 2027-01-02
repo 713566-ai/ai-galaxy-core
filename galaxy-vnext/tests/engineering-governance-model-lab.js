@@ -222,6 +222,18 @@ function run() {
   assert.equal(turnover.allOriginalSeatsReplaced, true);
   assert.equal(turnover.antiCaptureGuarantee, 'NONE',
     'per-epoch cap must not be misrepresented as permanent anti-capture');
+  const invalidTurnover = analyzeTurnover({
+    initialSeats: ['seat-a', 'seat-b', 'seat-c', 'seat-d'],
+    maxReplacementFractionPerEpoch: 0.25,
+    epochs: [{ replacements: [
+      { from: 'seat-a', to: 'new-a' },
+      { from: 'seat-b', to: 'new-b' },
+    ] }],
+  });
+  assert.equal(invalidTurnover.allEpochCapsPassed, false);
+  assert.deepEqual(invalidTurnover.capViolationEpochs, [0]);
+  assert.equal(invalidTurnover.originalSeatsReplaced, 0,
+    'an over-cap epoch must not partially mutate the synthetic seat set');
 
   assert.throws(() => analyzeBftQuorumIntersection({ replicaCount: 7, quorumSize: 8 }),
     /invalid/);
