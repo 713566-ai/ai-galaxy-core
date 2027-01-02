@@ -186,6 +186,11 @@ function createRunPodProvider(options = {}) {
     let terminalObserved = false;
     let lastHttpStatus = null;
     try {
+      if (controller.signal.aborted) {
+        throw Object.assign(new Error('RunPod inference was cancelled before submission'), {
+          code: 'provider.cancelled',
+        });
+      }
       submissionStarted = true;
       const submittedResponse = await fetchImpl(`https://api.runpod.ai/v2/${endpointId}/run`, {
         method: 'POST',
