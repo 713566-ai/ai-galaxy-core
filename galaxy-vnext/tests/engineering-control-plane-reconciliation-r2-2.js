@@ -402,6 +402,9 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
   .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
 assert.equal(first.summary.subsystemCount, 3);
+assert.deepEqual(first.canonicalIntegrity, {},
+  'fixture reports without ingestor integrity metadata must expose an empty canonical integrity object');
+assert.equal(first.summary.canonicalMissingFeatureCount, 0);
 assert.equal(first.summary.subsystemOwnerMissingCount, 0);
 assert.equal(first.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT');
@@ -564,6 +567,11 @@ assert.ok(realReport.features.filter((item) => item.subsystemSectionCandidates.l
     candidate.candidateClass === 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT')));
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
+assert.deepEqual(realReport.canonicalIntegrity.missingFeatureIds, ['F-EXT-METRIC-001']);
+assert.deepEqual(realReport.canonicalIntegrity.unregisteredFeatureIds, ['F-EXT-METRIC-001']);
+assert.equal(realReport.summary.canonicalMissingFeatureCount, 1);
+assert.equal(realReport.summary.canonicalUnregisteredFeatureCount, 1);
+assert.equal(realReport.summary.canonicalDuplicateFeatureCount, 0);
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
 assert.equal(realReport.summary.domainRegisterCount, 18,
