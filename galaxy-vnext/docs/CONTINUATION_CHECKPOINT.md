@@ -371,3 +371,36 @@ the consumer may run twice after restart. Consumers must be idempotent by
 
 No release, deployment, payment, external execution, public network activity,
 or `git push` was performed.
+
+
+## AI Galaxy continuation — 2027-01-02
+
+- User authorized commits on a separate working branch. Work was performed on
+  `codex/a1-gap-hardening-2027-01-02`; `main` was not modified.
+- Verified protected hashes before changes: GAL-NET manifest, six GAL-NET
+  artifacts, Persistent Storage Manifest v8, and Step 1 Automation Manifest
+  all matched their recorded SHA-256 values. None of those protected files was
+  changed in this continuation.
+- Added `test:a1-targeted` to `galaxy-vnext/package.json` and
+  `.github/workflows/galaxy-vnext-ci.yml`. The workflow runs the existing
+  integrated suite and the five A1 regression scripts.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318 completed successfully on Node 22 / ubuntu-latest:
+  integrated suite **121/121 passed**; targeted A1 scripts **5/5 passed**.
+  Source extraction includes eight table cases plus invalid-type, empty and
+  oversized rejection checks.
+- A1 lifecycle negative test proves invalid JavaScript is recorded as
+  `REJECTED`, skips the isolated runtime runner and cannot be activated.
+- Child-process persistence test proves source and registry survive a normal
+  child-process exit and are readable by the parent. It does **not** prove
+  recovery from SIGKILL during a write.
+- Evidence mappings, coverage gaps, continuation priority and suite proposal
+  were updated with the exact CI run and commit. The suite proposal remains
+  `PROPOSAL_ONLY_NOT_APPROVED`; `APPROVED_SUITES` was not changed.
+- The full Phase 7.3-R gate remains **NO-GO**. No autonomous civilization
+  cycle, DEV-009 native executor or DEV-010 autonomous development loop was
+  enabled. Governance authority, provider OAuth and hardened external runner
+  requirements remain distinct blockers.
+- CI cleanup emitted a warning for the repository's pre-existing
+  `.gitmodules` entry `temp_manual_1776024508276` (no URL), and the workflow
+  emitted a dependency deprecation warning for Node 20-based action versions.
+  These warnings did not fail the test job and were not modified here.
