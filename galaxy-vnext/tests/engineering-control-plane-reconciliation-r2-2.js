@@ -890,12 +890,18 @@ assert.deepEqual(realDomainFeatureIds.slice().sort(), realDomainFeatureIds,
   'domain feature crosswalk must be deterministic');
 assert.equal(new Set(realDomainFeatureIds).size, realDomainFeatureIds.length,
   'a feature may not be double-counted across core domains');
-assert.deepEqual(realDomainFeatureIds.slice().sort(),
-  realReport.features.filter((feature) =>
-    feature.subsystemIds.some((id) => realReport.domainCoverage.domains
-      .some((domain) => domain.domainId === id)))
-    .map((feature) => feature.featureId).sort(),
-  'every feature assigned to a core domain must appear exactly once in the domain crosswalk');
+const actualDomainFeaturePairs = realReport.domainCoverage.domains.flatMap((domain) =>
+  domain.mappedFeatures.map((feature) => `${domain.domainId}:${feature.featureId}`));
+assert.deepEqual(actualDomainFeaturePairs.slice().sort(), actualDomainFeaturePairs,
+  'domain-to-feature pairs must be deterministic');
+assert.equal(new Set(actualDomainFeaturePairs).size, actualDomainFeaturePairs.length,
+  'a feature may occur only once within each domain crosswalk');
+const expectedDomainFeaturePairs = realReport.features.flatMap((feature) =>
+  feature.subsystemIds.filter((id) => realReport.domainCoverage.domains
+    .some((domain) => domain.domainId === id))
+    .map((id) => `${id}:${feature.featureId}`)).sort();
+assert.deepEqual(actualDomainFeaturePairs.slice().sort(), expectedDomainFeaturePairs,
+  'every core-domain feature link must appear exactly once; legitimate multi-subsystem features may appear in multiple domains');
 
 assert.equal(realReport.summary.domainNameMismatchCount, 0,
   'all eighteen canonical domain labels match subsystem catalog names exactly');
