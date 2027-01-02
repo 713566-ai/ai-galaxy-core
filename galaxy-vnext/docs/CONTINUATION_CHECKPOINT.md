@@ -408,3 +408,39 @@ or `git push` was performed.
 - The first expanded lifecycle run exposed a fixture newline-encoding error;
   it was corrected without changing production code. The final run above is
   successful and includes both static syntax and missing-method rejection.
+
+## Technology Intelligence continuation — Stage 5.0-C
+
+- Implemented and exercised the existing Evaluation Engine through the CI
+  workflow. Final verified code/test commit:
+  `538b0c0392811d4fa178065b433744abe9b97bdb`.
+- GitHub Actions run:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53228547795
+  completed successfully on Node 22 / ubuntu-latest.
+- Results: integrated suite **121/121**; Stage 5.0-C legacy groups **6/6**;
+  Stage 5.0-C evaluation scenarios **16/16**; dedicated Evaluation Store
+  hardening test passed; A1 targeted suite **5/5**.
+- Hardened EvaluationStore with v2 full-report SHA-256 integrity, v1 read
+  compatibility, tamper rejection, atomic temp-file replacement, file and
+  directory fsync, bounded global retention, and in-memory rollback after a
+  failed pre-rename persistence operation.
+- Enforced configured batch limits in `evaluateAll()` and
+  `compareTechnologies()`; existing `evaluateTechnologies()` and
+  `compareAlternatives()` remain bounded.
+- Corrected detailed evaluation cache fingerprints to include stable Knowledge
+  Base facts, version/dependency analysis, scoring version and weights, while
+  excluding volatile enrichment timestamps. Verified cache reuse after
+  Knowledge Base reload.
+- The evaluation subsystem does not execute external code, grant approval,
+  apply adoption, or write SimulationKernel/WorldState. Tests use offline
+  fixtures; no live repository scan, security audit, legal opinion or real
+  performance benchmark is claimed.
+- Evidence report:
+  `evidence/technology-intelligence/stage5-0c-evaluation-report.json`.
+- Open limitation: `evaluateVersion()` currently labels the requested
+  version while the detailed analysis is still based on the current Knowledge
+  Base profile. Immutable historical-version evaluation inputs and tests
+  remain required before claiming full version-specific evaluation.
+- Stage 5.0-C is **IMPLEMENTED AND CI-VERIFIED WITH OPEN LIMITATIONS**, not
+  independently accepted. Proceeding to the next bounded sandbox stage does
+  not close those limitations.
