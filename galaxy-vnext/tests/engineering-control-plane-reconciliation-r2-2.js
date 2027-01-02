@@ -406,6 +406,10 @@ assert.deepEqual(first.canonicalIntegrity, {},
   'fixture reports without ingestor integrity metadata must expose an empty canonical integrity object');
 assert.equal(first.canonicalImportIntegrity, null);
 assert.equal(first.summary.canonicalImportCompleteSourceSet, null);
+assert.deepEqual(first.historicalReconciliation, { unresolvedCount: 0, unresolvedItems: [] });
+assert.deepEqual(first.lifecycleDefinitions, []);
+assert.equal(first.summary.unresolvedHistoricalItemCount, 0);
+assert.equal(first.summary.lifecycleDefinitionCount, 0);
 assert.equal(first.summary.canonicalMissingFeatureCount, 0);
 assert.equal(first.summary.subsystemOwnerMissingCount, 0);
 assert.equal(first.summary.networkIdentityAuthorityStatus,
@@ -579,6 +583,15 @@ assert.equal(realReport.summary.canonicalImportCompleteSourceSet, true);
 assert.equal(realReport.summary.canonicalRequiredDocumentCount, 11);
 assert.equal(realReport.summary.canonicalSourceDigestCount,
   Object.keys(realReport.sourceDocuments).length);
+assert.equal(realReport.historicalReconciliation.unresolvedCount,
+  realReport.canonicalIntegrity.unresolvedHistoricalCount);
+assert.equal(realReport.summary.unresolvedHistoricalItemCount,
+  realReport.historicalReconciliation.unresolvedItems.length);
+assert.equal(realReport.gaps.filter((item) =>
+  item.kind === 'HISTORICAL_SPECIFICATION_UNRESOLVED').length,
+realReport.historicalReconciliation.unresolvedCount);
+assert.equal(realReport.lifecycleDefinitions.length, 6);
+assert.equal(realReport.summary.lifecycleDefinitionCount, 6);
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
 assert.equal(realReport.summary.domainRegisterCount, 18,
