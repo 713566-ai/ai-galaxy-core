@@ -112,6 +112,11 @@ function createInferenceResultStore(filePath, options = {}) {
       completionTimestamp,
       latencyMs,
       httpStatus: Number.isInteger(input.httpStatus) ? input.httpStatus : null,
+      backendJobId: typeof input.backendJobId === 'string' &&
+        /^[A-Za-z0-9_-]{1,128}$/.test(input.backendJobId) ? input.backendJobId : null,
+      backendJobStatus: typeof input.backendJobStatus === 'string' &&
+        ['IN_QUEUE', 'IN_PROGRESS', 'COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT'].includes(input.backendJobStatus)
+        ? input.backendJobStatus : null,
       responseText,
       responseHash,
       finishReason: typeof input.finishReason === 'string' ? input.finishReason : null,
