@@ -8,10 +8,11 @@ const { validateArchitecturalCompatibility } = require('./compatibilityValidator
 const { runMockSimulation } = require('./simulationRunner');
 
 class SandboxEngine {
-  constructor({ config, sandboxStore, knowledgeStore }) {
+  constructor({ config, sandboxStore, knowledgeStore, evaluationEngine = null }) {
     this.config = config;
     this.sandboxStore = sandboxStore;
     this.knowledgeStore = knowledgeStore;
+    this.evaluationEngine = evaluationEngine;
     this.proposalManager = new ProposalManager({ config, sandboxStore, knowledgeStore });
   }
 
@@ -19,6 +20,29 @@ class SandboxEngine {
     const p = this.sandboxStore.get(id);
     if (!p) throw err('not_found', `integration proposal not found: ${id}`);
     return p;
+  }
+
+  _resolveEvaluation(proposal, knowledgeRecord) {
+    const evaluation = knowledgeRecord && knowledgeRecord.analysis
+      ? knowledgeRecord.analysis.latestEvaluation : null;
+    if (!evaluation) return null;
+
+    const expectedEvaluationId = `${knowledgeRecord.id}@${evaluation.evaluatedAt}`;
+    if (proposal.evaluationId !== expectedEvaluationId) {
+      return { ...evaluation, detailedReport: null };
+    }
+    if (!this.evaluationEngine || typeof this.evaluationEngine.getEvaluationReport !== 'function') {
+      return { ...evaluation, detailedReport: null };
+    }
+
+    const detailedReport = this.evaluationEngine.getEvaluationReport(proposal.detailedEvaluationId);
+    if (!detailedReport ||
+        detailedReport.technologyId !== knowledgeRecord.id ||
+        detailedReport.evaluationId !== proposal.detailedEvaluationId ||
+        detailedReport.inputFingerprint !== proposal.evaluationInputFingerprint) {
+      return { ...evaluation, detailedReport: null };
+    }
+    return { ...evaluation, detailedReport };
   }
 
   createIntegrationProposal(knowledgeId, options = {}) {
@@ -47,7 +71,7 @@ class SandboxEngine {
     }
 
     const knowledgeRecord = this.knowledgeStore.get(proposal.knowledgeId);
-    const evaluation = knowledgeRecord && knowledgeRecord.analysis ? knowledgeRecord.analysis.latestEvaluation : null;
+    const evaluation = this._resolveEvaluation(proposal, knowledgeRecord);
     const plan = buildIntegrationPlan(proposal, knowledgeRecord, evaluation);
 
     let next = this.proposalManager.transitionStatus(proposal, 'planning', 'integration_plan_generated', nowIso);
@@ -79,7 +103,7 @@ class SandboxEngine {
     }
 
     const knowledgeRecord = this.knowledgeStore.get(proposal.knowledgeId);
-    const evaluation = knowledgeRecord && knowledgeRecord.analysis ? knowledgeRecord.analysis.latestEvaluation : null;
+    const evaluation = this._resolveEvaluation(proposal, knowledgeRecord);
     const validationReport = validateArchitecturalCompatibility(proposal, knowledgeRecord, evaluation);
 
     const targetStatus = validationReport.compatible ? 'validation_passed' : 'validation_failed';
@@ -103,6 +127,24 @@ class SandboxEngine {
 
     if (proposal.status !== 'validation_passed') {
       throw err('validation.invalid', `proposal must be in validation_passed status before simulation (current: ${proposal.status})`);
+    }
+
+    const knowledgeRecord = this.knowledgeStore.get(proposal.knowledgeId);
+    const evaluation = this._resolveEvaluation(proposal, knowledgeRecord);
+    const validationReport = validateArchitecturalCompatibility(proposal, knowledgeRecord, evaluation);
+    if (!validationReport.compatible) {
+      let rejected = this.proposalManager.transitionStatus(
+        proposal,
+        'rejected',
+        'evaluation_or_architectural_evidence_changed_before_simulation',
+        nowIso,
+      );
+      rejected = { ...rejected, validationReport, policyReport: policy };
+      this.sandboxStore.set(rejected);
+      this.sandboxStore.save();
+      throw err('validation.invalid', 'Sandbox simulation refused because its validation evidence is stale or blocked', {
+        validation: validationReport,
+      });
     }
 
     const simulationReport = runMockSimulation(proposal, options);
