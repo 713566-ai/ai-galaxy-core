@@ -8,7 +8,9 @@ const MAX_ROUTE_HOPS = 4;
 const MAX_TTL_MS = 30_000;
 const MAX_REPLAY_ENTRIES = 20_000;
 const MAX_PER_PEER_PER_MINUTE = 120;
-const RATE_BUCKET_TTL_MS = 5 * 60_000;
+const RATE_WINDOW_MS = 60_000;
+const MAX_TRACKED_PEER_RATES = 4096;
+const MAX_IN_FLIGHT = 1024;
 
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -111,7 +113,7 @@ class RelayForwarder {
   _prune(now) {
     for (const [id, expiry] of this.replays) if (expiry <= now) this.replays.delete(id);
     for (const [id, bucket] of this.peerRates) {
-      if (now - bucket.startedAt >= RATE_BUCKET_TTL_MS) this.peerRates.delete(id);
+      if (now - bucket.startedAt >= RATE_WINDOW_MS) this.peerRates.delete(id);
     }
     while (this.replays.size > MAX_REPLAY_ENTRIES) {
       this.replays.delete(this.replays.keys().next().value);
@@ -120,7 +122,11 @@ class RelayForwarder {
 
   _rateAllowed(peerId, now) {
     let bucket = this.peerRates.get(peerId);
-    if (!bucket || now - bucket.startedAt >= 60_000) {
+    if (!bucket) {
+      if (this.peerRates.size >= MAX_TRACKED_PEER_RATES) return false;
+      bucket = { startedAt: now, count: 0 };
+      this.peerRates.set(peerId, bucket);
+    } else if (now - bucket.startedAt >= RATE_WINDOW_MS) {
       bucket = { startedAt: now, count: 0 };
       this.peerRates.set(peerId, bucket);
     }
@@ -181,6 +187,7 @@ class RelayForwarder {
     this._prune(now);
     if (!this._validPacket(packet, event.from, now)) return this._reject('invalid_packet_or_route_sender');
     if (this.replays.has(packet.routeId) || this.processing.has(packet.routeId)) return this._reject('replay');
+    if (this.processing.size >= MAX_IN_FLIGHT) return this._reject('in_flight_limit');
     if (!this._rateAllowed(event.from, now)) return this._reject('peer_rate_limit');
     this.processing.add(packet.routeId);
     try {
@@ -242,6 +249,7 @@ class RelayForwarder {
     return {
       enabled: !this.closed, forwarded: this.forwarded, rejected: this.rejected,
       replayEntries: this.replays.size, trackedPeers: this.peerRates.size,
+      inFlight: this.processing.size,
       lastError: this.lastError,
       mode: 'opaque-relay-only',
       privacy: 'payload-is-end-to-end-encrypted; route metadata is visible to relays',
