@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts,
-  validateEvidenceCandidate, migrateEvidenceCandidates } =
+  validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences } =
   require('../agents/engineering/controlPlaneReconciler');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -171,9 +171,15 @@ assert.equal(realReport.authorityBoundary.canonicalSourcesAreReadOnly, true);
 const evidenceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-evidence-scan-'));
 try {
   fs.mkdirSync(path.join(evidenceRoot, 'nested'));
+  fs.mkdirSync(path.join(evidenceRoot, 'tests'));
+  const sourceFile = path.join(evidenceRoot, 'tests', 'phase1-kernel.js');
+  fs.writeFileSync(sourceFile, 'module.exports = 1;');
+  const sourceDigest = require('node:crypto').createHash('sha256')
+    .update(fs.readFileSync(sourceFile)).digest('hex');
   fs.writeFileSync(path.join(evidenceRoot, 'nested', 'explicit.json'), JSON.stringify({
     schema: 'ai-galaxy.feature-evidence.v1',
     sourceData: ['tests/phase1-kernel.js'],
+    sourceDigests: { 'tests/phase1-kernel.js': sourceDigest },
     workflowRunId: 12345,
     workflowRun: 'https://github.com/example/repo/actions/runs/12345',
     headCommit: 'f'.repeat(40),
@@ -210,17 +216,22 @@ try {
     item.key === 'status' && item.value === 'VERIFIED'));
   assert.ok(knownCandidate.declaredStatusSignals.some((item) =>
     item.key === 'passed' && item.value === true));
-  const validated = validateEvidenceCandidate(knownCandidate, evidenceRoot);
+  const validated = validateEvidenceCandidate(knownCandidate, evidenceRoot, evidenceRoot);
   assert.equal(validated.migrationStatus,
     'CANDIDATE_ARTIFACT_FIELDS_PRESENT_REVIEW_REQUIRED');
   assert.equal(validated.independentAcceptance, 'NOT_ESTABLISHED');
   assert.equal(validated.lifecyclePromotion, false);
-  const migrationPlan = migrateEvidenceCandidates(scan.candidates, evidenceRoot);
+  assert.equal(validated.sourceReferences.status, 'VERIFIED');
+  const migrationPlan = migrateEvidenceCandidates(scan.candidates, evidenceRoot, evidenceRoot);
   assert.equal(migrationPlan.status, 'PROPOSAL_ONLY_MIGRATION_PLAN');
   assert.equal(migrationPlan.recordCount, 2);
   assert.equal(migrationPlan.acceptedCount, 0);
   assert.ok(migrationPlan.records.every((item) => item.independentAcceptance === 'NOT_ESTABLISHED' &&
     item.lifecyclePromotion === false));
+  assert.equal(validateSourceReferences(['tests/phase1-kernel.js'],
+    { 'tests/phase1-kernel.js': sourceDigest }, evidenceRoot).status, 'VERIFIED');
+  assert.equal(validateSourceReferences(['tests/phase1-kernel.js descriptive note'],
+    {}, evidenceRoot).status, 'INCOMPLETE_OR_REJECTED');
   const unsafe = validateEvidenceCandidate({
     ...knownCandidate,
     artifactPath: 'evidence/../outside.json',
