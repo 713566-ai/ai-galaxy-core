@@ -3,6 +3,8 @@
 const assert = require('node:assert/strict');
 const { createControlPlaneReconciler, reconcileArchitecture } =
   require('../agents/engineering/controlPlaneReconciler');
+const { createMasterSpecIngestor } = require('../agents/engineering/masterSpecIngestor');
+const path = require('node:path');
 
 const architecture = {
   features: [
@@ -121,5 +123,20 @@ assert.throws(() => createControlPlaneReconciler({
     canonicalImportIntegrity: { completeSourceSet: false },
     missingCanonicalDocuments: ['docs/FEATURE_REGISTRY.md'] }) },
 }).reconcile(), (error) => error.code === 'control_plane.incomplete_source_set');
+
+
+const realMasterSpec = createMasterSpecIngestor(path.resolve(__dirname, '..'));
+const realReconciler = createControlPlaneReconciler({ masterSpec: realMasterSpec });
+const realReport = realReconciler.reconcile();
+assert.equal(realReport.summary.featureCount, 73,
+  'real canonical registry rows are ingested rather than copied from a fixture');
+assert.ok(realReport.summary.subsystemCount >= 18,
+  'real canonical subsystem catalog is reconciled');
+assert.ok(realReport.features.some((item) =>
+  item.featureId === 'F-CORE-001' && item.mappingStatus === 'MISSING_SPECIFICATION'));
+assert.ok(realReport.gaps.some((item) =>
+  item.id === 'feature-contract:F-CORE-001'));
+assert.ok(Object.keys(realReport.sourceDocuments).includes('docs/FEATURE_REGISTRY.md'));
+assert.equal(realReport.authorityBoundary.canonicalSourcesAreReadOnly, true);
 
 console.log('DEV-008 R2.2 deterministic control-plane reconciliation: ok');
