@@ -459,6 +459,9 @@ async function run() {
       const reopened = new DevAgentStore(storePath, 200, 200);
       assert.equal(reopened.getTask(task.taskId).taskId, task.taskId);
       assert.equal(reopened.getProposal(proposal.proposalId).proposalId, proposal.proposalId);
+      const detachedTask = reopened.getTask(task.taskId);
+      detachedTask.goal = 'mutated outside the store';
+      assert.equal(reopened.getTask(task.taskId).goal, task.goal);
       assert.equal(reopened.stats().integrityStatus, 'verified');
 
       const legacyPath = path.join(dir, 'devagent', 'legacy-v1.json');
