@@ -561,6 +561,10 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     ? architecture.roadmapMilestoneReconciliation : [];
   const roadmapWorkstreams = Array.isArray(architecture.wholeEcosystemWorkstreams)
     ? architecture.wholeEcosystemWorkstreams : [];
+  const canonicalIntegrity = architecture.integrity && typeof architecture.integrity === 'object' &&
+    !Array.isArray(architecture.integrity) ? architecture.integrity : {};
+  const integrityArrayCount = (key) => Array.isArray(canonicalIntegrity[key])
+    ? canonicalIntegrity[key].length : 0;
   const featureRecords = [];
   const dependencyRecords = [];
   const gaps = [];
@@ -1435,6 +1439,14 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     domainNameMismatchCount,
     domainNameMissingCount,
     domainCoverageStatus,
+    canonicalMissingSubsystemCount: integrityArrayCount('missingSubsystemIds'),
+    canonicalUnexpectedSubsystemCount: integrityArrayCount('unexpectedSubsystemIds'),
+    canonicalMissingFeatureCount: integrityArrayCount('missingFeatureIds'),
+    canonicalUnexpectedFeatureCount: integrityArrayCount('unexpectedFeatureIds'),
+    canonicalUnregisteredFeatureCount: integrityArrayCount('unregisteredFeatureIds'),
+    canonicalDuplicateSubsystemCount: integrityArrayCount('duplicateSubsystemIds'),
+    canonicalDuplicateFeatureCount: integrityArrayCount('duplicateFeatureIds'),
+    canonicalDuplicateMilestoneCount: integrityArrayCount('duplicateMilestoneIds'),
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureContractCoverage.exactFeatureContractIds.length,
@@ -1521,6 +1533,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     specificationVersion: importMetadata.specVersion || null,
     sourceDocuments: clone(sourceDocuments),
     summary,
+    canonicalIntegrity: clone(canonicalIntegrity),
     features: featureRecords,
     featureContractCoverage,
     featureSubsystemCoverage,
