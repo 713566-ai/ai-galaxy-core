@@ -274,6 +274,17 @@ assert.ok(renamedResult.gaps.some((item) =>
   item.kind === 'GLOBAL_DOMAIN_NAME_SUBSYSTEM_MISMATCH' && item.subjectId === 'GAL-NET'));
 assert.equal(renamedResult.domainCoverage.domains.find((item) =>
   item.domainId === 'GAL-NET').nameStatus, 'NAME_MISMATCH');
+const renamedDomainIdArchitecture = JSON.parse(JSON.stringify(architecture));
+renamedDomainIdArchitecture.domainRegisterIntegrity.declaredDomainCount = 3;
+renamedDomainIdArchitecture.domainRegister.find((item) => item.id === 'GAL-NET').id =
+  'GAL-NET-RENAMED';
+const renamedDomainIdReport = reconcileArchitecture(renamedDomainIdArchitecture, metadata);
+assert.equal(renamedDomainIdReport.summary.domainIdsWithoutSubsystemCount, 1);
+assert.equal(renamedDomainIdReport.summary.subsystemsWithoutDomainCount, 1);
+assert.ok(renamedDomainIdReport.gaps.some((item) =>
+  item.kind === 'GLOBAL_DOMAIN_WITHOUT_SUBSYSTEM' && item.subjectId === 'GAL-NET-RENAMED'));
+assert.ok(renamedDomainIdReport.gaps.some((item) =>
+  item.kind === 'SUBSYSTEM_WITHOUT_GLOBAL_DOMAIN' && item.subjectId === 'GAL-NET'));
 assert.equal(first.summary.subsystemsWithoutDomainCount, 0);
 assert.equal(first.domainCoverage.domains.length, 3);
 assert.equal(first.domainCoverage.domains.find((item) =>
