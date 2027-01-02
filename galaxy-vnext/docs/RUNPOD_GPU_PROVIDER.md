@@ -17,9 +17,12 @@ Optional runtime settings:
 
 - `runpodTimeoutMs` (default 60 seconds)
 - `runpodFetch` (dependency injection for tests)
+- `runpodPollIntervalMs` (default 1 second; 50 ms–30 seconds)
+- `runpodCancelTimeoutMs` (default 3 seconds; bounded backend cancellation request)
 - `runpodPollIntervalMs` (default 1 second; bounded to 50 ms–30 seconds)
 
 When any required value is absent, the runtime does not register RunPod.
+A public endpoint slug can be used in `RUNPOD_ENDPOINT_ID` without provisioning a private endpoint. Public Model APIs are pay-per-use; for example, the currently listed Qwen3 32B AWQ endpoint is documented at $10 per 1M tokens. Do not enable it without an explicit spend decision. See https://docs.runpod.io/model-apis/models/qwen3-32b.
 The adapter uses the asynchronous `/run` → `/status/{jobId}` flow, retains the backend job ID and terminal status in inference history, and attempts `/cancel/{jobId}` when the client aborts or the request deadline expires. RunPod status responses are not cryptographically signed under ENG-010, so this does not qualify as authoritative lifecycle evidence; the adapter remains LIMITED for unattended lifecycle claims.
 ## Safety and evidence
 
