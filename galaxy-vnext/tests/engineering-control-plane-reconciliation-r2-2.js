@@ -572,6 +572,12 @@ assert.ok(realReport.summary.interactionCount > 0,
 assert.equal(realReport.interactions.length, realReport.summary.interactionCount);
 assert.ok(realReport.interactions.every((item) =>
   item.source && item.source.document === 'docs/INTERACTION_AND_INTEGRATION_MAP.md'));
+assert.ok(realReport.summary.interactionsWithIncompleteEndpointMappings > 0,
+  'name-only or partial canonical interaction endpoints must remain explicit traceability gaps');
+assert.equal(realReport.gaps.filter((item) =>
+  item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE').length,
+realReport.summary.interactionsWithIncompleteEndpointMappings,
+'Every incomplete real interaction endpoint mapping must produce a gap');
 const missingOwnerArchitecture = JSON.parse(JSON.stringify(architecture));
 delete missingOwnerArchitecture.subsystems.find((item) => item.id === 'GAL-CORE').owner;
 const missingOwnerReport = reconcileArchitecture(missingOwnerArchitecture, metadata);
