@@ -851,6 +851,18 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     const specificationRefs = Array.from(specificationRefsByKey.values())
       .map((item) => ({ ...item, contractLines: item.contractLines.sort((a, b) => a - b) }))
       .sort((a, b) => a.line - b.line);
+    const subsystemSectionCandidates = subsystemIdsForFeature.map((subsystemId) => {
+      const section = specHeadings.find((item) => item.level === 2 &&
+        item.heading.startsWith(`\`${subsystemId}\``));
+      return section ? {
+        subsystemId,
+        document: specsPath,
+        line: section.line,
+        heading: section.heading,
+        digest: sourceDocuments[specsPath],
+        candidateClass: 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT',
+      } : null;
+    }).filter(Boolean);
     if (!specificationRefs.length) findings.push({
       id: `feature.spec_section_missing.${slug(id)}`,
       severity: 'needs_reconciliation',
@@ -869,6 +881,7 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
       traceability: {
         registry: { document: registryPath, line: row.sourceLine, digest: sourceDocuments[registryPath] },
         subsystemSpecifications: specificationRefs,
+        subsystemSectionCandidates,
         allCanonicalReferenceLines: specificLines,
         mappingStatus: specificationRefs.length > 1 ? 'AMBIGUOUS_MAPPING'
           : specificationRefs.length === 1 ? 'EXACT_FEATURE_CONTRACT'
