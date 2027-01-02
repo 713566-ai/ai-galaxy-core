@@ -40,7 +40,15 @@ jobs:
         run: |
           configured_paths=""
           if [[ -f .gitmodules ]]; then
-            configured_paths="$(git config -f .gitmodules --get-regexp '^submodule\\..*\\.path      - name: Set up Node.js
+            configured_paths="$(git config -f .gitmodules --get-regexp submodule 2>/dev/null | awk 'index($1, ".path") == length($1)-4 { print $2 }' || true)"
+          fi
+          while read -r mode object stage path; do
+            if [[ "$mode" == "160000" ]] && ! grep -Fxq -- "$path" <<< "$configured_paths"; then
+              echo "Exclude unconfigured gitlink from ephemeral CI index: $path"
+              git update-index --force-remove -- "$path"
+            fi
+          done < <(git ls-files --stage)
+      - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
           node-version: "22"
