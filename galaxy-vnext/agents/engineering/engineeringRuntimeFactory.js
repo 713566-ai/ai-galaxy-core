@@ -449,6 +449,9 @@ async function createEngineeringRuntime(options = {}) {
     );
     providerRouter = createProviderRouter({
       timeoutMs: options.providerTimeoutMs || 60000,
+      providerTimeouts: {
+        runpod: options.runpodTimeoutMs === undefined ? 300000 : options.runpodTimeoutMs,
+      },
       maxAttempts: options.providerMaxAttempts || 4,
       statePath: path.join(canonicalStateRoot, 'provider-router.json'),
       inferenceResultStore,
@@ -562,7 +565,7 @@ async function createEngineeringRuntime(options = {}) {
         apiKey: runpodEnv.RUNPOD_API_KEY,
         modelId: runpodEnv.RUNPOD_MODEL_ID,
         fetch: options.runpodFetch,
-        timeoutMs: options.runpodTimeoutMs || 60000,
+        timeoutMs: options.runpodTimeoutMs === undefined ? 300000 : options.runpodTimeoutMs,
         pollIntervalMs: options.runpodPollIntervalMs === undefined ? 1000 : options.runpodPollIntervalMs,
         cancelTimeoutMs: options.runpodCancelTimeoutMs === undefined ? 3000 : options.runpodCancelTimeoutMs,
       }), 50);
