@@ -613,3 +613,30 @@ or `git push` was performed.
   feature evidence, with all candidates remaining unverified until independent
   acceptance.
 
+
+## DEV-008 R2.3-B — Evidence candidate validation and migration
+
+- Added candidate revalidation against the current artifact bytes: safe evidence
+  root/path, regular non-symlink file, SHA-256 digest, exact structured feature
+  binding at the recorded JSON pointer, schema field and evidence/source-data
+  payload presence.
+- Claimed workflow run ID, GitHub Actions URL shape, head-commit SHA format and
+  successful conclusion are checked as fields. They are **not independently
+  authenticated** against GitHub in this implementation.
+- Added deterministic proposal-only migration records. Accepted count remains
+  zero, independent acceptance remains NOT_ESTABLISHED and lifecycle promotion
+  remains disabled.
+- Unknown feature IDs found in structured evidence are emitted as explicit
+  canonical gaps rather than silently ignored.
+- Tests cover valid candidate fields, path traversal rejection, digest tampering,
+  unknown feature IDs, narrative-only false positives and the no-promotion rule.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271799855
+  commit `3d38cfc7a9322384ca6dfce3dfe3b3b440f18536`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C 16/16;
+  5.0-D 20/20; 5.0-E 21/21; 5.0-F 33/33; control-plane step passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-3b-evidence-validation-migration.json`.
+- Remaining: independently verify workflow runs and referenced source paths/
+  digests, then use an externally accepted evidence receipt. Candidate
+  validation is not evidence acceptance and does not advance lifecycle.
+
