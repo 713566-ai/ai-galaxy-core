@@ -213,7 +213,7 @@ try {
   const validated = validateEvidenceCandidate(knownCandidate, evidenceRoot);
   assert.equal(validated.migrationStatus,
     'CANDIDATE_INTEGRITY_AND_RUN_PROVENANCE_VALID_REVIEW_REQUIRED');
-  assert.equal(validated.independentAcceptance, undefined);
+  assert.equal(validated.independentAcceptance, 'NOT_ESTABLISHED');
   assert.equal(validated.lifecyclePromotion, false);
   const migrationPlan = migrateEvidenceCandidates(scan.candidates, evidenceRoot);
   assert.equal(migrationPlan.status, 'PROPOSAL_ONLY_MIGRATION_PLAN');
