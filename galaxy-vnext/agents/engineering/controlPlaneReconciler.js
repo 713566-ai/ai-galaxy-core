@@ -1068,6 +1068,28 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       subsystemName: subsystem ? subsystem.subsystemName : null,
       mappedFeatureIds: subsystem ? subsystem.mappedFeatureIds.slice() : [],
       mappedFeatureCount: subsystem ? subsystem.mappedFeatureCount : 0,
+      mappedFeatures: featureRecords.filter((feature) =>
+        feature.subsystemIds.includes(domain.id))
+        .map((feature) => ({
+          featureId: feature.featureId,
+          lifecycleState: feature.lifecycleState,
+          mappingStatus: feature.mappingStatus,
+          featureRegistrySource: sourceRef(feature.registrySource),
+          subsystemContractSources: feature.specificationSources
+            .filter((reference) => reference.subsystemIds.includes(domain.id))
+            .map((reference) => ({
+              document: reference.document,
+              digest: reference.digest || null,
+              line: reference.line || null,
+              heading: reference.heading || null,
+              sectionLine: reference.sectionLine || null,
+              subsectionHeading: reference.subsectionHeading || null,
+              subsectionLine: reference.subsectionLine || null,
+              contractLines: reference.contractLines.slice(),
+              contractKind: reference.contractKind || null,
+            })),
+        }))
+        .sort((a, b) => a.featureId.localeCompare(b.featureId)),
       status: !subsystem ? 'DOMAIN_WITHOUT_SUBSYSTEM'
         : !subsystem.mappedFeatureCount ? 'DOMAIN_WITHOUT_FEATURE_MAPPING'
           : 'MAPPED_BY_EXACT_ID',

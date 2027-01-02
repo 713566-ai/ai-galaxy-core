@@ -860,6 +860,43 @@ assert.equal(realReport.summary.externalEconomySubsystemCount, 1,
   'external economy remains a separate extension outside the eighteen core domains');
 assert.equal(realReport.domainCoverage.expectedDomainCount, 18);
 assert.equal(realReport.domainCoverage.domains.length, 18);
+const realDomainFeatureIds = [];
+for (const domain of realReport.domainCoverage.domains) {
+  assert.equal(domain.domainId, domain.subsystemId,
+    'each core domain must map to its exact canonical subsystem ID');
+  assert.equal(domain.mappedFeatureCount, domain.mappedFeatureIds.length);
+  assert.deepEqual(domain.mappedFeatures.map((item) => item.featureId), domain.mappedFeatureIds,
+    `domain ${domain.domainId} feature IDs and provenance records must agree`);
+  for (const feature of domain.mappedFeatures) {
+    realDomainFeatureIds.push(feature.featureId);
+    assert.ok(feature.featureRegistrySource &&
+      feature.featureRegistrySource.document === 'docs/FEATURE_REGISTRY.md' &&
+      Number.isSafeInteger(feature.featureRegistrySource.line) &&
+      feature.featureRegistrySource.line > 0 &&
+      feature.featureRegistrySource.digest ===
+        realReport.sourceDocuments['docs/FEATURE_REGISTRY.md'],
+    `feature ${feature.featureId} must retain exact feature-registry provenance`);
+    assert.ok(feature.subsystemContractSources.every((source) =>
+      source.document === 'docs/SUBSYSTEM_SPECIFICATIONS.md' &&
+      source.digest === realReport.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md'] &&
+      Number.isSafeInteger(source.line) && source.line > 0 &&
+      Array.isArray(source.contractLines)),
+    `feature ${feature.featureId} subsystem contract provenance must be source-bound`);
+    assert.ok(feature.subsystemContractSources.every((source) =>
+      source.contractLines.every((line) => Number.isSafeInteger(line) && line > 0)));
+  }
+}
+assert.deepEqual(realDomainFeatureIds.slice().sort(), realDomainFeatureIds,
+  'domain feature crosswalk must be deterministic');
+assert.equal(new Set(realDomainFeatureIds).size, realDomainFeatureIds.length,
+  'a feature may not be double-counted across core domains');
+assert.deepEqual(realDomainFeatureIds.slice().sort(),
+  realReport.features.filter((feature) =>
+    feature.subsystemIds.some((id) => realReport.domainCoverage.domains
+      .some((domain) => domain.domainId === id)))
+    .map((feature) => feature.featureId).sort(),
+  'every feature assigned to a core domain must appear exactly once in the domain crosswalk');
+
 assert.equal(realReport.summary.domainNameMismatchCount, 0,
   'all eighteen canonical domain labels match subsystem catalog names exactly');
 assert.equal(realReport.summary.domainNameMissingCount, 0,
