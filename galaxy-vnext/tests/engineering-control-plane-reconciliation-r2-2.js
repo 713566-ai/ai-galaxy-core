@@ -92,6 +92,10 @@ const architecture = {
         graphDependencies: [],
         catalogDeclaredDependencies: ['SHARED-INFRA'],
       },
+      catalogDependencyNegations: [{
+        subsystemId: 'GAL-CORE',
+        declaration: 'No dependency on GAL-CORE',
+      }],
       unresolvedCatalogDependencies: [{ raw: 'shared infrastructure mention' }],
     },
     {
@@ -422,6 +426,25 @@ assert.ok(first.gaps.some((item) =>
 assert.ok(first.gaps.some((item) =>
   item.kind === 'ROADMAP_WORKSTREAM_MISSING' && item.subjectId === 'SHARED-INFRA'));
 assert.equal(first.summary.dependencyMismatchCount, 1);
+assert.equal(first.summary.catalogNegativeDependencyDeclarationCount, 1);
+assert.equal(first.summary.dependencyNegationGraphConflictCount, 0);
+const galaxyNetworkDependencyRecord = first.dependencies.find((item) => item.subsystemId === 'GAL-NET');
+assert.deepEqual(galaxyNetworkDependencyRecord.catalogNegativeDeclarations, [{
+  subsystemId: 'GAL-CORE',
+  declaration: 'No dependency on GAL-CORE',
+}]);
+assert.deepEqual(galaxyNetworkDependencyRecord.negativeGraphConflicts, []);
+const contradictoryDependencyArchitecture = structuredClone(architecture);
+contradictoryDependencyArchitecture.subsystems
+  .find((item) => item.id === 'GAL-CORE').catalogDependencyNegations = [{
+    subsystemId: 'SHARED-INFRA',
+    declaration: 'No dependency on SHARED-INFRA',
+  }];
+const contradictoryDependencyReport = reconcileArchitecture(contradictoryDependencyArchitecture, metadata);
+assert.equal(contradictoryDependencyReport.summary.dependencyNegationGraphConflictCount, 1);
+assert.ok(contradictoryDependencyReport.gaps.some((item) =>
+  item.kind === 'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION' &&
+  item.subjectId === 'GAL-CORE'));
 assert.ok(first.gaps.some((item) => item.id === 'feature-contract:F-CORE-001'));
 assert.ok(first.gaps.some((item) => item.id === 'feature-evidence:F-CORE-001'));
 assert.ok(first.gaps.some((item) => item.id === 'dependency-mismatch:GAL-NET'));
