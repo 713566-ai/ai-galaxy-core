@@ -452,3 +452,41 @@ or `git push` was performed.
   congestion control. It is not an OS-level VPN/TUN. No public listener was
   enabled.
 - PR #17 remains open and stacked on PR #16.
+
+## GAL-NET NET-04 — BLE GATT source implementation
+
+- Added an Android Capacitor Galaxy GATT service with server advertising,
+  client connection/service discovery, MTU negotiation, RX writes, TX
+  notifications, CCCD subscription, Android permission checks and lifecycle
+  cleanup. The plugin sends opaque frames only; Bluetooth addresses are never
+  treated as node identities.
+- Added a versioned 16-byte BLE frame codec with bounded fragmentation,
+  out-of-order reassembly, duplicate/conflict checks, TTL expiry, message and
+  byte caps. Native write/notification queues are serialized and bounded.
+- Added an optional `BleGattTransportAdapter` which remains unavailable unless
+  an authenticated GAL-NET secure-channel provider explicitly qualifies its
+  identity binding and authenticates node-ID/address pairs. The adapter is
+  deliberately not registered with TransportManager; IP/UDP remains primary.
+- Regression uses real NodeIdentity and SecureChannel instances: Ed25519
+  identity, X25519 handshake, signed hello acknowledgements, AES-GCM payloads,
+  fragmented bidirectional transfer and replay rejection all passed.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53318699189
+  on commit `1d8f64e0da92ec59c4052c81463281b2c3c273c6`: SUCCESS. Canonical
+  VNext, Domain 4, Agent Factory/Swarm, GAL-NET transport and Domain 11
+  authenticated loopback/persistence steps all passed.
+- Evidence:
+  `evidence/galaxy-network-runtime/galnet-ble-gatt-source-implementation.json`.
+- Android build/device qualification remains pending: generated Capacitor
+  Gradle files and tracked Capacitor package dependencies are absent. No
+  physical scan, GATT connection or BLE interoperability is claimed. Native
+  Android NodeIdentity/SecureChannel binding is not implemented, so
+  `bleDataTransportAvailable` remains false and no BLE adapter is registered.
+- Protected architecture-only
+  `evidence/galaxy-network/galaxy-network-manifest.json` and its checksum were
+  not changed. Runtime implementation evidence is kept in a separate folder.
+- Draft PR #21 remains open and unmerged:
+  https://github.com/713566-ai/ai-galaxy-core/pull/21.
+- Next implementation dependency: restore a reproducible Capacitor Android
+  build toolchain, compile the plugin, then implement and verify native
+  NodeIdentity binding before enabling BLE in TransportManager.
