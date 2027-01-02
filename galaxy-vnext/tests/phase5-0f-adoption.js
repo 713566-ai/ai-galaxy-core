@@ -366,6 +366,34 @@ async function run() {
     } finally { rmrf(dir); }
   }));
 
+  results.push(await test('16b. Caller cannot override test allowlist or execute scripts without isolated runner', async () => {
+    const dir = mkTmp();
+    try {
+      const workspaceRoot = path.join(dir, 'workspace');
+      const testDir = path.join(workspaceRoot, 'tests');
+      const marker = path.join(dir, 'targeted-test-ran');
+      fs.mkdirSync(testDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(testDir, 'phase5-0f-adoption.js'),
+        `require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran');\\n`,
+        'utf8',
+      );
+
+      const verified = runVerification({ appliedFiles: [] }, workspaceRoot, {
+        targetedTests: ['tests/phase5-0f-adoption.js'],
+        // This caller-supplied list must not grant execution authority.
+        allowedTests: ['tests/phase5-0f-adoption.js'],
+      });
+      assert.equal(verified.status, 'verification_incomplete');
+      assert.ok(verified.checks.some((check) =>
+        check.status === 'blocked_requires_isolated_runner',
+      ));
+      assert.equal(fs.existsSync(marker), false, 'allowlisted test script must not execute locally');
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
   results.push(await test('17. Detect syntax/test failure during verification', async () => {
     const dir = mkTmp();
     try {
