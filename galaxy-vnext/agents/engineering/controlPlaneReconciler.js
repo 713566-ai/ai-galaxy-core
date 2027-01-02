@@ -661,17 +661,124 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
 
   const subsystemIds = new Set(subsystems
     .filter((item) => item && typeof item.id === 'string').map((item) => item.id));
+  const knownMilestoneIds = new Set([
+    ...roadmapMilestones.filter((item) => item && typeof item.id === 'string').map((item) => item.id),
+    ...(Array.isArray(architecture.milestones) ? architecture.milestones : [])
+      .filter((item) => item && typeof item.id === 'string').map((item) => item.id),
+  ]);
   const workstreamRecords = roadmapWorkstreams
     .filter((item) => item && typeof item.subsystemId === 'string' && item.subsystemId)
-    .map((item) => ({
-      subsystemId: item.subsystemId,
-      objective: item.objective || null,
-      dependencyAnchor: item.dependencyAnchor || null,
-      statusClaim: item.statusText || null,
-      source: sourceRef(item.sourceRef),
-      subsystemKnown: subsystemIds.has(item.subsystemId),
-    }))
+    .map((item) => {
+      const rawAnchor = String(item.dependencyAnchor || '');
+      const identifierTokens = rawAnchor.match(/[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) || [];
+      const uniqueTokens = Array.from(new Set(identifierTokens)).sort();
+      const resolvedSubsystemDependencies = uniqueTokens.filter((id) => subsystemIds.has(id));
+      const resolvedMilestoneDependencies = uniqueTokens.filter((id) => knownMilestoneIds.has(id));
+      const unknownIdentifierTokens = uniqueTokens.filter((id) =>
+        !subsystemIds.has(id) && !knownMilestoneIds.has(id));
+      const unresolvedText = rawAnchor
+        .replace(/[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g, '')
+        .replace(/[;,]/g, ' ')
+        .replace(/\band\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return {
+        subsystemId: item.subsystemId,
+        objective: item.objective || null,
+        dependencyAnchor: rawAnchor || null,
+        resolvedSubsystemDependencies,
+        resolvedMilestoneDependencies,
+        unknownIdentifierTokens,
+        unresolvedText,
+        anchorClassification: !rawAnchor ? 'MISSING'
+          : unknownIdentifierTokens.length ? 'UNKNOWN_IDENTIFIERS'
+            : unresolvedText ? 'KNOWN_IDS_WITH_UNRESOLVED_TEXT'
+              : 'RESOLVED_CANONICAL_IDS',
+        statusClaim: item.statusText || null,
+        source: sourceRef(item.sourceRef),
+        subsystemKnown: subsystemIds.has(item.subsystemId),
+      };
+    })
     .sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
+
+  const roadmapDependencyEdges = workstreamRecords.flatMap((item) =>
+    item.resolvedSubsystemDependencies.map((dependencyId) => ({
+      from: item.subsystemId,
+      to: dependencyId,
+      source: item.source,
+    }))).sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  const adjacency = new Map();
+  for (const id of subsystemIds) adjacency.set(id, []);
+  for (const edge of roadmapDependencyEdges) {
+    if (!adjacency.has(edge.from)) adjacency.set(edge.from, []);
+    adjacency.get(edge.from).push(edge.to);
+  }
+  for (const values of adjacency.values()) values.sort();
+  const visited = new Set();
+  const active = new Map();
+  const stack = [];
+  const cycleMap = new Map();
+  function visitDependencyNode(node) {
+    visited.add(node);
+    active.set(node, stack.length);
+    stack.push(node);
+    for (const target of adjacency.get(node) || []) {
+      if (active.has(target)) {
+        const ring = stack.slice(active.get(target));
+        const rotations = ring.map((_, index) =>
+          ring.slice(index).concat(ring.slice(0, index)).join('>')).sort();
+        const key = rotations[0];
+        if (!cycleMap.has(key)) cycleMap.set(key, rotations[0].split('>').concat(rotations[0].split('>')[0]));
+      } else if (!visited.has(target)) visitDependencyNode(target);
+    }
+    stack.pop();
+    active.delete(node);
+  }
+  for (const node of Array.from(adjacency.keys()).sort()) {
+    if (!visited.has(node)) visitDependencyNode(node);
+  }
+  const roadmapDependencyCycles = Array.from(cycleMap.entries())
+    .map(([key, cycle]) => ({ id: sha256(key).slice(0, 16), cycle }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+  for (const workstream of workstreamRecords) {
+    if (!workstream.dependencyAnchor) {
+      gaps.push(gap(
+        `roadmap-dependency-anchor-missing:${workstream.subsystemId}`,
+        'ROADMAP_DEPENDENCY_ANCHOR_MISSING',
+        workstream.subsystemId,
+        'The workstream has no dependency anchor.',
+        [workstream.source].filter(Boolean),
+      ));
+    }
+    if (workstream.unknownIdentifierTokens.length) {
+      gaps.push(gap(
+        `roadmap-dependency-anchor-unknown:${workstream.subsystemId}`,
+        'ROADMAP_DEPENDENCY_ANCHOR_UNKNOWN_IDENTIFIERS',
+        workstream.subsystemId,
+        'Dependency anchor contains identifiers absent from the canonical subsystem and milestone registries.',
+        [workstream.source].filter(Boolean),
+      ));
+    }
+    if (workstream.unresolvedText) {
+      gaps.push(gap(
+        `roadmap-dependency-anchor-text:${workstream.subsystemId}`,
+        'ROADMAP_DEPENDENCY_ANCHOR_UNRESOLVED_TEXT',
+        workstream.subsystemId,
+        'Dependency anchor contains descriptive text that was preserved but not converted into dependency edges.',
+        [workstream.source].filter(Boolean),
+      ));
+    }
+  }
+  for (const cycle of roadmapDependencyCycles) {
+    gaps.push(gap(
+      `roadmap-dependency-cycle:${cycle.id}`,
+      'ROADMAP_DEPENDENCY_CYCLE',
+      cycle.cycle[0],
+      'The canonical roadmap workstream dependency anchors form a directed cycle.',
+      cycle.cycle.map((id) => ({ document: 'docs/DEVELOPMENT_ROADMAP.md', subsystemId: id })),
+    ));
+  }
 
   const milestoneIds = milestoneRecords.map((item) => item.milestoneId);
   const duplicateMilestoneIds = milestoneIds.filter((id, index) => milestoneIds.indexOf(id) !== index);
@@ -832,6 +939,10 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       !item.subsystemKnown).length,
     subsystemsWithoutRoadmapWorkstreamCount: Array.from(subsystemIds)
       .filter((id) => !workstreamIds.includes(id)).length,
+    roadmapDependencyEdgeCount: roadmapDependencyEdges.length,
+    roadmapDependencyCycleCount: roadmapDependencyCycles.length,
+    roadmapDependencyAnchorUnresolvedCount: workstreamRecords.filter((item) =>
+      item.unresolvedText || item.unknownIdentifierTokens.length || !item.dependencyAnchor).length,
     subsystemCount: dependencyRecords.length,
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
@@ -851,6 +962,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     roadmap: {
       milestones: milestoneRecords,
       workstreams: workstreamRecords,
+      dependencyEdges: roadmapDependencyEdges,
+      dependencyCycles: roadmapDependencyCycles,
     },
     evidenceArtifactScan: clone(evidenceScan),
     evidenceMigrationPlan: clone(evidenceMigrationPlan),
