@@ -551,6 +551,12 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   const features = Array.isArray(architecture.features) ? architecture.features : [];
   const subsystems = Array.isArray(architecture.subsystems) ? architecture.subsystems : [];
   const findings = Array.isArray(architecture.findings) ? architecture.findings : [];
+  const roadmapMilestones = Array.isArray(architecture.roadmapProgramMilestones)
+    ? architecture.roadmapProgramMilestones : [];
+  const roadmapReconciliation = Array.isArray(architecture.roadmapMilestoneReconciliation)
+    ? architecture.roadmapMilestoneReconciliation : [];
+  const roadmapWorkstreams = Array.isArray(architecture.wholeEcosystemWorkstreams)
+    ? architecture.wholeEcosystemWorkstreams : [];
   const featureRecords = [];
   const dependencyRecords = [];
   const gaps = [];
@@ -626,6 +632,100 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
         })),
       ));
     }
+  }
+
+  const milestoneRecords = roadmapMilestones
+    .filter((item) => item && typeof item.id === 'string' && item.id)
+    .map((item) => {
+      const reconciliation = roadmapReconciliation.find((record) =>
+        record && record.milestoneId === item.id) || null;
+      return {
+        milestoneId: item.id,
+        objective: item.objective || null,
+        prerequisites: item.prerequisites || null,
+        deliverables: item.deliverables || null,
+        acceptanceCriteria: item.acceptanceCriteria || null,
+        blockers: item.blockers || null,
+        next: item.next || null,
+        roadmapSource: sourceRef(item.sourceRef),
+        acceptanceMatrixPresent: reconciliation
+          ? reconciliation.acceptanceMatrixPresent === true : false,
+        acceptanceMatrixSource: reconciliation
+          ? sourceRef(reconciliation.acceptanceMatrixRef) : null,
+        matrixParseState: reconciliation ? reconciliation.matrixParseState || null : null,
+        reconciliationState: reconciliation
+          ? reconciliation.reconciliation || 'UNCLASSIFIED'
+          : 'MISSING_RECONCILIATION_RECORD',
+      };
+    }).sort((a, b) => a.milestoneId.localeCompare(b.milestoneId));
+
+  const subsystemIds = new Set(subsystems
+    .filter((item) => item && typeof item.id === 'string').map((item) => item.id));
+  const workstreamRecords = roadmapWorkstreams
+    .filter((item) => item && typeof item.subsystemId === 'string' && item.subsystemId)
+    .map((item) => ({
+      subsystemId: item.subsystemId,
+      objective: item.objective || null,
+      dependencyAnchor: item.dependencyAnchor || null,
+      statusClaim: item.statusText || null,
+      source: sourceRef(item.sourceRef),
+      subsystemKnown: subsystemIds.has(item.subsystemId),
+    }))
+    .sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
+
+  const milestoneIds = milestoneRecords.map((item) => item.milestoneId);
+  const duplicateMilestoneIds = milestoneIds.filter((id, index) => milestoneIds.indexOf(id) !== index);
+  for (const id of Array.from(new Set(duplicateMilestoneIds)).sort()) {
+    gaps.push(gap(
+      `roadmap-milestone-duplicate:${id}`,
+      'ROADMAP_MILESTONE_DUPLICATE_ID',
+      id,
+      'The canonical roadmap contains duplicate milestone IDs.',
+      milestoneRecords.filter((item) => item.milestoneId === id)
+        .map((item) => item.roadmapSource).filter(Boolean),
+    ));
+  }
+  for (const milestone of milestoneRecords) {
+    if (milestone.reconciliationState !== 'RECONCILED' ||
+        !milestone.acceptanceMatrixPresent || milestone.matrixParseState) {
+      gaps.push(gap(
+        `roadmap-milestone-acceptance:${milestone.milestoneId}`,
+        'ROADMAP_MILESTONE_ACCEPTANCE_RECONCILIATION',
+        milestone.milestoneId,
+        `Roadmap/acceptance-matrix reconciliation is ${milestone.reconciliationState}; no acceptance was inferred.`,
+        [milestone.roadmapSource, milestone.acceptanceMatrixSource].filter(Boolean),
+      ));
+    }
+  }
+  const workstreamIds = workstreamRecords.map((item) => item.subsystemId);
+  const duplicateWorkstreamIds = workstreamIds.filter((id, index) => workstreamIds.indexOf(id) !== index);
+  for (const id of Array.from(new Set(duplicateWorkstreamIds)).sort()) {
+    gaps.push(gap(
+      `roadmap-workstream-duplicate:${id}`,
+      'ROADMAP_WORKSTREAM_DUPLICATE_SUBSYSTEM',
+      id,
+      'The canonical roadmap contains duplicate workstream rows for this subsystem.',
+      workstreamRecords.filter((item) => item.subsystemId === id)
+        .map((item) => item.source).filter(Boolean),
+    ));
+  }
+  for (const workstream of workstreamRecords.filter((item) => !item.subsystemKnown)) {
+    gaps.push(gap(
+      `roadmap-workstream-unknown:${workstream.subsystemId}`,
+      'ROADMAP_WORKSTREAM_UNKNOWN_SUBSYSTEM',
+      workstream.subsystemId,
+      'A canonical roadmap workstream references a subsystem absent from the subsystem catalog.',
+      [workstream.source].filter(Boolean),
+    ));
+  }
+  for (const subsystemId of Array.from(subsystemIds).filter((id) => !workstreamIds.includes(id)).sort()) {
+    gaps.push(gap(
+      `roadmap-workstream-missing:${subsystemId}`,
+      'ROADMAP_WORKSTREAM_MISSING',
+      subsystemId,
+      'A canonical subsystem has no matching whole-ecosystem roadmap workstream row.',
+      [],
+    ));
   }
 
   for (const candidate of (evidenceScan.candidates || []).filter((item) =>
@@ -720,6 +820,18 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     evidenceMigrationAcceptedCount: evidenceMigrationPlan.acceptedCount,
     unknownEvidenceReferenceCount: (evidenceScan.candidates || []).filter((item) =>
       item.classification === 'UNKNOWN_FEATURE_REFERENCE').length,
+    roadmapMilestoneCount: milestoneRecords.length,
+    roadmapMilestoneReconciledCount: milestoneRecords.filter((item) =>
+      item.reconciliationState === 'RECONCILED' && item.acceptanceMatrixPresent &&
+      !item.matrixParseState).length,
+    roadmapMilestoneAcceptanceGapCount: milestoneRecords.filter((item) =>
+      item.reconciliationState !== 'RECONCILED' || !item.acceptanceMatrixPresent ||
+      item.matrixParseState).length,
+    roadmapWorkstreamCount: workstreamRecords.length,
+    roadmapWorkstreamsUnknownSubsystemCount: workstreamRecords.filter((item) =>
+      !item.subsystemKnown).length,
+    subsystemsWithoutRoadmapWorkstreamCount: Array.from(subsystemIds)
+      .filter((id) => !workstreamIds.includes(id)).length,
     subsystemCount: dependencyRecords.length,
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
@@ -736,6 +848,10 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     summary,
     features: featureRecords,
     dependencies: dependencyRecords,
+    roadmap: {
+      milestones: milestoneRecords,
+      workstreams: workstreamRecords,
+    },
     evidenceArtifactScan: clone(evidenceScan),
     evidenceMigrationPlan: clone(evidenceMigrationPlan),
     gaps,
