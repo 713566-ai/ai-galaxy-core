@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -15,6 +16,16 @@ const {
 const { createRoadmapEngine } = require('../agents/engineering/roadmapEngine');
 const { createPersistentTaskLedger } = require('../agents/engineering/persistentTaskLedger');
 const { createRepositoryAnalyzer } = require('../agents/engineering/repositoryAnalyzer');
+
+function stableStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  return `{${Object.keys(value).sort().map((key) =>
+    `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+}
+function sha256(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
 
 async function main() {
   const root = path.resolve(__dirname, '..');
@@ -233,13 +244,49 @@ async function main() {
   assert.equal(state.capabilityInventory.semanticCompletionInferred, false);
   assert.equal(state.importReconciliation.status, 'COMMITTED');
   assert.equal(state.importReconciliation.committed, true);
+  const proposalOnly = {
+    proposalDigest: 'a'.repeat(64),
+    sourceGapDigest: 'b'.repeat(64),
+    id: 'gap:FEATURE_CONTRACT_TRACEABILITY:F-CORE-001',
+    kind: 'FEATURE_CONTRACT_TRACEABILITY',
+    subjectId: 'F-CORE-001',
+    objective: 'Reconcile the canonical feature contract.',
+    remediation: { workType: 'SPECIFICATION_RECONCILIATION' },
+    roadmapTrace: { status: 'EXACT_CANONICAL_ROADMAP_LINK', traceDigest: 'c'.repeat(64) },
+    sourceRefs: [{ document: 'docs/FEATURE_REGISTRY.md', line: 9 }],
+    status: 'PROPOSAL_ONLY',
+    admissionState: 'NOT_ADMITTED',
+    executionState: 'NOT_EXECUTED',
+    lifecyclePromotion: false,
+  };
+  const reportBody = { schemaVersion: 1, taskProposals: [proposalOnly] };
+  const report = { ...reportBody, reconciliationDigest: sha256(stableStringify(reportBody)) };
+  const intake = engine.ingestReconciliationProposals(report);
+  assert.equal(intake.status, 'INGESTED_PROPOSAL_ONLY');
+  assert.equal(intake.inserted, 1);
+  assert.equal(intake.admissionState, 'NOT_ADMITTED');
+  assert.equal(intake.executionState, 'NOT_EXECUTED');
+  assert.equal(intake.lifecyclePromotion, false);
+  assert.equal(engine.ingestReconciliationProposals(report).inserted, 0,
+    'reimporting the same report must be idempotent');
+  assert.equal(engine.listReconciliationProposals().length, 1);
+  assert.throws(() => engine.ingestReconciliationProposals({
+    ...report, taskProposals: [{ ...proposalOnly, lifecyclePromotion: true }],
+  }), /digest mismatch/);
+  assert.equal(ledger.list().length, 1,
+    'proposal intake must not admit a task into the execution ledger');
+  assert.equal(executionCalls, 0,
+    'proposal intake must not call orchestrator execution or admission methods');
   assert.equal(state.history.length, 1);
   assert.equal(state.history[0].provenance.specificationVersion, spec.specVersion);
   assert.equal(executionCalls, 0);
   assert.equal(ledger.getProjectState().nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 1);
 
   const again = engine.refresh();
+  assert.equal(again.reconciliationProposalInbox.length, 1,
+    'proposal-only inbox must survive canonical refresh');
   assert.equal(again.nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
   assert.equal(again.importReconciliation.idempotentReimport, true);
