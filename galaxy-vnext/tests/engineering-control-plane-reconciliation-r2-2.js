@@ -733,9 +733,9 @@ try {
   const originalSpecifications = fs.readFileSync(specificationPath, 'utf8');
   const netHeading = '### NET-01 — P2P / Mesh mode contract';
   assert.ok(originalSpecifications.includes(netHeading));
-  const syntheticNetContract = `| Feature ID | Normative requirement |\\n| --- | --- |\\n| \`F-NET-001\` | Synthetic NET-01 feature-level contract row for parser-boundary regression. |`;
+  const syntheticNetContract = `| Feature ID | Normative requirement |\n| --- | --- |\n| \`F-NET-001\` | Synthetic NET-01 feature-level contract row for parser-boundary regression. |`;
   fs.writeFileSync(specificationPath,
-    originalSpecifications.replace(netHeading, netHeading + '\\n\\n' + syntheticNetContract));
+    originalSpecifications.replace(netHeading, netHeading + '\n\n' + syntheticNetContract));
   const syntheticImport = createMasterSpecIngestor(boundaryRoot).ingest();
   const syntheticFeatures = syntheticImport.canonicalArchitecture.features;
   const syntheticNet = syntheticFeatures.find((item) => item.id === 'F-NET-001');
