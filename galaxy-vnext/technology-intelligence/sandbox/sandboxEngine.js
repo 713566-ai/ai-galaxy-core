@@ -27,7 +27,6 @@ class SandboxEngine {
       ? knowledgeRecord.analysis.latestEvaluation : null;
     if (!evaluation) return null;
 
-    const expectedEvaluationId = `${knowledgeRecord.id}@${evaluation.evaluatedAt}`;
     if (!this.evaluationEngine || typeof this.evaluationEngine.getEvaluationReport !== 'function') {
       return { ...evaluation, detailedReport: null };
     }
