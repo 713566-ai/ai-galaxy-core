@@ -363,7 +363,8 @@ const INVENTORY = Object.freeze([
     process: { spawn: false },
     filesystem: { directWrites: false },
     credentials: {
-      cryptographyImplementedHere: false,
+      signatureCryptographyImplementedHere: false,
+      localSha256DigestUsed: true,
       trustMapSuppliedByCaller: true,
       proofVerifierSuppliedByCaller: true,
     },
