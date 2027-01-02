@@ -548,7 +548,7 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
   const documentedAliases = {
     'GAL-CORE': ['core', 'kernel', 'simulationkernel'],
     'AI-INTEL': ['intelligence'],
-    'AI-PROVIDER': ['ai provider', 'providers', 'provider'],
+    'AI-PROVIDER': ['ai provider', 'providers'],
     'AGENT-CIV': ['agent civilization'],
     'AGENT-FACTORY': ['agent factory'],
     UNIVERSE: ['universe'],
