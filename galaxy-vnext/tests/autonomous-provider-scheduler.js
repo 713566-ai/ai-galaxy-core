@@ -169,6 +169,16 @@ async function main() {
         sessionBindingsPreserved: true,
         sessionIdentity: firstSession,
       },
+      gatewayIntegration: {
+        gatewayCalled: true,
+        firstInferenceRef: firstGatewayCycle.inferenceRefs[0],
+        completedInferenceRef: completedGatewayCycle.inferenceRefs[0],
+        completedTaskRestored: gatewayRecovery.completedTaskIds.includes('gateway-scheduler-task'),
+        inferenceReferenceRestored: gatewayRecovery.cycles.some((cycle) =>
+          cycle.inferenceRefs.some((ref) => ref.responseRef === completedGatewayResponseRef &&
+            ref.responseHash === completedGatewayResponseHash)),
+        persistedResponseHash: persistedGatewayResult.responseHash,
+      },
       timestamp: new Date().toISOString(),
     };
     const evidenceRoot = typeof process.env.GALAXY_EVIDENCE_DIR === 'string' &&
@@ -179,7 +189,7 @@ async function main() {
     const json = JSON.stringify(trace, null, 2);
     const tracePath = path.join(evidenceRoot, 'c1-scheduler-3-cycles-recovery.json');
     fs.writeFileSync(tracePath, json, { mode: 0o600 });
-    console.log(`autonomous provider scheduler: 3 cycles and restart recovery ok (mock controller/router only); trace=${tracePath}; sha256=${crypto.createHash('sha256').update(json).digest('hex')}`);
+    console.log(`autonomous provider scheduler: controller cycles, gateway inference references and restart recovery ok (mock provider/controller; no live provider claimed); trace=${tracePath}; sha256=${crypto.createHash('sha256').update(json).digest('hex')}`);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
