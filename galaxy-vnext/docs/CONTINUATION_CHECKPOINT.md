@@ -384,10 +384,10 @@ or `git push` was performed.
 - Added `test:a1-targeted` to `galaxy-vnext/package.json` and
   `.github/workflows/galaxy-vnext-ci.yml`. The workflow runs the existing
   integrated suite and the five A1 regression scripts.
-- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318 completed successfully on Node 22 / ubuntu-latest:
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840 completed successfully on Node 22 / ubuntu-latest:
   integrated suite **121/121 passed**; targeted A1 scripts **5/5 passed**.
   Source extraction includes eight table cases plus invalid-type, empty and
-  oversized rejection checks.
+  oversized rejection checks. The lifecycle suite covers two distinct rejection scenarios.
 - A1 lifecycle negative test proves invalid JavaScript is recorded as
   `REJECTED`, skips the isolated runtime runner and cannot be activated.
 - Child-process persistence test proves source and registry survive a normal
@@ -404,3 +404,7 @@ or `git push` was performed.
   `.gitmodules` entry `temp_manual_1776024508276` (no URL), and the workflow
   emitted a dependency deprecation warning for Node 20-based action versions.
   These warnings did not fail the test job and were not modified here.
+
+- The first expanded lifecycle run exposed a fixture newline-encoding error;
+  it was corrected without changing production code. The final run above is
+  successful and includes both static syntax and missing-method rejection.
