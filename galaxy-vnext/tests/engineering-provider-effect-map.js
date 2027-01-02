@@ -62,6 +62,7 @@ function run() {
   assert.equal(localService.network.externalInternetByAdapter,
     'CONFIGURATION_DEPENDENT; NOT RESTRICTED TO LOOPBACK HERE');
   assert.equal(localService.process.foreignHealthyProcessSignalled, false);
+  assert.equal(localService.process.environment, 'CONFIGURED_ENV_OR_INHERITED_PROCESS_ENV');
 
   const resultStore = byId.get('inference-result-store');
   assert.equal(resultStore.filesystem.storage, 'PLAINTEXT_JSON_WITH_CHECKSUM');
