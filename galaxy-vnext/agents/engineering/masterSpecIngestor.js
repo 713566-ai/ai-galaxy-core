@@ -1442,6 +1442,7 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     dependencyGraph: {
       edges: parsedDependencyGraph.edges,
       entries: parsedDependencyGraph.entries || [],
+      visualDeclarations: parsedDependencyGraph.visualDeclarations || [],
       comparisons: dependencyComparisons,
       mismatches: dependencyMismatches,
       sourceRef: { document: graphPath, digest: sourceDocuments[graphPath] },
