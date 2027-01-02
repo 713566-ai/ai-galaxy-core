@@ -98,6 +98,15 @@ function createServer(kernel, options = {}) {
       const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const method = req.method || 'GET';
 
+      // Temporary, opt-in, loopback-only trigger for verifying the real API -> Sentry path.
+      if (method === 'GET' && url.pathname === '/__sentry_verify__' &&
+          process.env.SENTRY_VERIFY_ERROR === '1' &&
+          ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {
+        throw Object.assign(new Error('Sentry verification error from Galaxy VNext API'), {
+          code: 'sentry.verification',
+        });
+      }
+
       if (method === 'GET' && url.pathname === '/api/health') {
         return sendJson(res, 200, {
           ok: true, service: 'galaxy-vnext', tick: kernel.getState().meta.tick,
