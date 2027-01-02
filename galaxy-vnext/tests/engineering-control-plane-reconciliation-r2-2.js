@@ -199,6 +199,14 @@ const architecture = {
       endpointSubsystemIds: [],
       sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 13, digest: '9'.repeat(64) },
     },
+    {
+      producer: 'GAL-CORE',
+      consumer: 'Unknown subsystem',
+      contract: 'Unknown endpoint fixture',
+      authorityRule: 'Unknown IDs remain gaps.',
+      endpointSubsystemIds: ['GAL-CORE', 'UNKNOWN-SUBSYSTEM'],
+      sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 14, digest: '9'.repeat(64) },
+    },
   ],
   wholeEcosystemWorkstreams: [
     {
@@ -307,13 +315,18 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
   .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
 assert.equal(first.summary.subsystemCount, 3);
-assert.equal(first.summary.interactionCount, 2);
+assert.equal(first.summary.interactionCount, 3);
 assert.equal(first.summary.interactionsWithExplicitEndpointIds, 1);
 assert.equal(first.summary.interactionsWithPartialEndpointIds, 0);
+assert.equal(first.summary.interactionsWithUnknownEndpointIds, 1);
 assert.equal(first.summary.interactionsWithNameOnlyOrUnresolvedEndpoints, 1);
 assert.equal(first.interactions[0].endpointMappingStatus, 'EXPLICIT_SUBSYSTEM_ENDPOINTS');
 assert.deepEqual(first.interactions[0].endpointSubsystemIds, ['GAL-CORE', 'GAL-NET']);
 assert.equal(first.interactions[1].endpointMappingStatus, 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS');
+assert.equal(first.interactions[2].endpointMappingStatus, 'UNKNOWN_SUBSYSTEM_ENDPOINTS');
+assert.deepEqual(first.interactions[2].unknownEndpointSubsystemIds, ['UNKNOWN-SUBSYSTEM']);
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'INTERACTION_UNKNOWN_SUBSYSTEM_ENDPOINT' && item.subjectId === 'GAL-CORE'));
 assert.equal(first.summary.roadmapMilestoneCount, 3);
 assert.equal(first.summary.roadmapMilestoneReconciledCount, 2);
 assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
