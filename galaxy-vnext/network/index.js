@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const { SecureChannel } = require('./secureChannel');
 const { RelayForwarder } = require('./relayForwarder');
+const { OnionRouter } = require('./onionRouter');
 const { StunBindingClient } = require('./stun');
 const dgram = require('node:dgram');
 const net = require('node:net');
@@ -129,8 +130,10 @@ class NodeIdentity {
     const roles = Array.isArray(options.roles)
       ? [...new Set(options.roles.filter((x) => typeof x === 'string' && x.length > 0))].slice(0, MAX_CAPABILITIES)
       : this.profile.roles.slice();
+    const baseProfile = options.profile && typeof options.profile === 'object' &&
+      !Array.isArray(options.profile) ? options.profile : this.profile;
     const profile = Object.freeze({
-      ...this.profile,
+      ...baseProfile,
       capabilities: Object.freeze(capabilities.slice()),
       roles: Object.freeze(roles.slice()),
     });
@@ -170,6 +173,8 @@ class NodeIdentity {
            !Number.isInteger(payload.mappedEndpoint.port) ||
            payload.mappedEndpoint.port < 1 || payload.mappedEndpoint.port > 65535)) ||
         !Array.isArray(payload.capabilities) || payload.capabilities.length > MAX_CAPABILITIES ||
+        (payload.profile !== undefined && (!payload.profile || typeof payload.profile !== 'object' ||
+          Array.isArray(payload.profile))) ||
         !Number.isSafeInteger(payload.issuedAt) || !Number.isSafeInteger(payload.expiresAt) ||
         typeof payload.nonce !== 'string' || !/^[a-f0-9]{32}$/.test(payload.nonce)) return false;
     const now = Number.isSafeInteger(options.now) ? options.now : Date.now();
@@ -178,6 +183,10 @@ class NodeIdentity {
         payload.expiresAt <= payload.issuedAt ||
         payload.expiresAt - payload.issuedAt > 5 * 60_000) return false;
     try {
+      if (payload.profile && payload.profile.onionPublicKeyPem !== undefined) {
+        const onionKey = crypto.createPublicKey(payload.profile.onionPublicKeyPem);
+        if (onionKey.asymmetricKeyType !== 'x25519') return false;
+      }
       const publicKey = crypto.createPublicKey(payload.publicKeyPem);
       const derivedId = crypto.createHash('sha256').update(publicKeyDer(publicKey)).digest('hex');
       if (derivedId !== payload.nodeId) return false;
@@ -332,6 +341,9 @@ class GalaxyNetwork extends EventEmitter {
     this.relayForwarder = options.relay && options.relay.enabled === true
       ? new RelayForwarder(this, options.relay)
       : null;
+    this.onionRouter = options.onion && options.onion.enabled === true
+      ? new OnionRouter(this, options.onion)
+      : null;
     this.handshakeTimeoutMs = Number.isInteger(options.handshakeTimeoutMs)
       ? Math.max(1000, Math.min(options.handshakeTimeoutMs, 15000)) : 5000;
     this.stunServers = Array.isArray(options.stunServers) ? options.stunServers.slice(0, 8) : [];
@@ -371,12 +383,24 @@ class GalaxyNetwork extends EventEmitter {
     const capabilities = this.capabilityProvider();
     const advertisedCapabilities = Array.isArray(capabilities) ? capabilities.slice() : [];
     const relayAuthorized = Boolean(this.relayForwarder && this.relayForwarder.canAdvertise());
+    const onionEnabled = Boolean(this.onionRouter && !this.onionRouter.closed);
+    const onionRelayAuthorized = Boolean(onionEnabled && this.onionRouter.canRelay());
     const filteredCapabilities = advertisedCapabilities.filter((capability) =>
-      capability !== 'relay-forwarding' || relayAuthorized
+      (capability !== 'relay-forwarding' || relayAuthorized) &&
+      (capability !== 'onion-routing' || onionRelayAuthorized)
     );
     if (relayAuthorized && !filteredCapabilities.includes('relay-forwarding')) {
       filteredCapabilities.push('relay-forwarding');
     }
+    if (onionEnabled && !filteredCapabilities.includes('onion-endpoint')) {
+      filteredCapabilities.push('onion-endpoint');
+    }
+    if (onionRelayAuthorized && !filteredCapabilities.includes('onion-routing')) {
+      filteredCapabilities.push('onion-routing');
+    }
+    const profile = onionEnabled
+      ? { ...this.identity.profile, onionPublicKeyPem: this.onionRouter.publicKeyPem }
+      : this.identity.profile;
     const identityRoles = this.identity.profile && Array.isArray(this.identity.profile.roles)
       ? this.identity.profile.roles : [];
     const advertisedRoles = identityRoles.filter((role) =>
@@ -391,6 +415,7 @@ class GalaxyNetwork extends EventEmitter {
         : null,
       capabilities: filteredCapabilities,
       roles: advertisedRoles,
+      profile,
     });
   }
 
@@ -1223,6 +1248,7 @@ class GalaxyNetwork extends EventEmitter {
       peerPaths: [...this.peerPathHealth.entries()].map(([nodeId, state]) => ({ nodeId, ...state })),
       pendingPathProbes: this.pendingPathProbes.size,
       relay: this.relayForwarder ? this.relayForwarder.health() : { enabled: false },
+      onion: this.onionRouter ? this.onionRouter.health() : { enabled: false },
       lastError: this.lastError,
     };
   }
@@ -1232,6 +1258,10 @@ class GalaxyNetwork extends EventEmitter {
       if (this.relayForwarder) {
         this.relayForwarder.close();
         this.relayForwarder = null;
+      }
+      if (this.onionRouter) {
+        this.onionRouter.close();
+        this.onionRouter = null;
       }
       if (this.ownsRegistry && this.registry) this.registry.close();
       this.ingressRates.clear();
@@ -1258,6 +1288,10 @@ class GalaxyNetwork extends EventEmitter {
       this.relayForwarder.close();
       this.relayForwarder = null;
     }
+    if (this.onionRouter) {
+      this.onionRouter.close();
+      this.onionRouter = null;
+    }
     if (this.refreshTimer) clearInterval(this.refreshTimer);
     this.refreshTimer = null;
     if (this.pathProbeTimer) clearInterval(this.pathProbeTimer);
@@ -1278,4 +1312,4 @@ class GalaxyNetwork extends EventEmitter {
   }
 }
 
-module.exports = { NodeIdentity, PeerDirectory, GalaxyNetwork, RelayForwarder, canonical };
+module.exports = { NodeIdentity, PeerDirectory, GalaxyNetwork, RelayForwarder, OnionRouter, canonical };
