@@ -443,6 +443,83 @@ async function main() {
   };
   assert.throws(() => engine.ingestReconciliationProposals(duplicateReport),
     (error) => error.code === 'roadmap.reconciliation_proposal_duplicate');
+  const historicalGapBody = {
+    id: 'historical-spec:legacy-note-001',
+    kind: 'HISTORICAL_SPECIFICATION_UNRESOLVED',
+    subjectId: 'LEGACY-NOTE-001',
+    reason: 'Historical statement requires reconciliation against its original source.',
+    evidence: [{
+      document: 'docs/LEGACY_ARCHIVE.md',
+      line: 5,
+      digest: 'a'.repeat(64),
+    }],
+  };
+  const historicalGap = {
+    ...historicalGapBody,
+    gapDigest: sha256(stableStringify(historicalGapBody)),
+  };
+  const historicalTraceBody = {
+    status: 'NO_EXACT_CANONICAL_ROADMAP_TARGET',
+    subsystemIds: [],
+    milestoneIds: [],
+    dependencyContracts: [],
+    workstreams: [],
+    subsystemDependencyEdges: [],
+    milestoneDependencyEdges: [],
+    sourceRefs: [],
+    inferencePolicy: 'EXACT_CANONICAL_IDS_ONLY_NO_DESCRIPTIVE_TEXT_EDGE_INFERENCE',
+  };
+  const historicalProposalCore = {
+    sourceGapId: historicalGap.id,
+    sourceGapDigest: historicalGap.gapDigest,
+    kind: historicalGap.kind,
+    subjectId: historicalGap.subjectId,
+    title: 'Resolve HISTORICAL_SPECIFICATION_UNRESOLVED: LEGACY-NOTE-001',
+    rationale: historicalGap.reason,
+    remediation: {
+      workType: 'SOURCE_RECONCILIATION',
+      action: 'Locate and reconcile the historical source.',
+      requiredEvidence: ['authoritative_source_reference'],
+      completionCondition: 'The source is verified or retained as explicitly unresolved.',
+    },
+    roadmapTrace: {
+      ...historicalTraceBody,
+      traceDigest: sha256(stableStringify(historicalTraceBody)),
+    },
+    sourceRefs: historicalGap.evidence,
+    sourceDocumentDigests: ['a'.repeat(64)],
+    status: 'PROPOSAL_ONLY',
+    admissionState: 'NOT_ADMITTED',
+    executionState: 'NOT_EXECUTED',
+    lifecyclePromotion: false,
+    requiresOwnerOrGovernanceReview: true,
+  };
+  const historicalProposal = {
+    ...historicalProposalCore,
+    proposalId: `GAP-${sha256(stableStringify({
+      gapId: historicalGap.id,
+      gapDigest: historicalGap.gapDigest,
+    })).slice(0, 20).toUpperCase()}`,
+  };
+  historicalProposal.proposalDigest = sha256(stableStringify(historicalProposal));
+  const historicalReportBody = {
+    schemaVersion: 1,
+    specificationVersion: state.specificationVersion,
+    sourceDocuments: state.sourceDocuments,
+    gaps: [historicalGap],
+    taskProposals: [historicalProposal],
+  };
+  const historicalReport = {
+    ...historicalReportBody,
+    reconciliationDigest: sha256(stableStringify(historicalReportBody)),
+  };
+  assert.equal(engine.ingestReconciliationProposals(historicalReport).inserted, 1);
+  const historicalInboxItem = engine.listReconciliationProposals().find((item) =>
+    item.sourceGapId === historicalGap.id);
+  assert.deepEqual(historicalInboxItem.sourceRefs, historicalGap.evidence,
+    'historical provenance outside the current canonical file set must be preserved');
+  assert.equal(historicalInboxItem.status, 'PROPOSAL_ONLY');
+  assert.equal(historicalInboxItem.admissionState, 'NOT_ADMITTED');
   assert.equal(ledger.list().length, 1,
     'proposal intake must not admit a task into the execution ledger');
   assert.equal(executionCalls, 0,
@@ -452,10 +529,10 @@ async function main() {
   assert.equal(executionCalls, 0);
   assert.equal(ledger.getProjectState().nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
-  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 2);
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 3);
 
   const again = engine.refresh();
-  assert.equal(again.reconciliationProposalInbox.length, 2,
+  assert.equal(again.reconciliationProposalInbox.length, 3,
     'proposal-only inbox must survive canonical refresh');
   assert.equal(again.nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
@@ -466,7 +543,7 @@ async function main() {
   ledger = createPersistentTaskLedger(ledgerPath);
   assert.equal(ledger.getProjectState().nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
-  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 2,
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 3,
     'proposal-only inbox must survive closing and reopening the persistent ledger');
   assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].status, 'PROPOSAL_ONLY');
   assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].admissionState, 'NOT_ADMITTED');
