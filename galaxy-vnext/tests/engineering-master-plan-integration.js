@@ -244,17 +244,54 @@ async function main() {
   assert.equal(state.capabilityInventory.semanticCompletionInferred, false);
   assert.equal(state.importReconciliation.status, 'COMMITTED');
   assert.equal(state.importReconciliation.committed, true);
-  const proposalCore = {
-    sourceGapId: 'feature-contract:F-CORE-001',
-    sourceGapDigest: 'b'.repeat(64),
+  const featureGapBody = {
+    id: 'feature-contract:F-CORE-001',
     kind: 'FEATURE_CONTRACT_TRACEABILITY',
     subjectId: 'F-CORE-001',
+    reason: 'Canonical feature contract mapping is missing.',
+    evidence: [{
+      document: 'docs/FEATURE_REGISTRY.md',
+      line: 9,
+      digest: state.sourceDocuments['docs/FEATURE_REGISTRY.md'],
+    }],
+  };
+  assert.ok(featureGapBody.evidence[0].digest);
+  const featureGap = {
+    ...featureGapBody,
+    gapDigest: sha256(stableStringify(featureGapBody)),
+  };
+  const canonicalSubsystemId = state.canonicalArchitecture.subsystems[0].id;
+  const roadmapTraceBody = {
+    status: 'CANONICAL_TARGET_WITHOUT_WORKSTREAM',
+    subsystemIds: [canonicalSubsystemId],
+    milestoneIds: [],
+    dependencyContracts: [],
+    workstreams: [],
+    subsystemDependencyEdges: [],
+    milestoneDependencyEdges: [],
+    sourceRefs: [],
+    inferencePolicy: 'EXACT_CANONICAL_IDS_ONLY_NO_DESCRIPTIVE_TEXT_EDGE_INFERENCE',
+  };
+  const roadmapTrace = {
+    ...roadmapTraceBody,
+    traceDigest: sha256(stableStringify(roadmapTraceBody)),
+  };
+  const proposalCore = {
+    sourceGapId: featureGap.id,
+    sourceGapDigest: featureGap.gapDigest,
+    kind: featureGap.kind,
+    subjectId: featureGap.subjectId,
     title: 'Resolve FEATURE_CONTRACT_TRACEABILITY: F-CORE-001',
-    rationale: 'Canonical feature contract mapping is missing.',
-    remediation: { workType: 'SPECIFICATION_RECONCILIATION', requiredEvidence: ['exact_contract_section'] },
-    roadmapTrace: { status: 'EXACT_CANONICAL_ROADMAP_LINK', traceDigest: 'c'.repeat(64) },
-    sourceRefs: [{ document: 'docs/FEATURE_REGISTRY.md', line: 9 }],
-    sourceDocumentDigests: [],
+    rationale: featureGap.reason,
+    remediation: {
+      workType: 'FEATURE_CONTRACT_RECONCILIATION',
+      action: 'Map the feature to an exact canonical contract section.',
+      requiredEvidence: ['exact_contract_section'],
+      completionCondition: 'The exact contract reference is recorded and independently checked.',
+    },
+    roadmapTrace,
+    sourceRefs: featureGap.evidence,
+    sourceDocumentDigests: [featureGap.evidence[0].digest],
     status: 'PROPOSAL_ONLY',
     admissionState: 'NOT_ADMITTED',
     executionState: 'NOT_EXECUTED',
@@ -273,6 +310,7 @@ async function main() {
     schemaVersion: 1,
     specificationVersion: state.specificationVersion,
     sourceDocuments: state.sourceDocuments,
+    gaps: [featureGap],
     taskProposals: [proposalOnly],
   };
   const report = { ...reportBody, reconciliationDigest: sha256(stableStringify(reportBody)) };
