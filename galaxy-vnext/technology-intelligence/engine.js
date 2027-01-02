@@ -89,6 +89,7 @@ function createTechnologyIntelligence(configOverrides = {}, deps = {}) {
     devAgentStore,
     knowledgeStore,
     sandboxStore,
+    evaluationEngine,
     devAgentAdapter: deps.devAgentAdapter || null,
   });
   const adoptionStore = deps.adoptionStore || new AdoptionStore(
