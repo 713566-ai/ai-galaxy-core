@@ -2542,12 +2542,14 @@ function createRoadmapEngine(options = {}) {
       ...(architecture.milestones || []).map((item) => item.id),
       ...(architecture.roadmapProgramMilestones || []).map((item) => item.id),
     ]);
-    const sourceDigests = new Set(Object.values(currentState.sourceDocuments || {}));
-    const validSourceRef = (reference) => reference &&
-      typeof reference.document === 'string' &&
-      Object.prototype.hasOwnProperty.call(currentState.sourceDocuments || {}, reference.document) &&
+    const validGapSourceRef = (reference) => reference &&
+      typeof reference.document === 'string' && reference.document.length > 0 &&
       (reference.line === undefined || reference.line === null ||
         (Number.isSafeInteger(reference.line) && reference.line > 0)) &&
+      (reference.digest === undefined || reference.digest === null ||
+        SHA256.test(String(reference.digest)));
+    const validCanonicalSourceRef = (reference) => validGapSourceRef(reference) &&
+      Object.prototype.hasOwnProperty.call(currentState.sourceDocuments || {}, reference.document) &&
       (reference.digest === undefined || reference.digest === null ||
         reference.digest === currentState.sourceDocuments[reference.document]);
     const gapsById = new Map();
@@ -2565,7 +2567,7 @@ function createRoadmapEngine(options = {}) {
         reason: item.reason, evidence: item.evidence,
       };
       if (hashJson(gapBody) !== item.gapDigest.toLowerCase() ||
-          item.evidence.some((reference) => !validSourceRef(reference))) {
+          item.evidence.some((reference) => !validGapSourceRef(reference))) {
         throw Object.assign(new Error('source gap digest or source reference is invalid'), {
           code: 'roadmap.reconciliation_source_gap_evidence_invalid',
         });
@@ -2595,8 +2597,10 @@ function createRoadmapEngine(options = {}) {
           typeof proposal.remediation.completionCondition !== 'string' ||
           !proposal.remediation.completionCondition ||
           !Array.isArray(proposal.sourceDocumentDigests) ||
-          proposal.sourceDocumentDigests.some((digest) =>
-            !SHA256.test(String(digest || '')) || !sourceDigests.has(digest.toLowerCase()))) {
+          stableStringify(proposal.sourceDocumentDigests) !== stableStringify(
+            Array.from(new Set((gap.evidence || []).map((reference) =>
+              reference && reference.digest).filter((digest) =>
+              typeof digest === 'string' && SHA256.test(digest)))).sort())) {
         throw Object.assign(new Error('proposal does not reconcile exactly to its source gap and evidence'), {
           code: 'roadmap.reconciliation_proposal_source_gap_mismatch',
         });
@@ -2619,15 +2623,15 @@ function createRoadmapEngine(options = {}) {
         Array.isArray(trace.subsystemDependencyEdges) &&
         Array.isArray(trace.milestoneDependencyEdges) &&
         Array.isArray(trace.sourceRefs) &&
-        trace.sourceRefs.every(validSourceRef) &&
+        trace.sourceRefs.every(validCanonicalSourceRef) &&
         trace.dependencyContracts.every((item) => item &&
           trace.subsystemIds.includes(item.subsystemId)) &&
         trace.workstreams.every((item) => item &&
           trace.subsystemIds.includes(item.subsystemId) &&
-          (item.source === null || validSourceRef(item.source))) &&
+          (item.source === null || validCanonicalSourceRef(item.source))) &&
         trace.subsystemDependencyEdges.every((edge) => edge &&
           knownSubsystemIds.has(edge.from) && knownSubsystemIds.has(edge.to) &&
-          (edge.source === null || validSourceRef(edge.source))) &&
+          (edge.source === null || validCanonicalSourceRef(edge.source))) &&
         trace.milestoneDependencyEdges.every((edge) => edge &&
           knownMilestoneIds.has(edge.from) && knownMilestoneIds.has(edge.to) &&
           (edge.source === null || validSourceRef(edge.source)));
