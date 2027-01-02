@@ -116,7 +116,8 @@ function evaluateAdoptionPolicy({
     if (references.knowledgeId !== knowledgeRecord.id ||
         references.evaluationId !== expectedEvaluationId ||
         !task || task.knowledgeId !== knowledgeRecord.id ||
-        task.evaluationId !== expectedEvaluationId) {
+        task.evaluationId !== expectedEvaluationId ||
+        task.integrationProposalId !== references.integrationProposalId) {
       violations.push({
         code: 'stale_or_mismatched_evaluation_reference',
         reason: 'The task and Change Proposal must reference the current Knowledge Base evaluation',
