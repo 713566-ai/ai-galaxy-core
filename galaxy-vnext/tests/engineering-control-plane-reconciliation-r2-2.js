@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts,
   validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences,
-  createTrustedCiEvidenceVerifier } =
+  createTrustedCiEvidenceVerifier, createPublicGitHubActionsVerifier } =
   require('../agents/engineering/controlPlaneReconciler');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -289,6 +289,7 @@ assert.ok(realReport.gaps.every((item) =>
           workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
           runId: 12345,
           expectedHeadSha: 'f'.repeat(40),
+          expectedWorkflowRunUrl: 'https://github.com/example/repo/actions/runs/12345',
         });
         return {
           verified: true,
@@ -296,12 +297,44 @@ assert.ok(realReport.gaps.every((item) =>
           workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
           runId: 12345,
           headSha: 'f'.repeat(40),
+          status: 'completed',
           conclusion: 'success',
+          htmlUrl: 'https://github.com/example/repo/actions/runs/12345',
         };
       },
     },
   });
   const trustedResult = await trustedVerifier.verify(validationClaims);
+  const publicVerifier = createPublicGitHubActionsVerifier({
+    repositoryFullName: 'example/repo',
+    workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
+    fetchImpl: async (url, options) => {
+      assert.equal(url,
+        'https://api.github.com/repos/example/repo/actions/runs/12345');
+      assert.equal(options.method, 'GET');
+      assert.ok(!Object.keys(options.headers).some((key) => key.toLowerCase() === 'authorization'));
+      return {
+        ok: true,
+        async json() {
+          return {
+            id: 12345,
+            repository: { full_name: 'example/repo' },
+            path: '.github/workflows/galaxy-vnext-ci.yml',
+            head_sha: 'f'.repeat(40),
+            status: 'completed',
+            conclusion: 'success',
+            html_url: 'https://github.com/example/repo/actions/runs/12345',
+          };
+        },
+      };
+    },
+  });
+  const publicResult = await publicVerifier.verifyWorkflowRun({
+    runId: 12345,
+    expectedHeadSha: 'f'.repeat(40),
+    expectedWorkflowRunUrl: 'https://github.com/example/repo/actions/runs/12345',
+  });
+  assert.equal(publicResult.verified, true);
   assert.equal(trustedResult.status, 'VERIFIED_CI_RUN_PROVENANCE');
   assert.equal(trustedResult.independentAcceptance, 'NOT_ESTABLISHED');
   assert.equal(trustedResult.lifecyclePromotion, false);
@@ -317,7 +350,9 @@ assert.ok(realReport.gaps.every((item) =>
           workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
           runId: 12345,
           headSha: '0'.repeat(40),
+          status: 'completed',
           conclusion: 'success',
+          htmlUrl: 'https://github.com/example/repo/actions/runs/12345',
         };
       },
     },
