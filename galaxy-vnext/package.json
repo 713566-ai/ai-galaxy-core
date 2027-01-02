@@ -63,7 +63,8 @@
     "test:domain11-runtime-swarm-bridge": "node tests/network-runtime-swarm-bridge.js",
     "test:domain11-task-receipts": "node tests/network-task-receipt-store.js",
     "test:domain11-transport-manager": "node tests/network-transport-manager.js",
-    "test:domain11-ble-gatt": "node tests/network-ble-gatt-transport.js"
+    "test:domain11-ble-gatt": "node tests/network-ble-gatt-transport.js",
+    "test:runpod-provider": "node tests/runpod-provider.js"
   },
   "engines": {
     "node": ">=18"
