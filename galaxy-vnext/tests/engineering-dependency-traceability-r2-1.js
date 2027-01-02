@@ -138,6 +138,13 @@ assert.ok(architecture.findings.some((item) =>
 const core = architecture.features.find((item) => item.id === 'F-CORE-001');
 assert.equal(core.lifecycleState, 'VERIFIED_BOUNDED');
 assert.equal(core.traceability.mappingStatus, 'MISSING_SPECIFICATION');
+for (const id of ['F-NODE-001', 'F-NODE-002', 'F-NODE-003', 'F-NODE-004', 'F-NODE-005']) {
+  const feature = architecture.features.find((item) => item.id === id);
+  assert.equal(feature.traceability.mappingStatus, 'EXACT_FEATURE_CONTRACT',
+    `${id} is one cross-subsystem DNC-01 contract, not an ambiguous duplicate`);
+  assert.equal(feature.traceability.subsystemSpecifications.length, 1);
+  assert.ok(feature.traceability.subsystemSpecifications[0].contractLines.length >= 1);
+}
 assert.ok(architecture.findings.some((item) =>
   item.id === 'feature.lifecycle_evidence_unbound.f-core-001'));
 assert.ok(architecture.integrity.missingFeatureSpecificationReferences.length > 0);
