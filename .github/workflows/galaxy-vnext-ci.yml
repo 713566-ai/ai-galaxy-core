@@ -48,3 +48,6 @@ jobs:
       - name: Run Technology Intelligence Stage 5.0-E DevAgent integration regressions
         working-directory: galaxy-vnext
         run: npm run test:phase5-0e
+      - name: Run Technology Intelligence Stage 5.0-F controlled adoption regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0f
