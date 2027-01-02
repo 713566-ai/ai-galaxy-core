@@ -39,3 +39,6 @@ jobs:
       - name: Run targeted A1 adapter lifecycle regressions
         working-directory: galaxy-vnext
         run: npm run test:a1-targeted
+      - name: Run Technology Intelligence Stage 5.0-C evaluation regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0c
