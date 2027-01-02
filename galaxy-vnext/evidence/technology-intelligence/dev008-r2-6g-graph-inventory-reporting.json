@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "recordedAt": "2027-01-02T12:59:22Z",
+  "branch": "codex/dependency-grammar-reconciliation-2027-01-02",
+  "headCommit": "8ef38912e47d1548a9cf33a6bb4adb508fb1544c",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53300710595,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300710595",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "conclusion": "success",
+    "integratedKernelSuite": "121/121 passed",
+    "targetedA1": "passed",
+    "stage5c": "passed",
+    "stage5d": "passed",
+    "stage5e": "passed",
+    "stage5f": "passed",
+    "r2_2": "passed",
+    "governanceProviderAuthorizationRegressions": "passed",
+    "livePublicVerifierStep": "skipped as opt-in"
+  },
+  "authorityBoundary": {
+    "canonicalDependencyGraphChanged": false,
+    "canonicalCatalogChanged": false,
+    "typedEdgesInferredFromVisualLayout": false,
+    "lifecyclePromotion": false,
+    "taskAdmission": false,
+    "taskExecution": false,
+    "independentAcceptance": "NOT_ESTABLISHED"
+  },
+  "stage": "R2.6-G",
+  "title": "Dependency Graph Inventory Reporting",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; CANONICAL_GRAPH_REMAINS_VISUAL",
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "dependencyGraphInventory": {
+      "sourceReference": true,
+      "typedEdgeCount": true,
+      "visualDeclarationCount": true,
+      "visualSubsystemIds": true,
+      "typedGraphDirectionPolicy": "Only explicit DEPENDS_ON / DEPENDENT_OF declarations create directed edges; visual hierarchy is never directional evidence.",
+      "canonicalGraphModified": false
+    },
+    "catalogDependencyProposal": "SHA-256-bound proposal-only prerequisite-to-dependent edges, preserving positive/negative/unresolved declarations and catalog provenance."
+  },
+  "assertions": [
+    "Inventory reports visual declaration count and known visual subsystem IDs.",
+    "GAL-CORE is retained in the visual graph inventory.",
+    "Typed-edge direction policy explicitly excludes inference from visual hierarchy.",
+    "Catalog-derived dependency edges remain PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH.",
+    "No lifecycle promotion, task admission or execution occurs."
+  ],
+  "limitations": [
+    "A canonical typed dependency graph still requires an authoritative source decision.",
+    "Catalog/roadmap/visual-graph differences remain unresolved proposal-only reconciliation items.",
+    "Independent DEV-007 review and DEV-008 acceptance remain open."
+  ]
+}
