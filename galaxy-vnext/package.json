@@ -48,7 +48,8 @@
     "test:a1-targeted": "node tests/a1-source-extraction-unit.js && node tests/a1-lifecycle-rejected-path.js && node tests/a1-child-process-persistence.js && node tests/a1-generator-persistence-order.js && node tests/a1-generate-return-contract.js",
     "test:phase5-0c": "node tests/phase5-0-c-evaluation.js && node tests/phase5-0c-evaluation.js && node tests/phase5-0c-evaluation-store-hardening.js",
     "test:phase5-0d": "node tests/phase5-0d-sandbox.js",
-    "test:phase5-0e": "node tests/phase5-0e-devagent.js"
+    "test:phase5-0e": "node tests/phase5-0e-devagent.js",
+    "test:phase5-0f": "node tests/phase5-0f-adoption.js"
   },
   "engines": {
     "node": ">=18"
