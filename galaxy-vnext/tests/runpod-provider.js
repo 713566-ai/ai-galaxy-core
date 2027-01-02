@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { createRunPodProvider, normalizeContent } = require('../agents/engineering/runpodProvider');
+const { createRunPodProvider, normalizeContent, MAX_RESPONSE_BYTES } = require('../agents/engineering/runpodProvider');
 const { createProviderRouter } = require('../agents/engineering/providerRouter');
 const { resolveModelRoute, RUNPOD_PROVIDER_ID } = require('../agents/engineering/engineeringRuntimeFactory');
 
@@ -53,6 +53,35 @@ async function main() {
   assert.equal(route.providerId, 'runpod', 'configured RunPod is a default fallback when the GPT primary is unavailable');
 
   assert.equal(JSON.parse(calls[0].init.body).input.prompt, 'bounded test prompt');
+
+  let oversizedBodyCancelled = false;
+  const oversized = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      body: {
+        getReader() {
+          let read = false;
+          return {
+            async read() {
+              if (read) return { done: true };
+              read = true;
+              return { done: false, value: Buffer.alloc(MAX_RESPONSE_BYTES + 1) };
+            },
+            async cancel() { oversizedBodyCancelled = true; },
+            releaseLock() {},
+          };
+        },
+      },
+      async text() { throw new Error('streaming response must not fall back to text()'); },
+    }),
+  });
+  await assert.rejects(
+    () => oversized.execute({ id: 'm' }, 'prompt'),
+    (error) => error && error.code === 'provider.response_too_large',
+  );
+  assert.equal(oversizedBodyCancelled, true, 'oversized response stream must be cancelled');
 
   const rateLimited = createRunPodProvider({
     endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
