@@ -2546,6 +2546,9 @@ function createRoadmapEngine(options = {}) {
         proposalDigest: key,
         sourceGapDigest: proposal.sourceGapDigest.toLowerCase(),
         reconciliationDigest: report.reconciliationDigest.toLowerCase(),
+        specificationVersion: report.specificationVersion,
+        sourceSnapshotDigest: hashJson(report.sourceDocuments),
+        sourceDocumentDigests: cloneJson(proposal.sourceDocumentDigests || []),
         proposalId: proposal.proposalId,
         sourceGapId: proposal.sourceGapId,
         kind: proposal.kind || null,
@@ -2574,7 +2577,10 @@ function createRoadmapEngine(options = {}) {
         });
       } else {
         byKey.set(key, { ...existingItem, latestInReport: true,
-          reconciliationDigest: report.reconciliationDigest.toLowerCase() });
+          reconciliationDigest: report.reconciliationDigest.toLowerCase(),
+          specificationVersion: report.specificationVersion,
+          sourceSnapshotDigest: hashJson(report.sourceDocuments),
+          sourceDocumentDigests: cloneJson(proposal.sourceDocumentDigests || []) });
       }
     }
     const inbox = Array.from(byKey.values()).sort((a, b) =>
