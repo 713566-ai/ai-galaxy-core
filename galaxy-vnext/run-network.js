@@ -38,12 +38,16 @@ async function main() {
   const identity = NodeIdentity.loadOrCreate(identityPath);
   let relay;
   let onion;
+  let tunnelGateway;
+  let tunnelClient;
   const relayEnabled = process.env.GALAXY_NET_RELAY_ENABLED === '1';
   const onionEnabled = process.env.GALAXY_NET_ONION_ENABLED === '1';
-  if (relayEnabled || onionEnabled) {
+  const tunnelGatewayEnabled = process.env.GALAXY_NET_TUNNEL_GATEWAY_ENABLED === '1';
+  const tunnelClientEnabled = process.env.GALAXY_NET_TUNNEL_CLIENT_ENABLED === '1';
+  if (relayEnabled || onionEnabled || tunnelGatewayEnabled) {
     const ownerPublicKeyFile = process.env.GALAXY_NET_OWNER_PUBLIC_KEY_FILE;
     if (!ownerPublicKeyFile) {
-      throw new Error('GALAXY_NET_RELAY_ENABLED=1 or GALAXY_NET_ONION_ENABLED=1 requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE');
+      throw new Error('relay, onion or tunnel gateway mode requires GALAXY_NET_OWNER_PUBLIC_KEY_FILE');
     }
     const ownerKeyPath = path.resolve(ownerPublicKeyFile);
     const ownerKeyStat = fs.lstatSync(ownerKeyPath);
@@ -60,7 +64,20 @@ async function main() {
     });
     if (relayEnabled) relay = { enabled: true, consentStore };
     if (onionEnabled) onion = { enabled: true, consentStore };
+    if (tunnelGatewayEnabled) {
+      const targetsFile = process.env.GALAXY_NET_TUNNEL_TARGETS_FILE;
+      if (!targetsFile) throw new Error('GALAXY_NET_TUNNEL_GATEWAY_ENABLED=1 requires GALAXY_NET_TUNNEL_TARGETS_FILE');
+      const targetsPath = path.resolve(targetsFile);
+      const targetsStat = fs.lstatSync(targetsPath);
+      if (!targetsStat.isFile() || targetsStat.isSymbolicLink() || targetsStat.size < 2 ||
+          targetsStat.size > 64 * 1024) {
+        throw new Error('GALAXY_NET_TUNNEL_TARGETS_FILE must be a bounded regular JSON file');
+      }
+      const allowedTargets = JSON.parse(fs.readFileSync(targetsPath, 'utf8'));
+      tunnelGateway = { enabled: true, consentStore, allowedTargets };
+    }
   }
+  if (tunnelClientEnabled) tunnelClient = { enabled: true };
 
   const network = new GalaxyNetwork({
     identity,
@@ -80,6 +97,8 @@ async function main() {
     capabilities,
     relay,
     onion,
+    tunnelGateway,
+    tunnelClient,
     refreshIntervalMs: process.env.GALAXY_NET_REFRESH_MS === undefined
       ? 30_000
       : Number(process.env.GALAXY_NET_REFRESH_MS),
@@ -126,7 +145,7 @@ async function main() {
     transportManager: transportManager.health(),
     advertisementCapabilities: network.advertisement().capabilities,
     dataDir,
-    note: 'Signed inter-network discovery, authenticated encrypted peer transport, STUN-derived signed candidates and rendezvous-assisted UDP hole punching are enabled. Mesh relay and layered onion forwarding are opt-in and require owner-signed consent. Onion mode is not Tor or a complete anonymity system; no OS-level VPN/TUN is provided.',
+    note: 'Signed inter-network discovery and authenticated encrypted peer transport are enabled. Mesh relay and onion forwarding require owner-signed consent. Secure TCP tunnel mode is an allowlisted application-level VPN-like tunnel, not an OS-level VPN/TUN. Onion mode is not Tor or a complete anonymity system.',
   }) + '\n');
 }
 
