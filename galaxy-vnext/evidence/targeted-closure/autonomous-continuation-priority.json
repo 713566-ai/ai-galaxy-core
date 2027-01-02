@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T08:51:45Z",
+  "timestamp": "2027-01-02T08:54:05Z",
   "priorities": [
     {
       "rank": 1,
@@ -162,21 +162,28 @@
       "status": "IMPLEMENTED_AND_CI_VERIFIED; CYCLES_PROPOSAL_ONLY",
       "evidence": "evidence/technology-intelligence/dev008-r2-4e-milestone-prerequisite-cycles.json",
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274565054"
+    },
+    {
+      "rank": 20,
+      "workstream": "DEV-008 R2.4-F repeated-import determinism and provenance stability",
+      "status": "IMPLEMENTED_AND_CI_VERIFIED",
+      "evidence": "evidence/technology-intelligence/dev008-r2-4f-reconciliation-determinism.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274766380"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
     "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
-    "Maintain deterministic feature, evidence, workstream, dependency-source and milestone prerequisite traceability.",
-    "Add repeated-import determinism checks for full reconciliation output, stable gap IDs and source digests.",
-    "Keep cycle and mismatch records proposal-only; do not rewrite canonical sources or repair dependencies.",
+    "Maintain deterministic feature, evidence, workstream, dependency-source, milestone prerequisite and provenance traceability.",
+    "Implement R2.5 feature-to-subsystem/domain coverage reconciliation against canonical registry/catalog while preserving all 18 Global Master Plan domains.",
+    "Emit proposal-only gaps for unknown subsystem references, unmapped features, orphan subsystems and missing domain coverage; do not invent mappings.",
     "Keep live public CI integration manual-dispatch-only; do not count SKIP as PASS.",
     "Keep evidence acceptance proposal-only until an external governance receipt and trusted authority verifier exist.",
     "Preserve FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
     "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 R2.4-F repeated-import determinism and provenance stability: prove identical canonical inputs produce identical ordered reconciliation records, stable gap IDs and source digests.",
+  "nextExecutablePriority": "DEV-008 R2.5 feature-to-subsystem/domain coverage reconciliation: validate stable feature IDs and mappings against canonical subsystem catalog and retain all 18 Global Master Plan domains; emit proposal-only orphan/unknown mapping gaps.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -327,6 +334,21 @@
       "stage5d": "20/20",
       "stage5e": "21/21",
       "stage5f": "33/33"
+    },
+    "dev008R24f": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274766380",
+      "headCommit": "63fc101f401860d6b98283890d9956c346ce6053",
+      "conclusion": "success",
+      "fullSuite": "121/121",
+      "targetedA1": "5/5",
+      "stage5cExtended": "6/6",
+      "stage5c": "16/16",
+      "stage5d": "20/20",
+      "stage5e": "21/21",
+      "stage5f": "33/33",
+      "repeatedRealImportDeepEqual": true,
+      "stableReconciliationDigest": true,
+      "stableSourceDigests": true
     }
   }
 }
