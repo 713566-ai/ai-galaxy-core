@@ -19,6 +19,10 @@ function stable(value) {
     `${JSON.stringify(key)}:${stable(value[key])}`).join(',')}}`;
 }
 
+function comparableDomainName(value) {
+  return typeof value === 'string' ? value.trim().replace(/\\s+/g, ' ').toLowerCase() : '';
+}
+
 function sourceRef(value) {
   if (!value || typeof value !== 'object') return null;
   const document = typeof value.document === 'string' ? value.document : null;
@@ -739,10 +743,30 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       status: !subsystem ? 'DOMAIN_WITHOUT_SUBSYSTEM'
         : !subsystem.mappedFeatureCount ? 'DOMAIN_WITHOUT_FEATURE_MAPPING'
           : 'MAPPED_BY_EXACT_ID',
+      nameStatus: !subsystem || !comparableDomainName(domain.domainName) ||
+        !comparableDomainName(subsystem.subsystemName) ? 'NAME_MISSING'
+        : comparableDomainName(domain.domainName) === comparableDomainName(subsystem.subsystemName)
+          ? 'EXACT_NAME_MATCH' : 'NAME_MISMATCH',
       source: sourceRef(domain.sourceRef),
       subsystemSource: subsystem ? subsystem.source : null,
     };
   }).sort((a, b) => String(a.domainId).localeCompare(String(b.domainId)));
+  const domainNameMismatchCount = domainRecords.filter((item) =>
+    item.nameStatus === 'NAME_MISMATCH').length;
+  const domainNameMissingCount = domainRecords.filter((item) =>
+    item.nameStatus === 'NAME_MISSING').length;
+  for (const domain of domainRecords.filter((item) => item.nameStatus !== 'EXACT_NAME_MATCH')) {
+    gaps.push(gap(
+      `domain-name-reconciliation:${domain.domainId}`,
+      domain.nameStatus === 'NAME_MISMATCH'
+        ? 'GLOBAL_DOMAIN_NAME_SUBSYSTEM_MISMATCH' : 'GLOBAL_DOMAIN_NAME_SUBSYSTEM_NAME_MISSING',
+      domain.domainId,
+      domain.nameStatus === 'NAME_MISMATCH'
+        ? 'Global Master Plan domain name differs from the canonical subsystem catalog name; no alias was inferred.'
+        : 'Global Master Plan domain name or canonical subsystem name is missing; no name mapping was inferred.',
+      [domain.source, domain.subsystemSource].filter(Boolean),
+    ));
+  }
   for (const id of domainIdsWithoutSubsystem) {
     const domain = domainRecords.find((item) => item.domainId === id);
     gaps.push(gap(
@@ -773,9 +797,11 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       domainRegisterIntegrity.malformedRowCount > 0);
   const domainCoverageStatus = domainCountMismatch
     ? 'DOMAIN_REGISTER_COUNT_OR_ID_MISMATCH'
-    : domainRecords.some((item) => item.status === 'DOMAIN_WITHOUT_FEATURE_MAPPING')
-      ? 'CORE_DOMAIN_FEATURE_COVERAGE_INCOMPLETE'
-      : 'CORE_DOMAIN_FEATURE_COVERAGE_PRESENT';
+    : domainNameMismatchCount || domainNameMissingCount
+      ? 'CORE_DOMAIN_NAME_MAPPING_INCOMPLETE'
+      : domainRecords.some((item) => item.status === 'DOMAIN_WITHOUT_FEATURE_MAPPING')
+        ? 'CORE_DOMAIN_FEATURE_COVERAGE_INCOMPLETE'
+        : 'CORE_DOMAIN_FEATURE_COVERAGE_PRESENT';
   if (domainCountMismatch) {
     gaps.push(gap(
       'global-master-plan-domain-register-mismatch',
@@ -1262,6 +1288,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     externalEconomySubsystemCount,
     domainIdsWithoutSubsystemCount: domainIdsWithoutSubsystem.length,
     subsystemsWithoutDomainCount: subsystemsWithoutDomain.length,
+    domainNameMismatchCount,
+    domainNameMissingCount,
     domainCoverageStatus,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
@@ -1329,6 +1357,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       status: domainCoverageStatus,
       mappingBasis: 'Exact Global Master Plan domain ID to canonical subsystem ID equality; no alias inference.',
       domains: domainRecords,
+      domainNameMismatchCount,
+      domainNameMissingCount,
       externalExtensions: externalExtensionRecords,
       domainIdsWithoutSubsystem,
       subsystemsWithoutDomain,
