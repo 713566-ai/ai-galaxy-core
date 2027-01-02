@@ -328,6 +328,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
   }
   const known = new Set(knownSubsystemIds);
   const edges = [];
+  const relationships = [];
   const entries = new Set();
   const findings = [];
   const addFinding = (id, lineIndex, declaration, sectionName, conclusion, evidence = {}) => {
@@ -366,15 +367,20 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
           } else {
             entries.add(left);
             entries.add(right);
+            const relationship = {
+              sourceId: left, targetId: right, relationshipType,
+              sourceRef: { document: sourceRef.document, section: section.heading,
+                line: index + 1, digest: sourceRef.digest },
+              originalDeclaration: declaration,
+            };
             if (relationshipType === 'DEPENDS_ON' || relationshipType === 'DEPENDENT_OF') {
               edges.push({
+                ...relationship,
                 prerequisiteId: relationshipType === 'DEPENDS_ON' ? right : left,
                 dependentId: relationshipType === 'DEPENDS_ON' ? left : right,
-                relationshipType,
-                sourceRef: { document: sourceRef.document, section: section.heading,
-                  line: index + 1, digest: sourceRef.digest },
-                originalDeclaration: declaration,
               });
+            } else {
+              relationships.push(relationship);
             }
           }
           continue;
@@ -438,15 +444,20 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
       }
       entries.add(left);
       entries.add(right);
+      const relationship = {
+        sourceId: left, targetId: right, relationshipType,
+        sourceRef: { document: sourceRef.document, section: section.heading,
+          line: index + 1, digest: sourceRef.digest },
+        originalDeclaration: declaration,
+      };
       if (relationshipType === 'DEPENDS_ON' || relationshipType === 'DEPENDENT_OF') {
-        const prerequisiteId = relationshipType === 'DEPENDS_ON' ? right : left;
-        const dependentId = relationshipType === 'DEPENDS_ON' ? left : right;
         edges.push({
-          prerequisiteId, dependentId, relationshipType,
-          sourceRef: { document: sourceRef.document, section: section.heading,
-            line: index + 1, digest: sourceRef.digest },
-          originalDeclaration: declaration,
+          ...relationship,
+          prerequisiteId: relationshipType === 'DEPENDS_ON' ? right : left,
+          dependentId: relationshipType === 'DEPENDS_ON' ? left : right,
         });
+      } else {
+        relationships.push(relationship);
       }
       continue;
     }
@@ -469,6 +480,9 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
   const cycleFindings = dependencyCycles(normalizedEdges, sourceRef);
   return {
     edges: normalizedEdges,
+    relationships: relationships.sort((a, b) =>
+      `${a.relationshipType}:${a.sourceId}->${a.targetId}`.localeCompare(
+        `${b.relationshipType}:${b.sourceId}->${b.targetId}`)),
     entries: Array.from(entries).sort(),
     findings: [...findings, ...cycleFindings].sort((a, b) => a.id.localeCompare(b.id)),
   };
