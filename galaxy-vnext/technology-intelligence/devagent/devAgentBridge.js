@@ -8,11 +8,12 @@ const { buildImprovementPlan } = require('./improvementPlanner');
 const { buildChangeProposal } = require('./changeProposalManager');
 
 class DevAgentBridge {
-  constructor({ config, devAgentStore, knowledgeStore, sandboxStore, devAgentAdapter = null }) {
+  constructor({ config, devAgentStore, knowledgeStore, sandboxStore, evaluationEngine, devAgentAdapter = null }) {
     this.config = config;
     this.devAgentStore = devAgentStore;
     this.knowledgeStore = knowledgeStore;
     this.sandboxStore = sandboxStore;
+    this.evaluationEngine = evaluationEngine || null;
     this.devAgentAdapter = devAgentAdapter;
     this._lastOpportunities = [];
   }
@@ -21,6 +22,7 @@ class DevAgentBridge {
     const opportunities = analyzeOpportunities({
       knowledgeStore: this.knowledgeStore,
       sandboxStore: this.sandboxStore,
+      evaluationEngine: this.evaluationEngine,
       options,
     });
     this._lastOpportunities = opportunities;
@@ -36,19 +38,29 @@ class DevAgentBridge {
       : analyzeOpportunities({
           knowledgeStore: this.knowledgeStore,
           sandboxStore: this.sandboxStore,
+          evaluationEngine: this.evaluationEngine,
           options,
         });
 
     let created = 0;
     let deduplicated = 0;
+    let rejectedStale = 0;
     const tasks = [];
     const maxHistory = this.config.maxDevAgentHistory || 30;
 
     for (const opp of opportunities) {
+      if (!this._resolveCurrentEvaluation(opp.technologyId, opp.sourceReferences)) {
+        rejectedStale += 1;
+        continue;
+      }
       const candidate = createTaskFromOpportunity(opp, options, maxHistory);
       const existing = this.devAgentStore.getTask(candidate.taskId);
       if (existing) {
-        deduplicated += 1;
+        if (!this._resolveCurrentEvaluation(existing.knowledgeId, existing)) {
+          rejectedStale += 1;
+        } else {
+          deduplicated += 1;
+        }
         tasks.push(existing);
       } else {
         this.devAgentStore.setTask(candidate);
@@ -61,6 +73,7 @@ class DevAgentBridge {
     return {
       created,
       deduplicated,
+      rejectedStale,
       total: this.devAgentStore.stats().totalTasks,
       tasks,
     };
@@ -72,6 +85,42 @@ class DevAgentBridge {
 
   getEngineeringTask(id) {
     return this.devAgentStore.getTask(id);
+  }
+
+  _resolveCurrentEvaluation(knowledgeId, references = {}) {
+    const record = this.knowledgeStore.get(knowledgeId);
+    const evaluation = record && record.analysis ? record.analysis.latestEvaluation : null;
+    if (!record || !evaluation || !this.evaluationEngine ||
+        typeof this.evaluationEngine.getEvaluationReport !== 'function') return null;
+
+    const expectedEvaluationId = record.id + '@' + evaluation.evaluatedAt;
+    if (references.evaluationId !== expectedEvaluationId) return null;
+
+    const mirrored = evaluation.detailedReport;
+    if (!mirrored || references.detailedEvaluationId !== mirrored.evaluationId ||
+        references.evaluationInputFingerprint !== mirrored.inputFingerprint) return null;
+
+    const latest = this.evaluationEngine.getEvaluationReport(record.id);
+    const exact = this.evaluationEngine.getEvaluationReport(references.detailedEvaluationId);
+    if (!latest || !exact ||
+        latest.evaluationId !== references.detailedEvaluationId ||
+        exact.evaluationId !== references.detailedEvaluationId ||
+        exact.technologyId !== record.id ||
+        exact.inputFingerprint !== references.evaluationInputFingerprint ||
+        !Array.isArray(exact.blockReasons) || exact.blockReasons.length > 0 ||
+        exact.recommendation === 'blocked' || exact.recommendation === 'not_recommended' ||
+        exact.grantsAdoptionPermission !== false || exact.allowCodeExecution !== false) {
+      return null;
+    }
+    return { record, evaluation, detailedReport: exact };
+  }
+
+  _assertTaskEvaluationCurrent(task) {
+    if (!this._resolveCurrentEvaluation(task.knowledgeId, task)) {
+      throw err('validation.invalid', 'engineering task evaluation evidence is missing, stale or policy-blocked', {
+        taskId: task.taskId,
+      });
+    }
   }
 
   _resolveActiveDevAgents(options = {}) {
@@ -90,6 +139,7 @@ class DevAgentBridge {
   async assignEngineeringTask(taskId, options = {}) {
     const task = this.devAgentStore.getTask(taskId);
     if (!task) throw err('not_found', `engineering task not found: ${taskId}`);
+    this._assertTaskEvaluationCurrent(task);
 
     const nowIso = new Date(Number.isFinite(options.nowMs) ? options.nowMs : Date.now()).toISOString();
     const maxHistory = this.config.maxDevAgentHistory || 30;
@@ -172,6 +222,7 @@ class DevAgentBridge {
   planEngineeringTask(id, options = {}) {
     const task = this.devAgentStore.getTask(id);
     if (!task) throw err('not_found', `engineering task not found: ${id}`);
+    this._assertTaskEvaluationCurrent(task);
 
     const nowIso = new Date(Number.isFinite(options.nowMs) ? options.nowMs : Date.now()).toISOString();
     const maxHistory = this.config.maxDevAgentHistory || 30;
@@ -200,6 +251,7 @@ class DevAgentBridge {
     if (options.autoApply === true || options.applyChanges === true) {
       throw err('auth.forbidden', 'automatic code application is strictly prohibited in Stage 5.0-E');
     }
+    this._assertTaskEvaluationCurrent(task);
 
     const maxHistory = this.config.maxDevAgentHistory || 30;
     const proposal = buildChangeProposal(task, options, maxHistory);
