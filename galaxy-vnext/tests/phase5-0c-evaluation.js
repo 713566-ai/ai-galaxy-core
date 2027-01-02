@@ -448,6 +448,16 @@ async function run() {
       }).detailedReport;
       assert.equal(weightedAgain.evaluationId, weighted.evaluationId,
         'identical knowledge and scoring inputs must reuse the cache entry');
+
+      const reloadedTi = createTechnologyIntelligence({
+        knowledgeStorePath: path.join(dir, 'k.json'),
+        networkEnabled: false,
+      });
+      const afterReload = reloadedTi.evaluateTechnology('manual:cache-fingerprint', {
+        weights: customWeights,
+      }).detailedReport;
+      assert.equal(afterReload.evaluationId, weighted.evaluationId,
+        'rehydrating volatile enrichment timestamps must not invalidate the durable cache');
     } finally {
       rmrf(dir);
     }
