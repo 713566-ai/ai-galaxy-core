@@ -377,7 +377,8 @@ public final class GalaxyRadioPlugin extends Plugin {
     private final BluetoothGattServerCallback gattServerCallback = new BluetoothGattServerCallback() {
         @Override
         public void onServiceAdded(int status, BluetoothGattService service) {
-            if (!GALAXY_SERVICE_UUID.equals(service.getUuid())) return;
+            if (gattServer == null || service == null ||
+                !GALAXY_SERVICE_UUID.equals(service.getUuid())) return;
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 if (pendingServerStart != null) {
                     pendingServerStart.reject("Galaxy GATT service registration failed",
@@ -506,6 +507,7 @@ public final class GalaxyRadioPlugin extends Plugin {
         advertiseCallback = new AdvertiseCallback() {
             @Override
             public void onStartSuccess(AdvertiseSettings settingsInEffect) {
+                if (gattServer == null || advertiser == null) return;
                 advertising = true;
                 JSObject event = new JSObject();
                 event.put("serviceUuid", GALAXY_SERVICE_UUID.toString());
@@ -638,6 +640,7 @@ public final class GalaxyRadioPlugin extends Plugin {
 
                 @Override
                 public void onMtuChanged(BluetoothGatt gatt, int mtu, int status) {
+                    if (clientConnections.get(address) != gatt) return;
                     if (status == BluetoothGatt.GATT_SUCCESS) peerMtu.put(address,
                         Math.max(23, Math.min(mtu, 517)));
                     if (!gatt.discoverServices()) failPendingConnect(address,
@@ -646,6 +649,7 @@ public final class GalaxyRadioPlugin extends Plugin {
 
                 @Override
                 public void onServicesDiscovered(BluetoothGatt gatt, int status) {
+                    if (clientConnections.get(address) != gatt) return;
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         failPendingConnect(address, "Galaxy GATT service discovery failed");
                         return;
@@ -676,7 +680,8 @@ public final class GalaxyRadioPlugin extends Plugin {
 
                 @Override
                 public void onDescriptorWrite(BluetoothGatt gatt, BluetoothGattDescriptor descriptor, int status) {
-                    if (!CLIENT_CONFIGURATION_UUID.equals(descriptor.getUuid())) return;
+                    if (clientConnections.get(address) != gatt ||
+                        !CLIENT_CONFIGURATION_UUID.equals(descriptor.getUuid())) return;
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         failPendingConnect(address, "Galaxy GATT notification subscription failed");
                         return;
@@ -708,7 +713,8 @@ public final class GalaxyRadioPlugin extends Plugin {
                 @Override
                 public void onCharacteristicChanged(BluetoothGatt gatt,
                         BluetoothGattCharacteristic characteristic) {
-                    if (GALAXY_TX_CHARACTERISTIC_UUID.equals(characteristic.getUuid())) {
+                    if (clientConnections.get(address) == gatt &&
+                        GALAXY_TX_CHARACTERISTIC_UUID.equals(characteristic.getUuid())) {
                         publishGattFrame(address, characteristic.getValue());
                     }
                 }
