@@ -542,6 +542,15 @@ assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,
 assert.equal(realReport.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT',
   'GAL-NET identity authority remains separate from SHARED-INFRA key custody');
+const realGalaxyNetworkDependencies = realReport.dependencies.find((item) =>
+  item.subsystemId === 'GAL-NET');
+assert.ok(realGalaxyNetworkDependencies.catalogNegativeDeclarations.some((item) =>
+  item.subsystemId === 'GAL-CORE'),
+'catalog must retain GAL-NET explicit no-Kernel-dependency declaration');
+assert.ok(!realGalaxyNetworkDependencies.graphDeclared.includes('GAL-CORE'),
+'typed graph must not introduce a GAL-NET -> GAL-CORE dependency');
+assert.equal(realGalaxyNetworkDependencies.negativeGraphConflicts.length, 0,
+'catalog and typed graph must agree on GAL-NET Kernel independence');
 assert.ok(realReport.summary.interactionCount > 0,
   'canonical interaction map rows are ingested');
 assert.equal(realReport.interactions.length, realReport.summary.interactionCount);
