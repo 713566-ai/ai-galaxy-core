@@ -24,21 +24,43 @@ class EvaluationEngine {
     this._lastEvaluatedAt = null;
   }
 
-  _buildInputFingerprint(rec, versionTag, options = {}) {
-    return crypto
-      .createHash('sha256')
-      .update(JSON.stringify({
+  _buildInputFingerprint(rec, versionTag, options = {}, context = {}) {
+    const profile = context.profile || {};
+    const evaluationConfig = context.evaluationConfig || {};
+    const fingerprintInput = {
+      technology: {
         id: rec.id,
-        updatedAt: rec.updatedAt || '',
         versionTag: versionTag || 'unknown',
         description: rec.description,
         purpose: rec.purpose,
+        language: rec.language,
         license: rec.license,
         dependencies: rec.dependencies,
         platforms: rec.platforms,
         knownLimitations: rec.knownLimitations,
+        categories: rec.categories,
+        tags: rec.tags,
+        capabilities: rec.capabilities,
+        confirmedFacts: rec.confirmedFacts,
+        provenance: rec.provenance,
+      },
+      knowledgeBase: {
+        enrichment: profile.enrichment || null,
+        versions: profile.versions || null,
+        dependencies: profile.dependencies || null,
+        related: profile.related || [],
+        versionAndDependencyAnalysis: context.versionAndDependencyAnalysis || null,
+      },
+      evaluation: {
+        scoringVersion: evaluationConfig.scoringVersion || null,
+        weights: evaluationConfig.weights || null,
+        maxEvidenceItems: evaluationConfig.maxEvidenceItems || null,
         measuredPerformance: options.measuredPerformance || null,
-      }))
+      },
+    };
+    return crypto
+      .createHash('sha256')
+      .update(JSON.stringify(fingerprintInput))
       .digest('hex')
       .slice(0, 16);
   }
@@ -55,10 +77,14 @@ class EvaluationEngine {
       ? profile.versions.versions[profile.versions.versions.length - 1].version
       : 'unknown';
     const targetVersion = options.version || latestVer;
-    const fingerprint = this._buildInputFingerprint(rec, targetVersion, options);
     const effectiveConfig = options.scoringVersion || options.weights
       ? createEvaluationConfig({ ...this.config, ...options })
       : this.evalConfig;
+    const fingerprint = this._buildInputFingerprint(rec, targetVersion, options, {
+      profile,
+      versionAndDependencyAnalysis: versionAndDep,
+      evaluationConfig: effectiveConfig,
+    });
 
     if (!options.force && !options.nowMs) {
       const cached = this.evaluationStore.findCached(rec.id, fingerprint, effectiveConfig.scoringVersion);
