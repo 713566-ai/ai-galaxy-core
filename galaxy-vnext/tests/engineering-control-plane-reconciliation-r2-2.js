@@ -212,7 +212,7 @@ try {
     item.key === 'passed' && item.value === true));
   const validated = validateEvidenceCandidate(knownCandidate, evidenceRoot);
   assert.equal(validated.migrationStatus,
-    'CANDIDATE_INTEGRITY_AND_RUN_PROVENANCE_VALID_REVIEW_REQUIRED');
+    'CANDIDATE_ARTIFACT_FIELDS_PRESENT_REVIEW_REQUIRED');
   assert.equal(validated.independentAcceptance, 'NOT_ESTABLISHED');
   assert.equal(validated.lifecyclePromotion, false);
   const migrationPlan = migrateEvidenceCandidates(scan.candidates, evidenceRoot);
