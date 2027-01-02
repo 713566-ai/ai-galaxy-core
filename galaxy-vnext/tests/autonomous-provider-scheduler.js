@@ -150,6 +150,45 @@ async function main() {
     assert.equal(persistedGatewayResult.responseHash, completedGatewayResponseHash);
     assert.equal(firstGatewayResponseRef.length > 0, true);
 
+    // A failed inference must never advance the engineering controller.
+    // Otherwise a task can execute without the provider result it depends on.
+    let failedControllerSteps = 0;
+    const failedGatewaySchedulerOptions = {
+      providerRouter: gatewayRouter,
+      inferenceGateway: {
+        async submitInference() {
+          const error = new Error('provider quota exhausted');
+          error.code = 'provider.quota_exhausted';
+          throw error;
+        },
+      },
+      controller: {
+        listReadyTasks() {
+          return [{ taskId: 'failed-inference-task', title: 'Must wait for inference' }];
+        },
+        async step() {
+          failedControllerSteps += 1;
+          return { status: 'COMPLETED' };
+        },
+      },
+      checkpointManager,
+      statePath: path.join(root, 'failed-inference-scheduler.json'),
+      intervalMs: 0,
+    };
+    const failedScheduler = createAutonomousProviderScheduler(failedGatewaySchedulerOptions);
+    const failedCycle = await failedScheduler.start();
+    assert.equal(failedControllerSteps, 0);
+    assert.equal(failedCycle.tasksProcessed[0].state, 'inference_failed');
+    assert.equal(failedCycle.after.activeTaskIds.includes('failed-inference-task'), true);
+    assert.equal(failedCycle.after.completedTaskIds.includes('failed-inference-task'), false);
+    assert.equal(failedCycle.errors[0].code, 'provider.quota_exhausted');
+    await failedScheduler.stop();
+    const failedRecoveryScheduler = createAutonomousProviderScheduler(failedGatewaySchedulerOptions);
+    const failedRecovery = failedRecoveryScheduler.recover();
+    assert.equal(failedRecovery.activeTaskIds.includes('failed-inference-task'), true);
+    assert.equal(failedRecovery.completedTaskIds.includes('failed-inference-task'), false);
+    assert.equal(failedControllerSteps, 0);
+
     const trace = {
       traceKind: 'autonomous-provider-scheduler',
       cycles: status.cycles.map((cycle) => ({
