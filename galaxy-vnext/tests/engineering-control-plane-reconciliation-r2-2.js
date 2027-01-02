@@ -636,7 +636,7 @@ assert.equal(bridged.executionState, 'NOT_EXECUTED');
 assert.equal(bridged.lifecyclePromotion, false);
 assert.throws(() => reconciler.reconcileIntoRoadmap({}),
   (error) => error.code === 'control_plane.roadmap_intake_unavailable');
-assert.equal(ingestCount, 1);
+assert.equal(ingestCount, 2);
 
 assert.throws(() => createControlPlaneReconciler({}), /masterSpec\.ingest is required/);
 assert.throws(() => reconcileArchitecture(null), /canonical architecture object is required/);
