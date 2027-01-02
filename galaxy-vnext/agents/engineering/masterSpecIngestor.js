@@ -1345,6 +1345,7 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     milestones,
     dependencyGraph: {
       edges: parsedDependencyGraph.edges,
+      relationships: parsedDependencyGraph.relationships || [],
       entries: parsedDependencyGraph.entries || [],
       comparisons: dependencyComparisons,
       mismatches: dependencyMismatches,
