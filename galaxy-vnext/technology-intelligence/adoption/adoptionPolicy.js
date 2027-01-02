@@ -53,8 +53,10 @@ function isProtectedPath(relPath) {
 function evaluateAdoptionPolicy({
   adoption,
   changeProposal,
+  task,
   knowledgeRecord,
   sandboxProposal,
+  evaluationEngine,
   workspaceRoot,
   requireApproval = false,
 }) {
@@ -76,43 +78,148 @@ function evaluateAdoptionPolicy({
     if (changeProposal.criticalArchitecturalRisk) {
       violations.push({
         code: 'critical_architectural_risk',
-        reason: 'Change Proposal flags critical_architectural_risk; automated adoption is prohibited',
+        reason: 'Change Proposal flags critical_architectural_risk; controlled adoption is prohibited',
+      });
+    }
+    if (changeProposal.autoApplyAllowed !== false || changeProposal.approvalGranted !== false) {
+      violations.push({
+        code: 'invalid_change_proposal_authority',
+        reason: 'DevAgent Change Proposal must not grant auto-apply or approval authority',
       });
     }
   }
 
-  const evaluation = knowledgeRecord && knowledgeRecord.analysis ? knowledgeRecord.analysis.latestEvaluation : null;
-  if (!evaluation) {
-    violations.push({ code: 'missing_evaluation', reason: 'Technology Evaluation is required before adoption' });
-  } else if (evaluation.recommendation === 'not_recommended' || evaluation.recommendation === 'insufficient_information') {
+  if (!task || !changeProposal || task.taskId !== changeProposal.engineeringTaskId) {
     violations.push({
-      code: 'insufficient_or_rejected_evaluation',
-      reason: `Evaluation recommendation (${evaluation.recommendation}) does not permit adoption`,
+      code: 'missing_or_mismatched_engineering_task',
+      reason: 'The Change Proposal must reference its persisted engineering task',
     });
+  }
+
+  const evaluation = knowledgeRecord && knowledgeRecord.analysis
+    ? knowledgeRecord.analysis.latestEvaluation : null;
+  const references = changeProposal && changeProposal.sourceReferences || {};
+  if (!knowledgeRecord || !evaluation) {
+    violations.push({ code: 'missing_evaluation', reason: 'Technology Evaluation is required before adoption' });
+  } else {
+    if (evaluation.recommendation === 'not_recommended' ||
+        evaluation.recommendation === 'insufficient_information' ||
+        !Number.isFinite(Number(evaluation.confidence)) ||
+        Number(evaluation.confidence) < 40) {
+      violations.push({
+        code: 'insufficient_or_rejected_evaluation',
+        reason: 'The current top-level Evaluation is insufficient or rejected',
+      });
+    }
+
+    const expectedEvaluationId = knowledgeRecord.id + '@' + evaluation.evaluatedAt;
+    if (references.knowledgeId !== knowledgeRecord.id ||
+        references.evaluationId !== expectedEvaluationId ||
+        !task || task.knowledgeId !== knowledgeRecord.id ||
+        task.evaluationId !== expectedEvaluationId) {
+      violations.push({
+        code: 'stale_or_mismatched_evaluation_reference',
+        reason: 'The task and Change Proposal must reference the current Knowledge Base evaluation',
+      });
+    }
+
+    const mirrored = evaluation.detailedReport;
+    const detailedId = references.detailedEvaluationId;
+    const inputFingerprint = references.evaluationInputFingerprint;
+    if (!mirrored || typeof detailedId !== 'string' ||
+        mirrored.evaluationId !== detailedId ||
+        mirrored.inputFingerprint !== inputFingerprint ||
+        !task || task.detailedEvaluationId !== detailedId ||
+        task.evaluationInputFingerprint !== inputFingerprint) {
+      violations.push({
+        code: 'missing_or_mismatched_detailed_evaluation_reference',
+        reason: 'Task and Change Proposal must bind to the same detailed Evaluation report and fingerprint',
+      });
+    }
+
+    if (!evaluationEngine || typeof evaluationEngine.getEvaluationReport !== 'function') {
+      violations.push({
+        code: 'authoritative_evaluation_store_unavailable',
+        reason: 'Adoption requires the authoritative Evaluation Store',
+      });
+    } else if (typeof detailedId === 'string') {
+      const latestReport = evaluationEngine.getEvaluationReport(knowledgeRecord.id);
+      const exactReport = evaluationEngine.getEvaluationReport(detailedId);
+      if (!latestReport || !exactReport ||
+          latestReport.evaluationId !== detailedId ||
+          exactReport.evaluationId !== detailedId ||
+          exactReport.technologyId !== knowledgeRecord.id ||
+          exactReport.inputFingerprint !== inputFingerprint) {
+        violations.push({
+          code: 'stale_or_missing_authoritative_evaluation',
+          reason: 'The detailed Evaluation Store report is missing, stale or mismatched',
+        });
+      } else if (!Array.isArray(exactReport.blockReasons) ||
+          exactReport.blockReasons.length > 0 ||
+          exactReport.recommendation === 'blocked' ||
+          exactReport.recommendation === 'not_recommended' ||
+          exactReport.grantsAdoptionPermission !== false ||
+          exactReport.allowCodeExecution !== false) {
+        violations.push({
+          code: 'detailed_evaluation_policy_block',
+          reason: 'The authoritative detailed Evaluation policy blocks adoption or violates authority boundaries',
+        });
+      }
+    }
   }
 
   if (!sandboxProposal) {
     violations.push({ code: 'missing_sandbox_validation', reason: 'Sandbox validation is required before adoption' });
-  } else if (!sandboxProposal.validationReport || !sandboxProposal.validationReport.compatible) {
-    violations.push({ code: 'sandbox_validation_failed', reason: 'Sandbox compatibility validation did not pass' });
+  } else {
+    if (!sandboxProposal.validationReport || !sandboxProposal.validationReport.compatible ||
+        !['validation_passed', 'simulated', 'awaiting_approval'].includes(sandboxProposal.status)) {
+      violations.push({ code: 'sandbox_validation_failed', reason: 'Sandbox compatibility validation did not pass' });
+    }
+    if (changeProposal && (
+      sandboxProposal.id !== references.integrationProposalId ||
+      sandboxProposal.evaluationId !== references.evaluationId ||
+      sandboxProposal.detailedEvaluationId !== references.detailedEvaluationId ||
+      sandboxProposal.evaluationInputFingerprint !== references.evaluationInputFingerprint
+    )) {
+      violations.push({
+        code: 'stale_or_mismatched_sandbox_evaluation',
+        reason: 'Sandbox validation must reference the same evaluation evidence as the Change Proposal',
+      });
+    }
   }
 
-  const files = (adoption && adoption.filesManifest) || (changeProposal && changeProposal.affectedFiles) || [];
+  const files = (adoption && adoption.filesManifest) ||
+    (changeProposal && changeProposal.affectedFiles) || [];
   if (files.length === 0) {
     violations.push({ code: 'empty_files_manifest', reason: 'At least one target file must be declared' });
   }
 
-  for (const f of files) {
-    const pathCheck = resolveSafeWorkspacePath(f, workspaceRoot);
+  const declaredFiles = new Set((changeProposal && Array.isArray(changeProposal.affectedFiles)
+    ? changeProposal.affectedFiles : []).map((item) => String(item || '').replace(/\\/g, '/')));
+  const seenFiles = new Set();
+  for (const file of files) {
+    const normalized = String(file || '').replace(/\\/g, '/');
+    if (seenFiles.has(normalized)) {
+      violations.push({ code: 'duplicate_target_path', path: file, reason: 'Duplicate target paths are forbidden' });
+    }
+    seenFiles.add(normalized);
+    if (!declaredFiles.has(normalized)) {
+      violations.push({
+        code: 'undeclared_target_path',
+        path: file,
+        reason: 'Adoption may only modify files declared in the Change Proposal',
+      });
+    }
+    const pathCheck = resolveSafeWorkspacePath(file, workspaceRoot);
     if (!pathCheck.safe) {
-      violations.push({ code: 'unsafe_target_path', path: f, reason: pathCheck.reason });
+      violations.push({ code: 'unsafe_target_path', path: file, reason: pathCheck.reason });
       continue;
     }
     const protectedArea = isProtectedPath(pathCheck.relPath);
     if (protectedArea) {
       violations.push({
         code: 'protected_area_forbidden',
-        path: f,
+        path: file,
         area: protectedArea,
         reason: `Protected area (${protectedArea}) cannot be modified by Controlled Adoption even with operator approval`,
       });
@@ -123,16 +230,14 @@ function evaluateAdoptionPolicy({
     const app = adoption && adoption.approval;
     if (!app || app.status !== 'approved') {
       violations.push({ code: 'missing_operator_approval', reason: 'Valid operator approval is required before applying changes' });
-    } else if (app.approvedProposalId !== adoption.proposalId || app.approvedVersion !== adoption.version || app.approvedContentHash !== adoption.contentHash) {
+    } else if (app.approvedProposalId !== adoption.proposalId ||
+        app.approvedVersion !== adoption.version ||
+        app.approvedContentHash !== adoption.contentHash) {
       violations.push({ code: 'stale_or_mismatched_approval', reason: 'Approval does not match current proposalId, version, or contentHash' });
     }
   }
 
-  return {
-    allowed: violations.length === 0,
-    violations,
-    warnings,
-  };
+  return { allowed: violations.length === 0, violations, warnings };
 }
 
 module.exports = {
