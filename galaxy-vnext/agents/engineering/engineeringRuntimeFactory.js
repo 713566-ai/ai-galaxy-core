@@ -30,6 +30,7 @@ const { createProductionCodeSandbox } = require('./productionCodeSandbox');
 const { createArchitectureModel } = require('./architectureModel');
 const { createOpenCodeArchitecturePlanner } = require('./openCodeTeamAdapters');
 const { createMasterSpecIngestor } = require('./masterSpecIngestor');
+const { createControlPlaneReconciler } = require('./controlPlaneReconciler');
 const { createRoadmapEngine } = require('./roadmapEngine');
 const { createRepositoryAnalyzer } = require('./repositoryAnalyzer');
 const crypto = require('node:crypto');
@@ -838,6 +839,7 @@ async function createEngineeringRuntime(options = {}) {
     });
     const masterSpec = createMasterSpecIngestor(sourceRoot);
     const initialSpecification = masterSpec.ingest();
+    const controlPlaneReconciler = createControlPlaneReconciler({ masterSpec });
     if ((initialSpecification.missingCanonicalDocuments || []).length === 0 &&
         initialSpecification.canonicalImportIntegrity &&
         initialSpecification.canonicalImportIntegrity.completeSourceSet === true) {
@@ -925,6 +927,7 @@ async function createEngineeringRuntime(options = {}) {
       autoStart: options.autonomousEngineering !== false &&
         typeof options.taskGenerationPolicy === 'function',
       projectControlPlane,
+      controlPlaneReconciler,
       providerRouter,
       inferenceResultStore,
       providerAdapterGenerator,
