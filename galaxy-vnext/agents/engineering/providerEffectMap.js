@@ -279,6 +279,9 @@ const INVENTORY = Object.freeze([
     },
     credentials: {
       redaction: 'REGEX_REDACTION_FOR_COMMON_BEARER_API_KEY_TOKEN_AND_GITHUB_TOKEN_PATTERNS',
+      redactionScope: 'RESPONSE_TEXT_ONLY',
+      errorDetailsRedaction: 'NOT_OBSERVED',
+      endpointUrlRedaction: 'NOT_OBSERVED',
       encryptionAtRest: 'NOT_OBSERVED',
       redactionCompleteness: 'NOT_GUARANTEED',
     },
@@ -286,6 +289,8 @@ const INVENTORY = Object.freeze([
       persisted: ['RESPONSE_TEXT', 'RESPONSE_HASH', 'TASK_ID', 'SESSION_ID', 'PROVIDER_ID', 'ACCOUNT_REF', 'MODEL_ID', 'ENDPOINT_URL', 'USAGE', 'ERROR_DETAILS'],
       maxResponseBytes: 1048576,
       sensitiveResponseResiduePossible: true,
+      errorDetailsMayContainSensitiveText: true,
+      endpointUrlMayContainSensitiveQueryOrUserInfo: true,
     },
     cost: 'LOCAL_STORAGE_COST',
     publication: false,
