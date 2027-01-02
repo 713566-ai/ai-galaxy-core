@@ -50,6 +50,14 @@ async function main() {
   assert.ok(malformedInteractionSpec.findings.some((finding) =>
     finding.id.startsWith('interaction.malformed_row.line-')),
   'a malformed-width interaction row must fail closed');
+  const missingInteractionHeaderText = malformedInteractionText.replace(
+    '| Producer | Contract / data | Consumer | Authority and evidence rule |',
+    '| Contract / data | Consumer | Authority and evidence rule |');
+  fs.writeFileSync(malformedInteractionPath, missingInteractionHeaderText);
+  const missingInteractionTableSpec = createMasterSpecIngestor(malformedInteractionRoot).ingest();
+  assert.ok(missingInteractionTableSpec.findings.some((finding) =>
+    finding.id === 'interaction.table_missing'),
+  'an Interaction Map without explicit producer/consumer columns must fail closed');
 
   assert.equal(spec.masterPlanVersion, '1.2.0');
   assert.equal(architecture.subsystemSpecificationVersion, '1.2.0');
