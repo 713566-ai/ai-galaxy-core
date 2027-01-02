@@ -14,6 +14,7 @@ const { createGalaxyInferenceGateway } = require('./galaxyInferenceGateway');
 const { createInternetModelDiscovery } = require('./internetModelDiscovery');
 const { createInternetSourceResearcher } = require('./internetSourceResearcher');
 const { createOllamaProvider, validateLoopbackUrl } = require('./ollamaProvider');
+const { createRunPodProvider } = require('./runpodProvider');
 const { createOpenCodeCliProviders } = require('./openCodeCliProvider');
 const { createOpenCodeAccountManager } = require('./openCodeAccountManager');
 const { createOpenCodeAgentAdapter, resolveOpenCodeService } = require('./openCodeAgentAdapter');
@@ -549,6 +550,19 @@ async function createEngineeringRuntime(options = {}) {
       modelPriorities: options.modelPriorities || {},
       serviceLifecycle: ollamaLifecycle,
     }), 100);
+    // RunPod is opt-in: no endpoint is created and no cloud spend is initiated.
+    // A configured Serverless endpoint is only considered usable after a real
+    // inference succeeds through the existing Provider Router.
+    const runpodEnv = options.env || process.env;
+    if (runpodEnv.RUNPOD_ENDPOINT_ID && runpodEnv.RUNPOD_API_KEY && runpodEnv.RUNPOD_MODEL_ID) {
+      providerRouter.register(createRunPodProvider({
+        endpointId: runpodEnv.RUNPOD_ENDPOINT_ID,
+        apiKey: runpodEnv.RUNPOD_API_KEY,
+        modelId: runpodEnv.RUNPOD_MODEL_ID,
+        fetch: options.runpodFetch,
+        timeoutMs: options.runpodTimeoutMs || 60000,
+      }), 50);
+    }
     const registeredRouterProviders = new Set(
       providerRouter.status().map((entry) => entry.providerId),
     );
