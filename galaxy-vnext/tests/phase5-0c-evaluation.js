@@ -393,7 +393,12 @@ async function run() {
         networkEnabled: false,
         maxBatchSize: 2,
       });
-      for (let i = 1; i <= 4; i += 1) addFullTech(ti, `all-${i}`);
+      const ids = [];
+      for (let i = 1; i <= 4; i += 1) {
+        const externalId = `all-${i}`;
+        ids.push(`manual:${externalId}`);
+        addFullTech(ti, externalId);
+      }
 
       const batch = ti.evaluateAll({ onlyIndexed: true, nowMs: FIXED_NOW });
       assert.equal(batch.requestedCount, 4);
@@ -405,6 +410,14 @@ async function run() {
       assert.equal(limited.requestedCount, 2);
       assert.equal(limited.evaluatedCount, 1);
       assert.equal(limited.truncated, true);
+
+      const comparison = ti.compareTechnologies(ids, {
+        reEvaluate: true,
+        nowMs: FIXED_NOW,
+      });
+      assert.equal(comparison.requestedCount, 4);
+      assert.equal(comparison.comparedCount, 2);
+      assert.equal(comparison.truncated, true);
     } finally {
       rmrf(dir);
     }
