@@ -420,8 +420,28 @@ function createProviderRouter(options = {}) {
               }),
             ]);
             if (graceTimer) clearTimeout(graceTimer);
-            if (cleanup && cleanup.error) reject(cleanup.error);
-            else if (cleanup && cleanup.result) resolve(cleanup.result);
+            if (cleanup && cleanup.error) {
+              const details = cleanup.error.details || {};
+              if (cleanup.error.code === 'provider.uncertain_submission' ||
+                  details.backendCancellationConfirmed === true ||
+                  details.terminalObserved === true) {
+                reject(cleanup.error);
+              } else {
+                reject(Object.assign(new Error(
+                  'Provider aborted without authoritative evidence that the remote operation stopped',
+                ), {
+                  code: 'provider.uncertain_submission',
+                  details: {
+                    requestOutcome: 'unknown',
+                    taskId: typeof task.taskId === 'string' ? task.taskId : null,
+                    attemptId,
+                    providerId: candidate.providerId,
+                    modelId: candidate.modelId,
+                    underlyingErrorCode: cleanup.error.code || null,
+                  },
+                }));
+              }
+            } else if (cleanup && cleanup.result) resolve(cleanup.result);
             else reject(Object.assign(new Error(
               'Provider execution did not confirm its terminal outcome after abort; automatic failover is unsafe',
             ), {
