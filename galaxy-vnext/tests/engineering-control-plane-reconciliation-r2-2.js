@@ -427,6 +427,19 @@ assert.equal(historicalGapReport.summary.unresolvedHistoricalItemCount, 1);
 assert.ok(historicalGapReport.gaps.some((item) =>
   item.kind === 'HISTORICAL_SPECIFICATION_UNRESOLVED' &&
   item.id === 'historical-specification-unresolved:42'));
+const historicalProposal = historicalGapReport.taskProposals.find((item) =>
+  item.kind === 'HISTORICAL_SPECIFICATION_UNRESOLVED');
+assert.ok(historicalProposal);
+assert.equal(historicalProposal.status, 'PROPOSAL_ONLY');
+assert.equal(historicalProposal.admissionState, 'NOT_ADMITTED');
+assert.equal(historicalProposal.executionState, 'NOT_EXECUTED');
+assert.equal(historicalProposal.lifecyclePromotion, false);
+assert.equal(historicalProposal.remediation.workType, 'SOURCE_RECONCILIATION');
+assert.ok(historicalProposal.remediation.requiredEvidence.includes('content_digest'));
+assert.equal(historicalProposal.sourceGapDigest,
+  historicalGapReport.gaps.find((item) =>
+    item.kind === 'HISTORICAL_SPECIFICATION_UNRESOLVED').gapDigest);
+assert.equal(historicalProposal.proposalDigest.length, 64);
 assert.equal(historicalGapReport.summary.blockingGapCount,
   first.summary.blockingGapCount + 1,
   'unresolved historical claims must count as blocking reconciliation gaps');
