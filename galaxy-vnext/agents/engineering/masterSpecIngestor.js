@@ -1181,6 +1181,55 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     conclusion: `Expected ${CAPABILITY_LIFECYCLE.length} canonical lifecycle definitions; found ${lifecycleRows.length}.`,
   });
   const globalText = sourceText['docs/GLOBAL_MASTER_PLAN.md'] || '';
+  const domainTable = tableAfterHeadingWithIntegrity(
+    globalText, '## 4. Canonical subsystem set');
+  const parsedDomainRows = domainTable.rows.map((row) => ({
+    id: cleanCell(row.id),
+    domainName: cleanCell(row.domain),
+    normativeArchitecture: cleanCell(row['normative-architecture']),
+    sourceRef: {
+      document: 'docs/GLOBAL_MASTER_PLAN.md',
+      line: row.sourceLine,
+      digest: sourceDocuments['docs/GLOBAL_MASTER_PLAN.md'],
+    },
+  })).filter((item) => item.id);
+  const domainRegister = parsedDomainRows.filter((item) => item.id !== 'GALAXY-ECON-EXT');
+  const externalExtensions = parsedDomainRows.filter((item) => item.id === 'GALAXY-ECON-EXT');
+  const duplicateDomainIds = parsedDomainRows.map((item) => item.id)
+    .filter((id, index, all) => all.indexOf(id) !== index);
+  const uniqueDuplicateDomainIds = Array.from(new Set(duplicateDomainIds)).sort();
+  if (!domainTable.found || domainTable.malformedRows.length) findings.push({
+    id: 'architecture.domain_register_parse_incomplete',
+    severity: 'blocking_for_architecture_completeness',
+    status: 'unresolved',
+    evidence: [{
+      document: 'docs/GLOBAL_MASTER_PLAN.md',
+      tableFound: domainTable.found,
+      malformedRows: domainTable.malformedRows,
+      digest: sourceDocuments['docs/GLOBAL_MASTER_PLAN.md'],
+    }],
+    conclusion: 'The explicit Global Master Plan domain register is missing or contains malformed rows.',
+  });
+  for (const id of uniqueDuplicateDomainIds) findings.push({
+    id: `architecture.domain_register_duplicate_id.${slug(id)}`,
+    severity: 'blocking_for_architecture_completeness',
+    status: 'unresolved',
+    evidence: parsedDomainRows.filter((item) => item.id === id).map((item) => item.sourceRef),
+    conclusion: `Global Master Plan domain ID ${id} occurs more than once.`,
+  });
+  const declaredDomainCount = /eighteen\s+requested\s+domains/i.test(globalText) ? 18 : null;
+  if (declaredDomainCount !== null && domainRegister.length !== declaredDomainCount) findings.push({
+    id: 'architecture.domain_register_count_mismatch',
+    severity: 'blocking_for_architecture_completeness',
+    status: 'unresolved',
+    evidence: [{
+      document: 'docs/GLOBAL_MASTER_PLAN.md',
+      declaredDomainCount,
+      parsedDomainCount: domainRegister.length,
+      digest: sourceDocuments['docs/GLOBAL_MASTER_PLAN.md'],
+    }],
+    conclusion: 'The explicit domain register row count differs from the declared core domain count.',
+  });
   const versions = {
     masterPlan: documentVersion(globalText, 'Version'),
     masterDirective: documentVersion(sourceText['docs/MASTER_DEVELOPMENT_DIRECTIVE.md'] || '', 'Version'),
@@ -1204,10 +1253,6 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     })),
     conclusion: 'One or more versioned canonical documents do not match the Global Master Plan baseline or have no readable version.',
   });
-  const declaredDomainCount = (() => {
-    const match = globalText.match(/eighteen\s+requested\s+domains/i);
-    return match ? 18 : null;
-  })();
   const externalSubsystemPresent = subsystems.some((item) => item.id === 'GALAXY-ECON-EXT');
   if (declaredDomainCount !== null && subsystems.filter((item) => item.id !== 'GALAXY-ECON-EXT').length !== declaredDomainCount) {
     findings.push({
@@ -1235,6 +1280,17 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     versions,
     versionMismatches,
     subsystemCount: subsystems.filter((item) => item.id !== 'GALAXY-ECON-EXT').length,
+    domainRegister,
+    externalExtensions,
+    domainRegisterIntegrity: {
+      declaredDomainCount,
+      parsedCoreDomainCount: domainRegister.length,
+      externalExtensionCount: externalExtensions.length,
+      duplicateDomainIds: uniqueDuplicateDomainIds,
+      malformedRowCount: domainTable.malformedRows.length,
+      tableFound: domainTable.found,
+      sourceRef: { document: 'docs/GLOBAL_MASTER_PLAN.md', digest: sourceDocuments['docs/GLOBAL_MASTER_PLAN.md'] },
+    },
     includesExternalEconomy: externalSubsystemPresent,
     subsystems,
     features,
