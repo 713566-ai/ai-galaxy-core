@@ -379,6 +379,11 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
           }
           continue;
         }
+        if (/\b(?:DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\b/.test(declaration)) {
+          addFinding('dependency.graph_malformed_declaration', index, declaration, section.heading,
+            'A typed graph declaration is malformed and was not converted into an edge.');
+          continue;
+        }
         const branchAt = rawLine.search(/[├└]/);
         const rootMatch = branchAt < 0
           ? declaration.match(/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\b/)
