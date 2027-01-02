@@ -2654,9 +2654,26 @@ function createRoadmapEngine(options = {}) {
     const byKey = new Map(existing.map((item) => [item.proposalDigest, {
       ...item,
       latestInReport: false,
+      sourceGapPresentInLatestReport: false,
+      reconciliationStatus: item.supersededByProposalDigest
+        ? 'SUPERSEDED_BY_NEW_GAP_REVISION'
+        : 'ABSENT_FROM_LATEST_REPORT_UNRESOLVED',
     }]));
     let inserted = 0;
     for (const proposal of acceptedProposals) {
+      for (const [existingDigest, previousProposal] of byKey) {
+        if (previousProposal.sourceGapId === proposal.sourceGapId &&
+            previousProposal.sourceGapDigest !== proposal.sourceGapDigest) {
+          byKey.set(existingDigest, {
+            ...previousProposal,
+            latestInReport: false,
+            sourceGapPresentInLatestReport: true,
+            reconciliationStatus: 'SUPERSEDED_BY_NEW_GAP_REVISION',
+            supersededByProposalId: proposal.proposalId,
+            supersededByProposalDigest: proposal.proposalDigest.toLowerCase(),
+          });
+        }
+      }
       const key = proposal.proposalDigest.toLowerCase();
       const existingItem = byKey.get(key);
       const nextItem = {
@@ -2681,6 +2698,10 @@ function createRoadmapEngine(options = {}) {
         executionState: 'NOT_EXECUTED',
         lifecyclePromotion: false,
         latestInReport: true,
+        sourceGapPresentInLatestReport: true,
+        reconciliationStatus: 'CURRENT_IN_LATEST_REPORT',
+        supersededByProposalId: null,
+        supersededByProposalDigest: null,
       };
       if (!existingItem) {
         byKey.set(key, nextItem);
@@ -2694,6 +2715,10 @@ function createRoadmapEngine(options = {}) {
         });
       } else {
         byKey.set(key, { ...existingItem, latestInReport: true,
+          sourceGapPresentInLatestReport: true,
+          reconciliationStatus: 'CURRENT_IN_LATEST_REPORT',
+          supersededByProposalId: null,
+          supersededByProposalDigest: null,
           reconciliationDigest: report.reconciliationDigest.toLowerCase(),
           specificationVersion: report.specificationVersion,
           sourceSnapshotDigest: hashJson(report.sourceDocuments),
