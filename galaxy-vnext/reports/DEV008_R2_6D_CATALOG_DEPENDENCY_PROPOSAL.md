@@ -1,6 +1,8 @@
 # DEV-008 R2.6-D — Proposal-only normalized catalog dependency graph
 
-**Status:** implementation and regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions [run 53294194683](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294194683), conclusion `success`, tested commit `8a6ff4d8de42114ffdf419cc473682b89efa34d0`.
 
 ControlPlaneReconciler now emits a deterministic, digest-bound
 `catalogDependencyProposal` derived only from the canonical subsystem catalog's

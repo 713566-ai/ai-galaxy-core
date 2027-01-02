@@ -1028,3 +1028,30 @@ or `git push` was performed.
 - Remaining DEV-008 dependency blocker: canonical graph/roadmap/catalog
   reconciliation and unresolved visual topology require explicit source
   resolution; no canonical document was silently rewritten.
+
+
+## DEV-008 R2.6-D — Proposal-only normalized catalog dependency graph
+
+- Control Plane emits a deterministic SHA-256-bound proposal from the
+  canonical catalog Dependencies column. If subsystem A depends on B, the
+  proposed edge is prerequisite B → dependent A.
+- Every edge is marked `PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH` and
+  retains catalog source line/column/digest and original declarations.
+  Negative constraints and unresolved text remain separate. No canonical
+  graph modification, lifecycle promotion, task admission or execution occurs.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294194683 on commit
+  `8a6ff4d8de42114ffdf419cc473682b89efa34d0`: SUCCESS.
+
+## DEV-008 R2.6-E — Three-source dependency reconciliation provenance
+
+- Reconciliation retains normalized typed-graph, catalog and roadmap
+  dependency sets plus raw roadmap anchors, unknown identifier tokens,
+  unresolved text, positive/negative/unresolved catalog declarations and
+  source line/digest references for all three source documents.
+- Missing workstreams and unresolved anchors remain explicit; they are never
+  collapsed into empty successful dependency sets.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294441134 on commit
+  `c85856ae8515a55378f44dfaeaf6af87cef3c89a`: SUCCESS.
+- DEV-008 remains NOT ACCEPTED: canonical visual graph direction, unresolved
+  catalog/roadmap differences and independent review remain open. No canonical
+  document was rewritten.

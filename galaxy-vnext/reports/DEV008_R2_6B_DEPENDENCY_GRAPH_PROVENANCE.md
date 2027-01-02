@@ -2,6 +2,8 @@
 
 **Status:** IMPLEMENTED_AND_CI_VERIFIED.
 
+**Evidence:** GitHub Actions [run 53293481694](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293481694), conclusion `success`, tested commit `2dfd9496539d04201c1647481ea546aad3badd05`.
+
 ControlPlaneReconciler now retains both sides of each subsystem dependency
 comparison at declaration level: positive catalog declarations, negative
 catalog declarations, unresolved catalog text, the exact catalog Dependencies

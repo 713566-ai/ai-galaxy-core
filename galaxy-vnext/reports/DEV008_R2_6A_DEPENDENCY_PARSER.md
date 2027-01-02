@@ -2,7 +2,7 @@
 
 **Status:** IMPLEMENTED_AND_CI_VERIFIED.
 
-**Evidence:** GitHub Actions run `53293178082`, conclusion `success`, tested commit `e3018c3fabab31ab6c864e5499289a04bc2c4c73`.
+**Evidence:** GitHub Actions [run 53293178082](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293178082), conclusion `success`, tested commit `e3018c3fabab31ab6c864e5499289a04bc2c4c73`.
 
 The catalog dependency parser now tokenizes documented subsystem aliases within
 comma/semicolon-separated dependency phrases rather than requiring each whole

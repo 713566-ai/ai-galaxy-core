@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.6-D",
+  "title": "Proposal-only normalized catalog dependency graph",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "codex/dependency-grammar-reconciliation-2027-01-02",
+  "testedCommit": "8a6ff4d8de42114ffdf419cc473682b89efa34d0",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53294194683,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294194683",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "output": "catalogDependencyProposal",
+    "directionRule": "Subsystem A depends on B => prerequisite B -> dependent A",
+    "source": "SUBSYSTEM_CATALOG.md Dependencies column",
+    "status": "PROPOSAL_ONLY_NOT_CANONICAL",
+    "includes": [
+      "positive normalized edges",
+      "negative constraints",
+      "unresolved declarations",
+      "source document/line/column/digest",
+      "stable SHA-256 digest"
+    ],
+    "canonicalGraphModified": false,
+    "lifecyclePromotion": false,
+    "taskAdmission": false,
+    "taskExecution": false
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "Every catalog dependency maps to exactly one proposal edge.",
+      "Direction is prerequisite-to-dependent.",
+      "Every edge retains catalog source line/digest.",
+      "Negative and unresolved declarations remain separately represented.",
+      "Proposal-only authority flags remain false."
+    ]
+  },
+  "limitations": [
+    "Proposal is not the authoritative typed graph.",
+    "Canonical visual graph direction remains unresolved pending authoritative direction contract."
+  ]
+}

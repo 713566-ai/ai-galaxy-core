@@ -1,6 +1,8 @@
 # DEV-008 R2.6-E — Three-source dependency reconciliation provenance
 
-**Status:** implementation and regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions [run 53294441134](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294441134), conclusion `success`, tested commit `c85856ae8515a55378f44dfaeaf6af87cef3c89a`.
 
 The three-way reconciliation row now retains not only the normalized dependency
 sets from the typed graph, subsystem catalog and roadmap workstream, but also

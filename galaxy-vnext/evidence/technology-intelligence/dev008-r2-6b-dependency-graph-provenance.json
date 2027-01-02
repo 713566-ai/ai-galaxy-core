@@ -3,11 +3,11 @@
   "workstream": "GALAXY-DEV-008",
   "recordedAt": "2027-01-02",
   "branch": "codex/dependency-grammar-reconciliation-2027-01-02",
-  "testedCommit": "fbaa425a805adad0d1a63531a5673ceb89d49177",
+  "testedCommit": "2dfd9496539d04201c1647481ea546aad3badd05",
   "workflow": {
     "name": "Galaxy VNext CI",
-    "runId": 53293844894,
-    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894",
+    "runId": 53293481694,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293481694",
     "conclusion": "success"
   },
   "tests": {
