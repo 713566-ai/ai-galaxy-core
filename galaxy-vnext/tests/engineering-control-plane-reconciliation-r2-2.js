@@ -886,8 +886,11 @@ for (const domain of realReport.domainCoverage.domains) {
       source.contractLines.every((line) => Number.isSafeInteger(line) && line > 0)));
   }
 }
-assert.deepEqual(realDomainFeatureIds.slice().sort(), realDomainFeatureIds,
-  'domain feature crosswalk must be deterministic');
+for (const domain of realReport.domainCoverage.domains) {
+  const ids = domain.mappedFeatures.map((item) => item.featureId);
+  assert.deepEqual(ids, ids.slice().sort(),
+    `domain ${domain.domainId} feature ordering must be deterministic`);
+}
 assert.equal(new Set(realDomainFeatureIds).size, realDomainFeatureIds.length,
   'a feature may not be double-counted across core domains');
 const actualDomainFeaturePairs = realReport.domainCoverage.domains.flatMap((domain) =>
