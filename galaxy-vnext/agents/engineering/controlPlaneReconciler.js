@@ -399,6 +399,59 @@ function validateEvidenceCandidate(candidate, evidenceRoot, repositoryRoot) {
   };
 }
 
+function createTrustedCiEvidenceVerifier({ adapter, repositoryFullName, workflowPath } = {}) {
+  if (typeof repositoryFullName !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repositoryFullName) ||
+      typeof workflowPath !== 'string' || !workflowPath.startsWith('.github/workflows/') ||
+      workflowPath.includes('..')) {
+    throw new TypeError('trusted repository and workflow path are required');
+  }
+  return Object.freeze({
+    async verify(validation) {
+      if (!adapter || typeof adapter.verifyWorkflowRun !== 'function') {
+        return { status: 'NOT_CONFIGURED', independentAcceptance: 'NOT_ESTABLISHED', lifecyclePromotion: false };
+      }
+      if (!validation || !Number.isInteger(validation.workflowRunId) ||
+          typeof validation.workflowRunUrl !== 'string' ||
+          typeof validation.headCommit !== 'string') {
+        return { status: 'LOCAL_CLAIMS_INCOMPLETE', independentAcceptance: 'NOT_ESTABLISHED', lifecyclePromotion: false };
+      }
+      const match = validation.workflowRunUrl.match(
+        /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)$/);
+      if (!match || `${match[1]}/${match[2]}` !== repositoryFullName ||
+          Number(match[3]) !== validation.workflowRunId) {
+        return { status: 'CI_RUN_CLAIM_MISMATCH', independentAcceptance: 'NOT_ESTABLISHED', lifecyclePromotion: false };
+      }
+      let observed;
+      try {
+        observed = await adapter.verifyWorkflowRun({
+          repositoryFullName,
+          workflowPath,
+          runId: validation.workflowRunId,
+          expectedHeadSha: validation.headCommit,
+        });
+      } catch (_) {
+        return { status: 'VERIFIER_ERROR', independentAcceptance: 'NOT_ESTABLISHED', lifecyclePromotion: false };
+      }
+      const exact = observed && observed.verified === true &&
+        observed.repositoryFullName === repositoryFullName &&
+        observed.workflowPath === workflowPath &&
+        observed.runId === validation.workflowRunId &&
+        String(observed.headSha || '').toLowerCase() === validation.headCommit.toLowerCase() &&
+        observed.conclusion === 'success';
+      return {
+        status: exact ? 'VERIFIED_CI_RUN_PROVENANCE' : 'CI_RUN_CLAIM_MISMATCH',
+        repositoryFullName,
+        workflowPath,
+        runId: validation.workflowRunId,
+        expectedHeadSha: validation.headCommit,
+        observedConclusion: observed && observed.conclusion || null,
+        independentAcceptance: 'NOT_ESTABLISHED',
+        lifecyclePromotion: false,
+      };
+    },
+  });
+}
+
 function migrateEvidenceCandidates(candidates, evidenceRoot, repositoryRoot) {
   const records = (Array.isArray(candidates) ? candidates : [])
     .map((candidate) => {
@@ -637,11 +690,42 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   return Object.freeze({ ...body, reconciliationDigest: sha256(stable(body)) });
 }
 
-function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLimits } = {}) {
+function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLimits, ciEvidenceVerifier } = {}) {
   if (!masterSpec || typeof masterSpec.ingest !== 'function') {
     throw new TypeError('masterSpec.ingest is required');
   }
+  const resolvedEvidenceRoot = evidenceRoot ||
+    (typeof masterSpec.repositoryRoot === 'string'
+      ? path.join(masterSpec.repositoryRoot, 'evidence') : null);
   return Object.freeze({
+    async verifyCandidate(candidate) {
+      const localValidation = validateEvidenceCandidate(
+        candidate, resolvedEvidenceRoot, masterSpec.repositoryRoot || null);
+      if (localValidation.migrationStatus !== 'CANDIDATE_ARTIFACT_FIELDS_PRESENT_REVIEW_REQUIRED') {
+        return {
+          status: 'LOCAL_VALIDATION_FAILED',
+          localValidation,
+          independentAcceptance: 'NOT_ESTABLISHED',
+          lifecyclePromotion: false,
+        };
+      }
+      if (!ciEvidenceVerifier || typeof ciEvidenceVerifier.verify !== 'function') {
+        return {
+          status: 'TRUSTED_CI_VERIFIER_NOT_CONFIGURED',
+          localValidation,
+          independentAcceptance: 'NOT_ESTABLISHED',
+          lifecyclePromotion: false,
+        };
+      }
+      const ciVerification = await ciEvidenceVerifier.verify(localValidation);
+      return {
+        status: ciVerification.status,
+        localValidation,
+        ciVerification,
+        independentAcceptance: 'NOT_ESTABLISHED',
+        lifecyclePromotion: false,
+      };
+    },
     reconcile() {
       const imported = masterSpec.ingest();
       if (!imported || !imported.canonicalArchitecture) {
@@ -656,9 +740,6 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
           paths: imported.missingCanonicalDocuments || [],
         });
       }
-      const resolvedEvidenceRoot = evidenceRoot ||
-        (typeof masterSpec.repositoryRoot === 'string'
-          ? path.join(masterSpec.repositoryRoot, 'evidence') : null);
       const evidenceArtifactScan = scanStructuredEvidenceArtifacts(
         resolvedEvidenceRoot,
         (imported.canonicalArchitecture.features || []).map((feature) => feature.id),
@@ -673,4 +754,4 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
   });
 }
 
-module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts, validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences };
+module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts, validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences, createTrustedCiEvidenceVerifier };
