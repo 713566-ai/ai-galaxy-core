@@ -563,6 +563,10 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     ? architecture.wholeEcosystemWorkstreams : [];
   const canonicalIntegrity = architecture.integrity && typeof architecture.integrity === 'object' &&
     !Array.isArray(architecture.integrity) ? architecture.integrity : {};
+  const canonicalImportIntegrity = importMetadata.canonicalImportIntegrity &&
+    typeof importMetadata.canonicalImportIntegrity === 'object' &&
+    !Array.isArray(importMetadata.canonicalImportIntegrity)
+    ? importMetadata.canonicalImportIntegrity : null;
   const integrityArrayCount = (key) => Array.isArray(canonicalIntegrity[key])
     ? canonicalIntegrity[key].length : 0;
   const featureRecords = [];
@@ -1447,6 +1451,12 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     canonicalDuplicateSubsystemCount: integrityArrayCount('duplicateSubsystemIds'),
     canonicalDuplicateFeatureCount: integrityArrayCount('duplicateFeatureIds'),
     canonicalDuplicateMilestoneCount: integrityArrayCount('duplicateMilestoneIds'),
+    canonicalImportCompleteSourceSet: canonicalImportIntegrity
+      ? canonicalImportIntegrity.completeSourceSet === true : null,
+    canonicalRequiredDocumentCount: canonicalImportIntegrity &&
+      Array.isArray(canonicalImportIntegrity.requiredDocuments)
+      ? canonicalImportIntegrity.requiredDocuments.length : 0,
+    canonicalSourceDigestCount: Object.keys(sourceDocuments).length,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureContractCoverage.exactFeatureContractIds.length,
@@ -1534,6 +1544,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     sourceDocuments: clone(sourceDocuments),
     summary,
     canonicalIntegrity: clone(canonicalIntegrity),
+    canonicalImportIntegrity: clone(canonicalImportIntegrity),
     features: featureRecords,
     featureContractCoverage,
     featureSubsystemCoverage,
