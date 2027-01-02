@@ -2624,13 +2624,13 @@ function createRoadmapEngine(options = {}) {
           trace.subsystemIds.includes(item.subsystemId)) &&
         trace.workstreams.every((item) => item &&
           trace.subsystemIds.includes(item.subsystemId) &&
-          validSourceRef(item.source)) &&
+          (item.source === null || validSourceRef(item.source))) &&
         trace.subsystemDependencyEdges.every((edge) => edge &&
           knownSubsystemIds.has(edge.from) && knownSubsystemIds.has(edge.to) &&
-          validSourceRef(edge.source)) &&
+          (edge.source === null || validSourceRef(edge.source))) &&
         trace.milestoneDependencyEdges.every((edge) => edge &&
           knownMilestoneIds.has(edge.from) && knownMilestoneIds.has(edge.to) &&
-          validSourceRef(edge.source));
+          (edge.source === null || validSourceRef(edge.source)));
       const hasCanonicalTarget = trace.subsystemIds.length > 0 || trace.milestoneIds.length > 0;
       const expectedTraceStatus = !hasCanonicalTarget
         ? 'NO_EXACT_CANONICAL_ROADMAP_TARGET'
