@@ -7,7 +7,8 @@ const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvide
   require('../agents/engineering/controlPlaneReconciler');
 const fs = require('node:fs');
 const os = require('node:os');
-const { createMasterSpecIngestor } = require('../agents/engineering/masterSpecIngestor');
+const { createMasterSpecIngestor, parseCatalogDependencies } =
+  require('../agents/engineering/masterSpecIngestor');
 const path = require('node:path');
 
 const architecture = {
@@ -247,6 +248,36 @@ const architecture = {
     evidence: [{ document: 'docs/DEPENDENCY_GRAPH.md', line: 8, digest: 'c'.repeat(64) }],
   }],
 };
+
+const dependencyParserRows = [
+  { id: 'GAL-CORE', subsystem: 'Galaxy Core' },
+  { id: 'GAL-NET', subsystem: 'Galaxy Network' },
+  { id: 'SHARED-INFRA', subsystem: 'Shared Infrastructure' },
+];
+const negatedExplicitDependency = parseCatalogDependencies(
+  'No dependency on GAL-CORE; SHARED-INFRA',
+  'GAL-NET',
+  dependencyParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 20, digest: 'c'.repeat(64) },
+);
+assert.deepEqual(negatedExplicitDependency.dependencies, ['SHARED-INFRA'],
+  'explicit subsystem IDs inside negative dependency declarations must not become positive edges');
+assert.deepEqual(negatedExplicitDependency.negativeDeclarations, [{
+  subsystemId: 'GAL-CORE',
+  declaration: 'No dependency on GAL-CORE',
+}]);
+assert.deepEqual(negatedExplicitDependency.unresolved, [],
+  'recognized negative and positive declarations must not be downgraded to unresolved text');
+const negativeOnlyDependency = parseCatalogDependencies(
+  'No dependency on GAL-CORE',
+  'GAL-NET',
+  dependencyParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 20, digest: 'c'.repeat(64) },
+);
+assert.deepEqual(negativeOnlyDependency.dependencies, [],
+  'negative-only declarations must produce no dependency edges');
+assert.deepEqual(negativeOnlyDependency.negativeDeclarations.map((item) => item.subsystemId),
+  ['GAL-CORE']);
 
 const metadata = {
   specVersion: 'd'.repeat(64),
