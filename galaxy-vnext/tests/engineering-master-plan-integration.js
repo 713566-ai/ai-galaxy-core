@@ -329,6 +329,7 @@ async function main() {
     total: 2,
     latestInReport: 1,
     supersededOrAbsentFromLatestReport: 1,
+    staleSourceSnapshot: 0,
     admitted: 0,
     executed: 0,
     lifecyclePromoted: 0,
