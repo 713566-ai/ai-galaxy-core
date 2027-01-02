@@ -276,7 +276,7 @@ class AdoptionEngine {
     }
 
     const nowIso = new Date(Number.isFinite(options.nowMs) ? options.nowMs : Date.now()).toISOString();
-    const workspaceRoot = options.workspaceRoot ? require('path').resolve(options.workspaceRoot) : rec.workspaceRoot;
+    const workspaceRoot = rec.workspaceRoot;
     const verificationReport = runVerification(rec, workspaceRoot, {
       targetedTests: Array.isArray(options.targetedTests) ? options.targetedTests : [],
       nowMs: options.nowMs,
@@ -315,7 +315,7 @@ class AdoptionEngine {
     let rec = this._requireAdoption(id);
     const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
     const nowIso = new Date(nowMs).toISOString();
-    const workspaceRoot = options.workspaceRoot ? require('path').resolve(options.workspaceRoot) : rec.workspaceRoot;
+    const workspaceRoot = rec.workspaceRoot;
 
     if (rec.status !== 'rollback_pending') {
       rec = this._transition(rec, 'rollback_pending', options.reason || 'rollback_requested', nowIso);
