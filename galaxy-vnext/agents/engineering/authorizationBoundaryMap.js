@@ -19,7 +19,7 @@ const INVENTORY = Object.freeze([
     ],
     sourceRefs: [
       { path: 'galaxy-vnext/api/server.js', symbols: ['constantTimeEquals', 'authorizeCommandRequest', 'createServer'] },
-      { path: 'galaxy-vnext/commands/registry.js', symbols: ['authorizeCommand'] },
+      { path: 'galaxy-vnext/commands/registry.js', symbols: ['normalizeAndAuthorize'] },
       { path: 'galaxy-vnext/kernel/kernel.js', symbols: ['submitCommand', 'proposeCommand'] },
     ],
   }),
