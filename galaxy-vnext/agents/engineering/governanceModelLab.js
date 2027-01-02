@@ -191,7 +191,7 @@ function analyzeBallotScenario(input) {
   const controllerOf = (seatId) => {
     const seat = input.seats.find((item) => item.seatId === seatId);
     return seat && typeof seat.controllerId === 'string' && seat.controllerId.trim()
-      ? seat.controllerId : null;
+      ? seat.controllerId.trim() : null;
   };
   const reviewerControllers = reviewers.map((reviewer) => controllerOf(reviewer.seatId));
   const roleControllers = roleSeatIds.map(controllerOf);
