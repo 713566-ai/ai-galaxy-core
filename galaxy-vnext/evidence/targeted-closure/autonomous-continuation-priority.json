@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T08:54:05Z",
+  "timestamp": "2027-01-02T08:57:05Z",
   "priorities": [
     {
       "rank": 1,
@@ -169,21 +169,28 @@
       "status": "IMPLEMENTED_AND_CI_VERIFIED",
       "evidence": "evidence/technology-intelligence/dev008-r2-4f-reconciliation-determinism.json",
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274766380"
+    },
+    {
+      "rank": 21,
+      "workstream": "DEV-008 R2.5-A feature/subsystem coverage and 18-domain scope reconciliation",
+      "status": "IMPLEMENTED_AND_CI_VERIFIED; DOMAIN_NAME_MAPPING_NOT_INFERRED",
+      "evidence": "evidence/technology-intelligence/dev008-r2-5-feature-subsystem-domain-coverage.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53275037115"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
     "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
-    "Maintain deterministic feature, evidence, workstream, dependency-source, milestone prerequisite and provenance traceability.",
-    "Implement R2.5 feature-to-subsystem/domain coverage reconciliation against canonical registry/catalog while preserving all 18 Global Master Plan domains.",
-    "Emit proposal-only gaps for unknown subsystem references, unmapped features, orphan subsystems and missing domain coverage; do not invent mappings.",
+    "Maintain deterministic feature, evidence, roadmap, dependency and source provenance traceability.",
+    "Extract the explicit 18-domain register from Global Master Plan and compare exact domain labels/IDs against canonical subsystem and feature mapping data.",
+    "Do not infer 1:1 domain aliases or create missing domain IDs; unknown names remain proposal-only gaps.",
     "Keep live public CI integration manual-dispatch-only; do not count SKIP as PASS.",
     "Keep evidence acceptance proposal-only until an external governance receipt and trusted authority verifier exist.",
     "Preserve FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
     "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 R2.5 feature-to-subsystem/domain coverage reconciliation: validate stable feature IDs and mappings against canonical subsystem catalog and retain all 18 Global Master Plan domains; emit proposal-only orphan/unknown mapping gaps.",
+  "nextExecutablePriority": "DEV-008 R2.5-B extract the explicit 18-domain register from Global Master Plan and reconcile domain names/IDs against subsystem catalog and feature mappings; do not infer aliases or create missing IDs.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -349,6 +356,21 @@
       "repeatedRealImportDeepEqual": true,
       "stableReconciliationDigest": true,
       "stableSourceDigests": true
+    },
+    "dev008R25a": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53275037115",
+      "headCommit": "6441d6e2585d913a4100ab9d264febeb0f5f9a43",
+      "conclusion": "success",
+      "fullSuite": "121/121",
+      "targetedA1": "5/5",
+      "stage5cExtended": "6/6",
+      "stage5c": "16/16",
+      "stage5d": "20/20",
+      "stage5e": "21/21",
+      "stage5f": "33/33",
+      "coreSubsystems": 18,
+      "externalEconomyExtension": 1,
+      "featureRows": 73
     }
   }
 }
