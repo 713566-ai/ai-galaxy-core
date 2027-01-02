@@ -12,7 +12,7 @@ const { createMasterSpecIngestor, parseCatalogDependencies } =
 const path = require('node:path');
 
 
-const dependencyParserRows = [
+const phraseParserRows = [
   { id: 'GAL-CORE', subsystem: 'Galaxy Core & Simulation' },
   { id: 'AI-INTEL', subsystem: 'AI Intelligence & Memory' },
   { id: 'AI-PROVIDER', subsystem: 'AI Provider & Model Management' },
@@ -29,22 +29,22 @@ const dependencyParserRows = [
   { id: 'SHARED-INFRA', subsystem: 'Shared Infrastructure, Security & Scaling' },
 ];
 const parsedCatalogPhraseList = parseCatalogDependencies(
-  'Shared infrastructure, platform runtime.', 'GAL-CORE', dependencyParserRows,
+  'Shared infrastructure, platform runtime.', 'GAL-CORE', phraseParserRows,
   { document: 'docs/SUBSYSTEM_CATALOG.md', line: 7, digest: 'c'.repeat(64) });
 assert.deepEqual(parsedCatalogPhraseList.dependencies, ['PLATFORM', 'SHARED-INFRA']);
 assert.equal(parsedCatalogPhraseList.unresolved.length, 0);
 const parsedCatalogAndList = parseCatalogDependencies(
-  'Core, providers, agent civilization.', 'GAME-FACTORY', dependencyParserRows,
+  'Core, providers, agent civilization.', 'GAME-FACTORY', phraseParserRows,
   { document: 'docs/SUBSYSTEM_CATALOG.md', line: 8, digest: 'c'.repeat(64) });
 assert.deepEqual(parsedCatalogAndList.dependencies, ['AGENT-CIV', 'AI-PROVIDER', 'GAL-CORE']);
 const parsedCatalogExplicitIds = parseCatalogDependencies(
-  'Requires GAL-CORE and GAL-NET.', 'SWARM', dependencyParserRows,
+  'Requires GAL-CORE and GAL-NET.', 'SWARM', phraseParserRows,
   { document: 'docs/SUBSYSTEM_CATALOG.md', line: 9, digest: 'c'.repeat(64) });
 assert.deepEqual(parsedCatalogExplicitIds.dependencies, ['GAL-CORE', 'GAL-NET']);
 assert.equal(parsedCatalogExplicitIds.unresolved.length, 0);
 const parsedCatalogNegative = parseCatalogDependencies(
   'Shared security/key-management service, platform/network resources; no Kernel dependency.',
-  'GAL-NET', dependencyParserRows,
+  'GAL-NET', phraseParserRows,
   { document: 'docs/SUBSYSTEM_CATALOG.md', line: 10, digest: 'c'.repeat(64) });
 assert.deepEqual(parsedCatalogNegative.dependencies, ['PLATFORM', 'SHARED-INFRA']);
 assert.ok(parsedCatalogNegative.negativeDeclarations.some((item) =>
