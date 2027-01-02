@@ -2483,6 +2483,7 @@ function createRoadmapEngine(options = {}) {
 
   function ingestReconciliationProposals(report) {
     if (!report || typeof report !== 'object' || Array.isArray(report) ||
+        !Array.isArray(report.gaps) ||
         !Array.isArray(report.taskProposals) ||
         !SHA256.test(String(report.reconciliationDigest || ''))) {
       throw Object.assign(new Error('a complete, digested control-plane reconciliation report is required'), {
@@ -2534,6 +2535,115 @@ function createRoadmapEngine(options = {}) {
       throw Object.assign(new Error(
         'control-plane reconciliation source snapshot is stale or does not match the current canonical import',
       ), { code: 'roadmap.reconciliation_source_snapshot_stale' });
+    }
+    const architecture = currentState.canonicalArchitecture || {};
+    const knownSubsystemIds = new Set((architecture.subsystems || []).map((item) => item.id));
+    const knownMilestoneIds = new Set([
+      ...(architecture.milestones || []).map((item) => item.id),
+      ...(architecture.roadmapProgramMilestones || []).map((item) => item.id),
+    ]);
+    const sourceDigests = new Set(Object.values(currentState.sourceDocuments || {}));
+    const validSourceRef = (reference) => reference &&
+      typeof reference.document === 'string' &&
+      Object.prototype.hasOwnProperty.call(currentState.sourceDocuments || {}, reference.document) &&
+      (reference.line === undefined || reference.line === null ||
+        (Number.isSafeInteger(reference.line) && reference.line > 0)) &&
+      (reference.digest === undefined || reference.digest === null ||
+        reference.digest === currentState.sourceDocuments[reference.document]);
+    const gapsById = new Map();
+    for (const item of report.gaps) {
+      if (!item || typeof item.id !== 'string' || gapsById.has(item.id) ||
+          typeof item.kind !== 'string' || typeof item.subjectId !== 'string' ||
+          typeof item.reason !== 'string' || !Array.isArray(item.evidence) ||
+          !SHA256.test(String(item.gapDigest || ''))) {
+        throw Object.assign(new Error('reconciliation report contains an invalid or duplicate source gap'), {
+          code: 'roadmap.reconciliation_source_gap_invalid',
+        });
+      }
+      const gapBody = {
+        id: item.id, kind: item.kind, subjectId: item.subjectId,
+        reason: item.reason, evidence: item.evidence,
+      };
+      if (hashJson(gapBody) !== item.gapDigest.toLowerCase() ||
+          item.evidence.some((reference) => !validSourceRef(reference))) {
+        throw Object.assign(new Error('source gap digest or source reference is invalid'), {
+          code: 'roadmap.reconciliation_source_gap_evidence_invalid',
+        });
+      }
+      gapsById.set(item.id, item);
+    }
+    if (acceptedProposals.length !== gapsById.size) {
+      throw Object.assign(new Error('every source gap must have exactly one proposal-only record'), {
+        code: 'roadmap.reconciliation_gap_proposal_count_mismatch',
+      });
+    }
+    for (const proposal of acceptedProposals) {
+      const gap = gapsById.get(proposal.sourceGapId);
+      const trace = proposal.roadmapTrace;
+      if (!gap || gap.gapDigest.toLowerCase() !== proposal.sourceGapDigest.toLowerCase() ||
+          proposal.kind !== gap.kind || proposal.subjectId !== gap.subjectId ||
+          proposal.rationale !== gap.reason ||
+          stableStringify(proposal.sourceRefs || []) !== stableStringify(gap.evidence || []) ||
+          proposal.requiresOwnerOrGovernanceReview !== true ||
+          !proposal.remediation || typeof proposal.remediation.workType !== 'string' ||
+          !proposal.remediation.workType || typeof proposal.remediation.action !== 'string' ||
+          !proposal.remediation.action ||
+          !Array.isArray(proposal.remediation.requiredEvidence) ||
+          !proposal.remediation.requiredEvidence.length ||
+          proposal.remediation.requiredEvidence.some((item) =>
+            typeof item !== 'string' || !item.trim()) ||
+          typeof proposal.remediation.completionCondition !== 'string' ||
+          !proposal.remediation.completionCondition ||
+          !Array.isArray(proposal.sourceDocumentDigests) ||
+          proposal.sourceDocumentDigests.some((digest) =>
+            !SHA256.test(String(digest || '')) || !sourceDigests.has(digest.toLowerCase()))) {
+        throw Object.assign(new Error('proposal does not reconcile exactly to its source gap and evidence'), {
+          code: 'roadmap.reconciliation_proposal_source_gap_mismatch',
+        });
+      }
+      if (!trace || typeof trace !== 'object' || Array.isArray(trace) ||
+          !SHA256.test(String(trace.traceDigest || ''))) {
+        throw Object.assign(new Error('proposal roadmap trace is missing or invalid'), {
+          code: 'roadmap.reconciliation_roadmap_trace_invalid',
+        });
+      }
+      const traceBody = { ...trace };
+      delete traceBody.traceDigest;
+      const validIdList = (values, known) => Array.isArray(values) &&
+        new Set(values).size === values.length &&
+        values.every((id) => typeof id === 'string' && known.has(id));
+      const traceArraysValid = validIdList(trace.subsystemIds, knownSubsystemIds) &&
+        validIdList(trace.milestoneIds, knownMilestoneIds) &&
+        Array.isArray(trace.dependencyContracts) &&
+        Array.isArray(trace.workstreams) &&
+        Array.isArray(trace.subsystemDependencyEdges) &&
+        Array.isArray(trace.milestoneDependencyEdges) &&
+        Array.isArray(trace.sourceRefs) &&
+        trace.sourceRefs.every(validSourceRef) &&
+        trace.dependencyContracts.every((item) => item &&
+          trace.subsystemIds.includes(item.subsystemId)) &&
+        trace.workstreams.every((item) => item &&
+          trace.subsystemIds.includes(item.subsystemId) &&
+          validSourceRef(item.source)) &&
+        trace.subsystemDependencyEdges.every((edge) => edge &&
+          knownSubsystemIds.has(edge.from) && knownSubsystemIds.has(edge.to) &&
+          validSourceRef(edge.source)) &&
+        trace.milestoneDependencyEdges.every((edge) => edge &&
+          knownMilestoneIds.has(edge.from) && knownMilestoneIds.has(edge.to) &&
+          validSourceRef(edge.source));
+      const hasCanonicalTarget = trace.subsystemIds.length > 0 || trace.milestoneIds.length > 0;
+      const expectedTraceStatus = !hasCanonicalTarget
+        ? 'NO_EXACT_CANONICAL_ROADMAP_TARGET'
+        : trace.workstreams.length || trace.milestoneIds.length
+          ? 'EXACT_CANONICAL_ROADMAP_LINK'
+          : 'CANONICAL_TARGET_WITHOUT_WORKSTREAM';
+      if (hashJson(traceBody) !== trace.traceDigest.toLowerCase() ||
+          !traceArraysValid || trace.status !== expectedTraceStatus ||
+          trace.inferencePolicy !== 'EXACT_CANONICAL_IDS_ONLY_NO_DESCRIPTIVE_TEXT_EDGE_INFERENCE') {
+        throw Object.assign(new Error('proposal roadmap trace does not match the current canonical roadmap identifiers'), {
+          code: 'roadmap.reconciliation_roadmap_trace_mismatch',
+        });
+      }
     }
     const ledgerSnapshot = ledger.snapshot();
     const existing = currentState.reconciliationProposalInbox || [];
