@@ -599,7 +599,7 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
   const specHeadings = headingIndex(specs);
   const specLines = specs.split(/\r?\n/);
   const dncSectionHeading = specHeadings.find((item) =>
-    item.level === 3 && /^DNC-01\\b/.test(item.heading));
+    item.level === 3 && /^DNC-01\b/.test(item.heading));
   const dncSectionEndHeading = dncSectionHeading
     ? specHeadings.find((item) => item.line > dncSectionHeading.line && item.level <= 3)
     : null;
