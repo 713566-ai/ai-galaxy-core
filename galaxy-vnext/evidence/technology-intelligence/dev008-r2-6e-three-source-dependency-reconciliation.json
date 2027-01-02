@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.6-E",
+  "title": "Three-source dependency reconciliation provenance",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "codex/dependency-grammar-reconciliation-2027-01-02",
+  "testedCommit": "c85856ae8515a55378f44dfaeaf6af87cef3c89a",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53294441134,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294441134",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "sources": [
+      "DEPENDENCY_GRAPH.md typed edges",
+      "SUBSYSTEM_CATALOG.md Dependencies column",
+      "DEVELOPMENT_ROADMAP.md workstream dependency anchor"
+    ],
+    "preservedFields": [
+      "typedGraphDependencies",
+      "catalogDependencies",
+      "roadmapDependencies",
+      "roadmapDependencyAnchor",
+      "roadmapUnknownIdentifierTokens",
+      "roadmapUnresolvedText",
+      "catalogPositiveDeclarations",
+      "catalogNegativeDeclarations",
+      "unresolvedCatalogDeclarations",
+      "catalogDependencySource",
+      "graphSourceRefs",
+      "typedGraphSource",
+      "catalogSource",
+      "roadmapSource"
+    ]
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "All three normalized dependency sets are retained.",
+      "Raw roadmap anchors, unknown tokens and unresolved text are preserved.",
+      "Catalog and graph provenance digests/lines are verified.",
+      "Missing workstreams remain explicit.",
+      "Status matches observed three-source reconciliation."
+    ]
+  },
+  "limitations": [
+    "Source comparison does not authorize canonical source edits.",
+    "Unresolved graph visual direction and source mismatches remain open."
+  ]
+}

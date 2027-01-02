@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "recordedAt": "2027-01-02",
+  "branch": "codex/dependency-grammar-reconciliation-2027-01-02",
+  "testedCommit": "fbaa425a805adad0d1a63531a5673ceb89d49177",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53293844894,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894",
+    "conclusion": "success"
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "integratedSuite": "PASS",
+    "A1": "PASS",
+    "technologyIntelligenceStages": "5.0-C through 5.0-F PASS",
+    "governanceProviderAuthorizationInventories": "PASS",
+    "optInExternalEvidenceVerification": "SKIPPED"
+  },
+  "limitations": [
+    "CI success is regression evidence, not independent governance acceptance.",
+    "Canonical source documents are not rewritten; unresolved source conflicts remain explicit.",
+    "No lifecycle promotion, task admission or execution."
+  ],
+  "stage": "R2.6-C",
+  "title": "Typed dependency graph parser safety contracts",
+  "implementation": {
+    "module": "agents/engineering/masterSpecIngestor.js",
+    "parser": "parseDependencyGraph",
+    "tests": [
+      "DEPENDS_ON and DEPENDENT_OF direction normalization",
+      "OWNS relationship records graph nodes without creating dependency edge",
+      "Unknown subsystem rejection",
+      "Malformed typed declaration rejection",
+      "Ambiguous visual hierarchy retained as unresolved",
+      "Missing graph section rejection",
+      "Directed cycle detection"
+    ]
+  },
+  "canonicalGraphStatus": "Canonical DEPENDENCY_GRAPH.md remains narrative/visual and lacks a complete typed DEPENDS_ON declaration set; no edge direction is inferred from indentation."
+}

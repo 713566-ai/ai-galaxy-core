@@ -974,3 +974,117 @@ or `git push` was performed.
 - GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
 - No canonical specifications, registries, protected manifests or lifecycle
   states were changed; no task was admitted or executed.
+
+
+## DEV-008 R2.6-A — Catalog dependency phrase and identifier parsing
+
+- Catalog dependency parsing now recognizes multiple documented aliases within
+  a comma/semicolon-separated phrase, explicit subsystem IDs embedded in prose,
+  and positive/negative declarations separately. Ambiguous aliases and
+  substantive unknown terms remain visible as unresolved records.
+- Alias resolution is an explicit allowlist plus exact token-boundary matching;
+  no fuzzy substring inference is used. Regression cases cover phrase lists,
+  explicit IDs, mixed positive/negative declarations and the GAL-NET no-Kernel
+  boundary.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293178082 on commit `e3018c3fabab31ab6c864e5499289a04bc2c4c73`: SUCCESS. Integrated
+  Kernel, A1, Technology Intelligence 5.0-C–F, DEV-008 R2.2, governance,
+  provider and authorization inventory tests passed. Opt-in external evidence
+  verification remained skipped.
+- Canonical catalog/dependency graph and protected evidence were not modified.
+  Unresolved prose remains unresolved; no lifecycle promotion, task admission
+  or execution occurred.
+- Next: reconcile every canonical catalog dependency declaration against the
+  typed graph, preserving source-backed differences and negative declarations;
+  no automatic rewrite of either canonical source.
+
+
+## DEV-008 R2.6-A — Catalog dependency phrase and identifier parsing
+
+- Dependency phrase parsing now recognizes multiple documented subsystem
+  aliases within comma/semicolon-separated phrases and explicit subsystem IDs
+  embedded in connective prose. Positive, negative, ambiguous and unresolved
+  declarations are retained separately. Alias matching is exact/token-bounded;
+  fuzzy substring inference is not used.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894 on commit `fbaa425a805adad0d1a63531a5673ceb89d49177`: SUCCESS.
+
+## DEV-008 R2.6-B — Catalog-to-typed-graph dependency provenance
+
+- Control Plane reconciliation now preserves positive and negative catalog
+  declarations, unresolved terms, exact catalog Dependencies-column
+  document/line/digest, and typed graph edge source line/digest references.
+  Catalog-only and graph-only edge sets remain separate.
+- Real-source regressions validate all canonical subsystem provenance and
+  declaration shapes. GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894: SUCCESS.
+
+## DEV-008 R2.6-C — Typed dependency graph parser safety contracts
+
+- Direct regressions cover DEPENDS_ON/DEPENDENT_OF normalization, non-edge
+  ownership relationships, unknown IDs, malformed declarations, ambiguous
+  visual topology, missing sections and directed cycles.
+- Canonical DEPENDENCY_GRAPH.md remains visual/narrative and does not provide a
+  complete typed dependency edge register. The parser deliberately refuses to
+  infer edge direction from indentation or diagram layout.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53293844894 on commit `fbaa425a805adad0d1a63531a5673ceb89d49177`: SUCCESS.
+- Remaining DEV-008 dependency blocker: canonical graph/roadmap/catalog
+  reconciliation and unresolved visual topology require explicit source
+  resolution; no canonical document was silently rewritten.
+
+
+## DEV-008 R2.6-D — Proposal-only normalized catalog dependency graph
+
+- Control Plane emits a deterministic SHA-256-bound proposal from the
+  canonical catalog Dependencies column. If subsystem A depends on B, the
+  proposed edge is prerequisite B → dependent A.
+- Every edge is marked `PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH` and
+  retains catalog source line/column/digest and original declarations.
+  Negative constraints and unresolved text remain separate. No canonical
+  graph modification, lifecycle promotion, task admission or execution occurs.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294194683 on commit
+  `8a6ff4d8de42114ffdf419cc473682b89efa34d0`: SUCCESS.
+
+## DEV-008 R2.6-E — Three-source dependency reconciliation provenance
+
+- Reconciliation retains normalized typed-graph, catalog and roadmap
+  dependency sets plus raw roadmap anchors, unknown identifier tokens,
+  unresolved text, positive/negative/unresolved catalog declarations and
+  source line/digest references for all three source documents.
+- Missing workstreams and unresolved anchors remain explicit; they are never
+  collapsed into empty successful dependency sets.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53294441134 on commit
+  `c85856ae8515a55378f44dfaeaf6af87cef3c89a`: SUCCESS.
+- DEV-008 remains NOT ACCEPTED: canonical visual graph direction, unresolved
+  catalog/roadmap differences and independent review remain open. No canonical
+  document was rewritten.
+
+## DEV-008 R2.6-F — Visual dependency graph node provenance
+
+- The canonical ingestor now records every recognized subsystem ID found in
+  the authoritative visual graph sections with section, exact line,
+  indentation, tree marker, original declaration and document SHA-256.
+  Each record is explicitly classified
+  `VISUAL_NODE_ONLY_NOT_A_TYPED_DEPENDENCY_EDGE`.
+- Control Plane dependency records preserve visual-node source references
+  alongside typed-edge references. Visual hierarchy never creates a directed
+  dependency edge; only explicit `DEPENDS_ON` / `DEPENDENT_OF` declarations do.
+- Regression verifies source provenance for every canonical subsystem and
+  keeps visual declarations distinct from typed edges.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300710595 on commit `8ef38912e47d1548a9cf33a6bb4adb508fb1544c`: SUCCESS; integrated suite
+  121/121 and all required regression steps passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-6f-visual-graph-provenance.json`.
+
+## DEV-008 R2.6-G — Dependency graph inventory reporting
+
+- Control Plane now exposes a bounded graph inventory containing source,
+  typed-edge count, visual-declaration count, visual subsystem IDs and the
+  explicit typed-edge direction policy.
+- The catalog-derived normalized graph remains SHA-256-bound and
+  `PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH`; it does not rewrite the
+  canonical visual graph or promote lifecycle/task state.
+- Regression verifies the visual inventory, source references, explicit
+  direction policy and proposal-only authority boundary.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300710595 on commit `8ef38912e47d1548a9cf33a6bb4adb508fb1544c`: SUCCESS; integrated suite
+  121/121 and all required regression steps passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-6g-graph-inventory-reporting.json`.
+- Remaining DEV-008 blocker: canonical visual graph direction and
+  catalog/roadmap differences still require an authoritative source decision;
+  independent DEV-007 review and DEV-008 acceptance remain open.

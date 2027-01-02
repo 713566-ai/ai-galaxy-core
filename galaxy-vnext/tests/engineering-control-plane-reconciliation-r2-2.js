@@ -7,9 +7,129 @@ const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvide
   require('../agents/engineering/controlPlaneReconciler');
 const fs = require('node:fs');
 const os = require('node:os');
-const { createMasterSpecIngestor, parseCatalogDependencies } =
+const { createMasterSpecIngestor, parseCatalogDependencies, parseDependencyGraph } =
   require('../agents/engineering/masterSpecIngestor');
 const path = require('node:path');
+
+
+const phraseParserRows = [
+  { id: 'GAL-CORE', subsystem: 'Galaxy Core & Simulation' },
+  { id: 'AI-INTEL', subsystem: 'AI Intelligence & Memory' },
+  { id: 'AI-PROVIDER', subsystem: 'AI Provider & Model Management' },
+  { id: 'AGENT-CIV', subsystem: 'Agent Civilization' },
+  { id: 'AGENT-FACTORY', subsystem: 'Agent Development & Evolution Factory' },
+  { id: 'UNIVERSE', subsystem: 'Universe & World Simulation' },
+  { id: 'PRODUCT-FACTORY', subsystem: 'Product & Service Factory' },
+  { id: 'ECON', subsystem: 'Business & Economic Civilization' },
+  { id: 'GAL-NET', subsystem: 'Galaxy Network' },
+  { id: 'HUMAN-AI', subsystem: 'Human–AI Ecosystem' },
+  { id: 'TECH-INTEL', subsystem: 'Technology Intelligence & Integration Factory' },
+  { id: 'SELF-DEV', subsystem: 'Autonomous Self-Development System' },
+  { id: 'PLATFORM', subsystem: 'Platform & Developer Ecosystem' },
+  { id: 'SHARED-INFRA', subsystem: 'Shared Infrastructure, Security & Scaling' },
+];
+const parsedCatalogPhraseList = parseCatalogDependencies(
+  'Shared infrastructure, platform runtime.', 'GAL-CORE', phraseParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 7, digest: 'c'.repeat(64) });
+assert.deepEqual(parsedCatalogPhraseList.dependencies, ['PLATFORM', 'SHARED-INFRA']);
+assert.equal(parsedCatalogPhraseList.unresolved.length, 0);
+const parsedCatalogAndList = parseCatalogDependencies(
+  'Core, providers, agent civilization.', 'GAME-FACTORY', phraseParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 8, digest: 'c'.repeat(64) });
+assert.deepEqual(parsedCatalogAndList.dependencies, ['AGENT-CIV', 'AI-PROVIDER', 'GAL-CORE']);
+const parsedCatalogExplicitIds = parseCatalogDependencies(
+  'Requires GAL-CORE and GAL-NET.', 'SWARM', phraseParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 9, digest: 'c'.repeat(64) });
+assert.deepEqual(parsedCatalogExplicitIds.dependencies, ['GAL-CORE', 'GAL-NET']);
+assert.equal(parsedCatalogExplicitIds.unresolved.length, 0);
+const parsedCatalogNegative = parseCatalogDependencies(
+  'Shared security/key-management service, platform/network resources; no Kernel dependency.',
+  'GAL-NET', phraseParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 10, digest: 'c'.repeat(64) });
+assert.deepEqual(parsedCatalogNegative.dependencies, ['PLATFORM', 'SHARED-INFRA']);
+assert.ok(parsedCatalogNegative.negativeDeclarations.some((item) =>
+  item.subsystemId === 'GAL-CORE'));
+
+for (const negativeText of [
+  'no dependency on Kernel',
+  'no Kernel dependency',
+  'does not depend on Kernel',
+  'is not dependent on Kernel',
+  'independent of Kernel',
+]) {
+  const parsed = parseCatalogDependencies(negativeText, 'GAL-NET', phraseParserRows,
+    { document: 'docs/SUBSYSTEM_CATALOG.md', line: 11, digest: 'c'.repeat(64) });
+  assert.deepEqual(parsed.dependencies, [], negativeText);
+  assert.ok(parsed.negativeDeclarations.some((item) =>
+    item.subsystemId === 'GAL-CORE'), negativeText);
+}
+const positiveKernelDependency = parseCatalogDependencies(
+  'Kernel and platform runtime.', 'GAL-NET', phraseParserRows,
+  { document: 'docs/SUBSYSTEM_CATALOG.md', line: 12, digest: 'c'.repeat(64) });
+assert.deepEqual(positiveKernelDependency.dependencies, ['GAL-CORE', 'PLATFORM']);
+
+
+
+const dependencyGraphSourceRef = {
+  document: 'docs/DEPENDENCY_GRAPH.md',
+  digest: 'd'.repeat(64),
+};
+const typedDependencyGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE -> AI-INTEL',
+  'DEPENDENT_OF: GAL-NET -> SHARED-INFRA',
+  'OWNS: SHARED-INFRA -> GAL-NET',
+  '  ├── GAL-CORE (visual hierarchy only)',
+].join('\n'), ['GAL-CORE', 'AI-INTEL', 'GAL-NET', 'SHARED-INFRA'],
+dependencyGraphSourceRef);
+assert.deepEqual(typedDependencyGraph.edges.map((edge) => ({
+  prerequisiteId: edge.prerequisiteId,
+  dependentId: edge.dependentId,
+  relationshipType: edge.relationshipType,
+})), [
+  { prerequisiteId: 'AI-INTEL', dependentId: 'GAL-CORE', relationshipType: 'DEPENDS_ON' },
+  { prerequisiteId: 'GAL-NET', dependentId: 'SHARED-INFRA', relationshipType: 'DEPENDENT_OF' },
+]);
+assert.deepEqual(typedDependencyGraph.entries,
+  ['AI-INTEL', 'GAL-CORE', 'GAL-NET', 'SHARED-INFRA']);
+assert.equal(typedDependencyGraph.visualDeclarations.length, 1);
+assert.equal(typedDependencyGraph.visualDeclarations[0].subsystemId, 'GAL-CORE');
+assert.ok(typedDependencyGraph.visualDeclarations.every((item) =>
+  item.classification === 'VISUAL_NODE_ONLY_NOT_A_TYPED_DEPENDENCY_EDGE' &&
+  Number.isSafeInteger(item.line) && item.sourceRef.document === 'docs/DEPENDENCY_GRAPH.md'));
+assert.equal(typedDependencyGraph.edges.length, 2,
+  'visual nodes must never be promoted to typed dependency edges');
+const unknownTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE -> UNKNOWN-SUBSYSTEM',
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(unknownTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_unknown_subsystem')));
+assert.equal(unknownTypedGraph.edges.length, 0);
+const malformedTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE => AI-INTEL',
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(malformedTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_malformed_declaration')));
+const ambiguousTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  '  ├── GAL-CORE (visual hierarchy only)',
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(ambiguousTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_ambiguous_declaration')));
+const cyclicTypedGraph = parseDependencyGraph([
+  '## Whole-ecosystem dependency graph',
+  'DEPENDS_ON: GAL-CORE -> AI-INTEL',
+  'DEPENDS_ON: AI-INTEL -> GAL-CORE',
+].join('\n'), ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(cyclicTypedGraph.findings.some((item) =>
+  item.id.startsWith('dependency.graph_cycle')));
+const missingTypedGraph = parseDependencyGraph(
+  '## Not the canonical graph section\nDEPENDS_ON: GAL-CORE -> AI-INTEL',
+  ['GAL-CORE', 'AI-INTEL'], dependencyGraphSourceRef);
+assert.ok(missingTypedGraph.findings.some((item) =>
+  item.id === 'dependency.graph_section_missing'));
 
 const architecture = {
   features: [
@@ -945,9 +1065,103 @@ assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,
   'all canonical subsystems declare a primary state owner');
+
+for (const reconciliation of realReport.roadmap.dependencySourceReconciliation) {
+  assert.ok(['MATCHED', 'SOURCE_MISMATCH', 'UNRESOLVED_ROADMAP_ANCHOR', 'MISSING_WORKSTREAM']
+    .includes(reconciliation.status));
+  assert.ok(Array.isArray(reconciliation.typedGraphDependencies));
+  assert.ok(Array.isArray(reconciliation.catalogDependencies));
+  assert.ok(Array.isArray(reconciliation.roadmapDependencies));
+  assert.ok(Array.isArray(reconciliation.roadmapResolvedSubsystemDependencies));
+  assert.deepEqual(reconciliation.roadmapDependencies,
+    reconciliation.roadmapResolvedSubsystemDependencies);
+  assert.ok(Array.isArray(reconciliation.catalogPositiveDeclarations));
+  assert.ok(Array.isArray(reconciliation.catalogNegativeDeclarations));
+  assert.ok(Array.isArray(reconciliation.unresolvedCatalogDeclarations));
+  assert.ok(Array.isArray(reconciliation.graphSourceRefs));
+  assert.equal(reconciliation.catalogDependencySource.document, 'docs/SUBSYSTEM_CATALOG.md');
+  assert.equal(reconciliation.catalogDependencySource.digest,
+    realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md']);
+  if (reconciliation.roadmapSource) {
+    assert.equal(reconciliation.roadmapSource.document, 'docs/DEVELOPMENT_ROADMAP.md');
+    assert.equal(reconciliation.roadmapSource.digest,
+      realReport.sourceDocuments['docs/DEVELOPMENT_ROADMAP.md']);
+    assert.ok(Number.isSafeInteger(reconciliation.roadmapSource.line) &&
+      reconciliation.roadmapSource.line > 0);
+    assert.equal(typeof reconciliation.roadmapDependencyAnchor, 'string');
+    assert.ok(Array.isArray(reconciliation.roadmapUnknownIdentifierTokens));
+    assert.ok(reconciliation.roadmapUnresolvedText === null ||
+      typeof reconciliation.roadmapUnresolvedText === 'string');
+  } else {
+    assert.equal(reconciliation.status, 'MISSING_WORKSTREAM');
+    assert.equal(reconciliation.roadmapDependencyAnchor, null);
+  }
+}
 assert.equal(realReport.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT',
   'GAL-NET identity authority remains separate from SHARED-INFRA key custody');
+for (const dependency of realReport.dependencies) {
+  assert.ok(dependency.graphSourceRefs.length > 0,
+    `visual or typed graph entry must retain source provenance for ${dependency.subsystemId}`);
+  assert.ok(Array.isArray(dependency.catalogPositiveDeclarations));
+  assert.ok(Array.isArray(dependency.catalogNegativeDeclarations));
+  assert.ok(Array.isArray(dependency.unresolvedCatalogDeclarations));
+  assert.equal(dependency.catalogDependencySource.document, 'docs/SUBSYSTEM_CATALOG.md');
+  assert.equal(dependency.catalogDependencySource.column, 'Dependencies');
+  assert.equal(dependency.catalogDependencySource.digest,
+    realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md']);
+  assert.ok(Number.isSafeInteger(dependency.catalogDependencySource.line) &&
+    dependency.catalogDependencySource.line > 0);
+  assert.ok(dependency.catalogPositiveDeclarations.every((item) =>
+    typeof item.subsystemId === 'string' &&
+    dependency.catalogDeclared.includes(item.subsystemId) &&
+    typeof item.originalDeclaration === 'string' &&
+    typeof item.method === 'string'));
+  assert.ok(dependency.catalogNegativeDeclarations.every((item) =>
+    typeof item.declaration === 'string' &&
+    (typeof item.subsystemId === 'string' ||
+      (Array.isArray(item.subsystemIds) && item.subsystemIds.length > 0))));
+  assert.ok(dependency.graphSourceRefs.every((source) =>
+    source.document === 'docs/DEPENDENCY_GRAPH.md' &&
+    source.digest === realReport.sourceDocuments['docs/DEPENDENCY_GRAPH.md'] &&
+    Number.isSafeInteger(source.line) && source.line > 0));
+  assert.ok(dependency.unresolvedCatalogDeclarations.every((item) =>
+    typeof item.originalDeclaration === 'string' && typeof item.reason === 'string'));
+}
+
+assert.ok(realReport.dependencyGraphInventory.visualDeclarationCount > 0);
+assert.ok(realReport.dependencyGraphInventory.visualSubsystemIds.includes('GAL-CORE'));
+assert.equal(realReport.dependencyGraphInventory.canonicalGraphModified, false);
+assert.equal(realReport.dependencyGraphInventory.typedGraphDirectionPolicy,
+  'Only explicit DEPENDS_ON / DEPENDENT_OF declarations create directed edges; visual hierarchy is never directional evidence.');
+const catalogDependencyProposal = realReport.catalogDependencyProposal;
+assert.equal(catalogDependencyProposal.status, 'PROPOSAL_ONLY_NOT_CANONICAL');
+assert.equal(catalogDependencyProposal.canonicalGraphModified, false);
+assert.equal(catalogDependencyProposal.lifecyclePromotion, false);
+assert.equal(catalogDependencyProposal.taskAdmission, false);
+assert.equal(catalogDependencyProposal.taskExecution, false);
+assert.match(catalogDependencyProposal.digest, /^[a-f0-9]{64}$/);
+const expectedCatalogProposalEdges = realReport.dependencies.flatMap((dependency) =>
+  dependency.catalogDeclared.map((prerequisiteId) =>
+    `${prerequisiteId}->${dependency.subsystemId}`)).sort();
+const actualCatalogProposalEdges = catalogDependencyProposal.edges.map((edge) =>
+  `${edge.prerequisiteId}->${edge.dependentId}`).sort();
+assert.deepEqual(actualCatalogProposalEdges, expectedCatalogProposalEdges,
+  'every catalog dependency is represented once as a proposal edge with prerequisite-to-dependent direction');
+assert.ok(catalogDependencyProposal.edges.every((edge) =>
+  edge.relationshipType === 'DEPENDS_ON' &&
+  edge.status === 'PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH' &&
+  edge.source.document === 'docs/SUBSYSTEM_CATALOG.md' &&
+  edge.source.column === 'Dependencies' &&
+  edge.source.digest === realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md'] &&
+  Number.isSafeInteger(edge.source.line) && edge.source.line > 0 &&
+  edge.declarations.every((item) => item.subsystemId === edge.prerequisiteId)));
+assert.equal(catalogDependencyProposal.negativeConstraints.length,
+  realReport.dependencies.reduce((total, item) =>
+    total + item.catalogNegativeDeclarations.length, 0));
+assert.equal(catalogDependencyProposal.unresolvedDeclarations.length,
+  realReport.dependencies.reduce((total, item) =>
+    total + item.unresolvedCatalogDeclarations.length, 0));
 const realGalaxyNetworkDependencies = realReport.dependencies.find((item) =>
   item.subsystemId === 'GAL-NET');
 assert.ok(realGalaxyNetworkDependencies.catalogNegativeDeclarations.some((item) =>
