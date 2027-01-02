@@ -218,27 +218,27 @@ class DevAgentStore {
   save() {
     this._ensureLoaded();
     const dir = path.dirname(this.storePath);
-    this.fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const tasks = Array.from(this._tasks.values()).sort((a, b) => a.taskId.localeCompare(b.taskId));
-    const proposals = Array.from(this._proposals.values()).sort((a, b) => a.proposalId.localeCompare(b.proposalId));
-    const document = {
-      version: STORE_VERSION,
-      updatedAt: new Date().toISOString(),
-      integrityDigest: digest(JSON.stringify({ tasks, proposals })),
-      tasks,
-      proposals,
-    };
-    this._assertSerializationBudget(document);
-    const payload = JSON.stringify(document, null, 2);
-    if (Buffer.byteLength(payload, 'utf8') > MAX_STORE_BYTES) {
-      throw new RangeError('devagent store payload exceeds ' + MAX_STORE_BYTES + ' bytes');
-    }
-
     const temporary = this.storePath + '.' + process.pid + '.' +
       crypto.randomBytes(8).toString('hex') + '.tmp';
     let fd;
     let renamed = false;
     try {
+      this.fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const tasks = Array.from(this._tasks.values()).sort((a, b) => a.taskId.localeCompare(b.taskId));
+      const proposals = Array.from(this._proposals.values()).sort((a, b) => a.proposalId.localeCompare(b.proposalId));
+      const document = {
+        version: STORE_VERSION,
+        updatedAt: new Date().toISOString(),
+        integrityDigest: digest(JSON.stringify({ tasks, proposals })),
+        tasks,
+        proposals,
+      };
+      this._assertSerializationBudget(document);
+      const payload = JSON.stringify(document, null, 2);
+      if (Buffer.byteLength(payload, 'utf8') > MAX_STORE_BYTES) {
+        throw new RangeError('devagent store payload exceeds ' + MAX_STORE_BYTES + ' bytes');
+      }
+
       fd = this.fs.openSync(temporary, 'wx', 0o600);
       this.fs.writeFileSync(fd, payload, 'utf8');
       this.fs.fsyncSync(fd);
