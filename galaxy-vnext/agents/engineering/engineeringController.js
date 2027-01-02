@@ -1246,6 +1246,16 @@ function createEngineeringController(options = {}) {
               } catch (_) { lifecyclePersistenceFailed = true; }
             }
           }
+          if (error && error.code === 'engineering.task_admission_rejected' && current.status === 'READY') {
+            const rejected = ledger.transition(task.taskId, 'FAILED', {
+              failureInfo: {
+                code: error.code,
+                message: String(error.message || 'task admission validation rejected execution').slice(0, 2048),
+              },
+            });
+            event('task_admission_rejected', task.taskId);
+            return { status: 'FAILED', task: rejected, controller: statusSnapshot() };
+          }
           if (!lifecyclePersistenceFailed && error && error.code === 'worker.cancelled' && current.status === 'RUNNING' &&
               confirmedTermination(error)) {
             const changes = workspaceManager.changes(task.taskId);
