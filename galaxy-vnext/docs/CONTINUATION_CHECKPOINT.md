@@ -783,3 +783,27 @@ or `git push` was performed.
 - Next: reconcile roadmap-derived edges against the separately typed canonical
   Dependency Graph and catalog declarations; keep all source graphs distinct.
 
+
+## DEV-008 R2.4-C — Roadmap vs typed graph/catalog reconciliation
+
+- Added one reconciliation record per canonical subsystem comparing typed
+  Dependency Graph dependencies, catalog-derived dependencies and exact-ID
+  roadmap workstream dependencies. Each source remains separately represented
+  with its own source provenance.
+- Emits separate proposal-only gaps for typed-graph/roadmap mismatches and
+  catalog/roadmap mismatches, in addition to unresolved anchors, missing
+  workstreams and detected cycles.
+- First CI attempt found a real ordering defect: reconciliation ran before
+  typed dependency records were populated and produced zero comparisons. The
+  block was moved after typed records are built; the corrected run passed.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274080351
+  commit `2cc825d52390284a41c8edfc75686108ba87f2be`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C extended 6/6,
+  Stage 5.0-C 16/16, 5.0-D 20/20, 5.0-E 21/21, 5.0-F 33/33;
+  Control Plane regression passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-4c-roadmap-typed-graph-reconciliation.json`.
+- Next: reconcile milestone prerequisite declarations against canonical
+  milestone and acceptance-matrix prerequisite records; keep unknown text
+  unresolved.
+
