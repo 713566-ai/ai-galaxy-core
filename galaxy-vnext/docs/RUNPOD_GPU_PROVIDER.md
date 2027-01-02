@@ -15,7 +15,7 @@ Set all three values in the environment of the Galaxy engineering runtime:
 
 Optional runtime settings:
 
-- `runpodTimeoutMs` (default 60 seconds)
+- `runpodTimeoutMs` (default 5 minutes; bounded to 10 minutes)
 - `runpodFetch` (dependency injection for tests)
 - `runpodPollIntervalMs` (default 1 second; 50 ms–30 seconds)
 - `runpodCancelTimeoutMs` (default 3 seconds; bounded backend cancellation request)
@@ -43,4 +43,4 @@ The adapter uses the asynchronous `/run` → `/status/{jobId}` flow, retains the
 - Submission uses `POST /run`; status is polled using `GET /status/{jobId}` until a terminal status is observed.
 - Caller aborts and local deadlines trigger a bounded `POST /cancel/{jobId}` attempt. Cancellation is recorded as confirmed only when RunPod returns `CANCELLED`.
 - Backend job ID and status are retained in provider history and the inference result store. These fields are provenance, not cryptographically verified ENG-010 evidence.
-- The adapter's total client deadline defaults to 60 seconds; status poll interval defaults to 1 second. Provider Router waits up to 5 seconds for adapter abort cleanup so confirmed backend cancellation can be retained. No live endpoint was invoked in regression tests.
+- The adapter's total client deadline defaults to 5 minutes to allow for Serverless cold starts; status poll interval defaults to 1 second. The Provider Router applies a per-provider timeout to RunPod without extending the timeout of other providers. Provider Router waits up to 5 seconds for adapter abort cleanup so confirmed backend cancellation can be retained. No live endpoint was invoked in regression tests.
