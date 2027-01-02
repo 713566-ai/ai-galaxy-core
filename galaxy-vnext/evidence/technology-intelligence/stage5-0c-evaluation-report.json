@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "stage": "5.0-C",
   "title": "Technology Intelligence Evaluation Engine",
-  "status": "IMPLEMENTED_AND_CI_VERIFIED_WITH_OPEN_LIMITATIONS",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; GOVERNANCE_ACCEPTANCE_PENDING",
   "recordedAt": "2027-01-02T01:19:35Z",
   "branch": "codex/a1-gap-hardening-2027-01-02",
-  "headCommit": "538b0c0392811d4fa178065b433744abe9b97bdb",
+  "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
   "workflow": {
     "name": "Galaxy VNext CI",
     "runId": 53228547795,
@@ -36,6 +36,18 @@
     "evaluationStoreHardening": {
       "passed": true,
       "file": "tests/phase5-0c-evaluation-store-hardening.js"
+    },
+    "fullIntegratedSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": {
+      "scriptsPassed": 5,
+      "scriptsFailed": 0
+    },
+    "stage5c": {
+      "passed": 16,
+      "failed": 0
     }
   },
   "implementation": {
@@ -137,5 +149,33 @@
       "galaxy-vnext/evidence/step1-automation/step1-automation-manifest.json"
     ],
     "nonProtectedTargetedClosureEvidenceUpdated": true
+  },
+  "timestamp": "2027-01-02T01:53:57Z",
+  "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+  "storeHardening": {
+    "knowledgeStore": {
+      "formatVersion": 2,
+      "legacyVersion1ReadCompatibility": true,
+      "contentSha256Integrity": true,
+      "tamperRejection": true,
+      "atomicTempRename": true,
+      "fileAndDirectoryFsync": true,
+      "preRenameRollback": true,
+      "detachedReadSnapshots": true
+    },
+    "evaluationStore": {
+      "formatVersion": 2,
+      "legacyVersion1ReadCompatibility": true,
+      "contentSha256Integrity": true,
+      "tamperRejection": true,
+      "atomicTempRename": true,
+      "fileAndDirectoryFsync": true,
+      "preRenameRollback": true,
+      "detachedReadSnapshots": true
+    },
+    "limitations": [
+      "SHA-256 is unkeyed integrity, not authentication against a privileged local writer.",
+      "Independent governance/security review remains outstanding."
+    ]
   }
 }
