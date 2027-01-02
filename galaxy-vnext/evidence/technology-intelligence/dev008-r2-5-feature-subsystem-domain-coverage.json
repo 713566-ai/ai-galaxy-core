@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-A",
+  "title": "Feature-to-Subsystem Coverage and 18-Domain Scope Reconciliation",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; DOMAIN_MAPPING_PROXY_ONLY",
+  "recordedAt": "2027-01-02T08:57:05Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "6441d6e2585d913a4100ab9d264febeb0f5f9a43",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53275037115,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53275037115",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "featureSubsystemCoverage": {
+      "perSubsystemRecords": true,
+      "mappedFeatureIds": true,
+      "unmappedFeatureRowsDetected": true,
+      "unknownRawSubsystemReferencesDetected": true,
+      "coreSubsystemsWithoutFeatureRowsDetected": true,
+      "externalEconomySeparated": true
+    },
+    "domainScope": {
+      "expectedCoreDomainCount": 18,
+      "coreSubsystemCatalogCount": 18,
+      "externalEconomyExtensionCount": 1,
+      "coverageProxy": "Canonical core subsystem catalog; no independent 1:1 domain-ID mapping inferred.",
+      "statusField": "domainCoverageStatus",
+      "fullDomainNameMappingClaimed": false
+    },
+    "stableIdentifiers": {
+      "featureIdsFromCanonicalRegistry": true,
+      "subsystemIdsFromCanonicalCatalog": true,
+      "unknownIdsRemainGaps": true,
+      "noNewFeatureOrSubsystemIdsCreated": true
+    },
+    "gapKinds": [
+      "FEATURE_SUBSYSTEM_MAPPING_MISSING",
+      "FEATURE_UNKNOWN_SUBSYSTEM_REFERENCE",
+      "SUBSYSTEM_WITHOUT_FEATURE_MAPPING",
+      "GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH"
+    ],
+    "authorityBoundary": {
+      "featureRegistryUnchanged": true,
+      "subsystemCatalogUnchanged": true,
+      "domainMappingNotInvented": true,
+      "lifecyclePromotion": false,
+      "taskAdmissionOrExecution": false
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "conclusion": "success",
+    "assertions": [
+      "Synthetic unmapped subsystem is surfaced.",
+      "Synthetic core domain count mismatch is surfaced.",
+      "Real canonical registry contains 73 feature rows.",
+      "Real canonical core subsystem catalog contains 18 core subsystem rows.",
+      "GALAXY-ECON-EXT is represented separately as one external-economy extension.",
+      "Repeated real imports remain deeply equal with stable source digests."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5cExtended": "6/6",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33",
+    "controlPlaneRegression": "passed",
+    "liveVerifierSyntax": "passed",
+    "livePublicVerifierStep": "skipped on push event"
+  },
+  "limitations": [
+    "The current reconciliation uses the 18-core-subsystem catalog as a domain coverage proxy; it does not claim an explicit 1:1 mapping between domain names and subsystem IDs.",
+    "Any core subsystem with no feature row remains an explicit coverage gap.",
+    "No canonical registry, subsystem catalog or domain contract was modified."
+  ],
+  "nextPermittedWork": "R2.5-B extract the explicit 18-domain register from Global Master Plan and reconcile its domain names/IDs against subsystem catalog and feature mappings; do not infer aliases or create missing domain IDs."
+}
