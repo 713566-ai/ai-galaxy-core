@@ -400,6 +400,39 @@ async function main() {
   };
   assert.throws(() => engine.ingestReconciliationProposals(mutatedProposalReport),
     /proposal-only contract/);
+  const alteredGap = { ...featureGap, reason: 'tampered gap reason' };
+  const alteredGapBody = { ...reportBody, gaps: [alteredGap] };
+  const alteredGapReport = {
+    ...alteredGapBody,
+    reconciliationDigest: sha256(stableStringify(alteredGapBody)),
+  };
+  assert.throws(() => engine.ingestReconciliationProposals(alteredGapReport),
+    (error) => error.code === 'roadmap.reconciliation_source_gap_evidence_invalid');
+
+  const alteredTraceBody = {
+    ...roadmapTraceBody,
+    subsystemIds: ['UNKNOWN-SUBSYSTEM'],
+  };
+  const alteredTrace = {
+    ...alteredTraceBody,
+    traceDigest: sha256(stableStringify(alteredTraceBody)),
+  };
+  const alteredProposalBody = { ...proposalOnly, roadmapTrace: alteredTrace };
+  delete alteredProposalBody.proposalDigest;
+  const alteredProposal = {
+    ...alteredProposalBody,
+    proposalDigest: sha256(stableStringify(alteredProposalBody)),
+  };
+  const alteredTraceReportBody = {
+    ...reportBody,
+    taskProposals: [alteredProposal],
+  };
+  const alteredTraceReport = {
+    ...alteredTraceReportBody,
+    reconciliationDigest: sha256(stableStringify(alteredTraceReportBody)),
+  };
+  assert.throws(() => engine.ingestReconciliationProposals(alteredTraceReport),
+    (error) => error.code === 'roadmap.reconciliation_roadmap_trace_mismatch');
   const duplicateReportBody = {
     ...reportBody,
     taskProposals: [proposalOnly, proposalOnly],
