@@ -79,6 +79,60 @@ const architecture = {
       unresolvedCatalogDependencies: [{ raw: 'shared infrastructure mention' }],
     },
   ],
+  roadmapProgramMilestones: [
+    {
+      id: 'DEV-008',
+      objective: 'Control Plane traceability',
+      prerequisites: 'DEV-007',
+      deliverables: 'Reconciliation records',
+      acceptanceCriteria: 'Source-linked evidence',
+      blockers: 'Independent review',
+      next: 'Continue ingestion',
+      sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 80, digest: 'd'.repeat(64) },
+    },
+    {
+      id: 'DEV-009',
+      objective: 'Execution layer',
+      prerequisites: 'DEV-008',
+      deliverables: 'Executor',
+      acceptanceCriteria: 'Governed acceptance',
+      blockers: 'DEV-008 acceptance',
+      next: 'Blocked',
+      sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 90, digest: 'd'.repeat(64) },
+    },
+  ],
+  roadmapMilestoneReconciliation: [
+    {
+      milestoneId: 'DEV-008',
+      acceptanceMatrixPresent: true,
+      acceptanceMatrixRef: { document: 'docs/ACCEPTANCE_MATRIX.md', line: 44, digest: 'e'.repeat(64) },
+      matrixParseState: null,
+      reconciliation: 'RECONCILED',
+    },
+    {
+      milestoneId: 'DEV-009',
+      acceptanceMatrixPresent: false,
+      acceptanceMatrixRef: null,
+      matrixParseState: null,
+      reconciliation: 'MISSING_ACCEPTANCE_MATRIX_ENTRY',
+    },
+  ],
+  wholeEcosystemWorkstreams: [
+    {
+      subsystemId: 'GAL-CORE',
+      objective: 'Kernel integration',
+      dependencyAnchor: 'SHARED-INFRA',
+      statusText: 'IN_PROGRESS',
+      sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 22, digest: 'd'.repeat(64) },
+    },
+    {
+      subsystemId: 'UNKNOWN-SUBSYSTEM',
+      objective: 'Unknown workstream',
+      dependencyAnchor: 'UNKNOWN',
+      statusText: 'UNRESOLVED',
+      sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 23, digest: 'd'.repeat(64) },
+    },
+  ],
   findings: [{
     id: 'dependency.graph_cycle.line-8',
     severity: 'blocking_for_dependency_integrity',
@@ -110,6 +164,19 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
   .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
 assert.equal(first.summary.subsystemCount, 2);
+assert.equal(first.summary.roadmapMilestoneCount, 2);
+assert.equal(first.summary.roadmapMilestoneReconciledCount, 1);
+assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
+assert.equal(first.summary.roadmapWorkstreamCount, 2);
+assert.equal(first.summary.roadmapWorkstreamsUnknownSubsystemCount, 1);
+assert.equal(first.summary.subsystemsWithoutRoadmapWorkstreamCount, 1);
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'ROADMAP_MILESTONE_ACCEPTANCE_RECONCILIATION' &&
+  item.subjectId === 'DEV-009'));
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'ROADMAP_WORKSTREAM_UNKNOWN_SUBSYSTEM'));
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'ROADMAP_WORKSTREAM_MISSING' && item.subjectId === 'GAL-NET'));
 assert.equal(first.summary.dependencyMismatchCount, 1);
 assert.ok(first.gaps.some((item) => item.id === 'feature-contract:F-CORE-001'));
 assert.ok(first.gaps.some((item) => item.id === 'feature-evidence:F-CORE-001'));
@@ -156,6 +223,10 @@ assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
+assert.ok(realReport.summary.roadmapMilestoneCount > 0,
+  'real canonical roadmap milestones are reconciled');
+assert.ok(realReport.summary.roadmapWorkstreamCount > 0,
+  'real whole-ecosystem workstreams are reconciled');
 assert.ok(realReport.features.some((item) =>
   item.featureId === 'F-CORE-001' && item.mappingStatus === 'MISSING_SPECIFICATION'));
 assert.ok(realReport.features.every((item) => item.subsystemStatusCandidates.every((candidate) =>
