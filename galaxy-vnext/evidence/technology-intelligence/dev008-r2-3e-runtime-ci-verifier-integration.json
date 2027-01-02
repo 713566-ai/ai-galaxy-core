@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.3-E",
+  "title": "Optional Runtime Integration of Trusted Public CI Evidence Verification",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; LIVE_PUBLIC_RUN_MANUALLY_CONFIRMED; RUNTIME_NETWORK_CALL_NOT_CLAIMED",
+  "recordedAt": "2027-01-02T08:33:39Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "0e1192295cee4f7952b51aff66f79a1807e39d8e",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53272784676,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272784676",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "runtimeFactory": "agents/engineering/engineeringRuntimeFactory.js",
+    "runtimeEntryPoint": "controlPlaneReconciler.verifyCandidate(candidate)",
+    "options": {
+      "trustedAdapter": "options.ciEvidenceVerifier",
+      "publicAdapter": {
+        "enabledBy": "options.publicCiEvidenceVerification.enabled === true",
+        "repositoryFullName": "options.publicCiEvidenceVerification.repositoryFullName",
+        "workflowPath": "options.publicCiEvidenceVerification.workflowPath",
+        "fetchImpl": "optional; defaults to Node.js fetch"
+      }
+    },
+    "networkBoundary": {
+      "noNetworkOnRuntimeCreation": true,
+      "noNetworkOnReconcile": true,
+      "networkOnlyOnExplicitVerifyCandidate": true,
+      "publicAdapterMethod": "GET",
+      "authorizationHeader": false,
+      "privateRepoCredentialsEmbedded": false
+    },
+    "acceptanceBoundary": {
+      "independentAcceptance": "NOT_ESTABLISHED",
+      "lifecyclePromotion": false,
+      "productionTaskAdmission": false
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "workflowStepConclusion": "success",
+    "assertions": [
+      "Runtime verifyCandidate validates local artifact, source path and digest before invoking trusted CI adapter.",
+      "Exact run/repository/workflow/head/status/conclusion/html URL matching succeeds.",
+      "Wrong head SHA is rejected.",
+      "Unconfigured trusted verifier returns TRUSTED_CI_VERIFIER_NOT_CONFIGURED.",
+      "Public API adapter uses GET and no Authorization header."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33"
+  },
+  "livePublicRunObservation": {
+    "runId": 53272784676,
+    "repository": "713566-ai/ai-galaxy-core",
+    "workflowPath": ".github/workflows/galaxy-vnext-ci.yml",
+    "headSha": "0e1192295cee4f7952b51aff66f79a1807e39d8e",
+    "status": "completed",
+    "conclusion": "success",
+    "htmlUrl": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272784676",
+    "method": "Read-only GitHub Actions API lookup during this continuation.",
+    "projectAdapterInvokedAgainstLiveRun": false
+  },
+  "limitations": [
+    "The adapter contract and runtime verifyCandidate path were tested with an injected deterministic adapter; no live API call was made by the test suite.",
+    "The public run was independently fetched during this continuation and matched, but that manual observation is not a governance evidence acceptance receipt.",
+    "Private repositories require an independently authorized adapter.",
+    "DEV-007 review/acceptance and governance evidence receipt remain external prerequisites."
+  ],
+  "nextPermittedWork": "Implement a separate opt-in live public-run integration test with bounded timeout, clear SKIP semantics for unavailable network/API, and no credentials. Continue to keep evidence acceptance and lifecycle promotion disabled."
+}
