@@ -202,8 +202,8 @@ function validateSourceReferences(sourceData, sourceDigests, repositoryRoot) {
       return { reference: entry, status: 'INVALID_SOURCE_REFERENCE' };
     }
     const reference = entry.trim();
-    if (/\\s/.test(reference) || reference.includes('://') ||
-        path.isAbsolute(reference) || reference.includes('\\\\')) {
+    if (/\s/.test(reference) || reference.includes('://') ||
+        path.isAbsolute(reference) || reference.includes('\\')) {
       return { reference, status: 'DESCRIPTIVE_OR_UNSAFE_REFERENCE' };
     }
     const segments = reference.split('/');
