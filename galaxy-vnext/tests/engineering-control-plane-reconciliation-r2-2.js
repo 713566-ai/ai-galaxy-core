@@ -263,6 +263,11 @@ assert.ok(first.gaps.some((item) => item.kind === 'GLOBAL_MASTER_PLAN_DOMAIN_COU
 assert.ok(first.gaps.some((item) =>
   item.kind === 'SUBSYSTEM_WITHOUT_FEATURE_MAPPING' && item.subjectId === 'SHARED-INFRA'));
 assert.equal(first.summary.exactFeatureContractCount, 1);
+assert.equal(first.summary.missingFeatureSpecificationReferenceCount, 1);
+assert.equal(first.summary.featureContractCoverageStatus, 'FEATURE_CONTRACT_TRACEABILITY_INCOMPLETE');
+assert.deepEqual(first.featureContractCoverage.exactFeatureContractIds, ['F-NET-001']);
+assert.deepEqual(first.featureContractCoverage.missingSpecificationIds, ['F-CORE-001']);
+assert.equal(first.featureContractCoverage.totalFeatureCount, 2);
 assert.equal(first.summary.implementationEvidenceEstablishedCount, 1);
 assert.equal(first.summary.subsystemStatusCandidateCount, 1);
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
@@ -359,6 +364,21 @@ assert.equal(repeatedRealReport.reconciliationDigest, realReport.reconciliationD
   'reconciliation digest remains stable across repeated imports');
 assert.deepEqual(repeatedRealReport.sourceDocuments, realReport.sourceDocuments,
   'canonical source digests remain stable across repeated imports');
+assert.equal(realReport.featureContractCoverage.totalFeatureCount, 73);
+assert.equal(realReport.summary.exactFeatureContractCount,
+  realReport.featureContractCoverage.exactFeatureContractIds.length);
+assert.equal(realReport.summary.missingFeatureSpecificationReferenceCount,
+  realReport.featureContractCoverage.missingSpecificationIds.length);
+assert.equal(realReport.summary.featureContractCoverageStatus,
+  realReport.featureContractCoverage.status);
+assert.equal(new Set([
+  ...realReport.featureContractCoverage.exactFeatureContractIds,
+  ...realReport.featureContractCoverage.ambiguousFeatureContractIds,
+  ...realReport.featureContractCoverage.wrongSubsystemReferenceIds,
+  ...realReport.featureContractCoverage.groupedReferenceIds,
+  ...realReport.featureContractCoverage.contextualMentionIds,
+  ...realReport.featureContractCoverage.missingSpecificationIds,
+]).size, 73, 'every canonical feature is classified exactly once in contract coverage');
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
