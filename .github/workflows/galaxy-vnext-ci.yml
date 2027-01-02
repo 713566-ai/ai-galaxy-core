@@ -45,3 +45,6 @@ jobs:
       - name: Run Technology Intelligence Stage 5.0-D sandbox regressions
         working-directory: galaxy-vnext
         run: npm run test:phase5-0d
+      - name: Run Technology Intelligence Stage 5.0-E DevAgent integration regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0e
