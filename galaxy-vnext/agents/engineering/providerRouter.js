@@ -404,6 +404,10 @@ function createProviderRouter(options = {}) {
           serviceProfileId: candidate.serviceProfileId || null,
           routingPolicy: requestContext.routingPolicy || null,
         }));
+        const executionOutcome = executionPromise.then(
+          (result) => ({ result }),
+          (error) => ({ error }),
+        );
         const timedOut = new Promise((_, reject) => {
           timer = setTimeout(async () => {
             controller.abort(Object.assign(new Error('provider execution timed out'), {
@@ -411,10 +415,7 @@ function createProviderRouter(options = {}) {
             }));
             let graceTimer;
             const cleanup = await Promise.race([
-              executionPromise.then(
-                (result) => ({ result }),
-                (error) => ({ error }),
-              ),
+              executionOutcome,
               new Promise((resolve) => {
                 graceTimer = setTimeout(() => resolve(null), abortGraceMs);
               }),
@@ -456,7 +457,9 @@ function createProviderRouter(options = {}) {
             }));
           }, providerTimeouts[candidate.providerId] || timeoutMs);
         });
-        const result = await Promise.race([executionPromise, timedOut]);
+        const execution = await Promise.race([executionOutcome, timedOut]);
+        if (execution && execution.error) throw execution.error;
+        const result = execution && execution.result;
         if (!result || typeof result !== 'object' || typeof result.content !== 'string' ||
             !result.content.trim()) {
           throw Object.assign(new Error('provider returned invalid result'), { code: 'provider.invalid_response' });
