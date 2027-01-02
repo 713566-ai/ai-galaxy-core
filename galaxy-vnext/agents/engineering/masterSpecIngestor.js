@@ -507,7 +507,7 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
   const ignoredTerms = new Set([
     'a', 'an', 'after', 'all', 'also', 'and', 'are', 'build', 'by', 'does',
     'for', 'from', 'including', 'infrastructure', 'is', 'key', 'management',
-    'must', 'no', 'of', 'on', 'only', 'or', 'plus', 'resources', 'resource',
+    'must', 'no', 'of', 'on', 'only', 'or', 'plus', 'resources', 'resource', 'require', 'requires',
     'runtime', 'scenarios', 'service', 'services', 'should', 'the', 'to',
     'upon', 'via', 'with', 'not', 'dependency', 'dependencies', 'depend',
     'depends', 'dependent', 'distributed',
