@@ -159,7 +159,7 @@ function createRunPodProvider(options = {}) {
       });
       if (!response.ok) return false;
       const payload = await parseJsonResponse(response, 'cancel');
-      return payload.status === 'CANCELLED';
+      return payload.id === jobId && payload.status === 'CANCELLED';
     } catch (_) {
       return false;
     } finally {
@@ -228,8 +228,8 @@ function createRunPodProvider(options = {}) {
         );
         lastHttpStatus = statusResponse.status;
         payload = await parseJsonResponse(statusResponse, 'status');
-        if (payload.id !== undefined && payload.id !== jobId) {
-          throw Object.assign(new Error('RunPod status response job ID mismatch'), {
+        if (payload.id !== jobId) {
+          throw Object.assign(new Error('RunPod status response job ID mismatch or missing ID'), {
             code: 'provider.invalid_response',
           });
         }
