@@ -5,10 +5,10 @@ on:
     branches:
       - work/performance-provider-integration-2027-01-02
   pull_request:
-    branches: [main]
+    branches: [main, work/galnet-ble-gatt-transport-2027-01-02]
 
 jobs:
-  runpod-provider:
+  provider-integration:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -18,4 +18,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node tests/runpod-provider.js
+      - name: Run RunPod provider contract tests
+        run: npm run test:runpod-provider
+      - name: Verify engineering runtime factory compatibility
+        run: node tests/engineering-runtime-factory.js
+      - name: Verify provider router behavior
+        run: node tests/engineering-provider-router.js
+      - name: Verify Galaxy inference gateway
+        run: node tests/galaxy-inference-gateway.js
+      - name: Verify autonomous provider scheduler
+        run: node tests/autonomous-provider-scheduler.js
