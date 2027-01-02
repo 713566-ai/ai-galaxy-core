@@ -50,6 +50,15 @@ function createProviderRouter(options = {}) {
   const timeoutMs = options.timeoutMs === undefined ? 60000 : options.timeoutMs;
   const abortGraceMs = options.abortGraceMs === undefined ? 5000 : options.abortGraceMs;
   const maxAttempts = options.maxAttempts === undefined ? 3 : options.maxAttempts;
+  const providerTimeouts = options.providerTimeouts === undefined ? {} : options.providerTimeouts;
+  if (!providerTimeouts || typeof providerTimeouts !== 'object' || Array.isArray(providerTimeouts)) {
+    throw new TypeError('providerTimeouts must be an object');
+  }
+  for (const [providerId, value] of Object.entries(providerTimeouts)) {
+    if (!providerId.trim() || !Number.isInteger(value) || value < 50 || value > 600000) {
+      throw new TypeError('provider timeout entry is invalid');
+    }
+  }
   if (!Number.isInteger(timeoutMs) || timeoutMs < 50 || timeoutMs > 600000) throw new TypeError('timeoutMs is invalid');
   if (!Number.isInteger(abortGraceMs) || abortGraceMs < 0 || abortGraceMs > 30000) throw new TypeError('abortGraceMs is invalid');
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 16) throw new TypeError('maxAttempts is invalid');
@@ -414,7 +423,7 @@ function createProviderRouter(options = {}) {
             else reject(Object.assign(new Error('provider execution timed out'), {
               code: 'provider.timeout',
             }));
-          }, timeoutMs);
+          }, providerTimeouts[candidate.providerId] || timeoutMs);
         });
         const result = await Promise.race([executionPromise, timedOut]);
         if (!result || typeof result !== 'object' || typeof result.content !== 'string' ||
