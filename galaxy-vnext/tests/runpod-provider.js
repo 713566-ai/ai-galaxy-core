@@ -163,7 +163,9 @@ async function main() {
       throw new Error(`unexpected router-timeout URL: ${url}`);
     },
   });
-  const routerTimeout = createProviderRouter({ timeoutMs: 150, abortGraceMs: 1000 });
+  const routerTimeout = createProviderRouter({
+    timeoutMs: 60000, providerTimeouts: { runpod: 150 }, abortGraceMs: 1000,
+  });
   routerTimeout.register(routerTimeoutProvider);
   await routerTimeout.discover();
   const routerTimeoutResult = await routerTimeout.run(
