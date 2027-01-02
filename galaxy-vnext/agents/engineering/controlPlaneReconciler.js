@@ -977,6 +977,51 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
 
   const subsystemIds = new Set(subsystems
     .filter((item) => item && typeof item.id === 'string').map((item) => item.id));
+  const ownershipRecords = subsystems
+    .filter((item) => item && typeof item.id === 'string')
+    .map((item) => {
+      const owner = typeof item.owner === 'string' && item.owner.trim()
+        ? item.owner.trim() : null;
+      return {
+        subsystemId: item.id,
+        owner,
+        ownershipStatus: owner ? 'OWNER_DECLARED' : 'OWNER_MISSING',
+        source: sourceRef(item.sourceRef),
+        specificationSource: sourceRef(item.specificationRef),
+      };
+    }).sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
+  for (const item of ownershipRecords.filter((record) => !record.owner)) {
+    gaps.push(gap(
+      `subsystem-owner-missing:${item.subsystemId}`,
+      'SUBSYSTEM_OWNER_MISSING',
+      item.subsystemId,
+      'Canonical subsystem catalog does not declare a primary state owner.',
+      [item.source].filter(Boolean),
+    ));
+  }
+  const networkOwner = subsystems.find((item) => item && item.id === 'GAL-NET');
+  const sharedInfraOwner = subsystems.find((item) => item && item.id === 'SHARED-INFRA');
+  const networkBoundaryText = [
+    networkOwner && networkOwner.owner,
+    networkOwner && networkOwner.specificationText,
+    sharedInfraOwner && sharedInfraOwner.owner,
+    sharedInfraOwner && sharedInfraOwner.specificationText,
+  ].filter((value) => typeof value === 'string').join('\\n');
+  const networkIdentityAuthorityStatus =
+    /authoritative.{0,100}identity|identity.{0,100}authoritative/i.test(networkBoundaryText) &&
+    /not an identity authority|does not own.{0,80}identity/i.test(networkBoundaryText)
+      ? 'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT'
+      : 'GAL_NET_SHARED_INFRA_IDENTITY_BOUNDARY_UNRESOLVED';
+  if (networkIdentityAuthorityStatus !== 'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT') {
+    gaps.push(gap(
+      'subsystem-ownership:gal-net-shared-infra-identity',
+      'GAL_NET_SHARED_INFRA_IDENTITY_AUTHORITY_BOUNDARY_UNRESOLVED',
+      'GAL-NET',
+      'Canonical subsystem ownership text does not establish GAL-NET identity authority separately from SHARED-INFRA key custody.',
+      [sourceRef(networkOwner && networkOwner.sourceRef),
+        sourceRef(sharedInfraOwner && sharedInfraOwner.sourceRef)].filter(Boolean),
+    ));
+  }
   const interactionRecords = (Array.isArray(architecture.interactions) ? architecture.interactions : [])
     .filter((item) => item && typeof item.producer === 'string' &&
       typeof item.consumer === 'string')
@@ -1374,6 +1419,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     evidenceMigrationAcceptedCount: evidenceMigrationPlan.acceptedCount,
     unknownEvidenceReferenceCount: (evidenceScan.candidates || []).filter((item) =>
       item.classification === 'UNKNOWN_FEATURE_REFERENCE').length,
+    subsystemOwnerMissingCount: ownershipRecords.filter((item) => !item.owner).length,
+    networkIdentityAuthorityStatus,
     interactionCount: interactionRecords.length,
     interactionsWithExplicitEndpointIds: interactionRecords.filter((item) =>
       item.endpointMappingStatus === 'EXPLICIT_SUBSYSTEM_ENDPOINTS').length,
@@ -1428,6 +1475,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     featureContractCoverage,
     featureSubsystemCoverage,
     interactions: interactionRecords,
+    subsystemOwnership: ownershipRecords,
     unknownFeatureSubsystemReferences,
     domainCoverage: {
       expectedDomainCount,
