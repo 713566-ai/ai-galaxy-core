@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.a1-assertion-property-mapping.v1",
-  "timestamp": "2027-01-02T01:04:26Z",
+  "timestamp": "2027-01-02T01:09:03Z",
   "testFiles": [
     "galaxy-vnext/tests/a1-generator-persistence-order.js",
     "galaxy-vnext/tests/a1-generate-return-contract.js",
@@ -68,7 +68,7 @@
       "assertionOrCheck": "Lifecycle calls validateProviderAdapterSource; registry reaches VALIDATED only after recordValidation receives syntaxPassed/contractMethodsPresent true. Provider generator test also asserts forbidden ambient source returns ambient_capability_reference.",
       "realObjects": "Real validator and lifecycle/registry.",
       "positivePath": true,
-      "negativePath": "Lifecycle syntax-invalid source fixture records REJECTED and bypasses the isolated runtime runner; ambient capability rejection remains separately covered by provider-adapter-generator.js.",
+      "negativePath": "Lifecycle tests assert both syntax-invalid and syntactically valid/missing-method sources fail closed; neither invokes the isolated runner.",
       "syntheticBoundary": "Valid adapter source is a minimal fixture.",
       "status": "VERIFIED",
       "limitation": "Static method-name/regex checks are not semantic proof of adapter behavior."
@@ -100,11 +100,11 @@
     {
       "n": 8,
       "property": "recordValidation",
-      "location": "agents/engineering/providerAdapterLifecycle.js:72,85-88; agents/engineering/providerAdapterRegistry.js:107-134; tests/a1-generator-persistence-order.js:61-64,95; tests/a1-lifecycle-rejected-path.js:50-61",
+      "location": "agents/engineering/providerAdapterLifecycle.js:72,85-88; agents/engineering/providerAdapterRegistry.js:107-134; tests/a1-generator-persistence-order.js:61-64,95; tests/a1-lifecycle-rejected-path.js:50-61; tests/a1-lifecycle-rejected-path.js:50-112",
       "assertionOrCheck": "Wrapped recordValidation pushes event and delegates; registry appends validation history and sets VALIDATED/REJECTED from evidence booleans; event order places recordValidation after stage.",
       "realObjects": "Real registry and lifecycle.",
       "positivePath": true,
-      "negativePath": "Lifecycle records REJECTED for static syntax failure; activation is blocked with provider.adapter_activation_evidence_required.",
+      "negativePath": "Two lifecycle-level fixtures (invalid syntax and missing contract methods) both persist REJECTED; activation is blocked.",
       "syntheticBoundary": "Validation evidence comes from fixture contract run.",
       "status": "VERIFIED",
       "limitation": "The test does not inspect every persisted validationHistory field beyond state/evidence used for activation."
@@ -146,13 +146,14 @@
       "limitation": "Proves survival after normal child-process exit, not crash consistency under SIGKILL."
     }
   ],
-  "overallCoverage": "Direct A1 source extraction, static REJECTED lifecycle behavior, persistence after normal child-process exit, generation ordering, digest integrity and generate() return contract were executed in GitHub Actions. The child-process test does not claim abrupt-crash recovery. Governance suite approval and historical live artifact recovery remain blocked.",
+  "overallCoverage": "A1 direct extraction, static REJECTED lifecycle behavior (syntax-invalid and missing-method cases), normal child-process exit persistence, generation ordering, digest integrity and generate() return contract were executed in the successful GitHub Actions run. The child-process test does not claim abrupt-crash recovery. Governance suite approval and historical live artifact recovery remain blocked.",
   "blockerClassification": "AUTONOMOUS_NEXT_STEP",
   "executionEvidence": {
-    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
-    "headCommit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9",
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840",
+    "headCommit": "2e480dacf13a1d08c646b9cf179a49783821c844",
     "fullSuite": "121/121 passed",
     "targetedA1": "5/5 scripts passed",
-    "sourceExtractionTableCases": 8
+    "sourceExtractionTableCases": 8,
+    "rejectedLifecycleScenarios": 2
   }
 }
