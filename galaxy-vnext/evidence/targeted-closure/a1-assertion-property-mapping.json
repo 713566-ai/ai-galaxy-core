@@ -1,10 +1,16 @@
 {
   "schema": "ai-galaxy.a1-assertion-property-mapping.v1",
-  "timestamp": "2027-01-02T01:09:03Z",
+  "timestamp": "2027-01-02T01:53:57Z",
   "testFiles": [
     "galaxy-vnext/tests/a1-generator-persistence-order.js",
     "galaxy-vnext/tests/a1-generate-return-contract.js",
-    "galaxy-vnext/tests/provider-adapter-generator.js"
+    "galaxy-vnext/tests/a1-source-extraction-unit.js",
+    "galaxy-vnext/tests/a1-lifecycle-rejected-path.js",
+    "galaxy-vnext/tests/a1-child-process-persistence.js",
+    "galaxy-vnext/tests/provider-adapter-generator.js",
+    "galaxy-vnext/tests/provider-adapter-lifecycle.js",
+    "galaxy-vnext/tests/provider-inference-result-store.js",
+    "galaxy-vnext/tests/engineering-runtime-factory.js"
   ],
   "statusLegend": [
     "VERIFIED",
@@ -149,11 +155,16 @@
   "overallCoverage": "A1 direct extraction, static REJECTED lifecycle behavior (syntax-invalid and missing-method cases), normal child-process exit persistence, generation ordering, digest integrity and generate() return contract were executed in the successful GitHub Actions run. The child-process test does not claim abrupt-crash recovery. Governance suite approval and historical live artifact recovery remain blocked.",
   "blockerClassification": "AUTONOMOUS_NEXT_STEP",
   "executionEvidence": {
-    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840",
-    "headCommit": "2e480dacf13a1d08c646b9cf179a49783821c844",
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+    "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
+    "conclusion": "success",
     "fullSuite": "121/121 passed",
     "targetedA1": "5/5 scripts passed",
     "sourceExtractionTableCases": 8,
-    "rejectedLifecycleScenarios": 2
+    "lifecycleRejectionScenarios": 2,
+    "childProcessBoundary": "Normal child-process exit verified; abrupt-crash recovery not claimed.",
+    "runner": "ubuntu-latest",
+    "node": "22",
+    "approvalBoundary": "Proposal evidence only; APPROVED_SUITES unchanged."
   }
 }
