@@ -220,6 +220,14 @@ const architecture = {
       endpointSubsystemIds: ['GAL-CORE', 'UNKNOWN-SUBSYSTEM'],
       sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 14, digest: '9'.repeat(64) },
     },
+    {
+      producer: 'GAL-CORE',
+      consumer: 'Platform',
+      contract: 'Partial endpoint fixture',
+      authorityRule: 'One endpoint remains unbound.',
+      endpointSubsystemIds: ['GAL-CORE'],
+      sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 15, digest: '9'.repeat(64) },
+    },
   ],
   wholeEcosystemWorkstreams: [
     {
@@ -374,18 +382,26 @@ assert.equal(first.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT');
 assert.equal(first.subsystemOwnership.length, 3);
 assert.ok(first.subsystemOwnership.every((item) => item.ownershipStatus === 'OWNER_DECLARED'));
-assert.equal(first.summary.interactionCount, 3);
+assert.equal(first.summary.interactionCount, 4);
 assert.equal(first.summary.interactionsWithExplicitEndpointIds, 1);
-assert.equal(first.summary.interactionsWithPartialEndpointIds, 0);
+assert.equal(first.summary.interactionsWithPartialEndpointIds, 1);
 assert.equal(first.summary.interactionsWithUnknownEndpointIds, 1);
 assert.equal(first.summary.interactionsWithNameOnlyOrUnresolvedEndpoints, 1);
+assert.equal(first.summary.interactionsWithIncompleteEndpointMappings, 2);
 assert.equal(first.interactions[0].endpointMappingStatus, 'EXPLICIT_SUBSYSTEM_ENDPOINTS');
 assert.deepEqual(first.interactions[0].endpointSubsystemIds, ['GAL-CORE', 'GAL-NET']);
 assert.equal(first.interactions[1].endpointMappingStatus, 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS');
 assert.equal(first.interactions[2].endpointMappingStatus, 'UNKNOWN_SUBSYSTEM_ENDPOINTS');
 assert.deepEqual(first.interactions[2].unknownEndpointSubsystemIds, ['UNKNOWN-SUBSYSTEM']);
+assert.equal(first.interactions[3].endpointMappingStatus, 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS');
 assert.ok(first.gaps.some((item) =>
   item.kind === 'INTERACTION_UNKNOWN_SUBSYSTEM_ENDPOINT' && item.subjectId === 'GAL-CORE'));
+assert.equal(first.gaps.filter((item) =>
+  item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE').length, 2);
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE' && item.id.endsWith(':13')));
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE' && item.id.endsWith(':15')));
 assert.equal(first.summary.roadmapMilestoneCount, 3);
 assert.equal(first.summary.roadmapMilestoneReconciledCount, 2);
 assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
