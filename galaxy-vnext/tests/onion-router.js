@@ -158,6 +158,7 @@ async function runOnionRouterTests() {
     assert.equal(noConsent.health().lastError.reason, 'owner_onion_consent_missing');
 
     const endpointOnly = new GalaxyNetwork({ onion: { enabled: true } });
+    await endpointOnly.start();
     const advertisement = endpointOnly.advertisement();
     assert.ok(advertisement.capabilities.includes('onion-endpoint'));
     assert.ok(!advertisement.capabilities.includes('onion-routing'));
