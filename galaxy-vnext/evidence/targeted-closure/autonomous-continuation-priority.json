@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T08:20:08Z",
+  "timestamp": "2027-01-02T08:24:22Z",
   "priorities": [
     {
       "rank": 1,
@@ -92,21 +92,28 @@
       "status": "IMPLEMENTED_AND_CI_VERIFIED_PARTIAL; CANDIDATES_REMAIN_UNVERIFIED",
       "evidence": "evidence/technology-intelligence/dev008-r2-3a-status-evidence-candidates.json",
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271374647"
+    },
+    {
+      "rank": 10,
+      "workstream": "DEV-008 R2.3-B evidence candidate validation and proposal-only migration",
+      "status": "IMPLEMENTED_AND_CI_VERIFIED_PARTIAL; AUTHENTICITY_AND_ACCEPTANCE_OPEN",
+      "evidence": "evidence/technology-intelligence/dev008-r2-3b-evidence-validation-migration.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271799855"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
     "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
     "Maintain deterministic feature/dependency traceability and explicit proposal-only gaps.",
-    "Continue DEV-008 evidence validation and migration: validate explicit feature-bound artifacts for schema, digest/currentness, test-run identity and assertion/result linkage.",
-    "Keep discovered evidence candidates separate from verified feature evidence; subsystem-level status is not feature-level proof.",
-    "Never advance lifecycle from file presence, test-name matches or declared VERIFIED/PASS strings without accepted feature-scoped evidence and review.",
+    "Independently verify claimed GitHub Actions run IDs, URLs, head commits and conclusions against trusted CI records.",
+    "Validate sourceData paths and content digests against the repository snapshot; reject stale, missing, escaped or changed sources.",
+    "Keep candidate migration proposal-only until independent evidence acceptance authority and receipt schema are established.",
+    "Keep subsystem-level status separate from feature-scoped evidence; do not advance lifecycle from declarations alone.",
     "Preserve canonical docs, FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
-    "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates.",
-    "Keep user OAuth, live provider inference/generation and external DevAgent adapters disabled until separate authorization gates are met."
+    "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 evidence validation and migration: validate explicit feature-bound artifacts for schema, exact feature binding, digest/currentness, test-run identity and assertion/result linkage; never promote a candidate solely because it declares VERIFIED/PASS.",
+  "nextExecutablePriority": "DEV-008 independent evidence provenance verification: verify claimed GitHub Actions run IDs/URLs/head commits/conclusions against trusted CI records and validate sourceData references/digests. Keep evidence acceptance and lifecycle promotion disabled.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -137,6 +144,18 @@
       "stage5e": "21/21",
       "stage5f": "33/33",
       "evidence": "evidence/technology-intelligence/dev008-r2-3a-status-evidence-candidates.json"
+    },
+    "dev008R23b": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271799855",
+      "headCommit": "3d38cfc7a9322384ca6dfce3dfe3b3b440f18536",
+      "conclusion": "success",
+      "fullSuite": "121/121",
+      "targetedA1": "5/5",
+      "stage5c": "16/16",
+      "stage5d": "20/20",
+      "stage5e": "21/21",
+      "stage5f": "33/33",
+      "evidence": "evidence/technology-intelligence/dev008-r2-3b-evidence-validation-migration.json"
     }
   }
 }
