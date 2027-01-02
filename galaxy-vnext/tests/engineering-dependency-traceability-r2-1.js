@@ -68,6 +68,8 @@ assert.ok(canonicalParsed.edges.some((edge) =>
 'nested tree relationships preserve their parent direction');
 assert.ok(canonicalParsed.entries.includes('META-EVOL'));
 assert.ok(canonicalParsed.entries.includes('SELF-DEV'));
+assert.deepEqual(canonicalParsed.entries, [...EXPECTED_SUBSYSTEM_IDS].sort(),
+  'every canonical subsystem has an explicit graph entry, including proposal/task-only nodes');
 assert.ok(!canonicalParsed.edges.some((edge) =>
   edge.prerequisiteId === 'META-EVOL' || edge.prerequisiteId === 'SELF-DEV'),
 'proposal/task coordination arrows register graph entries without inventing dependencies');
