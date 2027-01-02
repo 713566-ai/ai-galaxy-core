@@ -845,3 +845,23 @@ or `git push` was performed.
 - Next: repeated-import determinism and provenance stability checks for the
   full Control Plane reconciliation output.
 
+
+## DEV-008 R2.4-F — Reconciliation determinism and provenance stability
+
+- The targeted Control Plane suite now imports the real canonical MasterSpec
+  twice and deep-compares the complete reconciliation reports, including
+  source-bound roadmap, evidence, dependency and gap records.
+- Reconciliation digest and canonical source digest map are asserted stable
+  across repeated imports. Existing report-mutation isolation checks remain.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274766380
+  commit `63fc101f401860d6b98283890d9956c346ce6053`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C extended 6/6,
+  Stage 5.0-C 16/16, 5.0-D 20/20, 5.0-E 21/21, 5.0-F 33/33;
+  Control Plane regression and live verifier syntax check passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-4f-reconciliation-determinism.json`.
+- R2.4 roadmap/dependency reconciliation is implemented and CI-verified.
+  Next: R2.5 feature-to-subsystem/domain coverage reconciliation, retaining
+  all 18 Global Master Plan domains and reporting orphan/unknown mappings
+  without changing canonical contracts.
+
