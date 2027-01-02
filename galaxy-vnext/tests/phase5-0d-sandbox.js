@@ -511,9 +511,21 @@ async function run() {
       const evaluation = seedEvaluatedTech(ti, 'detailed-block');
       assert.equal(evaluation.recommendation, 'suitable_for_prototype');
 
+      const originalReport = evaluation.detailedReport;
+      ti.evaluationEngine.evaluationStore.appendReport({
+        ...originalReport,
+        recommendation: 'blocked',
+        blockReasons: ['critical_security_risk_detected'],
+      });
+
+      // The Knowledge Store's denormalized copy is deliberately made favorable.
+      // Sandbox must resolve the authoritative, digest-verified report by ID.
       const record = ti.knowledgeStore.get('manual:detailed-block');
-      record.analysis.latestEvaluation.detailedReport.recommendation = 'blocked';
-      record.analysis.latestEvaluation.detailedReport.blockReasons = ['critical_security_risk_detected'];
+      record.analysis.latestEvaluation.detailedReport = {
+        ...originalReport,
+        recommendation: 'recommended',
+        blockReasons: [],
+      };
       ti.knowledgeStore.set(record);
       ti.knowledgeStore.save();
 
@@ -521,6 +533,7 @@ async function run() {
         targetSubsystem: 'agents/memory',
         nowMs: FIXED_NOW,
       });
+      assert.deepEqual(proposal.evaluationPolicyBlockReasons, []);
       const validated = ti.validateIntegration(proposal.id, { nowMs: FIXED_NOW + 1000 });
       assert.equal(validated.status, 'validation_failed');
       assert.ok(validated.validationReport.conflicts.some(
@@ -553,6 +566,38 @@ async function run() {
       ));
       assert.ok(validated.validationReport.conflicts.some(
         (item) => item.type === 'stale_detailed_evaluation_reference',
+      ));
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
+  results.push(await test('19. Revalidate evidence immediately before mock simulation', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = makeTi(dir);
+      seedEvaluatedTech(ti, 'stale-before-simulation');
+      const { proposal } = ti.createIntegrationProposal('manual:stale-before-simulation', {
+        targetSubsystem: 'agents/memory',
+        nowMs: FIXED_NOW,
+      });
+      const validated = ti.validateIntegration(proposal.id, { nowMs: FIXED_NOW + 1000 });
+      assert.equal(validated.status, 'validation_passed');
+
+      ti.updateKnowledge('manual:stale-before-simulation', {
+        description: 'Changed after validation but before simulation.',
+      }, { nowMs: FIXED_NOW + 2000 });
+      ti.evaluateTechnology('manual:stale-before-simulation', { nowMs: FIXED_NOW + 3000 });
+
+      assert.throws(
+        () => ti.simulateIntegration(proposal.id, { nowMs: FIXED_NOW + 4000 }),
+        (error) => error.code === 'validation.invalid',
+      );
+      const finalProposal = ti.getIntegrationProposal(proposal.id);
+      assert.equal(finalProposal.status, 'rejected');
+      assert.equal(finalProposal.simulationReport, null);
+      assert.ok(finalProposal.validationReport.conflicts.some(
+        (item) => item.type === 'stale_evaluation_reference',
       ));
     } finally {
       rmrf(dir);
