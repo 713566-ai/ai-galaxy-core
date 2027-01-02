@@ -60,6 +60,14 @@ async function main() {
           throw Object.assign(new Error('OpenCode service unavailable before worker launch'), {
             code: 'worker.start_failed',
           });
+  const beforeSelectionGuard = controller.status();
+  const rejectedSelection = await controller.step('not-the-next-ready-task');
+  assert.equal(rejectedSelection.status, 'TASK_SELECTION_MISMATCH');
+  assert.equal(rejectedSelection.expectedTaskId, 'not-the-next-ready-task');
+  assert.equal(rejectedSelection.actualTaskId, 'controller-cancel');
+  assert.equal(controller.status().stepCount, beforeSelectionGuard.stepCount,
+    'a mismatched expected task must not advance the controller');
+  assert.equal(workerCalls, 0, 'a mismatched expected task must not dispatch a worker');
         }
         await onAttemptStart({
           sessionId, agentId: 'mock-worker', providerId: 'mock-provider',
