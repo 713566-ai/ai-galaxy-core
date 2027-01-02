@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { PROTECTED_AREAS } = require('../sandbox/sandboxSchema');
+const { computeProposalContentHash } = require('./adoptionSchema');
 
 function resolveSafeWorkspacePath(relPath, workspaceRoot) {
   if (typeof relPath !== 'string' || !relPath.trim()) {
@@ -99,6 +100,37 @@ function evaluateAdoptionPolicy({
   const evaluation = knowledgeRecord && knowledgeRecord.analysis
     ? knowledgeRecord.analysis.latestEvaluation : null;
   const references = changeProposal && changeProposal.sourceReferences || {};
+  if (adoption && changeProposal) {
+    if (!Array.isArray(adoption.filesManifest) || !Array.isArray(adoption.filePatches) ||
+        typeof adoption.workspaceRoot !== 'string' || !path.isAbsolute(adoption.workspaceRoot)) {
+      violations.push({
+        code: 'invalid_adoption_content_manifest',
+        reason: 'Adoption must retain an absolute approved workspace and complete file manifest',
+      });
+    } else {
+      const expectedContentHash = computeProposalContentHash(
+        adoption.proposalId,
+        adoption.version,
+        adoption.filesManifest,
+        adoption.filePatches,
+        adoption.workspaceRoot,
+      );
+      if (expectedContentHash !== adoption.contentHash) {
+        violations.push({
+          code: 'adoption_content_hash_mismatch',
+          reason: 'Adoption file patches, manifest or workspace root changed after the approval hash was created',
+        });
+      }
+      const patchPaths = adoption.filePatches.map((patch) => String(patch && patch.path || '')).sort();
+      const manifestPaths = [...adoption.filesManifest].map((item) => String(item || '')).sort();
+      if (JSON.stringify(patchPaths) !== JSON.stringify(manifestPaths)) {
+        violations.push({
+          code: 'adoption_manifest_patch_mismatch',
+          reason: 'Adoption file manifest must exactly match the approved patch paths',
+        });
+      }
+    }
+  }
   if (!knowledgeRecord || !evaluation) {
     violations.push({ code: 'missing_evaluation', reason: 'Technology Evaluation is required before adoption' });
   } else {
