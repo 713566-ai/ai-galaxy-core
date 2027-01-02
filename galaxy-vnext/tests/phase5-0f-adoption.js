@@ -455,7 +455,7 @@ async function run() {
       );
 
       // Test conflict directly on failed adoption
-      const { cp: cp2 } = seedChangeProposal(ti, 'rb-conf2', 'agents/memory', ['agents/memory.js']);
+      const { cp: cp2 } = seedChangeProposal(ti, 'rb-conf2', 'agents/memory', ['agents/other.js']);
       // Create a second adoption on a separate file
       fs.writeFileSync(path.join(workspaceRoot, 'agents', 'other.js'), 'module.exports = 1;\n', 'utf8');
       const { adoption: ad2 } = ti.createAdoptionPlan(cp2.proposalId, {
@@ -463,7 +463,7 @@ async function run() {
       });
       approveFlow(ti, ad2.adoptionId, cp2);
       ti.applyApprovedChange(ad2.adoptionId, { nowMs: FIXED_NOW + 800 });
-      ti.verifyAdoption(ad2.adoptionId, { customVerifier: () => ({ passed: false, reason: 'fail' }), nowMs: FIXED_NOW + 900 });
+      ti.verifyAdoption(ad2.adoptionId, { nowMs: FIXED_NOW + 900 });
       fs.writeFileSync(path.join(workspaceRoot, 'agents', 'other.js'), 'module.exports = 777;\n', 'utf8');
 
       assert.throws(
@@ -588,7 +588,7 @@ async function run() {
     const dir = mkTmp();
     try {
       const { ti } = makeEnv(dir);
-      const { cp } = seedChangeProposal(ti, 'adoption-store-integrity', ['agents/memory.js']);
+      const { cp } = seedChangeProposal(ti, 'adoption-store-integrity', 'agents/memory', ['agents/memory.js']);
       const planned = ti.createAdoptionPlan(cp.proposalId, {
         filePatches: [{ path: 'agents/memory.js', content: "'use strict';\\nmodule.exports = { v: 2 };\\n" }],
         nowMs: FIXED_NOW + 550,
@@ -660,7 +660,7 @@ async function run() {
     const dir = mkTmp();
     try {
       const { ti } = makeEnv(dir);
-      const { cp } = seedChangeProposal(ti, 'stale-before-approval', ['agents/memory.js']);
+      const { cp } = seedChangeProposal(ti, 'stale-before-approval', 'agents/memory', ['agents/memory.js']);
       const planned = ti.createAdoptionPlan(cp.proposalId, {
         filePatches: [{ path: 'agents/memory.js', content: "'use strict';\\nmodule.exports = { v: 2 };\\n" }],
         nowMs: FIXED_NOW + 550,
@@ -688,7 +688,7 @@ async function run() {
     const dir = mkTmp();
     try {
       const { ti, workspaceRoot } = makeEnv(dir);
-      const { cp } = seedChangeProposal(ti, 'stale-before-apply', ['agents/memory.js']);
+      const { cp } = seedChangeProposal(ti, 'stale-before-apply', 'agents/memory', ['agents/memory.js']);
       const planned = ti.createAdoptionPlan(cp.proposalId, {
         filePatches: [{ path: 'agents/memory.js', content: "'use strict';\\nmodule.exports = { v: 2 };\\n" }],
         nowMs: FIXED_NOW + 550,
@@ -716,7 +716,7 @@ async function run() {
     const dir = mkTmp();
     try {
       const { ti } = makeEnv(dir);
-      const { cp } = seedChangeProposal(ti, 'undeclared-target', ['agents/memory.js']);
+      const { cp } = seedChangeProposal(ti, 'undeclared-target', 'agents/memory', ['agents/memory.js']);
       assert.throws(() => ti.createAdoptionPlan(cp.proposalId, {
         filePatches: [{ path: 'agents/other.js', content: "'use strict';\\nmodule.exports = {};\\n" }],
         nowMs: FIXED_NOW + 550,
@@ -731,7 +731,7 @@ async function run() {
     const dir = mkTmp();
     try {
       const { ti, workspaceRoot } = makeEnv(dir, null);
-      const { cp } = seedChangeProposal(ti, 'trusted-authority', ['agents/memory.js']);
+      const { cp } = seedChangeProposal(ti, 'trusted-authority', 'agents/memory', ['agents/memory.js']);
       const attackerRoot = path.join(dir, 'attacker-workspace');
       fs.mkdirSync(attackerRoot, { recursive: true });
       const planned = ti.createAdoptionPlan(cp.proposalId, {
