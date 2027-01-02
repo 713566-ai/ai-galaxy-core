@@ -560,6 +560,11 @@ public final class GalaxyRadioPlugin extends Plugin {
         advertiser = null;
         advertiseCallback = null;
         advertising = false;
+        if (pendingServerStart != null) {
+            pendingServerStart.reject("GATT server stopped before advertising",
+                "galaxy_radio.gatt_stopped");
+            pendingServerStart = null;
+        }
         if (gattServer != null) {
             try { gattServer.close(); } catch (RuntimeException ignored) { }
         }
@@ -569,13 +574,14 @@ public final class GalaxyRadioPlugin extends Plugin {
         serverPeers.clear();
         notificationsEnabled.clear();
         peerMtu.clear();
-        for (PendingGattWrite pending : serverNotifyQueue) {
-            pending.call.reject("GATT server stopped", "galaxy_radio.gatt_stopped");
-        }
         if (activeServerNotification != null) {
+            serverNotifyQueue.remove(activeServerNotification);
             activeServerNotification.call.reject("GATT server stopped",
                 "galaxy_radio.gatt_stopped");
             activeServerNotification = null;
+        }
+        for (PendingGattWrite pending : serverNotifyQueue) {
+            pending.call.reject("GATT server stopped", "galaxy_radio.gatt_stopped");
         }
         serverNotifyQueue.clear();
         serverNotifyBusy = false;
@@ -614,7 +620,7 @@ public final class GalaxyRadioPlugin extends Plugin {
                         notifyListeners("gattPeerConnected", event);
                         if (!gatt.requestMtu(247)) gatt.discoverServices();
                     } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                        clientConnections.remove(address);
+                        if (clientConnections.get(address) == gatt) clientConnections.remove(address);
                         readyClientPeers.remove(address);
                         peerMtu.remove(address);
                         clientWriteBusy.remove(address);
@@ -693,7 +699,8 @@ public final class GalaxyRadioPlugin extends Plugin {
                 @Override
                 public void onCharacteristicWrite(BluetoothGatt gatt,
                         BluetoothGattCharacteristic characteristic, int status) {
-                    if (GALAXY_RX_CHARACTERISTIC_UUID.equals(characteristic.getUuid())) {
+                    if (clientConnections.get(address) == gatt &&
+                        GALAXY_RX_CHARACTERISTIC_UUID.equals(characteristic.getUuid())) {
                         completeClientWrite(address, status);
                     }
                 }
@@ -733,6 +740,7 @@ public final class GalaxyRadioPlugin extends Plugin {
         if (pending != null) pending.reject(message, "galaxy_radio.gatt_setup_failed");
         readyClientPeers.remove(address);
         BluetoothGatt gatt = clientConnections.remove(address);
+        readyClientPeers.remove(address);
         if (gatt != null) {
             try { gatt.disconnect(); } catch (RuntimeException ignored) { }
             try { gatt.close(); } catch (RuntimeException ignored) { }
@@ -900,14 +908,24 @@ public final class GalaxyRadioPlugin extends Plugin {
             }
             serverNotifyBusy = true;
         } catch (SecurityException error) {
+            activeServerNotification = null;
             serverNotifyQueue.removeFirst();
             pending.call.reject("Bluetooth connect permission was revoked",
                 "galaxy_radio.permission_required", error);
+            serverNotifyBusy = false;
             drainServerNotifications();
         }
     }
 
     private void failServerWrites(String address, String message) {
+        if (activeServerNotification != null &&
+            activeServerNotification.address.equals(address)) {
+            PendingGattWrite active = activeServerNotification;
+            activeServerNotification = null;
+            serverNotifyQueue.remove(active);
+            active.call.reject(message, "galaxy_radio.gatt_disconnected");
+            serverNotifyBusy = false;
+        }
         java.util.Iterator<PendingGattWrite> iterator = serverNotifyQueue.iterator();
         while (iterator.hasNext()) {
             PendingGattWrite pending = iterator.next();
@@ -915,13 +933,6 @@ public final class GalaxyRadioPlugin extends Plugin {
                 iterator.remove();
                 pending.call.reject(message, "galaxy_radio.gatt_disconnected");
             }
-        }
-        if (activeServerNotification != null &&
-            activeServerNotification.address.equals(address)) {
-            activeServerNotification.call.reject(message, "galaxy_radio.gatt_disconnected");
-            serverNotifyQueue.remove(activeServerNotification);
-            activeServerNotification = null;
-            serverNotifyBusy = false;
         }
         if (serverNotifyQueue.isEmpty()) serverNotifyBusy = false;
         else drainServerNotifications();
@@ -979,6 +990,10 @@ public final class GalaxyRadioPlugin extends Plugin {
     protected void handleOnDestroy() {
         stopScanInternal();
         closeGattServerInternal();
+        for (PluginCall pending : pendingConnectCalls.values()) {
+            pending.reject("GalaxyRadio plugin destroyed", "galaxy_radio.plugin_destroyed");
+        }
+        pendingConnectCalls.clear();
         for (Map.Entry<String, BluetoothGatt> entry : clientConnections.entrySet()) {
             try { entry.getValue().disconnect(); } catch (RuntimeException ignored) { }
             try { entry.getValue().close(); } catch (RuntimeException ignored) { }
