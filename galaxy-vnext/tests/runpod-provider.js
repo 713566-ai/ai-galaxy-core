@@ -263,6 +263,42 @@ async function main() {
     'provider failover must not duplicate an inference whose submission outcome is unknown');
   assert.equal(uncertainRouter.history().at(-1).outcome, 'uncertain_submission');
 
+  let timedOutFallbackCalls = 0;
+  const hungProvider = {
+    id: 'hung-provider',
+    async discover() {
+      return [{ id: 'hung-model', capabilities: ['completion'], endpointAvailable: true }];
+    },
+    async execute() {
+      return new Promise(() => {});
+    },
+  };
+  const timedOutFallback = {
+    id: 'timed-out-fallback',
+    async discover() {
+      return [{ id: 'fallback-model', capabilities: ['completion'], endpointAvailable: true }];
+    },
+    async execute() {
+      timedOutFallbackCalls += 1;
+      return { content: 'must not run after unresolved abort' };
+    },
+  };
+  const timedOutRouter = createProviderRouter({
+    providerTimeouts: { 'hung-provider': 100 },
+    abortGraceMs: 50,
+    maxAttempts: 3,
+  });
+  timedOutRouter.register(hungProvider, 1);
+  timedOutRouter.register(timedOutFallback, 2);
+  await timedOutRouter.discover();
+  await assert.rejects(
+    () => timedOutRouter.run({ taskId: 'hung-task', title: 'unresolved timeout' }, 'prompt', ['completion']),
+    (error) => error && error.code === 'provider.uncertain_submission',
+    'an adapter that does not settle after abort must be treated as uncertain',
+  );
+  assert.equal(timedOutFallbackCalls, 0,
+    'an unconfirmed timeout must not trigger duplicate provider failover');
+
   const rateLimited = createRunPodProvider({
     endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
     fetch: async () => response({ error: 'rate limited' }, 429),
