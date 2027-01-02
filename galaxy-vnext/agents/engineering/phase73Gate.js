@@ -72,6 +72,7 @@ const EXPECTED_EVIDENCE = Object.freeze({
     'docs/PHASE_7_3_R_ACCEPTANCE.md',
   ],
 });
+for (const paths of Object.values(EXPECTED_EVIDENCE)) Object.freeze(paths);
 
 function sha256(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');

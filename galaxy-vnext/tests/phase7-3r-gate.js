@@ -38,6 +38,11 @@ function completeEvidence() {
 }
 
 try {
+  const { EXPECTED_EVIDENCE } = require('../agents/engineering/phase73Gate');
+  assert.equal(Object.isFrozen(EXPECTED_EVIDENCE), true);
+  assert.equal(Object.isFrozen(EXPECTED_EVIDENCE.kernel_journal_and_event_integrity), true);
+  assert.throws(() => EXPECTED_EVIDENCE.kernel_journal_and_event_integrity.push('evidence/forged.txt'),
+    TypeError, 'callers cannot mutate the gate-required evidence path set');
   fs.rmSync(root, { recursive: true, force: true });
 
   const absentEvidence = evaluatePhase73Gate({
