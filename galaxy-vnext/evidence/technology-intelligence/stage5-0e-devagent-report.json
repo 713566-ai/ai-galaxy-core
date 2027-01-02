@@ -3,13 +3,13 @@
   "stage": "5.0-E",
   "title": "Technology Intelligence DevAgent Integration",
   "status": "IMPLEMENTED_AND_CI_VERIFIED_WITH_EXTERNAL_ADAPTER_BOUNDARY",
-  "recordedAt": "2027-01-02T01:37:36Z",
+  "recordedAt": "2027-01-02T01:53:57Z",
   "branch": "codex/a1-gap-hardening-2027-01-02",
-  "headCommit": "cb7a783f2c419c1cc96bf553fec1e1d947ec2d50",
+  "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
   "workflow": {
     "name": "Galaxy VNext CI",
-    "runId": 53230450612,
-    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53230450612",
+    "runId": 53232258165,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "conclusion": "success",
     "runner": "ubuntu-latest",
     "node": "22"
@@ -67,7 +67,9 @@
       "fileAndDirectoryFsync": true,
       "failedPreRenameSaveRestoresLastDurableMemoryState": true,
       "boundedCollections": true,
-      "maximumStoreBytes": 16777216
+      "maximumStoreBytes": 16777216,
+      "detachedReadSnapshots": true,
+      "preRenameFailureRestoresMemory": true
     }
   },
   "safetyBoundaries": {
