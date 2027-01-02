@@ -5,13 +5,13 @@ on:
     branches:
       - main
       - "codex/**"
-    paths:
-      - "galaxy-vnext/**"
-      - ".github/workflows/galaxy-vnext-ci.yml"
+    paths-ignore:
+      - "galaxy-vnext/docs/**"
+      - "galaxy-vnext/evidence/**"
   pull_request:
-    paths:
-      - "galaxy-vnext/**"
-      - ".github/workflows/galaxy-vnext-ci.yml"
+    paths-ignore:
+      - "galaxy-vnext/docs/**"
+      - "galaxy-vnext/evidence/**"
   workflow_dispatch:
 
 permissions:
