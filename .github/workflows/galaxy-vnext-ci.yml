@@ -51,3 +51,6 @@ jobs:
       - name: Run Technology Intelligence Stage 5.0-F controlled adoption regressions
         working-directory: galaxy-vnext
         run: npm run test:phase5-0f
+      - name: Run DEV-008 R2.2 control-plane reconciliation regressions
+        working-directory: galaxy-vnext
+        run: npm run test:engineering-r2-2
