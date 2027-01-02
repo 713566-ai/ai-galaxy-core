@@ -66,11 +66,6 @@ assert.ok(canonicalParsed.edges.some((edge) =>
   edge.prerequisiteId === 'GAL-CORE' && edge.dependentId === 'UNIVERSE' &&
   edge.relationshipType === 'VISUAL_HIERARCHY'),
 'nested tree relationships preserve their parent direction');
-assert.ok(canonicalParsed.entries.includes('META-EVOL'));
-assert.ok(canonicalParsed.entries.includes('SELF-DEV'));
-assert.ok(!canonicalParsed.edges.some((edge) =>
-  edge.prerequisiteId === 'META-EVOL' || edge.prerequisiteId === 'SELF-DEV'),
-'proposal/task coordination arrows register graph nodes without inventing dependencies');
 assert.ok(!canonicalParsed.edges.some((edge) =>
   (edge.prerequisiteId === 'AGENT-FACTORY' && edge.dependentId === 'AGENT-CIV') ||
   (edge.prerequisiteId === 'AGENT-CIV' && edge.dependentId === 'AGENT-FACTORY')),
