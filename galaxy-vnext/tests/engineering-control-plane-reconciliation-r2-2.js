@@ -758,6 +758,54 @@ try {
   fs.rmSync(boundaryRoot, { recursive: true, force: true });
 }
 
+for (const feature of realReport.features) {
+  const classification = feature.referenceClassification;
+  assert.ok(classification && typeof classification === 'object');
+  for (const key of ['exactFeatureContractLines', 'groupedReferenceLines',
+    'contextualMentionLines', 'wrongSubsystemLines']) {
+    assert.ok(Array.isArray(classification[key]));
+    assert.ok(classification[key].every((line) => Number.isSafeInteger(line) && line > 0));
+    assert.deepEqual(classification[key], Array.from(new Set(classification[key])).sort((a, b) => a - b));
+  }
+  assert.equal(feature.referenceClassificationSource.document, 'docs/SUBSYSTEM_SPECIFICATIONS.md');
+  assert.equal(feature.referenceClassificationSource.digest,
+    realReport.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md']);
+  const classifiedLines = [
+    ...classification.exactFeatureContractLines,
+    ...classification.groupedReferenceLines,
+    ...classification.contextualMentionLines,
+  ];
+  assert.equal(new Set(classifiedLines).size, classifiedLines.length,
+    `feature ${feature.featureId} reference classes must not overlap`);
+  for (const lineNumber of classifiedLines) {
+    assert.ok((specificationLines[lineNumber - 1] || '').includes(feature.featureId),
+      `feature ${feature.featureId} classification line ${lineNumber} must contain its exact ID`);
+  }
+  const mappedContractLines = feature.specificationSources.flatMap((reference) =>
+    reference.contractLines);
+  assert.deepEqual(
+    [...mappedContractLines, ...classification.wrongSubsystemLines].sort((a, b) => a - b),
+    classification.exactFeatureContractLines,
+    `feature ${feature.featureId} exact rows must be mapped or explicitly classified as wrong-subsystem`
+  );
+  if (feature.mappingStatus === 'WRONG_SUBSYSTEM') {
+    assert.deepEqual(classification.exactFeatureContractLines, classification.wrongSubsystemLines);
+    assert.equal(feature.specificationSources.length, 0);
+  } else if (feature.mappingStatus === 'GROUPED_REFERENCE') {
+    assert.ok(classification.groupedReferenceLines.length > 0);
+  } else if (feature.mappingStatus === 'CONTEXTUAL_MENTION') {
+    assert.ok(classification.contextualMentionLines.length > 0);
+  } else if (feature.mappingStatus === 'MISSING_SPECIFICATION') {
+    assert.equal(classifiedLines.length, 0);
+  } else if (feature.mappingStatus === 'AMBIGUOUS_MAPPING') {
+    assert.ok(feature.specificationSources.length > 1);
+  } else {
+    assert.equal(feature.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+    assert.equal(feature.specificationSources.length, 1);
+  }
+}
+
+
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.deepEqual(realReport.canonicalIntegrity.missingFeatureIds, ['F-EXT-METRIC-001']);

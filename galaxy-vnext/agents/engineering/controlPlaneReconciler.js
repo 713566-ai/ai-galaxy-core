@@ -23,6 +23,13 @@ function comparableDomainName(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').toLowerCase() : '';
 }
 
+function positiveSourceLines(value) {
+  return Array.isArray(value)
+    ? Array.from(new Set(value.filter((line) => Number.isSafeInteger(line) && line > 0)))
+      .sort((a, b) => a - b)
+    : [];
+}
+
 function sourceRef(value) {
   if (!value || typeof value !== 'object') return null;
   const document = typeof value.document === 'string' ? value.document : null;
@@ -882,6 +889,21 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       lifecycleState: feature.lifecycleState || null,
       mappingStatus: traceability.mappingStatus || 'UNCLASSIFIED',
       registrySource: sourceRef(traceability.registry),
+      referenceClassification: {
+        exactFeatureContractLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.exactFeatureContractLines),
+        groupedReferenceLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.groupedReferenceLines),
+        contextualMentionLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.contextualMentionLines),
+        wrongSubsystemLines: positiveSourceLines(
+          traceability.referenceClassification && traceability.referenceClassification.wrongSubsystemLines),
+      },
+      referenceClassificationSource: sourceRef({
+        document: 'docs/SUBSYSTEM_SPECIFICATIONS.md',
+        digest: importMetadata.sourceDocuments &&
+          importMetadata.sourceDocuments['docs/SUBSYSTEM_SPECIFICATIONS.md'],
+      }),
       specificationSources: refs.map((reference) => {
         const normalized = sourceRef(reference);
         if (!normalized) return null;
