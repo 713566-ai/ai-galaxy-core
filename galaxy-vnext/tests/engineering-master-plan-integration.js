@@ -605,6 +605,14 @@ async function main() {
   assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].status, 'PROPOSAL_ONLY');
   assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].admissionState, 'NOT_ADMITTED');
   assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].executionState, 'NOT_EXECUTED');
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.every((item) =>
+    item.latestInReport === false && item.sourceGapPresentInLatestReport === false), true);
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.find((item) =>
+    item.proposalDigest === proposalOnly.proposalDigest).reconciliationStatus,
+  'SUPERSEDED_BY_NEW_GAP_REVISION');
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.find((item) =>
+    item.proposalDigest === nextProposal.proposalDigest).reconciliationStatus,
+  'ABSENT_FROM_LATEST_REPORT_UNRESOLVED');
   assert.ok(ledger.getProjectState().history.some((item) =>
     item.event === 'next_development_objective_recalculated'));
   assert.deepEqual(ledger.get('dev008-feature-link').canonicalFeatureIds, ['F-NODE-002']);
