@@ -52,6 +52,10 @@ class ProposalManager {
       id,
       knowledgeId: knowledgeRecord.id,
       evaluationId: `${knowledgeRecord.id}@${evaluation.evaluatedAt}`,
+      detailedEvaluationId: evaluation.detailedReport && evaluation.detailedReport.evaluationId || null,
+      evaluationInputFingerprint: evaluation.detailedReport && evaluation.detailedReport.inputFingerprint || null,
+      evaluationPolicyBlockReasons: evaluation.detailedReport && Array.isArray(evaluation.detailedReport.blockReasons)
+        ? [...evaluation.detailedReport.blockReasons] : [],
       evaluationRecommendation: evaluation.recommendation,
       insufficientInformation: isInsufficient,
       technologyName: knowledgeRecord.name,
