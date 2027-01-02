@@ -80,7 +80,7 @@ class AdoptionEngine {
       return { action: 'deduplicated', adoption: existing };
     }
 
-    const { knowledgeRecord, sandboxProposal } = this._resolveContext(changeProposal);
+    this._resolveContext(changeProposal);
     const filePatches = Array.isArray(options.filePatches) && options.filePatches.length > 0
       ? options.filePatches.map(p => ({
           path: String(p.path || ''),
@@ -276,6 +276,15 @@ class AdoptionEngine {
     }
 
     const nowIso = new Date(Number.isFinite(options.nowMs) ? options.nowMs : Date.now()).toISOString();
+    const changeProposal = this.devAgentStore.getProposal(rec.proposalId);
+    const policy = this._evaluateCurrentPolicy(rec, changeProposal, true);
+    if (!policy.allowed) {
+      rec.policyReport = policy;
+      rec = this._transition(rec, 'failed', 'policy_revalidation_failed_before_verification', nowIso);
+      this.adoptionStore.set(rec);
+      this.adoptionStore.save();
+      return this.adoptionStore.get(id);
+    }
     const workspaceRoot = rec.workspaceRoot;
     const verificationReport = runVerification(rec, workspaceRoot, {
       targetedTests: Array.isArray(options.targetedTests) ? options.targetedTests : [],
