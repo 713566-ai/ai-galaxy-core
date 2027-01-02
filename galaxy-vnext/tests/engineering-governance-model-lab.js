@@ -5,6 +5,7 @@ const {
   analyzeBallotScenario,
   analyzeBftQuorumIntersection,
   analyzeTurnover,
+  sweepAvailability,
   NON_AUTHORITATIVE,
 } = require('../agents/engineering/governanceModelLab');
 
@@ -186,6 +187,37 @@ function run() {
   });
   assert.equal(sharedReviewerController.checks.reviewersIndependent, false);
   assert.equal(sharedReviewerController.diagnostics.reviewerRoleControllerOverlap, true);
+
+  const availabilitySeats = seats(4, { yes: 3 });
+  const availability = sweepAvailability({
+    policy: {
+      lane: 'synthetic-fixed-lane',
+      fixedDenominator: 4,
+      quorum: 3,
+      yesThreshold: 3,
+      yesDomainFloor: 3,
+      reviewerCount: 0,
+      reviewerDomainFloor: 0,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: availabilitySeats,
+    reviewers: [],
+  });
+  assert.equal(availability.label, NON_AUTHORITATIVE);
+  assert.equal(availability.authorityConclusion, 'NO_AUTHORITY_CREATED_OR_TESTED');
+  assert.equal(availability.totalScenarios, 16);
+  assert.equal(availability.passingScenarios, 2);
+  assert.equal(availability.minimumActiveSlotsToPass, 3);
+  assert.equal(availability.maximumUnavailableSlotsWhilePassing, 1);
+  assert.equal(availability.fixedDenominator, 4,
+    'availability sweep must not shrink the electorate denominator');
+  assert.throws(() => sweepAvailability({
+    policy: { fixedDenominator: 13, lane: 'bounded', quorum: 1, yesThreshold: 1,
+      yesDomainFloor: 1, reviewerCount: 0, reviewerDomainFloor: 0 },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: seats(13, { yes: 13 }),
+    reviewers: [],
+  }), /bounded to 12/);
 
   const bft = analyzeBftQuorumIntersection({
     replicaCount: 7,
