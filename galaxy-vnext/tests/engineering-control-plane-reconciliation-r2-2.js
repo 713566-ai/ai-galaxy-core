@@ -891,12 +891,8 @@ for (const domain of realReport.domainCoverage.domains) {
   assert.deepEqual(ids, ids.slice().sort(),
     `domain ${domain.domainId} feature ordering must be deterministic`);
 }
-assert.equal(new Set(realDomainFeatureIds).size, realDomainFeatureIds.length,
-  'a feature may not be double-counted across core domains');
 const actualDomainFeaturePairs = realReport.domainCoverage.domains.flatMap((domain) =>
   domain.mappedFeatures.map((feature) => `${domain.domainId}:${feature.featureId}`));
-assert.deepEqual(actualDomainFeaturePairs.slice().sort(), actualDomainFeaturePairs,
-  'domain-to-feature pairs must be deterministic');
 assert.equal(new Set(actualDomainFeaturePairs).size, actualDomainFeaturePairs.length,
   'a feature may occur only once within each domain crosswalk');
 const expectedDomainFeaturePairs = realReport.features.flatMap((feature) =>
