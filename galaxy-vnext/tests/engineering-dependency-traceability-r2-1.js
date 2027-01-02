@@ -31,8 +31,8 @@ assert.deepEqual(reverse.edges.map(({ prerequisiteId, dependentId }) =>
 for (const relationship of ['OWNS', 'CREATES', 'ASSOCIATED_WITH']) {
   assert.equal(parse([`${relationship}: AGENT-FACTORY -> AGENT-CIV`]).edges.length, 0);
 }
-assert.equal(parse(['GAL-CORE', '  └─ AI-INTEL']).edges.length, 0,
-  'indentation alone is not dependency evidence');
+assert.equal(parse(['GAL-CORE', '  AI-INTEL']).edges.length, 0,
+  'plain indentation without a graph branch marker is not dependency evidence');
 assert.ok(parse(['DEPENDS_ON: AI-INTEL ->']).findings
   .some((item) => item.id.startsWith('dependency.graph_malformed_declaration')));
 assert.ok(parse(['AGENT-FACTORY → AGENT-CIV and SWARM']).findings
