@@ -42,3 +42,6 @@ jobs:
       - name: Run Technology Intelligence Stage 5.0-C evaluation regressions
         working-directory: galaxy-vnext
         run: npm run test:phase5-0c
+      - name: Run Technology Intelligence Stage 5.0-D sandbox regressions
+        working-directory: galaxy-vnext
+        run: npm run test:phase5-0d
