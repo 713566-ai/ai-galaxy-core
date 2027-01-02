@@ -214,6 +214,7 @@ function analyzeBallotScenario(input) {
   };
   return {
     label: LABEL,
+    authorityConclusion: 'NO_AUTHORITY_CREATED_OR_TESTED',
     model: 'SYNTHETIC_BALLOT_SCENARIO',
     lane: policy.lane,
     checks,
@@ -313,6 +314,7 @@ function analyzeBftQuorumIntersection(input) {
   }
   return {
     label: LABEL,
+    authorityConclusion: 'NO_AUTHORITY_CREATED_OR_TESTED',
     model: 'QUORUM_SET_INTERSECTION_ONLY',
     replicaCount: n,
     quorumSize: q,
@@ -379,6 +381,7 @@ function analyzeTurnover(input) {
   const remainingOriginal = Array.from(current).filter((id) => original.has(id)).length;
   return {
     label: LABEL,
+    authorityConclusion: 'NO_AUTHORITY_CREATED_OR_TESTED',
     model: 'MULTI_EPOCH_TURNOVER_LIMIT',
     epochs: history,
     finalSeatCount: current.size,
