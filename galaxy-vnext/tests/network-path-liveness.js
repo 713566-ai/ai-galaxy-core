@@ -25,7 +25,7 @@ async function runNetworkPathLivenessTests() {
   const identityA = NodeIdentity.loadOrCreate();
   const identityB = NodeIdentity.loadOrCreate();
   const common = { host: '127.0.0.1', port: 0, refreshIntervalMs: 30000,
-    pathProbeIntervalMs: 120, pathProbeTimeoutMs: 60, pathProbeMaxMisses: 2,
+    pathProbeIntervalMs: 120, pathProbeTimeoutMs: 500, pathProbeMaxMisses: 2,
     handshakeTimeoutMs: 2500 };
   const a = new GalaxyNetwork({ identity: identityA, ...common });
   let b = new GalaxyNetwork({ identity: identityB, ...common });

@@ -174,6 +174,28 @@ try {
   fs.rmSync(temp, { recursive: true, force: true });
 }
 
+async function testIngressAdmissionLimits() {
+  const network = new GalaxyNetwork({ ingressRateLimitPerMinute: 2, maxIngressRateSources: 2 });
+  let helloCount = 0;
+  network._handleSecureHello = () => { helloCount += 1; };
+  const hello = Buffer.from(JSON.stringify({ type: 'SECURE_HELLO', hello: {} }));
+  await network._onMessage(hello, { address: '192.0.2.10', port: 41001 });
+  await network._onMessage(hello, { address: '192.0.2.10', port: 41002 });
+  await network._onMessage(hello, { address: '192.0.2.10', port: 41003 });
+  assert.equal(helloCount, 2, 'changing UDP source ports must not bypass per-address admission');
+  assert.equal(network.health().ingressAdmission.rateLimited, 1);
+  await network._onMessage(hello, { address: '192.0.2.11', port: 41004 });
+  await network._onMessage(hello, { address: '192.0.2.12', port: 41005 });
+  assert.ok(network.health().ingressAdmission.trackedSources <= 2,
+    'source tracking remains bounded under address churn');
+  await network._onMessage(hello, null);
+  assert.equal(network.health().ingressAdmission.invalidSource, 1);
+  await network.stop();
+  assert.equal(network.health().ingressAdmission.trackedSources, 0,
+    'source admission state is cleared on shutdown');
+  process.stdout.write('PASS bounded per-source UDP ingress admission\\n');
+}
+
 async function testEncryptedUdpTransport() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-secure-udp-'));
   const left = new GalaxyNetwork({ host: '127.0.0.1', port: 0, identityPath: path.join(root, 'left.json') });
@@ -213,7 +235,9 @@ async function testEncryptedUdpTransport() {
   }
 }
 
-testEncryptedUdpTransport().catch((error) => {
-  process.stderr.write((error.stack || String(error)) + '\\n');
-  process.exitCode = 1;
-});
+testEncryptedUdpTransport()
+  .then(testIngressAdmissionLimits)
+  .catch((error) => {
+    process.stderr.write((error.stack || String(error)) + '\\n');
+    process.exitCode = 1;
+  });

@@ -371,3 +371,38 @@ the consumer may run twice after restart. Consumers must be idempotent by
 
 No release, deployment, payment, external execution, public network activity,
 or `git push` was performed.
+
+
+## GAL-NET — UDP ingress admission hardening
+
+- UDP ingress now applies a fixed-window per-source-IP admission limit before
+  STUN parsing, JSON decoding, advertisement verification, handshakes and secure
+  message processing. Source-port rotation shares the same bucket. Defaults:
+  240 datagrams/source/60 seconds and 4,096 tracked source addresses; state is
+  bounded, health counters are exposed and shutdown clears the table.
+- Regression tests cover source-port rotation, independent addresses, bounded
+  source churn, invalid source metadata and shutdown cleanup.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53288887788
+  on commit `0069a022718b480a24e468b9575204d07b1a40f6`: SUCCESS, including the
+  full integrated suite, Domain 4 Network, Swarm and Domain 11 tests.
+- PR #12 remains open and unmerged. This is local ingress resource control, not
+  complete anti-DDoS protection; spoofed/distributed sources and upstream
+  bandwidth exhaustion remain outside the verification claim.
+- The protected `evidence/galaxy-network/galaxy-network-manifest.json` and its
+  protected companion artifacts were not changed.
+
+
+
+### Domain 11 hosted-runner timing correction
+
+- A later complete Domain 4/11 workflow exposed a flaky 60 ms path-probe timeout
+  in `tests/network-path-liveness.js`, not a failure in UDP ingress admission.
+  The test timeout is now 500 ms while retaining the 120 ms probe interval and
+  two-miss failure threshold. This avoids treating hosted-runner scheduling
+  delay as a network failure.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53291484455
+  on commit `1a1f1e4b5f7a3253e26ecc4fa9b3e2aa47a767c0`: SUCCESS, including
+  canonical VNext, composition, Agent Factory/Swarm, GAL-NET transport and all
+  Domain 11 suites including path liveness and restart recovery.
