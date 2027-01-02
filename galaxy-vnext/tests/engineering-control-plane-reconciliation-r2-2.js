@@ -739,6 +739,60 @@ assert.ok(realReport.domainCoverage.domains.every((item) => item.nameStatus === 
 assert.equal(realReport.domainCoverage.externalExtensions.length, 1);
 assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
+const expectedCoreDomains = [
+  ['GAL-CORE', 'Galaxy Core & Simulation'],
+  ['AI-INTEL', 'AI Intelligence & Memory'],
+  ['AI-PROVIDER', 'AI Provider & Model Management'],
+  ['AGENT-CIV', 'Agent Civilization'],
+  ['AGENT-FACTORY', 'Agent Development & Evolution Factory'],
+  ['UNIVERSE', 'Universe & World Simulation'],
+  ['GAME-FACTORY', 'Game Factory & Game Civilization'],
+  ['PRODUCT-FACTORY', 'Product & Service Factory'],
+  ['ECON', 'Business & Economic Civilization'],
+  ['FIN-PLATFORM', 'International Financial Platform'],
+  ['GAL-NET', 'Galaxy Network'],
+  ['HUMAN-AI', 'Human–AI Ecosystem'],
+  ['TECH-INTEL', 'Technology Intelligence & Integration Factory'],
+  ['SWARM', 'Swarm Intelligence'],
+  ['META-EVOL', 'Meta-Evolution'],
+  ['SELF-DEV', 'Autonomous Self-Development System'],
+  ['PLATFORM', 'Platform & Developer Ecosystem'],
+  ['SHARED-INFRA', 'Shared Infrastructure, Security & Scaling'],
+].sort((a, b) => a[0].localeCompare(b[0]));
+assert.deepEqual(realReport.domainCoverage.domains.map((item) =>
+  [item.domainId, item.domainName]), expectedCoreDomains,
+'all eighteen domain IDs and names must match the canonical Master Plan register');
+const featureCoverageBySubsystem = new Map(realReport.featureSubsystemCoverage.map((item) =>
+  [item.subsystemId, item]));
+for (const domain of realReport.domainCoverage.domains) {
+  assert.equal(domain.subsystemId, domain.domainId,
+    `domain ${domain.domainId} must map only by exact canonical ID`);
+  assert.ok(domain.source && domain.source.document === 'docs/GLOBAL_MASTER_PLAN.md' &&
+    Number.isInteger(domain.source.line) && domain.source.line > 0 &&
+    domain.source.digest === realReport.sourceDocuments['docs/GLOBAL_MASTER_PLAN.md'],
+  `domain ${domain.domainId} must retain exact Master Plan row provenance`);
+  assert.ok(domain.subsystemSource &&
+    domain.subsystemSource.document === 'docs/SUBSYSTEM_CATALOG.md' &&
+    Number.isInteger(domain.subsystemSource.line) && domain.subsystemSource.line > 0 &&
+    domain.subsystemSource.digest === realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md'],
+  `domain ${domain.domainId} must retain exact subsystem catalog provenance`);
+  const subsystemCoverage = featureCoverageBySubsystem.get(domain.domainId);
+  assert.ok(subsystemCoverage, `domain ${domain.domainId} must have a subsystem coverage record`);
+  assert.deepEqual(domain.mappedFeatureIds, subsystemCoverage.mappedFeatureIds,
+    `domain ${domain.domainId} feature IDs must come from canonical feature-to-subsystem mappings`);
+  assert.equal(domain.mappedFeatureCount, subsystemCoverage.mappedFeatureCount);
+}
+assert.equal(realReport.domainCoverage.mappingBasis,
+  'Exact Global Master Plan domain ID to canonical subsystem ID equality; no alias inference.');
+assert.equal(realReport.domainCoverage.integrity.sourceRef.document,
+  'docs/GLOBAL_MASTER_PLAN.md');
+assert.equal(realReport.domainCoverage.integrity.sourceRef.digest,
+  realReport.sourceDocuments['docs/GLOBAL_MASTER_PLAN.md']);
+assert.deepEqual(realReport.domainCoverage.externalExtensions.map((item) =>
+  [item.id, item.domainName]), [[
+  'GALAXY-ECON-EXT',
+  'External Economic Activity & Autonomous Business Operations',
+]], 'GALAXY-ECON-EXT must remain a separate extension outside the eighteen core domains');
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,
