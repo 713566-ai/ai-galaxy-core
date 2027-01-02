@@ -1452,6 +1452,31 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     ? 'ALL_FEATURES_HAVE_EXACT_CONTRACT_REFERENCES'
     : 'FEATURE_CONTRACT_TRACEABILITY_INCOMPLETE';
   const sourceDocuments = importMetadata.sourceDocuments || {};
+  const taskProposals = gaps.map((item) => {
+    const proposalCore = {
+      proposalId: `GAP-${sha256(stable({
+        gapId: item.id,
+        gapDigest: item.gapDigest,
+      })).slice(0, 20).toUpperCase()}`,
+      sourceGapId: item.id,
+      sourceGapDigest: item.gapDigest,
+      kind: item.kind,
+      subjectId: item.subjectId,
+      title: `Resolve ${item.kind}: ${item.subjectId}`,
+      rationale: item.reason,
+      sourceRefs: clone(item.evidence),
+      sourceDocumentDigests: Array.from(new Set((item.evidence || [])
+        .map((entry) => entry && entry.digest).filter((digest) =>
+          typeof digest === 'string' && /^[a-f0-9]{64}$/i.test(digest)))).sort(),
+      status: 'PROPOSAL_ONLY',
+      admissionState: 'NOT_ADMITTED',
+      executionState: 'NOT_EXECUTED',
+      lifecyclePromotion: false,
+      requiresOwnerOrGovernanceReview: true,
+    };
+    return { ...proposalCore, proposalDigest: sha256(stable(proposalCore)) };
+  }).sort((a, b) => a.proposalId.localeCompare(b.proposalId));
+
   const summary = {
     featureCount: featureRecords.length,
     mappedFeatureCount: featureRecords.filter((item) => item.subsystemIds.length > 0).length,
@@ -1554,6 +1579,11 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     dependencyNegationGraphConflictCount: dependencyRecords.reduce((total, item) =>
       total + item.negativeGraphConflicts.length, 0),
     unresolvedGapCount: gaps.length,
+    taskProposalCount: taskProposals.length,
+    taskProposalsWithSourceEvidenceCount: taskProposals.filter((item) =>
+      item.sourceRefs.length > 0).length,
+    taskProposalsWithoutSourceEvidenceCount: taskProposals.filter((item) =>
+      item.sourceRefs.length === 0).length,
     blockingGapCount: gaps.filter((item) =>
       item.kind === 'CANONICAL_IMPORT_FINDING' ||
       item.kind === 'DEPENDENCY_SOURCE_MISMATCH' ||
@@ -1612,12 +1642,14 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     evidenceArtifactScan: clone(evidenceScan),
     evidenceMigrationPlan: clone(evidenceMigrationPlan),
     gaps,
+    taskProposals,
     authorityBoundary: {
       canonicalSourcesAreReadOnly: true,
       canonicalContractsWereNotCreatedOrModified: true,
       missingContractsRemainProposalOnly: true,
       lifecycleStatesWereNotAdvanced: true,
       tasksWereNotAdmittedOrExecuted: true,
+      taskProposalsAreProposalOnly: true,
       simulationKernelWorldStateWasNotAccessed: true,
       galaxyNetworkRemainsIndependent: true,
     },
