@@ -28,21 +28,29 @@ class SandboxEngine {
     if (!evaluation) return null;
 
     const expectedEvaluationId = `${knowledgeRecord.id}@${evaluation.evaluatedAt}`;
-    if (proposal.evaluationId !== expectedEvaluationId) {
-      return { ...evaluation, detailedReport: null };
-    }
     if (!this.evaluationEngine || typeof this.evaluationEngine.getEvaluationReport !== 'function') {
       return { ...evaluation, detailedReport: null };
     }
 
-    const detailedReport = this.evaluationEngine.getEvaluationReport(proposal.detailedEvaluationId);
-    if (!detailedReport ||
-        detailedReport.technologyId !== knowledgeRecord.id ||
-        detailedReport.evaluationId !== proposal.detailedEvaluationId ||
-        detailedReport.inputFingerprint !== proposal.evaluationInputFingerprint) {
-      return { ...evaluation, detailedReport: null };
-    }
-    return { ...evaluation, detailedReport };
+    const latestDetailedReport = this.evaluationEngine.getEvaluationReport(knowledgeRecord.id);
+    const exactDetailedReport = this.evaluationEngine.getEvaluationReport(proposal.detailedEvaluationId);
+    const evaluationIsCurrent = proposal.evaluationId === expectedEvaluationId;
+    const detailedReportIsCurrent = Boolean(
+      latestDetailedReport &&
+      exactDetailedReport &&
+      latestDetailedReport.evaluationId === proposal.detailedEvaluationId &&
+      exactDetailedReport.evaluationId === proposal.detailedEvaluationId &&
+      exactDetailedReport.technologyId === knowledgeRecord.id &&
+      exactDetailedReport.inputFingerprint === proposal.evaluationInputFingerprint
+    );
+
+    return {
+      ...evaluation,
+      detailedReport: detailedReportIsCurrent ? exactDetailedReport : (latestDetailedReport || null),
+      // The compatibility validator compares the top-level reference and the
+      // detailed report identity independently; a stale reference remains fail-closed.
+      evaluationReferenceCurrent: evaluationIsCurrent,
+    };
   }
 
   createIntegrationProposal(knowledgeId, options = {}) {
