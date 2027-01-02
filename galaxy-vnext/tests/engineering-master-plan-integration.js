@@ -244,21 +244,31 @@ async function main() {
   assert.equal(state.capabilityInventory.semanticCompletionInferred, false);
   assert.equal(state.importReconciliation.status, 'COMMITTED');
   assert.equal(state.importReconciliation.committed, true);
-  const proposalOnly = {
-    proposalDigest: 'a'.repeat(64),
+  const proposalCore = {
+    sourceGapId: 'feature-contract:F-CORE-001',
     sourceGapDigest: 'b'.repeat(64),
-    id: 'gap:FEATURE_CONTRACT_TRACEABILITY:F-CORE-001',
     kind: 'FEATURE_CONTRACT_TRACEABILITY',
     subjectId: 'F-CORE-001',
-    objective: 'Reconcile the canonical feature contract.',
-    remediation: { workType: 'SPECIFICATION_RECONCILIATION' },
+    title: 'Resolve FEATURE_CONTRACT_TRACEABILITY: F-CORE-001',
+    rationale: 'Canonical feature contract mapping is missing.',
+    remediation: { workType: 'SPECIFICATION_RECONCILIATION', requiredEvidence: ['exact_contract_section'] },
     roadmapTrace: { status: 'EXACT_CANONICAL_ROADMAP_LINK', traceDigest: 'c'.repeat(64) },
     sourceRefs: [{ document: 'docs/FEATURE_REGISTRY.md', line: 9 }],
+    sourceDocumentDigests: [],
     status: 'PROPOSAL_ONLY',
     admissionState: 'NOT_ADMITTED',
     executionState: 'NOT_EXECUTED',
     lifecyclePromotion: false,
+    requiresOwnerOrGovernanceReview: true,
   };
+  const proposalOnly = {
+    ...proposalCore,
+    proposalId: `GAP-${sha256(stableStringify({
+      gapId: proposalCore.sourceGapId,
+      gapDigest: proposalCore.sourceGapDigest,
+    })).slice(0, 20).toUpperCase()}`,
+  };
+  proposalOnly.proposalDigest = sha256(stableStringify(proposalOnly));
   const reportBody = { schemaVersion: 1, taskProposals: [proposalOnly] };
   const report = { ...reportBody, reconciliationDigest: sha256(stableStringify(reportBody)) };
   const intake = engine.ingestReconciliationProposals(report);
