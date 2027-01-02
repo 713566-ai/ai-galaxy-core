@@ -150,7 +150,7 @@ function scanStructuredEvidenceArtifacts(evidenceRoot, knownFeatureIds, limits =
       for (const [key, item] of Object.entries(value)) {
         if (key === 'featureId' || key === 'canonicalFeatureId' || key === 'feature_id' ||
             key === 'featureIds' || key === 'canonicalFeatureIds' || key === 'feature_ids') continue;
-        visit(item, `${pointer}/${key.replace(/~/g, '~0').replace(/\\//g, '~1')}`, depth + 1);
+        visit(item, `${pointer}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`, depth + 1);
       }
     };
     visit(parsed);
