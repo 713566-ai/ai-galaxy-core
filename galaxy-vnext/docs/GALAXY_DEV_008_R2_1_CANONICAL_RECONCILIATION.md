@@ -240,3 +240,19 @@ alongside dependency edges and graph entries. Consumers therefore retain the
 typed creation/proposal/coordination information instead of losing it at the
 import boundary. The integration test verifies the four canonical
 relationships and their explicit target scopes.
+
+## DEV-008 conservative catalog alias handling
+
+Generic `provider` and `security` fragments are no longer promoted to
+`AI-PROVIDER` or `SHARED-INFRA`. The parser requires the documented
+domain-specific forms (`AI provider`, `shared security`, etc.); ambiguous
+single-word fragments remain unresolved. Slash-list parsing still extracts
+the recognized items while preserving unresolved fragments. The graph parser
+also returns a stable shape with empty `relationships` when the authoritative
+section is absent.
+
+Engineering verification passed on commit
+`5a46b2ccec5e89f6ce7aa1a31fb4a0fdafa48ddc`:
+[Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53221852416).
+The full Agent Civilization + DEV-008 suite also passed on that commit:
+[Agent Civilization Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53221852395).
