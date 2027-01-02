@@ -244,6 +244,8 @@ const INVENTORY = Object.freeze([
       spawn: true,
       signal: ['SIGTERM', 'SIGKILL'],
       ownershipFence: 'PID_PLUS_PROCESS_IDENTITY_AND_LOCK_TOKEN',
+      environment: 'CONFIGURED_ENV_OR_INHERITED_PROCESS_ENV',
+      stdio: 'IGNORED_FOR_MANAGED_CHILD',
       foreignHealthyProcessSignalled: false,
     },
     filesystem: {
