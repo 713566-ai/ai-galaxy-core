@@ -2381,6 +2381,9 @@ function createRoadmapEngine(options = {}) {
           previousHistoryEntriesPreserved: previous.length,
         },
       },
+      reconciliationProposalInbox: previousState &&
+        Array.isArray(previousState.reconciliationProposalInbox)
+        ? previousState.reconciliationProposalInbox : [],
       history: trimmedHistory,
     };
     return base;
@@ -2453,6 +2456,91 @@ function createRoadmapEngine(options = {}) {
 
   function state() {
     return refresh();
+  }
+
+  function listReconciliationProposals() {
+    const snapshot = state();
+    return cloneJson(snapshot.reconciliationProposalInbox || []);
+  }
+
+  function ingestReconciliationProposals(report) {
+    if (!report || typeof report !== 'object' || Array.isArray(report) ||
+        !Array.isArray(report.taskProposals) ||
+        !SHA256.test(String(report.reconciliationDigest || ''))) {
+      throw Object.assign(new Error('a complete, digested control-plane reconciliation report is required'), {
+        code: 'roadmap.reconciliation_report_invalid',
+      });
+    }
+    const reportBody = { ...report };
+    delete reportBody.reconciliationDigest;
+    if (hashJson(reportBody) !== report.reconciliationDigest.toLowerCase()) {
+      throw Object.assign(new Error('control-plane reconciliation digest mismatch'), {
+        code: 'roadmap.reconciliation_digest_mismatch',
+      });
+    }
+    const acceptedProposals = report.taskProposals.filter((proposal) =>
+      proposal && proposal.status === 'PROPOSAL_ONLY' &&
+      proposal.admissionState === 'NOT_ADMITTED' &&
+      proposal.executionState === 'NOT_EXECUTED' &&
+      proposal.lifecyclePromotion === false &&
+      SHA256.test(String(proposal.proposalDigest || '')) &&
+      SHA256.test(String(proposal.sourceGapDigest || '')));
+    if (acceptedProposals.length !== report.taskProposals.length) {
+      throw Object.assign(new Error('reconciliation report contains a proposal outside the proposal-only contract'), {
+        code: 'roadmap.reconciliation_proposal_contract_invalid',
+      });
+    }
+    const currentState = state();
+    const ledgerSnapshot = ledger.snapshot();
+    const existing = currentState.reconciliationProposalInbox || [];
+    const byKey = new Map(existing.map((item) => [item.proposalDigest, item]));
+    let inserted = 0;
+    for (const proposal of acceptedProposals) {
+      const key = proposal.proposalDigest.toLowerCase();
+      const existingItem = byKey.get(key);
+      const nextItem = {
+        proposalDigest: key,
+        sourceGapDigest: proposal.sourceGapDigest.toLowerCase(),
+        reconciliationDigest: report.reconciliationDigest.toLowerCase(),
+        proposalId: proposal.id || null,
+        kind: proposal.kind || null,
+        subjectId: proposal.subjectId || null,
+        objective: proposal.objective || null,
+        remediation: cloneJson(proposal.remediation || null),
+        roadmapTrace: cloneJson(proposal.roadmapTrace || null),
+        sourceRefs: cloneJson(proposal.sourceRefs || []),
+        status: 'PROPOSAL_ONLY',
+        admissionState: 'NOT_ADMITTED',
+        executionState: 'NOT_EXECUTED',
+        lifecyclePromotion: false,
+      };
+      if (!existingItem) {
+        byKey.set(key, nextItem);
+        inserted += 1;
+      } else if (existingItem.sourceGapDigest !== nextItem.sourceGapDigest ||
+          existingItem.kind !== nextItem.kind || existingItem.subjectId !== nextItem.subjectId) {
+        throw Object.assign(new Error('proposal digest collision across different source gaps'), {
+          code: 'roadmap.reconciliation_proposal_digest_collision',
+        });
+      }
+    }
+    const inbox = Array.from(byKey.values()).sort((a, b) =>
+      a.proposalDigest.localeCompare(b.proposalDigest));
+    const nextState = { ...currentState, reconciliationProposalInbox: inbox };
+    verifySnapshot(specification);
+    ledger.writeProjectState(nextState, () => verifySnapshot(specification), ledgerSnapshot.revision);
+    current = nextState;
+    return {
+      status: 'INGESTED_PROPOSAL_ONLY',
+      reportDigest: report.reconciliationDigest.toLowerCase(),
+      received: acceptedProposals.length,
+      inserted,
+      total: inbox.length,
+      idempotent: inserted === 0,
+      admissionState: 'NOT_ADMITTED',
+      executionState: 'NOT_EXECUTED',
+      lifecyclePromotion: false,
+    };
   }
 
   function task(taskId) {
@@ -2834,6 +2922,8 @@ function createRoadmapEngine(options = {}) {
   return Object.freeze({
     refresh,
     state,
+    listReconciliationProposals,
+    ingestReconciliationProposals,
     task,
       submitTask,
       generateNextTask,
