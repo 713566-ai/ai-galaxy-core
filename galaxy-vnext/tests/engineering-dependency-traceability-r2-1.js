@@ -139,9 +139,11 @@ assert.ok(!catalog('network').dependencies.includes('GAL-NET'),
   'generic network wording remains unresolved without a canonical alias');
 assert.ok(!catalog('product').dependencies.includes('PRODUCT-FACTORY'),
   'generic product wording remains unresolved without a canonical alias');
-const engineeringSlash = catalog('engineering runtime/provider/security');
+const engineeringSlash = catalog('engineering runtime/provider/shared security');
 assert.deepEqual(engineeringSlash.dependencies, ['AI-PROVIDER', 'SHARED-INFRA']);
 assert.ok(engineeringSlash.unresolved.some(item => item.originalDeclaration === 'engineering runtime'));
+assert.ok(!catalog('security').dependencies.includes('SHARED-INFRA'),
+  'generic security wording remains unresolved without a canonical alias');
 const platformSlash = catalog('platform/network resources');
 assert.deepEqual(platformSlash.dependencies, ['PLATFORM']);
 assert.ok(platformSlash.unresolved.some(item => item.originalDeclaration === 'network resources'));
