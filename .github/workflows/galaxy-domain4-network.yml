@@ -4,11 +4,14 @@ on:
   push:
     branches:
       - work/domain4-domain11-runtime-integration
+      - work/sentry-runtime-entrypoints-2027-01-02
     paths:
       - "galaxy-vnext/agents/**"
       - "galaxy-vnext/network/**"
       - "galaxy-vnext/civilization/**"
       - "galaxy-vnext/api/server.js"
+      - "galaxy-vnext/instrument.js"
+      - "galaxy-vnext/tests/sentry-instrumentation.js"
       - "galaxy-vnext/run-runtime.js"
       - "galaxy-vnext/run-network.js"
       - "galaxy-vnext/tests/phase7-1-composition-root.js"
