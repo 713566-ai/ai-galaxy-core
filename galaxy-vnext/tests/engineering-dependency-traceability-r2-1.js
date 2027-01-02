@@ -29,7 +29,13 @@ assert.deepEqual(reverse.edges.map(({ prerequisiteId, dependentId }) =>
   [prerequisiteId, dependentId]), [['AI-INTEL', 'GAL-CORE']]);
 
 for (const relationship of ['OWNS', 'CREATES', 'ASSOCIATED_WITH']) {
-  assert.equal(parse([`${relationship}: AGENT-FACTORY -> AGENT-CIV`]).edges.length, 0);
+  const parsed = parse([`${relationship}: AGENT-FACTORY -> AGENT-CIV`]);
+  assert.equal(parsed.edges.length, 0);
+  assert.equal(parsed.relationships.length, 1);
+  assert.equal(parsed.relationships[0].relationshipType, relationship);
+  assert.equal(parsed.relationships[0].sourceId, 'AGENT-FACTORY');
+  assert.equal(parsed.relationships[0].targetId, 'AGENT-CIV');
+  assert.equal(parsed.relationships[0].sourceRef.line, 3);
 }
 assert.equal(parse(['GAL-CORE', '  AI-INTEL']).edges.length, 0,
   'plain indentation without a graph branch marker is not dependency evidence');
