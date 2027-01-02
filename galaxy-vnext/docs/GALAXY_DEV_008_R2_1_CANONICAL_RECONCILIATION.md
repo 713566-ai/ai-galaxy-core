@@ -233,3 +233,10 @@ unresolved. Each mismatch keeps the catalog source reference, graph source
 references, and separate `graphOnly` / `catalogOnly` sets. No dependency is
 silently added, removed, or reversed to force a match. This remains an open
 canonical reconciliation item requiring authoritative architecture decisions.
+
+The parsed non-dependency relationship collection is now carried through the
+full canonical import as `canonicalArchitecture.dependencyGraph.relationships`,
+alongside dependency edges and graph entries. Consumers therefore retain the
+typed creation/proposal/coordination information instead of losing it at the
+import boundary. The integration test verifies the four canonical
+relationships and their explicit target scopes.
