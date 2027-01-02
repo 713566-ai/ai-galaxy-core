@@ -181,3 +181,20 @@ on commit `3de5165ab917a70f50d3b45cd788e8447b69f9fc` in
 [Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220645693);
 the full Agent Civilization + DEV-008 suite passed on the same commit in
 [Agent Civilization Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220645734).
+
+## DEV-008 canonical graph-entry coverage
+
+The graph importer now distinguishes a subsystem's presence from a typed
+dependency edge. The canonical fenced graph contains 19 subsystem IDs: tree
+nodes are represented by source-backed parent/child hierarchy edges, while
+`META-EVOL` and `SELF-DEV` remain graph entries with unresolved arrow
+relationships rather than invented dependency edges. The regression test
+asserts that the imported entry set equals the complete canonical subsystem
+ID set and that the integrated import emits no
+`dependency.graph_subsystem_entry_missing` finding.
+
+The engineering suite passed on commit
+`2ff5964d67f17201af9b557a2da05c5f0935866e`:
+[Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220872796).
+The full Agent Civilization and DEV-008 suites passed on the same commit:
+[Agent Civilization Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220872926).
