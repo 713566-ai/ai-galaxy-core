@@ -170,6 +170,7 @@ async function main() {
       reviewer: async () => ({ reviewerId: 'reviewer', decision: 'reject', artifactDigest: '0'.repeat(64) }),
     }), /owned by live process/);
     assert.equal(controller.start().status, 'RUNNING');
+    assert.equal(controller.listReadyTasks()[0].taskId, 'controller-one');
     const beforeSelectionGuard = controller.status();
     const rejectedSelection = await controller.step('not-the-next-ready-task');
     assert.equal(rejectedSelection.status, 'TASK_SELECTION_MISMATCH');
@@ -184,6 +185,8 @@ async function main() {
     }));
     assert.equal(ledger.get('controller-one').status, 'COMPLETED');
     assert.equal(workerLifecycle.latest('controller-one').state, 'SUCCEEDED');
+    assert.equal(controller.listReadyTasks()[0].taskId, 'controller-two',
+      'ready task listing follows the same order as controller task selection');
     assert.equal(checkpoints.get('controller-one').stage, 'worker_completed');
     assert.deepEqual(checkpoints.get('controller-one').termination, {
       childCloseObserved: true, terminalObserved: true, backendCancellationConfirmed: false,
