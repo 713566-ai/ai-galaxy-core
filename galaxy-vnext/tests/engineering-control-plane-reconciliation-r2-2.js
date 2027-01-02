@@ -228,6 +228,18 @@ assert.equal(first.summary.domainCoverageStatus, 'DOMAIN_REGISTER_COUNT_OR_ID_MI
 assert.equal(first.summary.coreSubsystemsWithoutFeatureMapping, 1);
 assert.equal(first.summary.domainRegisterCount, 3);
 assert.equal(first.summary.domainIdsWithoutSubsystemCount, 0);
+assert.equal(first.summary.domainNameMismatchCount, 0);
+assert.equal(first.summary.domainNameMissingCount, 0);
+assert.ok(first.domainCoverage.domains.every((item) => item.nameStatus === 'EXACT_NAME_MATCH'));
+const renamedDomain = JSON.parse(JSON.stringify(architecture));
+renamedDomain.subsystems.find((item) => item.id === 'GAL-NET').name = 'Galaxy Mesh';
+const renamedResult = reconcileArchitecture(renamedDomain, metadata);
+assert.equal(renamedResult.summary.domainNameMismatchCount, 1);
+assert.equal(renamedResult.summary.domainNameMissingCount, 0);
+assert.ok(renamedResult.gaps.some((item) =>
+  item.kind === 'GLOBAL_DOMAIN_NAME_SUBSYSTEM_MISMATCH' && item.subjectId === 'GAL-NET'));
+assert.equal(renamedResult.domainCoverage.domains.find((item) =>
+  item.domainId === 'GAL-NET').nameStatus, 'NAME_MISMATCH');
 assert.equal(first.summary.subsystemsWithoutDomainCount, 0);
 assert.equal(first.domainCoverage.domains.length, 3);
 assert.equal(first.domainCoverage.domains.find((item) =>
