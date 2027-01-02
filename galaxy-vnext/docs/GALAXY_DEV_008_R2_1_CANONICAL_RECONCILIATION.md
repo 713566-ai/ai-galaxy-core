@@ -163,3 +163,21 @@ does not close all graph-entry ambiguity, and does not close DEV-008.
 Engineering regression workflow on the current branch head passed:
 [Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220367713).
 The complete Agent Civilization suite plus DEV-008 regression suite also passed on the same commit: [Agent Civilization Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220469176).
+
+## DEV-008 cross-subsystem feature-contract grouping
+
+The DNC-01 requirements for `F-NODE-001` through `F-NODE-005` are now
+grouped as one cross-subsystem specification reference per feature, retaining
+all individual contract line numbers and the declared subsystem owners from
+the Feature Registry. Repeated clauses within the same DNC-01 contract no
+longer create false `AMBIGUOUS_MAPPING` results. The generated feature
+traceability inventory now records five exact feature-contract mappings out of
+73 registry rows. This does not establish implementation evidence or advance
+any lifecycle state.
+
+Regression assertions cover all five IDs, one grouped specification reference
+per feature, and retained contract lines. The DEV-008 engineering suite passed
+on commit `3de5165ab917a70f50d3b45cd788e8447b69f9fc` in
+[Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220645693);
+the full Agent Civilization + DEV-008 suite passed on the same commit in
+[Agent Civilization Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220645734).
