@@ -882,7 +882,27 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       lifecycleState: feature.lifecycleState || null,
       mappingStatus: traceability.mappingStatus || 'UNCLASSIFIED',
       registrySource: sourceRef(traceability.registry),
-      specificationSources: refs.map(sourceRef).filter(Boolean),
+      specificationSources: refs.map((reference) => {
+        const normalized = sourceRef(reference);
+        if (!normalized) return null;
+        return {
+          ...normalized,
+          subsystemIds: Array.isArray(reference.subsystemIds)
+            ? reference.subsystemIds.filter((id) => typeof id === 'string').slice().sort() : [],
+          contractLines: Array.isArray(reference.contractLines)
+            ? reference.contractLines.filter((line) => Number.isSafeInteger(line) && line > 0)
+              .slice().sort((a, b) => a - b) : [],
+          heading: typeof reference.heading === 'string' ? reference.heading : null,
+          sectionLine: Number.isSafeInteger(reference.sectionLine) && reference.sectionLine > 0
+            ? reference.sectionLine : null,
+          subsectionHeading: typeof reference.subsectionHeading === 'string'
+            ? reference.subsectionHeading : null,
+          subsectionLine: Number.isSafeInteger(reference.subsectionLine) && reference.subsectionLine > 0
+            ? reference.subsectionLine : null,
+          contractKind: typeof reference.contractKind === 'string'
+            ? reference.contractKind : null,
+        };
+      }).filter(Boolean),
       subsystemSectionCandidates: clone(Array.isArray(traceability.subsystemSectionCandidates)
         ? traceability.subsystemSectionCandidates : []),
       implementationEvidenceState: implementation.state || 'NOT_ESTABLISHED',
