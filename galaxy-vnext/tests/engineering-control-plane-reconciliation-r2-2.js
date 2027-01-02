@@ -408,8 +408,10 @@ assert.equal(first.canonicalImportIntegrity, null);
 assert.equal(first.summary.canonicalImportCompleteSourceSet, null);
 assert.deepEqual(first.historicalReconciliation, { unresolvedCount: 0, unresolvedItems: [] });
 assert.deepEqual(first.lifecycleDefinitions, []);
+assert.deepEqual(first.implementationStatusClaims, []);
 assert.equal(first.summary.unresolvedHistoricalItemCount, 0);
 assert.equal(first.summary.lifecycleDefinitionCount, 0);
+assert.equal(first.summary.implementationStatusClaimCount, 0);
 assert.equal(first.summary.canonicalMissingFeatureCount, 0);
 assert.equal(first.summary.subsystemOwnerMissingCount, 0);
 assert.equal(first.summary.networkIdentityAuthorityStatus,
@@ -592,6 +594,11 @@ assert.equal(realReport.gaps.filter((item) =>
 realReport.historicalReconciliation.unresolvedCount);
 assert.equal(realReport.lifecycleDefinitions.length, 6);
 assert.equal(realReport.summary.lifecycleDefinitionCount, 6);
+assert.ok(realReport.implementationStatusClaims.length > 0);
+assert.equal(realReport.summary.implementationStatusClaimCount,
+  realReport.implementationStatusClaims.length);
+assert.ok(realReport.implementationStatusClaims.every((item) =>
+  item.sourceRef && item.sourceRef.document === 'docs/IMPLEMENTATION_STATUS.md'));
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
 assert.equal(realReport.summary.domainRegisterCount, 18,
