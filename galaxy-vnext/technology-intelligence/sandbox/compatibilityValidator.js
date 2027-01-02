@@ -31,6 +31,45 @@ function validateArchitecturalCompatibility(proposal, knowledgeRecord, evaluatio
       reason: 'Missing Knowledge Base record or Evaluation result; compatibility cannot be confirmed',
     });
   } else {
+    const expectedEvaluationId = `${knowledgeRecord.id}@${evaluation.evaluatedAt}`;
+    if (proposal.evaluationId !== expectedEvaluationId) {
+      conflicts.push({
+        type: 'stale_evaluation_reference',
+        reason: 'The proposal references a different Knowledge Base evaluation than the current record.',
+      });
+    }
+
+    const detailed = evaluation.detailedReport;
+    if (!detailed || typeof detailed.evaluationId !== 'string' ||
+        typeof detailed.inputFingerprint !== 'string' ||
+        !Array.isArray(detailed.blockReasons)) {
+      conflicts.push({
+        type: 'missing_detailed_evaluation_evidence',
+        reason: 'A complete detailed evaluation report is required before sandbox validation.',
+      });
+    } else {
+      if (proposal.detailedEvaluationId !== detailed.evaluationId ||
+          proposal.evaluationInputFingerprint !== detailed.inputFingerprint) {
+        conflicts.push({
+          type: 'stale_detailed_evaluation_reference',
+          reason: 'The proposal is not bound to the exact detailed evaluation report and input fingerprint.',
+        });
+      }
+      if (detailed.blockReasons.length > 0 || detailed.recommendation === 'blocked') {
+        conflicts.push({
+          type: 'detailed_evaluation_policy_block',
+          reason: `Detailed evaluation policy blocks sandbox validation: ${detailed.blockReasons.join(', ') || detailed.recommendation}`,
+        });
+      }
+      if (detailed.grantsAdoptionPermission !== false || detailed.allowCodeExecution !== false) {
+        criticalRisks.push({
+          type: 'evaluation_authority_boundary_violation',
+          area: 'evaluation_policy',
+          reason: 'Detailed evaluation must never grant adoption permission or external code execution.',
+        });
+      }
+    }
+
     if (evaluation.recommendation === 'insufficient_information' || evaluation.confidence < 40) {
       conflicts.push({
         type: 'insufficient_information',
