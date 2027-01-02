@@ -294,6 +294,13 @@ assert.throws(() => createControlPlaneReconciler({
 const realMasterSpec = createMasterSpecIngestor(path.resolve(__dirname, '..'));
 const realReconciler = createControlPlaneReconciler({ masterSpec: realMasterSpec });
 const realReport = realReconciler.reconcile();
+const repeatedRealReport = realReconciler.reconcile();
+assert.deepEqual(repeatedRealReport, realReport,
+  'repeated canonical imports produce byte-for-byte equivalent reconciliation structures');
+assert.equal(repeatedRealReport.reconciliationDigest, realReport.reconciliationDigest,
+  'reconciliation digest remains stable across repeated imports');
+assert.deepEqual(repeatedRealReport.sourceDocuments, realReport.sourceDocuments,
+  'canonical source digests remain stable across repeated imports');
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.ok(realReport.summary.subsystemCount >= 18,
