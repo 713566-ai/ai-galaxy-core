@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "recordedAt": "2027-01-02T12:59:22Z",
+  "branch": "codex/dependency-grammar-reconciliation-2027-01-02",
+  "headCommit": "8ef38912e47d1548a9cf33a6bb4adb508fb1544c",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53300710595,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300710595",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "conclusion": "success",
+    "integratedKernelSuite": "121/121 passed",
+    "targetedA1": "passed",
+    "stage5c": "passed",
+    "stage5d": "passed",
+    "stage5e": "passed",
+    "stage5f": "passed",
+    "r2_2": "passed",
+    "governanceProviderAuthorizationRegressions": "passed",
+    "livePublicVerifierStep": "skipped as opt-in"
+  },
+  "authorityBoundary": {
+    "canonicalDependencyGraphChanged": false,
+    "canonicalCatalogChanged": false,
+    "typedEdgesInferredFromVisualLayout": false,
+    "lifecyclePromotion": false,
+    "taskAdmission": false,
+    "taskExecution": false,
+    "independentAcceptance": "NOT_ESTABLISHED"
+  },
+  "stage": "R2.6-F",
+  "title": "Visual Dependency Graph Node Provenance",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; VISUAL_NODES_NOT_TYPED_EDGES",
+  "implementation": {
+    "module": "agents/engineering/masterSpecIngestor.js",
+    "visualDeclarations": {
+      "subsystemId": true,
+      "section": true,
+      "line": true,
+      "indentation": true,
+      "marker": true,
+      "originalDeclaration": true,
+      "sourceRefDocument": true,
+      "sourceRefDigest": true,
+      "classification": "VISUAL_NODE_ONLY_NOT_A_TYPED_DEPENDENCY_EDGE"
+    },
+    "controlPlaneProjection": "Each dependency record preserves source references for visual declarations and typed edges separately."
+  },
+  "assertions": [
+    "Visual graph declarations retain exact document, section, line and digest provenance.",
+    "Every canonical subsystem dependency record retains at least one graph source reference.",
+    "Visual hierarchy declarations remain distinct from typed DEPENDS_ON / DEPENDENT_OF edges.",
+    "Unknown, malformed and ambiguous graph declarations remain unresolved findings."
+  ],
+  "limitations": [
+    "The canonical dependency graph is visual/narrative and does not provide a complete typed edge register.",
+    "Visual graph membership does not establish dependency direction.",
+    "Independent DEV-007 review and DEV-008 acceptance remain open."
+  ]
+}
