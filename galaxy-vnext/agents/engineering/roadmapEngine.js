@@ -2478,13 +2478,23 @@ function createRoadmapEngine(options = {}) {
         code: 'roadmap.reconciliation_digest_mismatch',
       });
     }
-    const acceptedProposals = report.taskProposals.filter((proposal) =>
-      proposal && proposal.status === 'PROPOSAL_ONLY' &&
-      proposal.admissionState === 'NOT_ADMITTED' &&
-      proposal.executionState === 'NOT_EXECUTED' &&
-      proposal.lifecyclePromotion === false &&
-      SHA256.test(String(proposal.proposalDigest || '')) &&
-      SHA256.test(String(proposal.sourceGapDigest || '')));
+    const acceptedProposals = report.taskProposals.filter((proposal) => {
+      if (!proposal || proposal.status !== 'PROPOSAL_ONLY' ||
+          proposal.admissionState !== 'NOT_ADMITTED' ||
+          proposal.executionState !== 'NOT_EXECUTED' ||
+          proposal.lifecyclePromotion !== false ||
+          typeof proposal.proposalId !== 'string' || !proposal.proposalId ||
+          typeof proposal.sourceGapId !== 'string' || !proposal.sourceGapId ||
+          !SHA256.test(String(proposal.proposalDigest || '')) ||
+          !SHA256.test(String(proposal.sourceGapDigest || ''))) return false;
+      const proposalBody = { ...proposal };
+      delete proposalBody.proposalDigest;
+      return hashJson(proposalBody) === proposal.proposalDigest.toLowerCase() &&
+        proposal.proposalId === `GAP-${hashJson({
+          gapId: proposal.sourceGapId,
+          gapDigest: proposal.sourceGapDigest,
+        }).slice(0, 20).toUpperCase()}`;
+    });
     if (acceptedProposals.length !== report.taskProposals.length) {
       throw Object.assign(new Error('reconciliation report contains a proposal outside the proposal-only contract'), {
         code: 'roadmap.reconciliation_proposal_contract_invalid',
