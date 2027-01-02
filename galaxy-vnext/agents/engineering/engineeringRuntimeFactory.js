@@ -839,7 +839,10 @@ async function createEngineeringRuntime(options = {}) {
     });
     const masterSpec = createMasterSpecIngestor(sourceRoot);
     const initialSpecification = masterSpec.ingest();
-    const controlPlaneReconciler = createControlPlaneReconciler({ masterSpec });
+    const controlPlaneReconciler = createControlPlaneReconciler({
+      masterSpec,
+      ciEvidenceVerifier: options.ciEvidenceVerifier || null,
+    });
     if ((initialSpecification.missingCanonicalDocuments || []).length === 0 &&
         initialSpecification.canonicalImportIntegrity &&
         initialSpecification.canonicalImportIntegrity.completeSourceSet === true) {
