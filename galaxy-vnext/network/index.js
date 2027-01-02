@@ -279,6 +279,12 @@ class GalaxyNetwork extends EventEmitter {
     this.publicHost = typeof options.publicHost === 'string' && options.publicHost.trim()
       ? options.publicHost.trim() : this.host;
     this.port = Number.isInteger(options.port) ? options.port : 0;
+    this.ingressRateLimitPerMinute = Number.isInteger(options.ingressRateLimitPerMinute)
+      ? Math.max(1, Math.min(options.ingressRateLimitPerMinute, 60_000)) : 240;
+    this.maxIngressRateSources = Number.isInteger(options.maxIngressRateSources)
+      ? Math.max(1, Math.min(options.maxIngressRateSources, 65_536)) : 4096;
+    this.ingressRates = new Map();
+    this.ingressStats = { accepted: 0, rateLimited: 0, invalidSource: 0 };
     this.seedNodes = Array.isArray(options.seedNodes) ? options.seedNodes.slice() : [];
     this.endpointCandidates = new Map();
     this.endpointCandidateSets = new Map();
@@ -519,14 +525,46 @@ class GalaxyNetwork extends EventEmitter {
     return { sent: true };
   }
 
+  _allowIngress(remote, now = Date.now()) {
+    const address = remote && typeof remote.address === 'string'
+      ? remote.address.replace(/^::ffff:/, '') : '';
+    if (!address || address.length > 64) {
+      this.ingressStats.invalidSource += 1;
+      return false;
+    }
+    let bucket = this.ingressRates.get(address);
+    if (!bucket || now < bucket.startedAt || now - bucket.startedAt >= 60_000) {
+      if (!bucket) {
+        if (this.ingressRates.size >= this.maxIngressRateSources) {
+          for (const [source, entry] of this.ingressRates) {
+            if (now < entry.startedAt || now - entry.startedAt >= 60_000) this.ingressRates.delete(source);
+          }
+          if (this.ingressRates.size >= this.maxIngressRateSources) {
+            this.ingressRates.delete(this.ingressRates.keys().next().value);
+          }
+        }
+      }
+      bucket = { startedAt: now, count: 0 };
+      this.ingressRates.set(address, bucket);
+    }
+    if (bucket.count >= this.ingressRateLimitPerMinute) {
+      this.ingressStats.rateLimited += 1;
+      return false;
+    }
+    bucket.count += 1;
+    this.ingressStats.accepted += 1;
+    return true;
+  }
+
   async _onMessage(message, remote) {
-    if (this.stunClient && this.stunClient.handleDatagram(message, remote)) return;
     if (!this._identityActive()) {
       this.lastError = { code: 'galaxy_net.identity_inactive' };
       this.stop().catch(() => {});
       return;
     }
-    if (message.length > 65507) return;
+    if (!Buffer.isBuffer(message) || message.length > 65507) return;
+    if (!this._allowIngress(remote)) return;
+    if (this.stunClient && this.stunClient.handleDatagram(message, remote)) return;
     let envelope;
     try { envelope = JSON.parse(message.toString('utf8')); } catch (_) { return; }
     if (!envelope || typeof envelope !== 'object') return;
@@ -1152,6 +1190,12 @@ class GalaxyNetwork extends EventEmitter {
       identityStatus: this.identityLifecycle ? this.identityLifecycle.resolve(this.identity.nodeId).status : 'unmanaged',
       address: { host: this.host, publicHost: this.publicHost, port: this.port },
       peers: this.directory.stats(),
+      ingressAdmission: {
+        limitPerSourcePerMinute: this.ingressRateLimitPerMinute,
+        trackedSources: this.ingressRates.size,
+        maxTrackedSources: this.maxIngressRateSources,
+        ...this.ingressStats,
+      },
       discovery: {
         ...this.discoveryStats,
         lan: { enabled: this.lanDiscoveryEnabled, ...this.lanDiscoveryStats,
@@ -1190,6 +1234,7 @@ class GalaxyNetwork extends EventEmitter {
         this.relayForwarder = null;
       }
       if (this.ownsRegistry && this.registry) this.registry.close();
+      this.ingressRates.clear();
       this.state = 'stopped';
       return this.health();
     }
@@ -1208,6 +1253,7 @@ class GalaxyNetwork extends EventEmitter {
     }
     this.pendingHandshakes.clear();
     this.secureChannels.clear();
+    this.ingressRates.clear();
     if (this.relayForwarder) {
       this.relayForwarder.close();
       this.relayForwarder = null;
