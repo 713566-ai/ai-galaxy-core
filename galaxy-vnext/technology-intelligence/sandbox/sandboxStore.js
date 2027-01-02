@@ -108,7 +108,8 @@ class SandboxStore {
 
   get(id) {
     this._ensureLoaded();
-    return this._proposals.get(String(id || '')) || null;
+    const proposal = this._proposals.get(String(id || ''));
+    return proposal ? clone(proposal) : null;
   }
 
   findDuplicate(knowledgeId, targetSubsystem) {
@@ -118,7 +119,7 @@ class SandboxStore {
       if (proposal.knowledgeId === knowledgeId &&
           String(proposal.targetSubsystem || '').toLowerCase() === normTarget &&
           proposal.status !== 'archived' && proposal.status !== 'rejected') {
-        return proposal;
+        return clone(proposal);
       }
     }
     return null;
@@ -142,7 +143,7 @@ class SandboxStore {
     const limit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
       ? Math.min(this.maxProposals, Math.floor(Number(options.limit)))
       : out.length;
-    return out.slice(0, limit);
+    return out.slice(0, limit).map(clone);
   }
 
   save() {
