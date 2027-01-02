@@ -89,5 +89,7 @@
     "state": "open",
     "draft": true,
     "merged": false
-  }
+  },
+  "evidenceCommit": "07046d1a34822f4dbc98022d2b98178ca468c3f4",
+  "checkpointCommit": "4e78b9a1c63d69f5dbfebe8bb0a53698c1550533"
 }
