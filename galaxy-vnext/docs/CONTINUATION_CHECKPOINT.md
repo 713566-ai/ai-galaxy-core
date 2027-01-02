@@ -885,3 +885,33 @@ or `git push` was performed.
   reconcile domain names/IDs against subsystem and feature mappings. Do not
   infer aliases or create missing IDs.
 
+
+
+## DEV-008 R2.5-C — Exact feature contract subsection boundaries
+
+- MasterSpec ingestion now bounds cross-subsystem DNC-01 mapping to the actual
+  DNC-01 level-three subsection, ending at the next level-two/three heading.
+  Later NET mode subsections cannot inherit the DNC-01 classification.
+- Reconciliation preserves the exact contract reference fields: subsystem IDs,
+  contract row lines, level-two heading/line, level-three subsection heading/
+  line, contract kind, document path and digest. The previous normalization
+  discarded this metadata; the allowlisted projection now retains it.
+- Real-source tests validate exact contract table rows and source digests.
+  F-NODE-001..005 are asserted as DNC-01 cross-subsystem contracts. The current
+  canonical specifications do not contain exact feature-level rows for
+  F-NET-001..004; their subsystem-section candidates remain unpromoted. A
+  temporary copy of the canonical documents adds a NET-01 F-NET-001 row to
+  verify that the parser classifies it as NET-specific, not DNC-01.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53290873317
+  on commit `f8ed8795ee72dfc9a8be13c150b0c7178217b811`: SUCCESS. Integrated
+  suite, A1, Stage 5.0-C–F, R2.2, governance model, provider inventory,
+  authorization inventory and syntax check passed. The opt-in public API
+  evidence step was skipped.
+- PR #14 remains open and unmerged. The change does not alter canonical
+  specifications, registries or lifecycle state and does not admit/execute
+  tasks.
+- Next: continue feature-level contract gaps by exact source-backed references;
+  keep F-NET-001..004 and all other unresolved feature rows as visible
+  proposal-only gaps until canonical feature-level contracts exist. Do not
+  fabricate contract rows or infer closure from subsystem-level prose.

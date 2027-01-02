@@ -1,6 +1,8 @@
 # DEV-008 R2.5-C — Exact feature contract section boundaries
 
-**Status:** implementation hardening in progress; CI previously exposed lost contract metadata.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions run `53290873317`, conclusion `success`, tested commit `f8ed8795ee72dfc9a8be13c150b0c7178217b811`.
 
 The MasterSpec ingestor now identifies the exact DNC-01 level-three subsection
 and its next level-two/three heading boundary. Cross-subsystem mapping applies
