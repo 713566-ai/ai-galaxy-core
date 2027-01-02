@@ -214,8 +214,9 @@ class EvaluationEngine {
     if (!Array.isArray(ids) || ids.length === 0) {
       throw err('validation.invalid', 'compareTechnologies requires a non-empty array of IDs');
     }
+    const cappedIds = ids.slice(0, this.evalConfig.maxBatchSize);
     const items = [];
-    for (const id of ids) {
+    for (const id of cappedIds) {
       let ev = this.getEvaluation(id);
       if (!ev || options.reEvaluate) {
         ev = this.evaluateTechnology(id, options);
@@ -226,7 +227,9 @@ class EvaluationEngine {
       (b.overallScore - a.overallScore) || (b.confidence - a.confidence) || a.technologyId.localeCompare(b.technologyId)
     );
     return {
+      requestedCount: ids.length,
       comparedCount: ranked.length,
+      truncated: ids.length > cappedIds.length,
       winnerId: ranked[0].technologyId,
       ranking: ranked.map((ev, idx) => ({
         rank: idx + 1,
