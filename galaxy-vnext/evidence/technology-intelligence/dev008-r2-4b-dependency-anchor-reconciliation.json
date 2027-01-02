@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.4-B",
+  "title": "Exact-ID Roadmap Dependency Anchor Reconciliation and Cycle Detection",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; AMBIGUOUS_ANCHORS_REMAIN_PROPOSAL_ONLY",
+  "recordedAt": "2027-01-02T08:42:50Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "9e7e5cd4ad9acfe6db5bf9d0b975ba31298f8c4a",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53273705702,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273705702",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "dependencyAnchorHandling": {
+      "rawAnchorPreserved": true,
+      "exactCanonicalSubsystemIdsResolved": true,
+      "exactCanonicalMilestoneIdsResolved": true,
+      "unknownIdentifierTokensPreserved": true,
+      "unmatchedDescriptiveTextPreserved": true,
+      "noImplicitDependencyInference": true
+    },
+    "graph": {
+      "workstreamEdges": "from workstream subsystem to exact canonical subsystem IDs found in its dependency anchor",
+      "duplicateWorkstreamRowsDetected": true,
+      "unknownSubsystemRowsDetected": true,
+      "missingWorkstreamRowsDetected": true,
+      "directedCycleDetection": true,
+      "stableCycleIds": true
+    },
+    "gapKinds": [
+      "ROADMAP_DEPENDENCY_ANCHOR_MISSING",
+      "ROADMAP_DEPENDENCY_ANCHOR_UNKNOWN_IDENTIFIERS",
+      "ROADMAP_DEPENDENCY_ANCHOR_UNRESOLVED_TEXT",
+      "ROADMAP_DEPENDENCY_CYCLE",
+      "ROADMAP_WORKSTREAM_DUPLICATE_SUBSYSTEM",
+      "ROADMAP_WORKSTREAM_UNKNOWN_SUBSYSTEM",
+      "ROADMAP_WORKSTREAM_MISSING"
+    ],
+    "authorityBoundary": {
+      "canonicalRoadmapMutation": false,
+      "canonicalDependencyGraphMutation": false,
+      "dependencyAcceptance": false,
+      "milestoneAcceptance": false,
+      "lifecyclePromotion": false,
+      "taskAdmissionOrExecution": false
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "workflowStep": "Run DEV-008 R2.2 control-plane reconciliation regressions",
+    "conclusion": "success",
+    "assertions": [
+      "Exact canonical subsystem IDs in workstream anchors become typed edges.",
+      "Unknown identifier tokens remain explicit unresolved gaps.",
+      "Descriptive text is preserved and not converted into guessed dependencies.",
+      "Synthetic two-node workstream dependency cycle is detected deterministically.",
+      "Missing workstream and unknown workstream subsystem gaps are detected.",
+      "Real canonical roadmap and workstream imports remain readable."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5cExtended": "6/6",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33"
+  },
+  "limitations": [
+    "Dependency anchors containing descriptive terms such as security, subsystem owners or all subsystem contracts remain unresolved text; no expansion into inferred subsystem dependencies is made.",
+    "Roadmap dependency edges are not yet reconciled against the separately typed canonical Dependency Graph.",
+    "No cycle is automatically repaired or removed; cycles remain explicit proposal-only gaps.",
+    "DEV-007 review/acceptance and external governance remain upstream prerequisites."
+  ],
+  "nextPermittedWork": "R2.4-C reconcile roadmap-derived dependency edges against typed canonical Dependency Graph and catalog-derived dependency declarations, preserving each source independently and emitting exact mismatch gaps."
+}
