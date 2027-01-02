@@ -1,6 +1,8 @@
 # DEV-008 R2.5-B — Domain-to-feature traceability regression
 
-**Status:** implementation present; extended regression pending CI.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions run `53289706372`, conclusion `success`, tested commit `f9638df90f0538ed1559fa5b8b833c7768b76a25`.
 
 The reconciler extracts the explicit eighteen-row core domain register,
 keeps `GALAXY-ECON-EXT` separate, matches domain and subsystem IDs by exact
