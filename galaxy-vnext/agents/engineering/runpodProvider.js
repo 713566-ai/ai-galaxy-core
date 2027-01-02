@@ -217,28 +217,47 @@ function createRunPodProvider(options = {}) {
       }
 
       while (status === 'IN_QUEUE' || status === 'IN_PROGRESS') {
-        await waitForPoll(pollIntervalMs, controller.signal);
-        const statusResponse = await fetchImpl(
-          `https://api.runpod.ai/v2/${endpointId}/status/${jobId}`,
-          {
-            method: 'GET',
-            headers: { authorization: `Bearer ${apiKey}` },
-            signal: controller.signal,
-          },
-        );
-        lastHttpStatus = statusResponse.status;
-        payload = await parseJsonResponse(statusResponse, 'status');
-        if (payload.id !== jobId) {
-          throw Object.assign(new Error('RunPod status response job ID mismatch or missing ID'), {
-            code: 'provider.invalid_response',
-          });
+        let pollFailureCount = 0;
+        while (true) {
+          await waitForPoll(
+            pollFailureCount === 0
+              ? pollIntervalMs
+              : Math.min(5000, pollIntervalMs * (2 ** pollFailureCount)),
+            controller.signal,
+          );
+          try {
+            const statusResponse = await fetchImpl(
+              `https://api.runpod.ai/v2/${endpointId}/status/${jobId}`,
+              {
+                method: 'GET',
+                headers: { authorization: `Bearer ${apiKey}` },
+                signal: controller.signal,
+              },
+            );
+            lastHttpStatus = statusResponse.status;
+            payload = await parseJsonResponse(statusResponse, 'status');
+            if (payload.id !== jobId) {
+              throw Object.assign(new Error('RunPod status response job ID mismatch or missing ID'), {
+                code: 'provider.invalid_response',
+              });
+            }
+            if (typeof payload.status !== 'string') {
+              throw Object.assign(new Error('RunPod status response did not contain a job status'), {
+                code: 'provider.invalid_response',
+              });
+            }
+            status = payload.status;
+            break;
+          } catch (error) {
+            const transient = !controller.signal.aborted && (
+              error && (error.status === 429 || error.status >= 500 ||
+                error.code === 'provider.unavailable' || error.code === 'provider.rate_limit' ||
+                error.name === 'TypeError')
+            );
+            if (!transient || pollFailureCount >= 3) throw error;
+            pollFailureCount += 1;
+          }
         }
-        if (typeof payload.status !== 'string') {
-          throw Object.assign(new Error('RunPod status response did not contain a job status'), {
-            code: 'provider.invalid_response',
-          });
-        }
-        status = payload.status;
       }
 
       if (!['COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT'].includes(status)) {
