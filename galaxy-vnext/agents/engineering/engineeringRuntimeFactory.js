@@ -14,7 +14,7 @@ const { createGalaxyInferenceGateway } = require('./galaxyInferenceGateway');
 const { createInternetModelDiscovery } = require('./internetModelDiscovery');
 const { createInternetSourceResearcher } = require('./internetSourceResearcher');
 const { createOllamaProvider, validateLoopbackUrl } = require('./ollamaProvider');
-const { createRunPodProvider } = require('./runpodProvider');
+const { registerRunPodProvider } = require('./runpodProvider');
 const { createOpenCodeCliProviders } = require('./openCodeCliProvider');
 const { createOpenCodeAccountManager } = require('./openCodeAccountManager');
 const { createOpenCodeAgentAdapter, resolveOpenCodeService } = require('./openCodeAgentAdapter');
@@ -553,21 +553,14 @@ async function createEngineeringRuntime(options = {}) {
       serviceLifecycle: ollamaLifecycle,
     }), 100);
     const providerEnv = options.env || process.env;
-    const runpodApiKey = options.runpodApiKey || providerEnv.RUNPOD_API_KEY;
-    const runpodEndpointId = options.runpodEndpointId || providerEnv.RUNPOD_ENDPOINT_ID;
-    const runpodModelId = options.runpodModelId || providerEnv.RUNPOD_MODEL_ID;
-    if (runpodApiKey || runpodEndpointId || runpodModelId) {
-      if (!runpodApiKey || !runpodEndpointId || !runpodModelId) {
-        throw new TypeError('RunPod requires RUNPOD_API_KEY, RUNPOD_ENDPOINT_ID and RUNPOD_MODEL_ID');
-      }
-      providerRouter.register(createRunPodProvider({
-        apiKey: runpodApiKey,
-        endpointId: runpodEndpointId,
-        modelId: runpodModelId,
-        timeoutMs: options.runpodTimeoutMs,
-        fetch: options.runpodFetch,
-      }), Number.isFinite(options.runpodPriority) ? options.runpodPriority : 80);
-    }
+    registerRunPodProvider(providerRouter, {
+      apiKey: options.runpodApiKey || providerEnv.RUNPOD_API_KEY,
+      endpointId: options.runpodEndpointId || providerEnv.RUNPOD_ENDPOINT_ID,
+      modelId: options.runpodModelId || providerEnv.RUNPOD_MODEL_ID,
+      timeoutMs: options.runpodTimeoutMs,
+      fetch: options.runpodFetch,
+      priority: options.runpodPriority,
+    });
     const registeredRouterProviders = new Set(
       providerRouter.status().map((entry) => entry.providerId),
     );
