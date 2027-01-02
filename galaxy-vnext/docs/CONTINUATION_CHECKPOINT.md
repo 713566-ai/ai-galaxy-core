@@ -515,3 +515,12 @@ or `git push` was performed.
   restart recovery.
 - This is a mocked provider/gateway/controller failure-path test; it does not
   claim live provider execution or change runtime auto-start policy.
+
+
+## 2027-01-02 — Persisted inference retry backoff
+
+- Added per-task exponential retry backoff for failed provider inference, with configurable base/max delays and conservative defaults (5 seconds / 5 minutes).
+- Persisted retry deadline, failure count and bounded last-error details in scheduler state; a restarted scheduler respects the same deadline.
+- While a task is in retry wait, neither another provider request nor an engineering controller step is issued.
+- Successful inference clears retry state. Regression coverage exercises quota failure, restart recovery, early retry suppression and successful retry after the deadline using a deterministic injected clock.
+- Provider retry behavior is tested with a controlled fake gateway; no live provider endpoint or paid inference is claimed.
