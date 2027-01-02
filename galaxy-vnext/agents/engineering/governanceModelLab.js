@@ -152,22 +152,31 @@ function analyzeBallotScenario(input) {
   }), 'reviewer IDs');
   const reviewerSeatIds = new Set(reviewers.map((reviewer) => reviewer.seatId));
   const reviewerOverlap = activeVoters.some((seat) => reviewerSeatIds.has(seat.seatId));
+  const reviewerSeatsEligible = reviewers.every((reviewer) => {
+    const seat = input.seats.find((item) => item.seatId === reviewer.seatId);
+    return seat && seat.state === 'ACTIVE' && seat.vote === null;
+  });
   const reviewerDomains = new Set(reviewers.filter((reviewer) => {
     const seat = input.seats.find((item) => item.seatId === reviewer.seatId);
     return seat && seat.independenceEvidence === 'VERIFIED' &&
       typeof seat.domainId === 'string' && seat.domainId.trim();
   }).map((reviewer) => uf.root(reviewer.seatId)));
   const proposalRoles = input.proposalRoles || {};
+  requireObject(proposalRoles, 'proposalRoles');
+  const evidenceProducerSeatIds = proposalRoles.evidenceProducerSeatIds || [];
+  const implementerSeatIds = proposalRoles.implementerControlSeatIds || [];
+  if (!Array.isArray(evidenceProducerSeatIds) || !Array.isArray(implementerSeatIds)) {
+    throw new TypeError('proposal role seat lists must be arrays');
+  }
+  unique(evidenceProducerSeatIds, 'evidence producer seat IDs');
+  unique(implementerSeatIds, 'implementer control seat IDs');
   const roleSeatIds = [
     proposalRoles.authorSeatId,
     proposalRoles.executorSeatId,
-    ...(proposalRoles.evidenceProducerSeatIds || []),
+    ...evidenceProducerSeatIds,
   ].filter(Boolean);
-  const implementerSeatIds = proposalRoles.implementerControlSeatIds || [];
   if (![...roleSeatIds, ...implementerSeatIds].every((id) =>
-    typeof id === 'string' && input.seats.some((seat) => seat.seatId === id)) ||
-      !Array.isArray(proposalRoles.evidenceProducerSeatIds || []) ||
-      !Array.isArray(implementerSeatIds)) {
+    typeof id === 'string' && input.seats.some((seat) => seat.seatId === id))) {
     throw new TypeError('proposalRoles must reference known seat IDs');
   }
   const controllerOf = (seatId) => {
@@ -191,7 +200,7 @@ function analyzeBallotScenario(input) {
   const reviewersQualified = reviewers.length >= policy.reviewerCount &&
     reviewerDomains.size >= policy.reviewerDomainFloor && !reviewerOverlap &&
     reviewerControllerUnique && !reviewerRoleControllerOverlap &&
-    (policy.reviewerCount === 0 || blindFirstPass) &&
+    reviewerSeatsEligible && (policy.reviewerCount === 0 || blindFirstPass) &&
     !(policy.strategic === true && reviewerImplementerDomainOverlap);
 
   const checks = {
