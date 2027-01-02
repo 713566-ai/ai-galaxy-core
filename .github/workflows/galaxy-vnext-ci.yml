@@ -73,6 +73,9 @@ jobs:
       - name: Run DEV-008 R2.2 control-plane reconciliation regressions
         working-directory: galaxy-vnext
         run: npm run test:engineering-r2-2
+      - name: Run non-authoritative synthetic governance model regressions
+        working-directory: galaxy-vnext
+        run: npm run test:governance-model-lab
       - name: Syntax-check opt-in live CI verifier
         working-directory: galaxy-vnext
         run: node --check tests/engineering-public-github-actions-live.js
