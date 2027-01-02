@@ -1074,6 +1074,12 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
           featureId: feature.featureId,
           lifecycleState: feature.lifecycleState,
           mappingStatus: feature.mappingStatus,
+          implementationEvidenceState: feature.implementationEvidenceState,
+          implementationEvidenceReason: feature.implementationEvidenceReason,
+          evidenceArtifactCandidates: feature.explicitEvidenceArtifactCandidates.map((candidate) => ({
+            artifactPath: candidate.artifactPath,
+            artifactDigest: candidate.artifactDigest || null,
+          })),
           featureRegistrySource: sourceRef(feature.registrySource),
           subsystemContractSources: feature.specificationSources
             .filter((reference) => reference.subsystemIds.includes(domain.id))
@@ -1178,6 +1184,12 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
           featureId: feature.featureId,
           lifecycleState: feature.lifecycleState,
           mappingStatus: feature.mappingStatus,
+          implementationEvidenceState: feature.implementationEvidenceState,
+          implementationEvidenceReason: feature.implementationEvidenceReason,
+          evidenceArtifactCandidates: feature.explicitEvidenceArtifactCandidates.map((candidate) => ({
+            artifactPath: candidate.artifactPath,
+            artifactDigest: candidate.artifactDigest || null,
+          })),
           featureRegistrySource: sourceRef(feature.registrySource),
           subsystemContractSources: feature.specificationSources
             .filter((reference) => reference.subsystemIds.includes(item.id))

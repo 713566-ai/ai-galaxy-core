@@ -869,6 +869,13 @@ for (const domain of realReport.domainCoverage.domains) {
     `domain ${domain.domainId} feature IDs and provenance records must agree`);
   for (const feature of domain.mappedFeatures) {
     realDomainFeatureIds.push(feature.featureId);
+    assert.ok(['ESTABLISHED', 'NOT_ESTABLISHED'].includes(feature.implementationEvidenceState),
+      `feature ${feature.featureId} must expose an explicit implementation evidence state`);
+    assert.ok(Array.isArray(feature.evidenceArtifactCandidates));
+    assert.ok(feature.evidenceArtifactCandidates.every((candidate) =>
+      typeof candidate.artifactPath === 'string' && candidate.artifactPath.length > 0 &&
+      (candidate.artifactDigest === null || /^[a-f0-9]{64}$/.test(candidate.artifactDigest))),
+    `feature ${feature.featureId} evidence candidates must retain bounded artifact provenance`);
     assert.ok(feature.featureRegistrySource &&
       feature.featureRegistrySource.document === 'docs/FEATURE_REGISTRY.md' &&
       Number.isSafeInteger(feature.featureRegistrySource.line) &&
