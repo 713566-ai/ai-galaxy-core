@@ -74,6 +74,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install Galaxy VNext dependencies
+        working-directory: galaxy-vnext
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - name: Run canonical Galaxy VNext regression suite
         working-directory: galaxy-vnext
         run: npm test
