@@ -1,6 +1,6 @@
 # DEV-008 R2.6-F — Visual dependency graph node provenance
 
-**Status:** implementation and regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED. GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300710595 on commit `8ef38912e47d1548a9cf33a6bb4adb508fb1544c` completed successfully.
 
 The canonical dependency graph currently includes visual topology statements
 rather than a complete typed edge list. The ingestor now records each known
