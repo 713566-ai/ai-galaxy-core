@@ -563,7 +563,7 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
     'META-EVOL': ['meta evolution'],
     'SELF-DEV': ['self-development', 'self-dev'],
     PLATFORM: ['platform', 'platform runtime'],
-    'SHARED-INFRA': ['shared infrastructure', 'shared security', 'shared identity/security', 'security'],
+    'SHARED-INFRA': ['shared infrastructure', 'shared security', 'shared identity/security'],
     'GALAXY-ECON-EXT': ['external economy', 'external economic activity'],
   };
   for (const row of subsystemRows) {
