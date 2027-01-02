@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.verification-suite-approval-proposal.v1",
-  "timestamp": "2027-01-02T01:09:03Z",
+  "timestamp": "2027-01-02T01:53:57Z",
   "status": "PROPOSAL_ONLY_NOT_APPROVED",
   "proposedSuites": [
     {
@@ -25,7 +25,9 @@
       "currentResult": {
         "exitCode": 0,
         "assertionCalls": 12,
-        "status": "passed"
+        "status": "passed",
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+        "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455"
       },
       "limitations": [
         "Synthetic provider response",
@@ -113,7 +115,9 @@
       "currentResult": {
         "exitCode": 0,
         "assertionCalls": 15,
-        "status": "passed"
+        "status": "passed",
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+        "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455"
       }
     },
     {
@@ -144,7 +148,8 @@
         "sourceExtractionTableCases": 8,
         "lifecycleRejectionScenarios": 2,
         "status": "passed",
-        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840"
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+        "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455"
       },
       "limitations": [
         "Synthetic provider source",
@@ -160,7 +165,21 @@
     "newEvidence": "After adding canonicalStateRoot output/registry assertions, focused run passed with 43 assertion calls: evidence/targeted-closure/test-output/instrumented/engineering-runtime-factory-post-canonical-root.log",
     "approvalGap": "Отдельный approval record для изменения test file не найден; это не блокирует локальный запуск, но не является новым governance approval."
   },
-  "proposalBoundary": "This file is a proposal only. APPROVED_SUITES remains unchanged, suite IDs are not activated, and no governance approval was created. The new CI run is execution evidence, not approval.",
+  "proposalBoundary": "This file remains a proposal only. APPROVED_SUITES remains unchanged, suite IDs are not activated, and no governance approval was created. CI execution evidence is not approval.",
   "requiredApprover": "Внешне учреждённый governance authority или уполномоченный им operator/security committee с проверяемым identity/authority record.",
-  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED"
+  "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED",
+  "latestCiEvidence": {
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+    "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22",
+    "integratedSuite": "121/121",
+    "targetedA1": "5/5 scripts",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33",
+    "note": "Execution evidence only; no suite approval or registration was created."
+  }
 }
