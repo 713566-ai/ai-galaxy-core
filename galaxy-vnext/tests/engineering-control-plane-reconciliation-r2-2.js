@@ -106,7 +106,7 @@ const architecture = {
     {
       id: 'DEV-009',
       objective: 'Execution layer',
-      prerequisites: 'DEV-008',
+      prerequisites: 'DEV-010',
       deliverables: 'Executor',
       acceptanceCriteria: 'Governed acceptance',
       blockers: 'DEV-008 acceptance',
@@ -219,6 +219,10 @@ assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
 assert.equal(first.summary.roadmapMilestonePrerequisiteMismatchCount, 1);
 assert.equal(first.summary.roadmapMilestonePrerequisiteUnresolvedCount, 0);
 assert.equal(first.summary.roadmapMilestonePrerequisiteEdgeCount, 2);
+assert.equal(first.summary.roadmapMilestonePrerequisiteCycleCount, 1);
+assert.equal(first.roadmap.milestonePrerequisiteCycles.length, 1);
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'ROADMAP_MILESTONE_PREREQUISITE_CYCLE'));
 assert.equal(first.roadmap.milestonePrerequisiteReconciliation.find((item) =>
   item.milestoneId === 'DEV-010').status, 'PREREQUISITE_MISMATCH');
 assert.ok(first.gaps.some((item) =>
