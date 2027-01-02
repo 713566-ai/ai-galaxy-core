@@ -71,6 +71,10 @@ async function main() {
   });
   assert.equal(registered.id, 'runpod');
   assert.equal(registrationRouter.status()[0].providerId, 'runpod');
+  await registrationRouter.discover();
+  const registeredCandidates = registrationRouter.candidates(['completion']);
+  assert.equal(registeredCandidates.some((candidate) =>
+    candidate.providerId === 'runpod' && candidate.modelId === 'galaxy-model'), true);
 
   assert.throws(() => createRunPodProvider({ endpointId: 'valid', apiKey: 'secret', modelId: 'm', timeoutMs: 10 }), /timeoutMs/);
   console.log('RunPod provider: ok (mocked HTTP; no paid endpoint invoked)');
