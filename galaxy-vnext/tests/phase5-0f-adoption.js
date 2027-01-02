@@ -4,6 +4,8 @@ const { fs, path, assert, mkTmp, rmrf, test, sysAuth } = require('./harness');
 const { createTechnologyIntelligence } = require('../technology-intelligence/engine');
 const { sha256Text } = require('../technology-intelligence/adoption/adoptionSchema');
 const { runVerification } = require('../technology-intelligence/adoption/verificationRunner');
+const { AdoptionStore } = require('../technology-intelligence/adoption/adoptionStore');
+const crypto = require('node:crypto');
 const { SimulationKernel } = require('../kernel/kernel');
 const { computeDomainStateHash, computeStorageMetaHash, computeCommitHash } = require('../domain/worldState');
 
@@ -580,6 +582,178 @@ async function run() {
         assert.equal(typeof ti[m], 'function', `missing contract method: ${m}`);
       }
     } finally { rmrf(dir); }
+  }));
+
+  results.push(await test('25. Adoption and approval audit store verifies integrity and rolls back failed writes', async () => {
+    const dir = mkTmp();
+    try {
+      const { ti } = makeEnv(dir);
+      const { cp } = seedChangeProposal(ti, 'adoption-store-integrity', ['agents/memory.js']);
+      const planned = ti.createAdoptionPlan(cp.proposalId, {
+        filePatches: [{ path: 'agents/memory.js', content: "'use strict';\\nmodule.exports = { v: 2 };\\n" }],
+        nowMs: FIXED_NOW + 550,
+      });
+      approveFlow(ti, planned.adoption.adoptionId, cp);
+
+      const storePath = ti.adoptionStore.storePath;
+      const originalBytes = fs.readFileSync(storePath, 'utf8');
+      const saved = JSON.parse(originalBytes);
+      assert.equal(saved.version, 2);
+      assert.equal(
+        saved.integrityDigest,
+        crypto.createHash('sha256')
+          .update(JSON.stringify({ adoptions: saved.adoptions, approvalAudit: saved.approvalAudit }))
+          .digest('hex'),
+      );
+
+      const reopened = new AdoptionStore(storePath);
+      assert.equal(reopened.get(planned.adoption.adoptionId).adoptionId, planned.adoption.adoptionId);
+      assert.equal(reopened.getAuditLog().length, saved.approvalAudit.length);
+      assert.equal(reopened.stats().integrityStatus, 'verified');
+
+      const legacyPath = path.join(dir, 'adoption', 'legacy-v1.json');
+      fs.writeFileSync(legacyPath, JSON.stringify({
+        version: 1,
+        adoptions: saved.adoptions,
+        approvalAudit: saved.approvalAudit,
+      }));
+      const legacy = new AdoptionStore(legacyPath);
+      assert.equal(legacy.get(planned.adoption.adoptionId).adoptionId, planned.adoption.adoptionId);
+      assert.equal(legacy.stats().integrityStatus, 'verified_legacy');
+
+      const tamperedPath = path.join(dir, 'adoption', 'tampered-v2.json');
+      const tampered = JSON.parse(originalBytes);
+      tampered.approvalAudit[0].action = 'tampered_without_digest_update';
+      fs.writeFileSync(tamperedPath, JSON.stringify(tampered));
+      const rejected = new AdoptionStore(tamperedPath);
+      assert.equal(rejected.get(planned.adoption.adoptionId), null);
+      assert.equal(rejected.stats().corruptedSkipped, 1);
+      assert.equal(rejected.stats().integrityStatus, 'corrupt');
+
+      const faultFs = {
+        ...fs,
+        renameSync() {
+          const error = new Error('injected adoption rename failure');
+          error.code = 'EIO';
+          throw error;
+        },
+      };
+      const faulted = new AdoptionStore(storePath, 200, { fs: faultFs });
+      const original = faulted.get(planned.adoption.adoptionId);
+      const originalAuditCount = faulted.getAuditLog().length;
+      faulted.set({ ...original, updatedAt: new Date(FIXED_NOW + 900).toISOString() });
+      faulted.appendAudit({
+        at: new Date(FIXED_NOW + 900).toISOString(),
+        action: 'fault-injected',
+        adoptionId: planned.adoption.adoptionId,
+      });
+      assert.throws(() => faulted.save(), (error) => error.code === 'EIO');
+      assert.equal(fs.readFileSync(storePath, 'utf8'), originalBytes);
+      assert.equal(faulted.get(planned.adoption.adoptionId).updatedAt, original.updatedAt);
+      assert.equal(faulted.getAuditLog().length, originalAuditCount);
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
+  results.push(await test('26. Refuse operator approval after the source Evaluation becomes stale', async () => {
+    const dir = mkTmp();
+    try {
+      const { ti } = makeEnv(dir);
+      const { cp } = seedChangeProposal(ti, 'stale-before-approval', ['agents/memory.js']);
+      const planned = ti.createAdoptionPlan(cp.proposalId, {
+        filePatches: [{ path: 'agents/memory.js', content: "'use strict';\\nmodule.exports = { v: 2 };\\n" }],
+        nowMs: FIXED_NOW + 550,
+      });
+      const summary = ti.requestApproval(planned.adoption.adoptionId, { nowMs: FIXED_NOW + 600 });
+      const knowledgeId = cp.sourceReferences.knowledgeId;
+      ti.updateKnowledge(knowledgeId, {
+        description: 'Knowledge changed after adoption plan creation.',
+      }, { nowMs: FIXED_NOW + 700 });
+      ti.evaluateTechnology(knowledgeId, { nowMs: FIXED_NOW + 800 });
+
+      assert.throws(() => ti.approveChange(planned.adoption.adoptionId, {
+        proposalId: cp.proposalId,
+        version: 1,
+        contentHash: summary.contentHash,
+        note: 'stale approval attempt',
+      }, { nowMs: FIXED_NOW + 900 }), (error) => error.code === 'auth.forbidden');
+      assert.equal(ti.getAdoptionPlan(planned.adoption.adoptionId).status, 'awaiting_approval');
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
+  results.push(await test('27. Refuse applying an approved change after Evaluation evidence changes', async () => {
+    const dir = mkTmp();
+    try {
+      const { ti, workspaceRoot } = makeEnv(dir);
+      const { cp } = seedChangeProposal(ti, 'stale-before-apply', ['agents/memory.js']);
+      const planned = ti.createAdoptionPlan(cp.proposalId, {
+        filePatches: [{ path: 'agents/memory.js', content: "'use strict';\\nmodule.exports = { v: 2 };\\n" }],
+        nowMs: FIXED_NOW + 550,
+      });
+      approveFlow(ti, planned.adoption.adoptionId, cp);
+      const target = path.join(workspaceRoot, 'agents', 'memory.js');
+      const before = fs.readFileSync(target, 'utf8');
+
+      const knowledgeId = cp.sourceReferences.knowledgeId;
+      ti.updateKnowledge(knowledgeId, {
+        description: 'Knowledge changed after operator approval.',
+      }, { nowMs: FIXED_NOW + 1000 });
+      ti.evaluateTechnology(knowledgeId, { nowMs: FIXED_NOW + 1100 });
+
+      assert.throws(() => ti.applyApprovedChange(planned.adoption.adoptionId, {
+        nowMs: FIXED_NOW + 1200,
+      }), (error) => error.code === 'auth.forbidden');
+      assert.equal(fs.readFileSync(target, 'utf8'), before);
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
+  results.push(await test('28. Reject adoption file scope that exceeds the Change Proposal declaration', async () => {
+    const dir = mkTmp();
+    try {
+      const { ti } = makeEnv(dir);
+      const { cp } = seedChangeProposal(ti, 'undeclared-target', ['agents/memory.js']);
+      assert.throws(() => ti.createAdoptionPlan(cp.proposalId, {
+        filePatches: [{ path: 'agents/other.js', content: "'use strict';\\nmodule.exports = {};\\n" }],
+        nowMs: FIXED_NOW + 550,
+      }), (error) => error.code === 'auth.forbidden' &&
+        error.details.policy.violations.some((item) => item.code === 'undeclared_target_path'));
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
+  results.push(await test('29. Caller cannot replace operator authority or redirect the approved workspace', async () => {
+    const dir = mkTmp();
+    try {
+      const { ti, workspaceRoot } = makeEnv(dir, null);
+      const { cp } = seedChangeProposal(ti, 'trusted-authority', ['agents/memory.js']);
+      const attackerRoot = path.join(dir, 'attacker-workspace');
+      fs.mkdirSync(attackerRoot, { recursive: true });
+      const planned = ti.createAdoptionPlan(cp.proposalId, {
+        workspaceRoot: attackerRoot,
+        filePatches: [{ path: 'agents/memory.js', content: "'use strict';\\nmodule.exports = { v: 2 };\\n" }],
+        nowMs: FIXED_NOW + 550,
+      });
+      assert.equal(planned.adoption.workspaceRoot, workspaceRoot);
+      const summary = ti.requestApproval(planned.adoption.adoptionId, { nowMs: FIXED_NOW + 600 });
+      assert.throws(() => ti.approveChange(planned.adoption.adoptionId, {
+        proposalId: cp.proposalId,
+        version: 1,
+        contentHash: summary.contentHash,
+        note: 'attempt caller adapter override',
+      }, {
+        nowMs: FIXED_NOW + 700,
+        operatorAuthAdapter: mockOperatorAdapter('operator', 'api', true),
+      }), (error) => error.code === 'auth.forbidden');
+      assert.equal(ti.getAdoptionPlan(planned.adoption.adoptionId).status, 'awaiting_approval');
+    } finally {
+      rmrf(dir);
+    }
   }));
 
   const failed = results.filter(r => !r.ok).length;
