@@ -174,6 +174,7 @@ async function main() {
     });
     try {
       const integratedFactory = createAgentFactory({
+        registryPath: path.join(stateRoot, 'agent-registry.json'),
         swarmIntelligence: createSwarmIntelligence(),
       });
       const teamTaskBridge = runtime.bindAgentFactory(integratedFactory);
@@ -182,6 +183,7 @@ async function main() {
       assert.strictEqual(runtime.bindAgentFactory(integratedFactory), teamTaskBridge,
         'runtime binding is idempotent for the same canonical Agent Factory');
       assert.throws(() => runtime.bindAgentFactory(createAgentFactory({
+        registryPath: path.join(stateRoot, 'conflict-agent-registry.json'),
         swarmIntelligence: createSwarmIntelligence(),
       })), (error) => error.code === 'engineering.agent_factory_binding_conflict');
       assert.throws(() => runtime.bindAgentFactory(null), TypeError);
