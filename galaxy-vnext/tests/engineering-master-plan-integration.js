@@ -334,13 +334,23 @@ async function main() {
   assert.equal(storedProposal.specificationVersion, state.specificationVersion);
   assert.equal(storedProposal.sourceSnapshotDigest,
     sha256(stableStringify(state.sourceDocuments)));
-  assert.deepEqual(storedProposal.sourceDocumentDigests, []);
+  assert.deepEqual(storedProposal.sourceDocumentDigests,
+    [featureGap.evidence[0].digest]);
+  const nextGapBody = {
+    ...featureGapBody,
+    id: 'feature-contract:F-CORE-001:rev2',
+    reason: 'The feature contract remains unmapped after the latest source reconciliation.',
+  };
+  const nextGap = {
+    ...nextGapBody,
+    gapDigest: sha256(stableStringify(nextGapBody)),
+  };
   const nextProposalCore = {
     ...proposalCore,
-    sourceGapId: 'feature-contract:F-CORE-002',
-    sourceGapDigest: 'd'.repeat(64),
-    subjectId: 'F-CORE-002',
-    title: 'Resolve FEATURE_CONTRACT_TRACEABILITY: F-CORE-002',
+    sourceGapId: nextGap.id,
+    sourceGapDigest: nextGap.gapDigest,
+    rationale: nextGap.reason,
+    title: 'Resolve FEATURE_CONTRACT_TRACEABILITY: F-CORE-001 (reconciled revision)',
   };
   const nextProposal = {
     ...nextProposalCore,
@@ -354,6 +364,7 @@ async function main() {
     schemaVersion: 1,
     specificationVersion: state.specificationVersion,
     sourceDocuments: state.sourceDocuments,
+    gaps: [nextGap],
     taskProposals: [nextProposal],
   };
   const nextReport = {
