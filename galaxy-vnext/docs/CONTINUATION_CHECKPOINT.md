@@ -538,3 +538,15 @@ or `git push` was performed.
 - Engineering Controller now accepts an optional expected task ID and returns `TASK_SELECTION_MISMATCH` before any step/worker side effect if its priority selector chooses a different task.
 - Autonomous Provider Scheduler passes the inferred task ID into the controller, records selection mismatches as errors without claiming completion, and stops processing the cycle on inference failure or retry wait. This prevents a later task's successful inference from accidentally advancing an earlier failed task.
 - Added regressions proving mismatched controller selection does not increment the step count or dispatch a worker, and scheduler passes the expected task identity.
+
+
+## 2027-01-02 — RunPod async job lifecycle and execution fencing
+
+- Replaced the RunPod `/runsync`-only path with `POST /run` and bounded `GET /status/{jobId}` polling. Terminal `COMPLETED`, `FAILED`, `CANCELLED`, and `TIMED_OUT` states are handled explicitly.
+- Caller aborts and local/provider-router timeouts attempt `POST /cancel/{jobId}` with a separate bounded cancellation deadline. Provider Router now waits a bounded abort-cleanup grace period so cancellation details are not discarded by its own timeout race.
+- Backend job IDs/statuses are retained in provider history and the durable inference result store. They are provenance only: RunPod status responses are not signed ENG-010 evidence, so the adapter remains LIMITED for unattended lifecycle claims.
+- Added runtime options `runpodPollIntervalMs` and `runpodCancelTimeoutMs`, plus mocked runtime-factory coverage. Tests exercise queued→completed, failed status, invalid job IDs, oversized responses, timeout/cancellation and durable job provenance; no paid endpoint was invoked.
+- Autonomous Provider Scheduler persists exponential retry backoff and passes expected task identity to Engineering Controller. Controller refuses a task-selection mismatch before worker dispatch and exposes ordered `listReadyTasks()`.
+- Fixed admission rejection while a task is still READY: it now transitions to FAILED with the admission reason instead of remaining silently READY. Added the controller test to the canonical `npm test` script.
+- Added per-ref workflow concurrency cancellation and included the controller regression in CI path filters.
+- RunPod account inspection found no configured private endpoints. The public catalog currently lists Qwen3 32B AWQ at $10/1M tokens; no public endpoint request or paid provisioning was authorized. See https://docs.runpod.io/model-apis/models/qwen3-32b.
