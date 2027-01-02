@@ -415,6 +415,11 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
             addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
               'A visual graph node does not resolve to an exact canonical subsystem ID.');
           }
+        } else if (/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*(?:→|↔)/.test(declaration)) {
+          const sourceId = declaration.match(/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*(?:→|↔)/)[1];
+          if (known.has(sourceId)) entries.add(sourceId);
+          addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
+            'A freeform arrow identifies a graph entry but does not establish a typed dependency edge.');
         } else if (/[├└│]|→|↔/.test(declaration)) {
           addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
             'Graph prose or visual structure does not explicitly establish a canonical subsystem node.');
