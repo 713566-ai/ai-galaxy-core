@@ -151,14 +151,48 @@ function analyzeBallotScenario(input) {
     return reviewer.reviewerId;
   }), 'reviewer IDs');
   const reviewerSeatIds = new Set(reviewers.map((reviewer) => reviewer.seatId));
-  const reviewerOverlap = yesVoters.some((seat) => reviewerSeatIds.has(seat.seatId));
+  const reviewerOverlap = activeVoters.some((seat) => reviewerSeatIds.has(seat.seatId));
   const reviewerDomains = new Set(reviewers.filter((reviewer) => {
     const seat = input.seats.find((item) => item.seatId === reviewer.seatId);
     return seat && seat.independenceEvidence === 'VERIFIED' &&
       typeof seat.domainId === 'string' && seat.domainId.trim();
   }).map((reviewer) => uf.root(reviewer.seatId)));
+  const proposalRoles = input.proposalRoles || {};
+  const roleSeatIds = [
+    proposalRoles.authorSeatId,
+    proposalRoles.executorSeatId,
+    ...(proposalRoles.evidenceProducerSeatIds || []),
+  ].filter(Boolean);
+  const implementerSeatIds = proposalRoles.implementerControlSeatIds || [];
+  if (![...roleSeatIds, ...implementerSeatIds].every((id) =>
+    typeof id === 'string' && input.seats.some((seat) => seat.seatId === id)) ||
+      !Array.isArray(proposalRoles.evidenceProducerSeatIds || []) ||
+      !Array.isArray(implementerSeatIds)) {
+    throw new TypeError('proposalRoles must reference known seat IDs');
+  }
+  const controllerOf = (seatId) => {
+    const seat = input.seats.find((item) => item.seatId === seatId);
+    return seat && typeof seat.controllerId === 'string' && seat.controllerId.trim()
+      ? seat.controllerId : null;
+  };
+  const reviewerControllers = reviewers.map((reviewer) => controllerOf(reviewer.seatId));
+  const roleControllers = roleSeatIds.map(controllerOf);
+  const unknownReviewerController = reviewerControllers.some((id) => id === null);
+  const reviewerControllerSet = new Set(reviewerControllers.filter(Boolean));
+  const reviewerControllerUnique = reviewerControllerSet.size === reviewers.length &&
+    !unknownReviewerController;
+  const reviewerRoleControllerOverlap = reviewerControllers.some((controller) =>
+    controller === null || roleControllers.some((roleController) =>
+      roleController === null || controller === roleController));
+  const blindFirstPass = reviewers.some((reviewer) => reviewer.blindFirstPass === true);
+  const implementerDomains = new Set(implementerSeatIds.map((id) => uf.root(id)));
+  const reviewerImplementerDomainOverlap = reviewers.some((reviewer) =>
+    implementerDomains.has(uf.root(reviewer.seatId)));
   const reviewersQualified = reviewers.length >= policy.reviewerCount &&
-    reviewerDomains.size >= policy.reviewerDomainFloor && !reviewerOverlap;
+    reviewerDomains.size >= policy.reviewerDomainFloor && !reviewerOverlap &&
+    reviewerControllerUnique && !reviewerRoleControllerOverlap &&
+    (policy.reviewerCount === 0 || blindFirstPass) &&
+    !(policy.strategic === true && reviewerImplementerDomainOverlap);
 
   const checks = {
     fixedDenominatorPreserved: policy.fixedDenominator === input.seats.length,
