@@ -357,7 +357,7 @@ async function main() {
   assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 2);
 
   const again = engine.refresh();
-  assert.equal(again.reconciliationProposalInbox.length, 1,
+  assert.equal(again.reconciliationProposalInbox.length, 2,
     'proposal-only inbox must survive canonical refresh');
   assert.equal(again.nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
