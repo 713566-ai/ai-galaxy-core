@@ -336,6 +336,38 @@ assert.ok(first.taskProposals.every((item) =>
 assert.ok(first.taskProposals.every((item) =>
   item.status === 'PROPOSAL_ONLY' && item.admissionState === 'NOT_ADMITTED' &&
   item.executionState === 'NOT_EXECUTED' && item.lifecyclePromotion === false));
+assert.ok(first.taskProposals.every((item) =>
+  ['EXACT_CANONICAL_ROADMAP_LINK', 'CANONICAL_TARGET_WITHOUT_WORKSTREAM',
+    'NO_EXACT_CANONICAL_ROADMAP_TARGET'].includes(item.roadmapTrace.status) &&
+  item.roadmapTrace.inferencePolicy ===
+    'EXACT_CANONICAL_IDS_ONLY_NO_DESCRIPTIVE_TEXT_EDGE_INFERENCE' &&
+  /^[a-f0-9]{64}$/.test(item.roadmapTrace.traceDigest)),
+'Every proposal must carry a deterministic, policy-bounded roadmap trace.');
+assert.equal(first.summary.taskProposalRoadmapLinkedCount +
+  first.summary.taskProposalCanonicalTargetWithoutWorkstreamCount +
+  first.summary.taskProposalRoadmapUnlinkedCount, first.taskProposals.length,
+'roadmap-link summary must account for every proposal exactly once');
+const featureContractProposal = first.taskProposals.find((item) =>
+  item.kind === 'FEATURE_CONTRACT_TRACEABILITY' && item.subjectId === 'F-CORE-001');
+assert.ok(featureContractProposal);
+assert.deepEqual(featureContractProposal.roadmapTrace.subsystemIds, ['GAL-CORE']);
+assert.equal(featureContractProposal.roadmapTrace.status, 'EXACT_CANONICAL_ROADMAP_LINK');
+assert.ok(featureContractProposal.roadmapTrace.workstreams.some((item) =>
+  item.subsystemId === 'GAL-CORE' &&
+  item.source.document === 'docs/DEVELOPMENT_ROADMAP.md' &&
+  item.source.line === 22));
+assert.ok(featureContractProposal.roadmapTrace.subsystemDependencyEdges.some((item) =>
+  item.from === 'GAL-CORE' && item.to === 'GAL-NET' &&
+  item.source.document === 'docs/DEVELOPMENT_ROADMAP.md'));
+const milestoneProposal = first.taskProposals.find((item) =>
+  item.subjectId === 'DEV-009' && item.roadmapTrace.milestoneIds.includes('DEV-009'));
+assert.ok(milestoneProposal,
+  'milestone-scoped gaps must link to the exact canonical milestone ID');
+assert.equal(milestoneProposal.roadmapTrace.status, 'EXACT_CANONICAL_ROADMAP_LINK');
+assert.ok(first.taskProposals.every((item) =>
+  item.status === 'PROPOSAL_ONLY' && item.admissionState === 'NOT_ADMITTED' &&
+  item.executionState === 'NOT_EXECUTED' && item.lifecyclePromotion === false),
+'roadmap linking must not admit, execute, or promote a task proposal');
 assert.equal(first.summary.featureCount, 2);
 assert.equal(first.summary.mappedFeatureCount, 2);
 assert.equal(first.summary.unmappedFeatureCount, 0);
