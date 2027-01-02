@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const path = require('path');
 
 const ADOPTION_STATUSES = Object.freeze([
   'proposed',
@@ -47,10 +48,12 @@ function sha256Text(text) {
   return crypto.createHash('sha256').update(String(text || ''), 'utf8').digest('hex');
 }
 
-function computeProposalContentHash(proposalId, version, filesManifest = [], filePatches = []) {
+function computeProposalContentHash(proposalId, version, filesManifest = [], filePatches = [], workspaceRoot = null) {
   const canonical = JSON.stringify({
     proposalId,
     version,
+    workspaceRoot: typeof workspaceRoot === 'string' && workspaceRoot
+      ? path.resolve(workspaceRoot) : null,
     files: [...filesManifest].sort(),
     patches: [...filePatches]
       .map(p => ({ path: p.path, contentHash: sha256Text(p.content || ''), expectedBaseHash: p.expectedBaseHash || null }))
