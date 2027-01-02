@@ -451,22 +451,25 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
   const documentedAliases = {
     'GAL-CORE': ['core', 'kernel', 'simulationkernel'],
     'AI-INTEL': ['intelligence'],
-    'AI-PROVIDER': ['ai provider', 'providers'],
-    'AGENT-CIV': ['agent civilization'],
+    'AI-PROVIDER': ['ai provider', 'provider', 'providers'],
+    'AGENT-CIV': ['agent civilization', 'agents'],
     'AGENT-FACTORY': ['agent factory'],
     UNIVERSE: ['universe'],
     'GAME-FACTORY': ['game factory'],
-    'PRODUCT-FACTORY': ['product factory'],
+    'PRODUCT-FACTORY': ['product factory', 'product'],
     ECON: ['economic civilization', 'economy'],
     'FIN-PLATFORM': ['financial platform'],
-    'GAL-NET': ['galaxy network'],
+    'GAL-NET': ['galaxy network', 'network'],
     'HUMAN-AI': ['human ecosystem'],
     'TECH-INTEL': ['technology intelligence', 'ti'],
     SWARM: ['swarm'],
     'META-EVOL': ['meta evolution'],
     'SELF-DEV': ['self-development', 'self-dev'],
     PLATFORM: ['platform'],
-    'SHARED-INFRA': ['shared infrastructure', 'shared security', 'shared identity/security'],
+    'SHARED-INFRA': [
+      'shared infrastructure', 'shared security', 'shared identity security',
+      'shared identity', 'security',
+    ],
     'GALAXY-ECON-EXT': ['external economy', 'external economic activity'],
   };
   for (const row of subsystemRows) {
@@ -479,45 +482,96 @@ function parseCatalogDependencies(text, ownerId, subsystemRows, sourceRef) {
     }
   }
   const negative = [];
-  let residual = text;
-  for (const [phrase, ids] of Array.from(byName.entries()).sort((a, b) => b[0].length - a[0].length)) {
-    const escaped = phrase.split(/\s+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s_-]+');
+  let residual = String(text || '');
+  const aliases = Array.from(byName.entries()).sort((a, b) =>
+    b[0].length - a[0].length || a[0].localeCompare(b[0]));
+  for (const [phrase, ids] of aliases) {
+    const escaped = phrase.split(/\s+/).map((part) =>
+      part.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&')).join('[\\s_-]+');
     const negativePattern = new RegExp(
       `\\b(?:no\\s+(?:dependency|dependence)\\s+(?:on|upon)|does\\s+not\\s+depend\\s+(?:on|upon)|doesn['’]?t\\s+depend\\s+(?:on|upon)|(?:is\\s+)?not\\s+dependent\\s+on|independent\\s+(?:of|from))\\s+${escaped}\\b|\\bno\\s+${escaped}\\s+dependency\\b`,
       'gi');
     for (const match of residual.matchAll(negativePattern)) {
       if (ids.size === 1) negative.push({ subsystemId: Array.from(ids)[0], declaration: match[0] });
+      else negative.push({ subsystemIds: Array.from(ids).sort(), declaration: match[0], ambiguous: true });
     }
     residual = residual.replace(negativePattern, ' ');
   }
-  const explicit = identifiers(residual).filter((id) =>
-    subsystemRows.some((row) => cleanCell(row.id) === id) && id !== ownerId);
-  const fragments = residual.split(/[;,]/).map((part) => part.trim()).filter(Boolean);
+
+  const dependencies = new Set();
   const declarations = [];
   const unresolved = [];
-  const declared = new Set(explicit);
-  for (const fragment of fragments) {
-    const normalized = normalize(fragment.replace(/\([^)]*\)/g, ' ').replace(/\b(?:for|including|via|only|after)\b.*$/i, ''));
-    const matches = byName.get(normalized);
-    if (matches && matches.size === 1) {
-      const subsystemId = Array.from(matches)[0];
-      if (subsystemId !== ownerId) {
-        declared.add(subsystemId);
-        declarations.push({ subsystemId, originalDeclaration: fragment, method: 'exact documented phrase' });
+  const declarationKeys = new Set();
+  const unresolvedKeys = new Set();
+  const knownIds = new Set(subsystemRows.map((row) => cleanCell(row.id)).filter(Boolean));
+  const ignoredTerms = new Set([
+    'a', 'an', 'after', 'all', 'also', 'and', 'are', 'build', 'by', 'does',
+    'for', 'from', 'including', 'infrastructure', 'is', 'key', 'management',
+    'must', 'no', 'of', 'on', 'only', 'or', 'plus', 'resources', 'resource',
+    'runtime', 'scenarios', 'service', 'services', 'should', 'the', 'to',
+    'upon', 'via', 'with', 'not', 'dependency', 'dependencies', 'depend',
+    'depends', 'dependent', 'distributed',
+  ]);
+  for (const fragment of residual.split(/[;,]/).map((part) => part.trim()).filter(Boolean)) {
+    let remaining = normalize(fragment);
+    if (!remaining) continue;
+    for (const id of identifiers(fragment).filter((candidate) => knownIds.has(candidate))) {
+      if (id !== ownerId) {
+        dependencies.add(id);
+        const key = `${id}:explicit subsystem ID:${fragment}`;
+        if (!declarationKeys.has(key)) {
+          declarationKeys.add(key);
+          declarations.push({ subsystemId: id, originalDeclaration: fragment, method: 'explicit subsystem ID' });
+        }
       }
-    } else if (explicit.includes(fragment.trim())) {
-      declarations.push({ subsystemId: fragment.trim(), originalDeclaration: fragment, method: 'explicit subsystem ID' });
-    } else {
-      unresolved.push({ originalDeclaration: fragment, reason: matches && matches.size > 1
-        ? 'alias maps to multiple subsystem IDs' : 'not an exact documented dependency phrase' });
+      remaining = remaining.replace(new RegExp(`(^| )${id.toLowerCase()}(?= |$)`, 'g'), ' ');
+    }
+    for (const [phrase, ids] of aliases) {
+      const pattern = new RegExp(`(^| )${phrase.split(' ').map((part) =>
+        part.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&')).join(' ')}(?= |$)`, 'g');
+      if (!pattern.test(remaining)) continue;
+      pattern.lastIndex = 0;
+      remaining = remaining.replace(pattern, (_match, prefix) => {
+        if (ids.size !== 1) {
+          const key = `ambiguous:${phrase}:${fragment}`;
+          if (!unresolvedKeys.has(key)) {
+            unresolvedKeys.add(key);
+            unresolved.push({ originalDeclaration: fragment, reason: `alias "${phrase}" maps to multiple subsystem IDs` });
+          }
+          return `${prefix} `;
+        }
+        const subsystemId = Array.from(ids)[0];
+        if (subsystemId !== ownerId) {
+          dependencies.add(subsystemId);
+          const key = `${subsystemId}:${phrase}:${fragment}`;
+          if (!declarationKeys.has(key)) {
+            declarationKeys.add(key);
+            declarations.push({ subsystemId, originalDeclaration: fragment, method: `documented alias: ${phrase}` });
+          }
+        }
+        return `${prefix} `;
+      });
+    }
+    const unknownTerms = remaining.split(/\s+/).filter((term) =>
+      term && !ignoredTerms.has(term));
+    if (unknownTerms.length) {
+      const key = `${fragment}:${unknownTerms.join(' ')}`;
+      if (!unresolvedKeys.has(key)) {
+        unresolvedKeys.add(key);
+        unresolved.push({
+          originalDeclaration: fragment,
+          reason: `unresolved dependency terms: ${unknownTerms.join(' ')}`,
+        });
+      }
     }
   }
   return {
-    dependencies: Array.from(declared).sort(),
+    dependencies: Array.from(dependencies).sort(),
     declarations: declarations.sort((a, b) =>
       `${a.subsystemId}:${a.originalDeclaration}`.localeCompare(`${b.subsystemId}:${b.originalDeclaration}`)),
     negativeDeclarations: negative.sort((a, b) =>
-      `${a.subsystemId}:${a.declaration}`.localeCompare(`${b.subsystemId}:${b.declaration}`)),
+      `${a.subsystemId || a.subsystemIds.join(',')}:${a.declaration}`
+        .localeCompare(`${b.subsystemId || b.subsystemIds.join(',')}:${b.declaration}`)),
     unresolved: unresolved.sort((a, b) => a.originalDeclaration.localeCompare(b.originalDeclaration)),
     sourceRef,
   };
