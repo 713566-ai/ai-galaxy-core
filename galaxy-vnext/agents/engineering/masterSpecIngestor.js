@@ -905,7 +905,7 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
           exactFeatureContractLines: specificLines,
           groupedReferenceLines: referenceClass.groupedLines,
           contextualMentionLines: referenceClass.contextualLines,
-          wrongSubsystemLines: specificLines.filter((line) => !specificationRefs.some((ref) => ref.line === line)),
+          wrongSubsystemLines: specificLines.filter((line) => !specificationRefs.some((ref) => ref.contractLines.includes(line))),
         },
         registryReferenceLines: registryLines,
       },
