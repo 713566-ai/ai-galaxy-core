@@ -96,7 +96,7 @@ const architecture = {
     {
       id: 'DEV-008',
       objective: 'Control Plane traceability',
-      prerequisites: 'DEV-007',
+      prerequisites: '',
       deliverables: 'Reconciliation records',
       acceptanceCriteria: 'Source-linked evidence',
       blockers: 'Independent review',
@@ -113,6 +113,16 @@ const architecture = {
       next: 'Blocked',
       sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 90, digest: 'd'.repeat(64) },
     },
+    {
+      id: 'DEV-010',
+      objective: 'Autonomous loop',
+      prerequisites: 'DEV-009',
+      deliverables: 'Autonomous loop',
+      acceptanceCriteria: 'Governed acceptance',
+      blockers: 'DEV-009 acceptance',
+      next: 'Blocked',
+      sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 100, digest: 'd'.repeat(64) },
+    },
   ],
   roadmapMilestoneReconciliation: [
     {
@@ -128,6 +138,25 @@ const architecture = {
       acceptanceMatrixRef: null,
       matrixParseState: null,
       reconciliation: 'MISSING_ACCEPTANCE_MATRIX_ENTRY',
+    },
+    {
+      milestoneId: 'DEV-010',
+      acceptanceMatrixPresent: true,
+      acceptanceMatrixRef: { document: 'docs/ACCEPTANCE_MATRIX.md', line: 66, digest: 'e'.repeat(64) },
+      matrixParseState: null,
+      reconciliation: 'RECONCILED',
+    },
+  ],
+  milestones: [
+    {
+      id: 'DEV-008',
+      prerequisites: '',
+      sourceRef: { document: 'docs/ACCEPTANCE_MATRIX.md', line: 44, digest: 'e'.repeat(64) },
+    },
+    {
+      id: 'DEV-010',
+      prerequisites: 'DEV-008',
+      sourceRef: { document: 'docs/ACCEPTANCE_MATRIX.md', line: 66, digest: 'e'.repeat(64) },
     },
   ],
   wholeEcosystemWorkstreams: [
@@ -184,9 +213,16 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
   .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
 assert.equal(first.summary.subsystemCount, 3);
-assert.equal(first.summary.roadmapMilestoneCount, 2);
-assert.equal(first.summary.roadmapMilestoneReconciledCount, 1);
+assert.equal(first.summary.roadmapMilestoneCount, 3);
+assert.equal(first.summary.roadmapMilestoneReconciledCount, 2);
 assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
+assert.equal(first.summary.roadmapMilestonePrerequisiteMismatchCount, 1);
+assert.equal(first.summary.roadmapMilestonePrerequisiteUnresolvedCount, 0);
+assert.equal(first.summary.roadmapMilestonePrerequisiteEdgeCount, 2);
+assert.equal(first.roadmap.milestonePrerequisiteReconciliation.find((item) =>
+  item.milestoneId === 'DEV-010').status, 'PREREQUISITE_MISMATCH');
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'ROADMAP_MILESTONE_PREREQUISITE_MISMATCH'));
 assert.equal(first.summary.roadmapWorkstreamCount, 3);
 assert.equal(first.summary.roadmapWorkstreamsUnknownSubsystemCount, 1);
 assert.equal(first.summary.subsystemsWithoutRoadmapWorkstreamCount, 1);
