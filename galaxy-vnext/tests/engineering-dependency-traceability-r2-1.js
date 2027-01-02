@@ -72,6 +72,14 @@ assert.ok(canonicalParsed.edges.some((edge) =>
   edge.prerequisiteId === 'GAL-CORE' && edge.dependentId === 'UNIVERSE' &&
   edge.relationshipType === 'VISUAL_HIERARCHY'),
 'nested tree relationships preserve their parent direction');
+assert.deepEqual(canonicalParsed.relationships
+  .filter((item) => item.relationshipType === 'CREATES')
+  .map(({ sourceId, targetId }) => [sourceId, targetId]),
+[['AGENT-FACTORY', 'AGENT-CIV'], ['AGENT-FACTORY', 'SWARM']]);
+assert.ok(!canonicalParsed.edges.some((edge) =>
+  edge.prerequisiteId === 'AGENT-FACTORY' &&
+  ['AGENT-CIV', 'SWARM'].includes(edge.dependentId)),
+'creation relationships are retained separately from dependency edges');
 assert.ok(canonicalParsed.entries.includes('META-EVOL'));
 assert.ok(canonicalParsed.entries.includes('SELF-DEV'));
 assert.deepEqual(canonicalParsed.entries, [...EXPECTED_SUBSYSTEM_IDS].sort(),
