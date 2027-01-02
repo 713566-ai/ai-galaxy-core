@@ -90,7 +90,7 @@ class AdoptionEngine {
 
     const filesManifest = filePatches.map(p => p.path);
     const version = Number.isFinite(Number(options.version)) ? Math.floor(Number(options.version)) : 1;
-    const contentHash = computeProposalContentHash(proposalId, version, filesManifest, filePatches);
+    const contentHash = computeProposalContentHash(proposalId, version, filesManifest, filePatches, this.config.workspaceRoot);
     const nowIso = new Date(Number.isFinite(options.nowMs) ? options.nowMs : Date.now()).toISOString();
 
     let rec = {
