@@ -15,7 +15,13 @@ function requiredString(value, name, maxLength = 256) {
 function normalizeContent(payload) {
   if (!payload || typeof payload !== 'object') return null;
   const output = payload.output;
+  const firstOutput = Array.isArray(output) ? output[0] : null;
   const candidates = [
+    typeof firstOutput === 'string' ? firstOutput : null,
+    firstOutput && typeof firstOutput.response === 'string' ? firstOutput.response : null,
+    firstOutput && typeof firstOutput.text === 'string' ? firstOutput.text : null,
+    firstOutput && firstOutput.message && typeof firstOutput.message.content === 'string'
+      ? firstOutput.message.content : null,
     typeof output === 'string' ? output : null,
     output && typeof output.response === 'string' ? output.response : null,
     output && typeof output.text === 'string' ? output.text : null,
