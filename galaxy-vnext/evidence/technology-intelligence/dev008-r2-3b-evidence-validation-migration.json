@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.3-B",
+  "title": "Feature Evidence Candidate Validation and Proposal-Only Migration",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED_PARTIAL; INDEPENDENT_ACCEPTANCE_NOT_ESTABLISHED",
+  "recordedAt": "2027-01-02T08:24:22Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "3d38cfc7a9322384ca6dfce3dfe3b3b440f18536",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53271799855,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271799855",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "validation": {
+      "exactFeatureBindingRecheckedAtJsonPointer": true,
+      "artifactPathMustRemainInsideEvidenceRoot": true,
+      "symlinkArtifactRejected": true,
+      "artifactSha256Recomputed": true,
+      "jsonSchemaFieldPresenceRequired": true,
+      "sourceDataArrayPresenceRequired": true,
+      "evidenceOrAssertionPayloadPresenceRequired": true,
+      "workflowRunIdFieldPresenceRequired": true,
+      "workflowRunUrlFormatChecked": true,
+      "headCommitShaFormatChecked": true,
+      "workflowConclusionMustDeclareSuccess": true,
+      "independentGitHubRunVerification": false,
+      "sourceDataPathAndDigestVerification": false
+    },
+    "migration": {
+      "proposalOnly": true,
+      "deterministicMigrationId": true,
+      "acceptedCountAlwaysZero": true,
+      "independentAcceptance": "NOT_ESTABLISHED",
+      "lifecyclePromotion": false,
+      "sourceArtifactMutation": false
+    },
+    "unknownFeatureReferences": {
+      "status": "UNKNOWN_FEATURE_EVIDENCE_REFERENCE",
+      "emittedAsCanonicalGap": true
+    },
+    "statusAndSubsystemEvidence": {
+      "subsystemStatusRemainsUnbound": true,
+      "declaredVerifiedOrPassDoesNotPromoteFeatureEvidence": true
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "workflowStep": "Run DEV-008 R2.2 control-plane reconciliation regressions",
+    "conclusion": "success",
+    "assertions": [
+      "Recompute artifact digest and reject post-discovery tampering.",
+      "Reject traversal outside the evidence root.",
+      "Recheck the exact structured feature binding at its JSON pointer.",
+      "Require a schema field and sourceData/evidence payload presence.",
+      "Validate claimed workflow run ID, URL shape, head commit format and success conclusion fields.",
+      "Keep all migration records proposal-only with acceptedCount zero.",
+      "Surface unknown feature references as explicit gaps.",
+      "Ignore narrative-only feature ID mentions.",
+      "Do not advance feature implementation evidence state."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33"
+  },
+  "limitations": [
+    "A well-formed workflow URL, run ID, head SHA and success string are artifact claims; this implementation does not independently query GitHub to authenticate them.",
+    "sourceData entries are required but their referenced paths/content digests are not yet independently validated.",
+    "A candidate passing local structural/digest checks is not accepted implementation evidence.",
+    "Independent review, governance acceptance and upstream DEV-007 acceptance remain outstanding."
+  ],
+  "nextPermittedWork": "Implement independent workflow-run/source-reference verification and a governed evidence acceptance receipt. Keep migration proposal-only and feature lifecycle unchanged until those authorities and verifiers are available."
+}
