@@ -472,3 +472,30 @@ or `git push` was performed.
   `evidence/technology-intelligence/stage5-0d-sandbox-report.json`.
 - No automatic approval/adoption and no SimulationKernel/WorldState mutation.
   Proceeding to Stage 5.0-E does not authorize real code execution or adoption.
+
+## Technology Intelligence continuation — Stage 5.0-E
+
+- DevAgent integration passed the final GitHub Actions run:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53230450612
+  (Node 22 / ubuntu-latest).
+- Results: integrated suite **121/121**; A1 **5/5 scripts**; Stage 5.0-C
+  **16/16**; Stage 5.0-D **20/20**; Stage 5.0-E **21/21**.
+- Technology Advisor now requires the current authoritative detailed
+  Evaluation Store report. Detailed policy blocks, missing evidence and stale
+  reports are excluded from DevAgent opportunity generation.
+- Engineering tasks and textual Change Proposals carry the top-level
+  evaluation reference, detailed evaluation ID and input fingerprint.
+  Assignment, planning and Change Proposal creation reject stale, blocked or
+  missing evaluation evidence.
+- DevAgentStore now writes version 2 with full task/proposal SHA-256 integrity,
+  reads legacy v1, uses atomic temp-file replacement plus file/directory fsync,
+  bounds state and restores the last durable in-memory state after a
+  pre-rename failure.
+- DevAgent subsystem remains task-analysis and textual-proposal only:
+  no child_process, no file application, no automatic approval and
+  `autoApplyAllowed=false`. CI did not invoke a live external DevAgent adapter.
+- Evidence report:
+  `evidence/technology-intelligence/stage5-0e-devagent-report.json`.
+- Remaining boundaries: a live external DevAgent adapter requires separate
+  permission/credential isolation and audit; local SHA-256 is not authenticated
+  against a privileged writer; independent review is still required.
