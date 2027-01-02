@@ -283,6 +283,16 @@ async function main() {
   assert.throws(() => engine.ingestReconciliationProposals({
     ...report, taskProposals: [{ ...proposalOnly, lifecyclePromotion: true }],
   }), /digest mismatch/);
+  const mutatedProposalBody = {
+    ...reportBody,
+    taskProposals: [{ ...proposalOnly, title: 'tampered after proposal digest' }],
+  };
+  const mutatedProposalReport = {
+    ...mutatedProposalBody,
+    reconciliationDigest: sha256(stableStringify(mutatedProposalBody)),
+  };
+  assert.throws(() => engine.ingestReconciliationProposals(mutatedProposalReport),
+    /proposal-only contract/);
   assert.equal(ledger.list().length, 1,
     'proposal intake must not admit a task into the execution ledger');
   assert.equal(executionCalls, 0,
