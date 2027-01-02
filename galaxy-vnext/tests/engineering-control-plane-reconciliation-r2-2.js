@@ -78,6 +78,19 @@ const architecture = {
       },
       unresolvedCatalogDependencies: [{ raw: 'shared infrastructure mention' }],
     },
+    {
+      id: 'SHARED-INFRA',
+      dependencies: [],
+      catalogDerivedDependencies: [],
+      dependencyEvidence: {
+        document: 'docs/DEPENDENCY_GRAPH.md',
+        digest: 'c'.repeat(64),
+        graphEntryPresent: true,
+        graphDependencies: [],
+        catalogDeclaredDependencies: [],
+      },
+      unresolvedCatalogDependencies: [],
+    },
   ],
   roadmapProgramMilestones: [
     {
@@ -121,9 +134,16 @@ const architecture = {
     {
       subsystemId: 'GAL-CORE',
       objective: 'Kernel integration',
-      dependencyAnchor: 'SHARED-INFRA',
+      dependencyAnchor: 'GAL-NET',
       statusText: 'IN_PROGRESS',
       sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 22, digest: 'd'.repeat(64) },
+    },
+    {
+      subsystemId: 'GAL-NET',
+      objective: 'Network dependency',
+      dependencyAnchor: 'GAL-CORE',
+      statusText: 'PROPOSED',
+      sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 23, digest: 'd'.repeat(64) },
     },
     {
       subsystemId: 'UNKNOWN-SUBSYSTEM',
@@ -163,13 +183,18 @@ assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
 'subsystem-level status must not promote feature-level evidence');
 assert.equal(first.features.find((item) => item.featureId === 'F-CORE-001')
   .subsystemStatusCandidates[0].featureBinding, 'NOT_ESTABLISHED');
-assert.equal(first.summary.subsystemCount, 2);
+assert.equal(first.summary.subsystemCount, 3);
 assert.equal(first.summary.roadmapMilestoneCount, 2);
 assert.equal(first.summary.roadmapMilestoneReconciledCount, 1);
 assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
-assert.equal(first.summary.roadmapWorkstreamCount, 2);
+assert.equal(first.summary.roadmapWorkstreamCount, 3);
 assert.equal(first.summary.roadmapWorkstreamsUnknownSubsystemCount, 1);
 assert.equal(first.summary.subsystemsWithoutRoadmapWorkstreamCount, 1);
+assert.equal(first.summary.roadmapDependencyEdgeCount, 2);
+assert.equal(first.summary.roadmapDependencyCycleCount, 1);
+assert.equal(first.summary.roadmapDependencyAnchorUnresolvedCount, 1);
+assert.equal(first.roadmap.dependencyCycles.length, 1);
+assert.ok(first.gaps.some((item) => item.kind === 'ROADMAP_DEPENDENCY_CYCLE'));
 assert.ok(first.gaps.some((item) =>
   item.kind === 'ROADMAP_MILESTONE_ACCEPTANCE_RECONCILIATION' &&
   item.subjectId === 'DEV-009'));
