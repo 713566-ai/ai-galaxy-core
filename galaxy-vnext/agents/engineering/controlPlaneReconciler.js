@@ -637,10 +637,10 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     : Array.isArray(architecture.implementationStatusRows) ? architecture.implementationStatusRows : [];
   const implementationStatusReconciliation = implementationStatusClaims.map((claim, index) => {
     const label = claim && typeof claim.system === 'string' ? claim.system.trim() : '';
-    const normalized = normalize(label);
+    const normalized = comparableDomainName(label);
     const matches = subsystems.filter((subsystem) =>
-      normalized && (normalized === normalize(subsystem.id) ||
-        normalized === normalize(subsystem.name)));
+      normalized && (normalized === comparableDomainName(subsystem.id) ||
+        normalized === comparableDomainName(subsystem.name)));
     return {
       claimId: `implementation-status-claim:${index + 1}`,
       system: label,
