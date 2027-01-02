@@ -280,6 +280,33 @@ async function main() {
   assert.equal(engine.ingestReconciliationProposals(report).inserted, 0,
     'reimporting the same report must be idempotent');
   assert.equal(engine.listReconciliationProposals().length, 1);
+  const nextProposalCore = {
+    ...proposalCore,
+    sourceGapId: 'feature-contract:F-CORE-002',
+    sourceGapDigest: 'd'.repeat(64),
+    subjectId: 'F-CORE-002',
+    title: 'Resolve FEATURE_CONTRACT_TRACEABILITY: F-CORE-002',
+  };
+  const nextProposal = {
+    ...nextProposalCore,
+    proposalId: `GAP-${sha256(stableStringify({
+      gapId: nextProposalCore.sourceGapId,
+      gapDigest: nextProposalCore.sourceGapDigest,
+    })).slice(0, 20).toUpperCase()}`,
+  };
+  nextProposal.proposalDigest = sha256(stableStringify(nextProposal));
+  const nextReportBody = { schemaVersion: 1, taskProposals: [nextProposal] };
+  const nextReport = {
+    ...nextReportBody,
+    reconciliationDigest: sha256(stableStringify(nextReportBody)),
+  };
+  assert.equal(engine.ingestReconciliationProposals(nextReport).inserted, 1);
+  const inboxAfterNextReport = engine.listReconciliationProposals();
+  assert.equal(inboxAfterNextReport.length, 2);
+  assert.equal(inboxAfterNextReport.find((item) =>
+    item.sourceGapId === proposalCore.sourceGapId).latestInReport, false);
+  assert.equal(inboxAfterNextReport.find((item) =>
+    item.sourceGapId === nextProposalCore.sourceGapId).latestInReport, true);
   assert.throws(() => engine.ingestReconciliationProposals({
     ...report, taskProposals: [{ ...proposalOnly, lifecyclePromotion: true }],
   }), /digest mismatch/);
@@ -302,7 +329,7 @@ async function main() {
   assert.equal(executionCalls, 0);
   assert.equal(ledger.getProjectState().nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
-  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 1);
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 2);
 
   const again = engine.refresh();
   assert.equal(again.reconciliationProposalInbox.length, 1,
@@ -316,7 +343,7 @@ async function main() {
   ledger = createPersistentTaskLedger(ledgerPath);
   assert.equal(ledger.getProjectState().nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
-  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 1,
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 2,
     'proposal-only inbox must survive closing and reopening the persistent ledger');
   assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].status, 'PROPOSAL_ONLY');
   assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].admissionState, 'NOT_ADMITTED');
