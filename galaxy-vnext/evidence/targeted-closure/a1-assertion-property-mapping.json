@@ -1,12 +1,17 @@
 {
   "schema": "ai-galaxy.a1-assertion-property-mapping.v1",
-  "timestamp": "2026-12-31T23:55:00Z",
+  "timestamp": "2027-01-02T01:04:26Z",
   "testFiles": [
     "galaxy-vnext/tests/a1-generator-persistence-order.js",
     "galaxy-vnext/tests/a1-generate-return-contract.js",
     "galaxy-vnext/tests/provider-adapter-generator.js"
   ],
-  "statusLegend": ["VERIFIED", "PARTIALLY_VERIFIED", "NOT_VERIFIED", "NOT_APPLICABLE"],
+  "statusLegend": [
+    "VERIFIED",
+    "PARTIALLY_VERIFIED",
+    "NOT_VERIFIED",
+    "NOT_APPLICABLE"
+  ],
   "properties": [
     {
       "n": 1,
@@ -23,14 +28,14 @@
     {
       "n": 2,
       "property": "Source extraction",
-      "location": "agents/engineering/providerAdapterGenerator.js:54-62,137; tests/a1-generator-persistence-order.js:14-32,43-46",
-      "assertionOrCheck": "The fixture returns plain JavaScript without a fence; generator extractSource trims and validates non-empty/size. Successful generation and later hash/contract checks prove extraction produced source, but there is no direct extractSource() assertion in the A1 test.",
+      "location": "agents/engineering/providerAdapterGenerator.js:54-62; tests/a1-source-extraction-unit.js:1-39",
+      "assertionOrCheck": "Eight table cases directly verify plain source, js/javascript/cjs/generic fences, surrounding whitespace, case-insensitive fence labels and newline normalization; null/number, empty and oversized inputs reject.",
       "realObjects": "Real extractSource through generator.generate.",
       "positivePath": true,
-      "negativePath": "Empty/oversized extraction is implemented in providerAdapterGenerator.js:59-61 but not directly asserted in A1 mapping; provider-adapter-generator uses a valid fixture only.",
+      "negativePath": "Direct TypeError/RangeError assertions executed in CI.",
       "syntheticBoundary": "Fixture source is synthetic.",
-      "status": "PARTIALLY_VERIFIED",
-      "limitation": "Indirect success-path coverage only; fenced/empty/oversized extraction unit cases are not in the A1 regression."
+      "status": "VERIFIED",
+      "limitation": "No semantic validation of extracted JavaScript; subsequent validator/contract runner remains authoritative."
     },
     {
       "n": 3,
@@ -59,11 +64,11 @@
     {
       "n": 5,
       "property": "Static validation",
-      "location": "agents/engineering/providerAdapterValidator.js:15-62; agents/engineering/providerAdapterLifecycle.js:34-56; tests/a1-generator-persistence-order.js:95-97",
+      "location": "agents/engineering/providerAdapterValidator.js:15-62; agents/engineering/providerAdapterLifecycle.js:34-56; tests/a1-generator-persistence-order.js:95-97; tests/a1-lifecycle-rejected-path.js:17-61",
       "assertionOrCheck": "Lifecycle calls validateProviderAdapterSource; registry reaches VALIDATED only after recordValidation receives syntaxPassed/contractMethodsPresent true. Provider generator test also asserts forbidden ambient source returns ambient_capability_reference.",
       "realObjects": "Real validator and lifecycle/registry.",
       "positivePath": true,
-      "negativePath": "Forbidden source negative path exists in tests/provider-adapter-generator.js:121-126; invalid lifecycle source order is not separately tested in A1 file.",
+      "negativePath": "Lifecycle syntax-invalid source fixture records REJECTED and bypasses the isolated runtime runner; ambient capability rejection remains separately covered by provider-adapter-generator.js.",
       "syntheticBoundary": "Valid adapter source is a minimal fixture.",
       "status": "VERIFIED",
       "limitation": "Static method-name/regex checks are not semantic proof of adapter behavior."
@@ -95,11 +100,11 @@
     {
       "n": 8,
       "property": "recordValidation",
-      "location": "agents/engineering/providerAdapterLifecycle.js:72,85-88; agents/engineering/providerAdapterRegistry.js:107-134; tests/a1-generator-persistence-order.js:61-64,95",
+      "location": "agents/engineering/providerAdapterLifecycle.js:72,85-88; agents/engineering/providerAdapterRegistry.js:107-134; tests/a1-generator-persistence-order.js:61-64,95; tests/a1-lifecycle-rejected-path.js:50-61",
       "assertionOrCheck": "Wrapped recordValidation pushes event and delegates; registry appends validation history and sets VALIDATED/REJECTED from evidence booleans; event order places recordValidation after stage.",
       "realObjects": "Real registry and lifecycle.",
       "positivePath": true,
-      "negativePath": "Registry sets REJECTED when required evidence booleans are false; not directly asserted in A1 happy path.",
+      "negativePath": "Lifecycle records REJECTED for static syntax failure; activation is blocked with provider.adapter_activation_evidence_required.",
       "syntheticBoundary": "Validation evidence comes from fixture contract run.",
       "status": "VERIFIED",
       "limitation": "The test does not inspect every persisted validationHistory field beyond state/evidence used for activation."
@@ -127,8 +132,27 @@
       "syntheticBoundary": "Root is an OS temp directory removed in finally after all assertions.",
       "status": "VERIFIED",
       "limitation": "Persistence is proven through operation and registry reopen inside the test root, not survival after harness cleanup or production canonicalStateRoot. Production path wiring is now separately asserted in engineering-runtime-factory."
+    },
+    {
+      "n": 11,
+      "property": "Persistence after child-process exit",
+      "location": "tests/a1-child-process-persistence.js:12-98; agents/engineering/providerAdapterLifecycle.js:68-88; agents/engineering/providerAdapterRegistry.js:73-134",
+      "assertionOrCheck": "A real spawned Node child runs lifecycle.generateAndValidate and exits; parent verifies source exists and matches SHA-256, reopens the durable registry, and checks the generation remains VALIDATED.",
+      "realObjects": "Real child process, filesystem, lifecycle, registry and SHA-256.",
+      "positivePath": true,
+      "negativePath": "Abrupt process termination during write is not exercised by this fixture.",
+      "syntheticBoundary": "Adapter source and provider behavior are synthetic; process boundary and persistence operations are real.",
+      "status": "VERIFIED_NORMAL_PROCESS_EXIT",
+      "limitation": "Proves survival after normal child-process exit, not crash consistency under SIGKILL."
     }
   ],
-  "overallCoverage": "Nine properties are directly or indirectly verified by real components; source extraction is PARTIALLY_VERIFIED because it has only indirect success-path coverage. The ten-property set is therefore covered at behavior level, but not every property has a dedicated direct assertion or negative test.",
-  "blockerClassification": "AUTONOMOUS_NEXT_STEP"
-}
+  "overallCoverage": "Direct A1 source extraction, static REJECTED lifecycle behavior, persistence after normal child-process exit, generation ordering, digest integrity and generate() return contract were executed in GitHub Actions. The child-process test does not claim abrupt-crash recovery. Governance suite approval and historical live artifact recovery remain blocked.",
+  "blockerClassification": "AUTONOMOUS_NEXT_STEP",
+  "executionEvidence": {
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+    "headCommit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9",
+    "fullSuite": "121/121 passed",
+    "targetedA1": "5/5 scripts passed",
+    "sourceExtractionTableCases": 8
+  }
+}\n
