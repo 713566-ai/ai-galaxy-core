@@ -94,6 +94,7 @@ class DevAgentBridge {
         typeof this.evaluationEngine.getEvaluationReport !== 'function' ||
         evaluation.recommendation === 'not_recommended' ||
         evaluation.recommendation === 'insufficient_information' ||
+        !Number.isFinite(Number(evaluation.confidence)) ||
         Number(evaluation.confidence) < 40) return null;
 
     const expectedEvaluationId = record.id + '@' + evaluation.evaluatedAt;
