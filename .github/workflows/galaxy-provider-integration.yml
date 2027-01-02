@@ -1,0 +1,21 @@
+name: Galaxy provider integration tests
+
+on:
+  push:
+    branches:
+      - work/performance-provider-integration-2027-01-02
+  pull_request:
+    branches: [main]
+
+jobs:
+  runpod-provider:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: galaxy-vnext
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tests/runpod-provider.js
