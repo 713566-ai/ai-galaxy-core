@@ -23,8 +23,11 @@ function run() {
 
   const cli = byId.get('opencode-cli-provider-discovery');
   assert.equal(cli.process.spawn, true);
-  assert.equal(cli.credentials.secretMaterialRetainedByAdapter, false);
-  assert.equal(cli.credentials.rawCliOutputRetained, false);
+  assert.ok(cli.operation.includes('INFERENCE'));
+  assert.equal(cli.data.promptExposure, 'LOCAL_PROCESS_ARGUMENT_VISIBILITY');
+  assert.equal(cli.filesystem.delegatedCliWorkspaceEffects, 'UNKNOWN');
+  assert.equal(cli.publication, 'DELEGATED_CLI_EFFECT_UNKNOWN');
+  assert.equal(cli.credentials.rawCliOutputPersistence, false);
 
   const opencode = byId.get('opencode-agent-adapter');
   assert.equal(opencode.filesystem.directWrites, true);
