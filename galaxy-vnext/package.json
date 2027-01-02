@@ -50,7 +50,8 @@
     "test:phase5-0d": "node tests/phase5-0d-sandbox.js",
     "test:phase5-0e": "node tests/phase5-0e-devagent.js",
     "test:phase5-0f": "node tests/phase5-0f-adoption.js",
-    "test:engineering-r2-2": "node tests/engineering-control-plane-reconciliation-r2-2.js"
+    "test:engineering-r2-2": "node tests/engineering-control-plane-reconciliation-r2-2.js",
+    "test:governance-model-lab": "node tests/engineering-governance-model-lab.js"
   },
   "engines": {
     "node": ">=18"
