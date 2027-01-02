@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.4-D",
+  "title": "Roadmap Milestone Prerequisite Reconciliation",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; PREREQUISITE_MISMATCHES_PROPOSAL_ONLY",
+  "recordedAt": "2027-01-02T08:49:45Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "ebeda2c7ef93a6c1dad5674da591fe16a0c527f7",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53274336558,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274336558",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "fields": [
+      "roadmapPrerequisiteIds",
+      "matrixPrerequisiteIds",
+      "roadmapOnlyMatrix",
+      "matrixOnlyRoadmap",
+      "roadmapUnknownIdentifiers",
+      "matrixUnknownIdentifiers",
+      "roadmapUnresolvedText",
+      "matrixUnresolvedText",
+      "roadmapSource",
+      "matrixSource"
+    ],
+    "gapKinds": [
+      "ROADMAP_MILESTONE_PREREQUISITE_MISMATCH",
+      "ROADMAP_MILESTONE_PREREQUISITE_UNRESOLVED",
+      "ROADMAP_MILESTONE_ACCEPTANCE_RECONCILIATION"
+    ],
+    "authorityBoundary": {
+      "prerequisiteTextPreserved": true,
+      "exactKnownMilestoneIdsOnly": true,
+      "unknownTextNotInferred": true,
+      "acceptanceMatrixUnchanged": true,
+      "milestoneAcceptanceNotCreated": true,
+      "lifecyclePromotion": false,
+      "taskAdmissionOrExecution": false
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "conclusion": "success",
+    "cases": [
+      "Matched DEV-008 prerequisite record.",
+      "DEV-009 missing acceptance-matrix entry remains explicit.",
+      "DEV-010 roadmap prerequisite DEV-009 mismatches acceptance-matrix prerequisite DEV-008.",
+      "Unknown prerequisite references and descriptive text remain unresolved."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5cExtended": "6/6",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33",
+    "controlPlaneRegression": "passed",
+    "liveVerifierSyntax": "passed",
+    "livePublicVerifierStep": "skipped on push event"
+  },
+  "limitations": [
+    "The current stage compares prerequisite references but does not automatically repair differences.",
+    "Milestone prerequisite cycle detection is a separate next step.",
+    "No milestone is marked accepted; DEV-007 review/acceptance and governance authority remain external prerequisites."
+  ],
+  "nextPermittedWork": "R2.4-E add deterministic cycle detection to roadmap milestone prerequisite edges and report cyclic milestone groups as proposal-only gaps."
+}
