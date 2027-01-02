@@ -44,7 +44,8 @@
     "test:galaxy-inference-gateway": "node tests/galaxy-inference-gateway.js",
     "test:autonomous-provider-scheduler": "node tests/autonomous-provider-scheduler.js",
     "test:dev009-sandbox-architecture": "node tests/dev009-sandbox-architecture-parallel.js",
-    "test:a1-persistence-order": "node tests/a1-generator-persistence-order.js"
+    "test:a1-persistence-order": "node tests/a1-generator-persistence-order.js",
+    "test:a1-targeted": "node tests/a1-source-extraction-unit.js && node tests/a1-lifecycle-rejected-path.js && node tests/a1-child-process-persistence.js && node tests/a1-generator-persistence-order.js && node tests/a1-generate-return-contract.js"
   },
   "engines": {
     "node": ">=18"
