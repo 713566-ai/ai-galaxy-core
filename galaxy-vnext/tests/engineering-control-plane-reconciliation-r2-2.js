@@ -228,6 +228,14 @@ const architecture = {
       endpointSubsystemIds: ['GAL-CORE'],
       sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 15, digest: '9'.repeat(64) },
     },
+    {
+      producer: 'GAL-CORE',
+      consumer: 'GAL-NET',
+      contract: '',
+      authorityRule: '',
+      endpointSubsystemIds: ['GAL-CORE', 'GAL-NET'],
+      sourceRef: { document: 'docs/INTERACTION_AND_INTEGRATION_MAP.md', line: 16, digest: '9'.repeat(64) },
+    },
   ],
   wholeEcosystemWorkstreams: [
     {
@@ -382,12 +390,13 @@ assert.equal(first.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT');
 assert.equal(first.subsystemOwnership.length, 3);
 assert.ok(first.subsystemOwnership.every((item) => item.ownershipStatus === 'OWNER_DECLARED'));
-assert.equal(first.summary.interactionCount, 4);
-assert.equal(first.summary.interactionsWithExplicitEndpointIds, 1);
+assert.equal(first.summary.interactionCount, 5);
+assert.equal(first.summary.interactionsWithExplicitEndpointIds, 2);
 assert.equal(first.summary.interactionsWithPartialEndpointIds, 1);
 assert.equal(first.summary.interactionsWithUnknownEndpointIds, 1);
 assert.equal(first.summary.interactionsWithNameOnlyOrUnresolvedEndpoints, 1);
 assert.equal(first.summary.interactionsWithIncompleteEndpointMappings, 2);
+assert.equal(first.summary.interactionsWithIncompleteContractMetadata, 1);
 assert.equal(first.interactions[0].endpointMappingStatus, 'EXPLICIT_SUBSYSTEM_ENDPOINTS');
 assert.deepEqual(first.interactions[0].endpointSubsystemIds, ['GAL-CORE', 'GAL-NET']);
 assert.equal(first.interactions[1].endpointMappingStatus, 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS');
@@ -402,6 +411,10 @@ assert.ok(first.gaps.some((item) =>
   item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE' && item.id.endsWith(':13')));
 assert.ok(first.gaps.some((item) =>
   item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE' && item.id.endsWith(':15')));
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'INTERACTION_CONTRACT_METADATA_INCOMPLETE' && item.id.endsWith(':16')));
+assert.equal(first.interactions[4].missingContract, true);
+assert.equal(first.interactions[4].missingAuthorityRule, true);
 assert.equal(first.summary.roadmapMilestoneCount, 3);
 assert.equal(first.summary.roadmapMilestoneReconciledCount, 2);
 assert.equal(first.summary.roadmapMilestoneAcceptanceGapCount, 1);
@@ -578,6 +591,8 @@ assert.equal(realReport.gaps.filter((item) =>
   item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE').length,
 realReport.summary.interactionsWithIncompleteEndpointMappings,
 'Every incomplete real interaction endpoint mapping must produce a gap');
+assert.equal(realReport.summary.interactionsWithIncompleteContractMetadata, 0,
+  'every canonical interaction row must provide contract and authority/evidence metadata');
 const missingOwnerArchitecture = JSON.parse(JSON.stringify(architecture));
 delete missingOwnerArchitecture.subsystems.find((item) => item.id === 'GAL-CORE').owner;
 const missingOwnerReport = reconcileArchitecture(missingOwnerArchitecture, metadata);
