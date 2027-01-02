@@ -600,6 +600,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       mappingStatus: traceability.mappingStatus || 'UNCLASSIFIED',
       registrySource: sourceRef(traceability.registry),
       specificationSources: refs.map(sourceRef).filter(Boolean),
+      subsystemSectionCandidates: clone(Array.isArray(traceability.subsystemSectionCandidates)
+        ? traceability.subsystemSectionCandidates : []),
       implementationEvidenceState: implementation.state || 'NOT_ESTABLISHED',
       implementationEvidenceReason: implementation.reason || null,
       subsystemStatusCandidates,
@@ -612,7 +614,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
         'FEATURE_CONTRACT_TRACEABILITY',
         feature.id,
         `Feature contract mapping is ${record.mappingStatus}; no canonical contract was inferred or created.`,
-        [record.registrySource, ...record.specificationSources].filter(Boolean),
+        [record.registrySource, ...record.specificationSources,
+          ...record.subsystemSectionCandidates.map(sourceRef)].filter(Boolean),
       ));
     }
     if (record.implementationEvidenceState !== 'ESTABLISHED') {
@@ -1291,6 +1294,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.mappingStatus === 'CONTEXTUAL_MENTION').map((item) => item.featureId),
     missingSpecificationIds: featureRecords.filter((item) =>
       item.mappingStatus === 'MISSING_SPECIFICATION').map((item) => item.featureId),
+    subsystemSectionCandidateFeatureIds: featureRecords.filter((item) =>
+      item.subsystemSectionCandidates.length > 0).map((item) => item.featureId),
   };
   featureContractCoverage.status = featureContractCoverage.exactFeatureContractIds.length ===
     featureContractCoverage.totalFeatureCount
@@ -1318,6 +1323,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     groupedFeatureReferenceCount: featureContractCoverage.groupedReferenceIds.length,
     contextualFeatureMentionCount: featureContractCoverage.contextualMentionIds.length,
     missingFeatureSpecificationReferenceCount: featureContractCoverage.missingSpecificationIds.length,
+    subsystemSectionCandidateFeatureCount: featureContractCoverage.subsystemSectionCandidateFeatureIds.length,
     featureContractCoverageStatus: featureContractCoverage.status,
     implementationEvidenceEstablishedCount: featureRecords.filter((item) =>
       item.implementationEvidenceState === 'ESTABLISHED').length,
