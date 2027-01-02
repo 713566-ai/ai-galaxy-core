@@ -20,7 +20,7 @@ function stable(value) {
 }
 
 function comparableDomainName(value) {
-  return typeof value === 'string' ? value.trim().replace(/\\s+/g, ' ').toLowerCase() : '';
+  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').toLowerCase() : '';
 }
 
 function sourceRef(value) {
