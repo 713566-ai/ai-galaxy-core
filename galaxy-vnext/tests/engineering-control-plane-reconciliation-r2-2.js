@@ -1,0 +1,125 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { createControlPlaneReconciler, reconcileArchitecture } =
+  require('../agents/engineering/controlPlaneReconciler');
+
+const architecture = {
+  features: [
+    {
+      id: 'F-CORE-001',
+      subsystemIds: ['GAL-CORE'],
+      lifecycleState: 'VERIFIED_BOUNDED',
+      traceability: {
+        mappingStatus: 'MISSING_SPECIFICATION',
+        registry: { document: 'docs/FEATURE_REGISTRY.md', line: 9, digest: 'a'.repeat(64) },
+        subsystemSpecifications: [],
+      },
+      implementationEvidence: { state: 'NOT_ESTABLISHED', reason: 'No feature-scoped evidence.' },
+    },
+    {
+      id: 'F-NET-001',
+      subsystemIds: ['GAL-NET'],
+      lifecycleState: 'SPECIFIED',
+      traceability: {
+        mappingStatus: 'EXACT_FEATURE_CONTRACT',
+        registry: { document: 'docs/FEATURE_REGISTRY.md', line: 45, digest: 'a'.repeat(64) },
+        subsystemSpecifications: [
+          { document: 'docs/SUBSYSTEM_SPECIFICATIONS.md', line: 210, digest: 'b'.repeat(64) },
+        ],
+      },
+      implementationEvidence: { state: 'ESTABLISHED' },
+    },
+  ],
+  subsystems: [
+    {
+      id: 'GAL-CORE',
+      dependencies: ['SHARED-INFRA'],
+      catalogDerivedDependencies: ['SHARED-INFRA'],
+      dependencyEvidence: {
+        document: 'docs/DEPENDENCY_GRAPH.md',
+        digest: 'c'.repeat(64),
+        graphEntryPresent: true,
+        graphDependencies: ['SHARED-INFRA'],
+        catalogDeclaredDependencies: ['SHARED-INFRA'],
+      },
+      unresolvedCatalogDependencies: [],
+    },
+    {
+      id: 'GAL-NET',
+      dependencies: [],
+      catalogDerivedDependencies: ['SHARED-INFRA'],
+      dependencyEvidence: {
+        document: 'docs/DEPENDENCY_GRAPH.md',
+        digest: 'c'.repeat(64),
+        graphEntryPresent: true,
+        graphDependencies: [],
+        catalogDeclaredDependencies: ['SHARED-INFRA'],
+      },
+      unresolvedCatalogDependencies: [{ raw: 'shared infrastructure mention' }],
+    },
+  ],
+  findings: [{
+    id: 'dependency.graph_cycle.line-8',
+    severity: 'blocking_for_dependency_integrity',
+    status: 'unresolved',
+    conclusion: 'Cycle detected.',
+    evidence: [{ document: 'docs/DEPENDENCY_GRAPH.md', line: 8, digest: 'c'.repeat(64) }],
+  }],
+};
+
+const metadata = {
+  specVersion: 'd'.repeat(64),
+  sourceDocuments: {
+    'docs/FEATURE_REGISTRY.md': 'a'.repeat(64),
+    'docs/SUBSYSTEM_SPECIFICATIONS.md': 'b'.repeat(64),
+    'docs/DEPENDENCY_GRAPH.md': 'c'.repeat(64),
+  },
+};
+
+const first = reconcileArchitecture(architecture, metadata);
+const second = reconcileArchitecture(architecture, metadata);
+assert.deepEqual(first, second, 'reconciliation is deterministic');
+assert.equal(first.summary.featureCount, 2);
+assert.equal(first.summary.exactFeatureContractCount, 1);
+assert.equal(first.summary.implementationEvidenceEstablishedCount, 1);
+assert.equal(first.summary.subsystemCount, 2);
+assert.equal(first.summary.dependencyMismatchCount, 1);
+assert.ok(first.gaps.some((item) => item.id === 'feature-contract:F-CORE-001'));
+assert.ok(first.gaps.some((item) => item.id === 'feature-evidence:F-CORE-001'));
+assert.ok(first.gaps.some((item) => item.id === 'dependency-mismatch:GAL-NET'));
+assert.ok(first.gaps.some((item) => item.id === 'dependency-unresolved:GAL-NET'));
+assert.ok(first.gaps.some((item) => item.id === 'canonical-finding:dependency.graph_cycle.line-8'));
+assert.equal(first.authorityBoundary.canonicalContractsWereNotCreatedOrModified, true);
+assert.equal(first.authorityBoundary.lifecycleStatesWereNotAdvanced, true);
+assert.equal(first.authorityBoundary.tasksWereNotAdmittedOrExecuted, true);
+assert.equal(first.authorityBoundary.simulationKernelWorldStateWasNotAccessed, true);
+assert.equal(first.authorityBoundary.galaxyNetworkRemainsIndependent, true);
+assert.match(first.reconciliationDigest, /^[a-f0-9]{64}$/);
+
+const original = JSON.stringify(architecture);
+first.features[0].subsystemIds.push('MUTATION');
+assert.equal(JSON.stringify(architecture), original,
+  'mutating a returned report must not mutate canonical input');
+
+let ingestCount = 0;
+const reconciler = createControlPlaneReconciler({
+  masterSpec: {
+    ingest() {
+      ingestCount += 1;
+      return { canonicalArchitecture: architecture, ...metadata };
+    },
+  },
+});
+assert.deepEqual(reconciler.reconcile(), reconcileArchitecture(architecture, metadata));
+assert.equal(ingestCount, 1);
+
+assert.throws(() => createControlPlaneReconciler({}), /masterSpec\.ingest is required/);
+assert.throws(() => reconcileArchitecture(null), /canonical architecture object is required/);
+assert.throws(() => createControlPlaneReconciler({
+  masterSpec: { ingest: () => ({ canonicalArchitecture: architecture,
+    canonicalImportIntegrity: { completeSourceSet: false },
+    missingCanonicalDocuments: ['docs/FEATURE_REGISTRY.md'] }) },
+}).reconcile(), (error) => error.code === 'control_plane.incomplete_source_set');
+
+console.log('DEV-008 R2.2 deterministic control-plane reconciliation: ok');
