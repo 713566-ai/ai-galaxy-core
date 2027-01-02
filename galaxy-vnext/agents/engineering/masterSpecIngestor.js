@@ -385,7 +385,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
           continue;
         }
         const branchAt = rawLine.search(/[├└]/);
-        const rootMatch = branchAt < 0
+        const rootMatch = branchAt < 0 && !/→|↔/.test(declaration)
           ? declaration.match(/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\b/)
           : declaration.slice(branchAt).match(/^[├└](?:──|─)\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\b/);
         if (rootMatch) {
