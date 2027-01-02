@@ -1256,6 +1256,10 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       graphEntryPresent: evidence.graphEntryPresent === true,
       graphDeclared,
       catalogDeclared,
+      catalogNegativeDeclarations: clone(subsystem.catalogDependencyNegations || []),
+      negativeGraphConflicts: clone(subsystem.catalogDependencyNegations || [])
+        .filter((item) => item && typeof item.subsystemId === 'string' &&
+          graphDeclared.includes(item.subsystemId)),
       graphOnly: graphDeclared.filter((id) => !catalogDeclared.includes(id)),
       catalogOnly: catalogDeclared.filter((id) => !graphDeclared.includes(id)),
       unresolvedCatalogDeclarations: clone(subsystem.unresolvedCatalogDependencies || []),
@@ -1288,6 +1292,15 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
         subsystem.id,
         'One or more catalog dependency declarations remain ambiguous.',
         [record.source].filter(Boolean),
+      ));
+    }
+    if (record.negativeGraphConflicts.length) {
+      gaps.push(gap(
+        `dependency-negation-conflict:${subsystem.id}`,
+        'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION',
+        subsystem.id,
+        'The typed dependency graph contains an edge explicitly negated by the subsystem catalog.',
+        [record.source, record.catalogSource].filter(Boolean),
       ));
     }
   }
@@ -1461,6 +1474,10 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
       item.graphOnly.length || item.catalogOnly.length).length,
+    catalogNegativeDependencyDeclarationCount: dependencyRecords.reduce((total, item) =>
+      total + item.catalogNegativeDeclarations.length, 0),
+    dependencyNegationGraphConflictCount: dependencyRecords.reduce((total, item) =>
+      total + item.negativeGraphConflicts.length, 0),
     unresolvedGapCount: gaps.length,
     blockingGapCount: gaps.filter((item) =>
       item.kind === 'CANONICAL_IMPORT_FINDING' || item.kind === 'DEPENDENCY_SOURCE_MISMATCH').length,
