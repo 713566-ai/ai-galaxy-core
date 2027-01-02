@@ -298,6 +298,23 @@ assert.deepEqual(negativeOnlyDependency.dependencies, [],
   'negative-only declarations must produce no dependency edges');
 assert.deepEqual(negativeOnlyDependency.negativeDeclarations.map((item) => item.subsystemId),
   ['GAL-CORE']);
+for (const declaration of [
+  'No dependence on GAL-CORE',
+  'does not depend on GAL-CORE',
+  "doesn't depend upon GAL-CORE",
+  'not dependent on GAL-CORE',
+  'independent from GAL-CORE',
+  'no Kernel dependency',
+]) {
+  const parsed = parseCatalogDependencies(declaration, 'GAL-NET', dependencyParserRows,
+    { document: 'docs/SUBSYSTEM_CATALOG.md', line: 20, digest: 'c'.repeat(64) });
+  assert.deepEqual(parsed.dependencies, [],
+    `negative dependency declaration must not produce a positive edge: ${declaration}`);
+  assert.ok(parsed.negativeDeclarations.some((item) => item.subsystemId === 'GAL-CORE'),
+    `negative dependency declaration must be retained: ${declaration}`);
+  assert.deepEqual(parsed.unresolved, [],
+    `recognized negative dependency declaration must not remain unresolved: ${declaration}`);
+}
 
 const metadata = {
   specVersion: 'd'.repeat(64),
