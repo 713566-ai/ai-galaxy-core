@@ -2,15 +2,40 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { validateProposal } = require('./sandboxSchema');
 
+const STORE_VERSION = 2;
+const HARD_MAX_PROPOSALS = 5000;
+
+function digest(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
 class SandboxStore {
-  constructor(storePath, maxProposals = 200) {
-    this.storePath = storePath;
-    this.maxProposals = Math.max(1, Number(maxProposals) || 200);
+  constructor(storePath, maxProposals = 200, options = {}) {
+    if (typeof storePath !== 'string' || !path.isAbsolute(storePath)) {
+      throw new TypeError('sandbox store path must be absolute');
+    }
+    this.storePath = path.resolve(storePath);
+    this.maxProposals = Math.max(1, Math.min(
+      HARD_MAX_PROPOSALS,
+      Number(maxProposals) || 200,
+    ));
+    this.fs = options.fs || fs;
     this._proposals = new Map();
+    this._lastPersistedProposals = new Map();
     this._corruptedCount = 0;
     this._loaded = false;
+    this._integrityStatus = 'not_loaded';
+  }
+
+  _cloneMap(source) {
+    return new Map(Array.from(source, ([id, proposal]) => [id, clone(proposal)]));
   }
 
   _ensureLoaded() {
@@ -19,35 +44,52 @@ class SandboxStore {
 
   load() {
     this._proposals.clear();
+    this._lastPersistedProposals.clear();
     this._corruptedCount = 0;
-    if (!fs.existsSync(this.storePath)) {
+
+    if (!this.fs.existsSync(this.storePath)) {
       this._loaded = true;
+      this._integrityStatus = 'empty';
       return { loaded: 0, corrupted: 0 };
     }
 
-    let parsed;
     try {
-      const raw = fs.readFileSync(this.storePath, 'utf8');
-      parsed = JSON.parse(raw);
-    } catch (_) {
-      this._corruptedCount += 1;
-      this._loaded = true;
-      return { loaded: 0, corrupted: this._corruptedCount };
-    }
-
-    const list = parsed && Array.isArray(parsed.proposals) ? parsed.proposals : [];
-    if (!parsed || !Array.isArray(parsed.proposals)) this._corruptedCount += 1;
-
-    for (const p of list) {
-      const check = validateProposal(p);
-      if (!check.valid) {
-        this._corruptedCount += 1;
-        continue;
+      const parsed = JSON.parse(this.fs.readFileSync(this.storePath, 'utf8'));
+      if (!parsed || ![1, STORE_VERSION].includes(parsed.version) ||
+          !Array.isArray(parsed.proposals)) {
+        throw new Error('sandbox store envelope is invalid');
       }
-      this._proposals.set(p.id, p);
+      if (parsed.version === STORE_VERSION) {
+        if (typeof parsed.integrityDigest !== 'string' ||
+            digest(JSON.stringify(parsed.proposals)) !== parsed.integrityDigest) {
+          this._corruptedCount = 1;
+          this._integrityStatus = 'corrupt';
+          this._loaded = true;
+          return { loaded: 0, corrupted: this._corruptedCount };
+        }
+      }
+
+      for (const proposal of parsed.proposals) {
+        const check = validateProposal(proposal);
+        if (!check.valid || this._proposals.has(proposal.id)) {
+          this._corruptedCount += 1;
+          continue;
+        }
+        this._proposals.set(proposal.id, clone(proposal));
+      }
+
+      this._enforceLimit();
+      this._lastPersistedProposals = this._cloneMap(this._proposals);
+      this._integrityStatus = this._corruptedCount > 0
+        ? 'verified_with_invalid_records'
+        : (parsed.version === 1 ? 'verified_legacy' : 'verified');
+    } catch (_) {
+      this._proposals.clear();
+      this._lastPersistedProposals.clear();
+      this._corruptedCount = Math.max(1, this._corruptedCount);
+      this._integrityStatus = 'corrupt';
     }
 
-    this._enforceLimit();
     this._loaded = true;
     return { loaded: this._proposals.size, corrupted: this._corruptedCount };
   }
@@ -61,7 +103,7 @@ class SandboxStore {
     });
     const keep = sorted.slice(0, this.maxProposals);
     this._proposals.clear();
-    for (const p of keep) this._proposals.set(p.id, p);
+    for (const proposal of keep) this._proposals.set(proposal.id, proposal);
   }
 
   get(id) {
@@ -72,9 +114,11 @@ class SandboxStore {
   findDuplicate(knowledgeId, targetSubsystem) {
     this._ensureLoaded();
     const normTarget = String(targetSubsystem || '').toLowerCase();
-    for (const p of this._proposals.values()) {
-      if (p.knowledgeId === knowledgeId && String(p.targetSubsystem || '').toLowerCase() === normTarget && p.status !== 'archived' && p.status !== 'rejected') {
-        return p;
+    for (const proposal of this._proposals.values()) {
+      if (proposal.knowledgeId === knowledgeId &&
+          String(proposal.targetSubsystem || '').toLowerCase() === normTarget &&
+          proposal.status !== 'archived' && proposal.status !== 'rejected') {
+        return proposal;
       }
     }
     return null;
@@ -84,7 +128,7 @@ class SandboxStore {
     this._ensureLoaded();
     const check = validateProposal(proposal);
     if (!check.valid) return false;
-    this._proposals.set(proposal.id, proposal);
+    this._proposals.set(proposal.id, clone(proposal));
     this._enforceLimit();
     return true;
   }
@@ -92,12 +136,8 @@ class SandboxStore {
   list(options = {}) {
     this._ensureLoaded();
     let out = Array.from(this._proposals.values());
-    if (options.status) {
-      out = out.filter(p => p.status === options.status);
-    }
-    if (options.knowledgeId) {
-      out = out.filter(p => p.knowledgeId === options.knowledgeId);
-    }
+    if (options.status) out = out.filter((proposal) => proposal.status === options.status);
+    if (options.knowledgeId) out = out.filter((proposal) => proposal.knowledgeId === options.knowledgeId);
     out.sort((a, b) => a.id.localeCompare(b.id));
     const limit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
       ? Math.min(this.maxProposals, Math.floor(Number(options.limit)))
@@ -107,16 +147,51 @@ class SandboxStore {
 
   save() {
     this._ensureLoaded();
-    const dir = path.dirname(this.storePath);
-    fs.mkdirSync(dir, { recursive: true });
+    const directory = path.dirname(this.storePath);
+    this.fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const proposals = Array.from(this._proposals.values())
+      .sort((a, b) => a.id.localeCompare(b.id));
     const payload = JSON.stringify({
-      version: 1,
+      version: STORE_VERSION,
       updatedAt: new Date().toISOString(),
-      proposals: Array.from(this._proposals.values()).sort((a, b) => a.id.localeCompare(b.id)),
+      integrityDigest: digest(JSON.stringify(proposals)),
+      proposals,
     }, null, 2);
-    const tmp = `${this.storePath}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, payload, 'utf8');
-    fs.renameSync(tmp, this.storePath);
+    const temporary = this.storePath + '.' + process.pid + '.' +
+      crypto.randomBytes(8).toString('hex') + '.tmp';
+    let fd;
+    let renamed = false;
+    try {
+      fd = this.fs.openSync(temporary, 'wx', 0o600);
+      this.fs.writeFileSync(fd, payload, 'utf8');
+      this.fs.fsyncSync(fd);
+      this.fs.closeSync(fd);
+      fd = undefined;
+      this.fs.renameSync(temporary, this.storePath);
+      renamed = true;
+      const directoryFd = this.fs.openSync(directory, 'r');
+      try {
+        this.fs.fsyncSync(directoryFd);
+      } finally {
+        this.fs.closeSync(directoryFd);
+      }
+      this._lastPersistedProposals = this._cloneMap(this._proposals);
+      this._integrityStatus = 'verified';
+    } catch (error) {
+      if (fd !== undefined) {
+        try { this.fs.closeSync(fd); } catch (_) {}
+      }
+      try { this.fs.unlinkSync(temporary); } catch (_) {}
+      if (renamed) {
+        // Rename committed the new file; retain matching memory but expose that
+        // directory durability could not be confirmed.
+        this._lastPersistedProposals = this._cloneMap(this._proposals);
+        this._integrityStatus = 'durability_unconfirmed';
+      } else {
+        this._proposals = this._cloneMap(this._lastPersistedProposals);
+      }
+      throw error;
+    }
   }
 
   stats() {
@@ -126,8 +201,9 @@ class SandboxStore {
       totalProposals: this._proposals.size,
       maxProposals: this.maxProposals,
       corruptedSkipped: this._corruptedCount,
+      integrityStatus: this._integrityStatus,
     };
   }
 }
 
-module.exports = { SandboxStore };
+module.exports = { SandboxStore, STORE_VERSION, HARD_MAX_PROPOSALS };
