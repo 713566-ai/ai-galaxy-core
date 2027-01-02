@@ -11,6 +11,10 @@ function digest(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
 class EvaluationStore {
   constructor(storePath, maxHistoryPerTech = 30, options = {}) {
     if (typeof storePath !== 'string' || !path.isAbsolute(storePath)) {
@@ -145,9 +149,10 @@ class EvaluationStore {
     const reportsBefore = new Map(this._reportsById);
     const historyBefore = new Map(Array.from(this._historyByTech, ([key, ids]) => [key, ids.slice()]));
     try {
-      this._putReport(report);
+      const storedReport = clone(report);
+      this._putReport(storedReport);
       if (options.autoSave !== false) this.save();
-      return report;
+      return clone(storedReport);
     } catch (error) {
       this._reportsById = reportsBefore;
       this._historyByTech = historyBefore;
@@ -157,13 +162,14 @@ class EvaluationStore {
 
   getReport(evaluationId) {
     this._ensureLoaded();
-    return this._reportsById.get(String(evaluationId || '')) || null;
+    const report = this._reportsById.get(String(evaluationId || ''));
+    return report ? clone(report) : null;
   }
 
   getHistoryForTechnology(techId) {
     this._ensureLoaded();
     const ids = this._historyByTech.get(String(techId || '')) || [];
-    return ids.map((id) => this._reportsById.get(id)).filter(Boolean);
+    return ids.map((id) => this._reportsById.get(id)).filter(Boolean).map(clone);
   }
 
   getLatestForTechnology(techId) {
@@ -175,7 +181,7 @@ class EvaluationStore {
     const latest = this.getLatestForTechnology(techId);
     if (!latest) return null;
     if (latest.inputFingerprint === inputFingerprint && latest.scoringVersion === scoringVersion) {
-      return latest;
+      return clone(latest);
     }
     return null;
   }
