@@ -36,6 +36,71 @@ function gap(id, kind, subjectId, reason, evidence = []) {
   return { ...body, gapDigest: sha256(stable(body)) };
 }
 
+function remediationForGap(kind) {
+  const rules = {
+    HISTORICAL_SPECIFICATION_UNRESOLVED: {
+      workType: 'SOURCE_RECONCILIATION',
+      action: 'Resolve the historical statement against an authoritative source or retain it explicitly as unresolved.',
+      requiredEvidence: ['authoritative_source_reference', 'source_line_or_section', 'content_digest', 'resolution_rationale'],
+      completionCondition: 'The statement is source-backed and reconciled, or remains explicitly unresolved with its provenance intact.',
+    },
+    DEPENDENCY_SOURCE_MISMATCH: {
+      workType: 'DEPENDENCY_RECONCILIATION',
+      action: 'Reconcile the catalog declaration with the typed dependency graph without silently changing either source.',
+      requiredEvidence: ['catalog_source_reference', 'dependency_graph_reference', 'explicit_resolution_record'],
+      completionCondition: 'Catalog and graph agree, or the documented conflict remains visible as an unresolved gap.',
+    },
+    DEPENDENCY_NEGATION_GRAPH_CONTRADICTION: {
+      workType: 'DEPENDENCY_RECONCILIATION',
+      action: 'Resolve the contradiction between a negative dependency declaration and a positive graph edge.',
+      requiredEvidence: ['negative_declaration_source', 'graph_edge_source', 'explicit_resolution_record'],
+      completionCondition: 'The contradiction is resolved in source records and the rebuilt graph contains no unsupported edge.',
+    },
+    INTERACTION_UNKNOWN_SUBSYSTEM_ENDPOINT: {
+      workType: 'INTERACTION_CONTRACT_RECONCILIATION',
+      action: 'Map the interaction endpoint to a canonical subsystem ID or preserve it as explicitly unresolved.',
+      requiredEvidence: ['interaction_source_reference', 'canonical_subsystem_id_or_unresolved_decision'],
+      completionCondition: 'Both endpoints have canonical identity or an explicit unresolved record.',
+    },
+    INTERACTION_ENDPOINT_MAPPING_INCOMPLETE: {
+      workType: 'INTERACTION_CONTRACT_RECONCILIATION',
+      action: 'Complete producer and consumer endpoint mapping using canonical subsystem identities.',
+      requiredEvidence: ['producer_subsystem_id', 'consumer_subsystem_id', 'source_reference'],
+      completionCondition: 'Producer and consumer resolve to canonical subsystem IDs.',
+    },
+    INTERACTION_CONTRACT_METADATA_INCOMPLETE: {
+      workType: 'INTERACTION_CONTRACT_RECONCILIATION',
+      action: 'Complete the interaction contract metadata from the authoritative interaction specification.',
+      requiredEvidence: ['producer', 'consumer', 'contract', 'authority_rule', 'source_reference'],
+      completionCondition: 'The interaction record contains its contract and authority boundary with provenance.',
+    },
+    SUBSYSTEM_OWNER_MISSING: {
+      workType: 'OWNERSHIP_RECONCILIATION',
+      action: 'Establish the subsystem owner in the canonical ownership source; do not infer an owner from implementation activity.',
+      requiredEvidence: ['canonical_owner_record', 'owner_scope', 'source_reference'],
+      completionCondition: 'A canonical owner record exists, or the missing owner remains explicitly unresolved.',
+    },
+    FEATURE_SUBSYSTEM_MAPPING_MISSING: {
+      workType: 'FEATURE_TRACEABILITY',
+      action: 'Map the feature to its owning subsystem using an exact canonical registry reference.',
+      requiredEvidence: ['feature_id', 'subsystem_id', 'feature_registry_reference', 'subsystem_specification_reference'],
+      completionCondition: 'The feature has an exact, source-backed subsystem mapping.',
+    },
+    HISTORICAL_SPECIFICATION_UNRESOLVED: {
+      workType: 'SOURCE_RECONCILIATION',
+      action: 'Resolve the historical statement against an authoritative source or retain it explicitly as unresolved.',
+      requiredEvidence: ['authoritative_source_reference', 'source_line_or_section', 'content_digest', 'resolution_rationale'],
+      completionCondition: 'The statement is source-backed and reconciled, or remains explicitly unresolved with its provenance intact.',
+    },
+  };
+  return rules[kind] || {
+    workType: 'ARCHITECTURE_RECONCILIATION',
+    action: 'Resolve the source-backed gap without promoting a proposal to admitted or implemented status.',
+    requiredEvidence: ['authoritative_source_reference', 'explicit_resolution_record'],
+    completionCondition: 'The gap is resolved against canonical sources and the reconciliation report is regenerated.',
+  };
+}
+
 function scanStructuredEvidenceArtifacts(evidenceRoot, knownFeatureIds, limits = {}) {
   if (typeof evidenceRoot !== 'string' || !path.isAbsolute(evidenceRoot)) {
     return {
@@ -1464,6 +1529,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       subjectId: item.subjectId,
       title: `Resolve ${item.kind}: ${item.subjectId}`,
       rationale: item.reason,
+      remediation: remediationForGap(item.kind),
       sourceRefs: clone(item.evidence),
       sourceDocumentDigests: Array.from(new Set((item.evidence || [])
         .map((entry) => entry && entry.digest).filter((digest) =>
