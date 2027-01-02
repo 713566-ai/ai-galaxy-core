@@ -614,7 +614,8 @@ const reconciler = createControlPlaneReconciler({
 });
 assert.deepEqual(reconciler.reconcile(), reconcileArchitecture(architecture, metadata));
 let bridgedReportDigest = null;
-const bridged = reconciler.reconcileIntoRoadmap({
+const reconcileIntoRoadmap = reconciler.reconcileIntoRoadmap;
+const bridged = reconcileIntoRoadmap({
   ingestReconciliationProposals(report) {
     bridgedReportDigest = report.reconciliationDigest;
     return {
