@@ -91,6 +91,9 @@ function createAutonomousProviderScheduler(options = {}) {
       attemptId: value.attemptId,
       attemptCount: value.attemptCount,
       inferenceCount: value.inferenceCount || 0,
+      inferenceFailureCount: value.inferenceFailureCount || 0,
+      nextInferenceAt: value.nextInferenceAt || null,
+      lastInferenceError: value.lastInferenceError || null,
       lastInferenceRef: value.lastInferenceRef || null,
     }]));
   }
@@ -179,13 +182,14 @@ function createAutonomousProviderScheduler(options = {}) {
         const active = state.activeTasks[task.taskId];
         if (inferenceGateway && typeof active.nextInferenceAt === 'string') {
           const retryAtMs = Date.parse(active.nextInferenceAt);
-          if (Number.isFinite(retryAtMs) && retryAtMs > nowMs()) {
+          const currentTimeMs = nowMs();
+          if (Number.isFinite(retryAtMs) && retryAtMs > currentTimeMs) {
             trace.actions.push(`inference_retry_wait:${task.taskId}:${active.nextInferenceAt}`);
             trace.tasksProcessed.push({
               taskId: task.taskId,
               state: 'retry_wait',
               retryAt: active.nextInferenceAt,
-              retryInMs: retryAtMs - nowMs(),
+              retryInMs: retryAtMs - currentTimeMs,
               lastInferenceError: active.lastInferenceError || null,
             });
             continue;
