@@ -206,4 +206,13 @@ async function runBleGattTransportTests() {
   return true;
 }
 
+if (require.main === module) {
+  runBleGattTransportTests().then(() => {
+    console.log('Domain 11 BLE GATT frame transport tests: passed');
+  }).catch((error) => {
+    console.error(error && error.stack ? error.stack : error);
+    process.exitCode = 1;
+  });
+}
+
 module.exports = { runBleGattTransportTests };
