@@ -67,9 +67,9 @@ assert.ok(canonicalParsed.edges.some((edge) =>
   edge.relationshipType === 'VISUAL_HIERARCHY'),
 'nested tree relationships preserve their parent direction');
 assert.ok(!canonicalParsed.edges.some((edge) =>
-  (edge.prerequisiteId === 'FIN-PLATFORM' && edge.dependentId === 'GALAXY-ECON-EXT') ||
-  (edge.prerequisiteId === 'GALAXY-ECON-EXT' && edge.dependentId === 'FIN-PLATFORM')),
-'prose statements outside the fenced dependency tree do not become edges');
+  (edge.prerequisiteId === 'AGENT-FACTORY' && edge.dependentId === 'AGENT-CIV') ||
+  (edge.prerequisiteId === 'AGENT-CIV' && edge.dependentId === 'AGENT-FACTORY')),
+'freeform arrow statements outside the fenced dependency tree do not become edges');
 assert.deepEqual(canonicalParsed,
   parseDependencyGraph(canonicalGraph, EXPECTED_SUBSYSTEM_IDS, sourceRef),
   'canonical parsing is deterministic');
