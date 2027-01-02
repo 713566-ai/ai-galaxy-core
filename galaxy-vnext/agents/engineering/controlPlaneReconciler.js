@@ -981,26 +981,41 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     .filter((item) => item && typeof item.producer === 'string' &&
       typeof item.consumer === 'string')
     .map((item) => {
-      const endpointSubsystemIds = Array.isArray(item.endpointSubsystemIds)
-        ? Array.from(new Set(item.endpointSubsystemIds.filter((id) =>
-          typeof id === 'string' && subsystemIds.has(id)))).sort() : [];
+      const declaredEndpointSubsystemIds = Array.isArray(item.endpointSubsystemIds)
+        ? Array.from(new Set(item.endpointSubsystemIds.filter((id) => typeof id === 'string'))).sort() : [];
+      const endpointSubsystemIds = declaredEndpointSubsystemIds.filter((id) => subsystemIds.has(id));
+      const unknownEndpointSubsystemIds = declaredEndpointSubsystemIds
+        .filter((id) => !subsystemIds.has(id));
       return {
         producer: item.producer,
         consumer: item.consumer,
         contract: item.contract || null,
         authorityRule: item.authorityRule || null,
+        declaredEndpointSubsystemIds,
         endpointSubsystemIds,
-        endpointMappingStatus: endpointSubsystemIds.length >= 2
-          ? 'EXPLICIT_SUBSYSTEM_ENDPOINTS'
-          : endpointSubsystemIds.length === 1
-            ? 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS'
-            : 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS',
+        unknownEndpointSubsystemIds,
+        endpointMappingStatus: unknownEndpointSubsystemIds.length
+          ? 'UNKNOWN_SUBSYSTEM_ENDPOINTS'
+          : endpointSubsystemIds.length >= 2 ? 'EXPLICIT_SUBSYSTEM_ENDPOINTS'
+            : endpointSubsystemIds.length === 1
+              ? 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS'
+              : 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS',
         source: sourceRef(item.sourceRef),
       };
     })
     .sort((a, b) => String(a.source && a.source.line || 0) -
       String(b.source && b.source.line || 0) ||
       a.producer.localeCompare(b.producer) || a.consumer.localeCompare(b.consumer));
+  for (const interaction of interactionRecords.filter((item) =>
+    item.unknownEndpointSubsystemIds.length)) {
+    gaps.push(gap(
+      `interaction-unknown-subsystem-endpoint:${interaction.source && interaction.source.line || 'unknown'}`,
+      'INTERACTION_UNKNOWN_SUBSYSTEM_ENDPOINT',
+      interaction.producer,
+      'Canonical interaction row declares subsystem endpoint IDs absent from the canonical subsystem catalog.',
+      [interaction.source].filter(Boolean),
+    ));
+  }
   const workstreamRecords = roadmapWorkstreams
     .filter((item) => item && typeof item.subsystemId === 'string' && item.subsystemId)
     .map((item) => {
@@ -1364,6 +1379,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.endpointMappingStatus === 'EXPLICIT_SUBSYSTEM_ENDPOINTS').length,
     interactionsWithPartialEndpointIds: interactionRecords.filter((item) =>
       item.endpointMappingStatus === 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS').length,
+    interactionsWithUnknownEndpointIds: interactionRecords.filter((item) =>
+      item.endpointMappingStatus === 'UNKNOWN_SUBSYSTEM_ENDPOINTS').length,
     interactionsWithNameOnlyOrUnresolvedEndpoints: interactionRecords.filter((item) =>
       item.endpointMappingStatus === 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS').length,
     roadmapMilestoneCount: milestoneRecords.length,
