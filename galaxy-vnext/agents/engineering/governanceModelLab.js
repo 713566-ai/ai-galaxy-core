@@ -351,6 +351,7 @@ function analyzeTurnover(input) {
   let current = new Set(input.initialSeats);
   const original = new Set(current);
   const history = [];
+  const capViolations = [];
   for (let index = 0; index < input.epochs.length; index += 1) {
     const epoch = input.epochs[index];
     requireObject(epoch, 'epoch');
@@ -369,6 +370,7 @@ function analyzeTurnover(input) {
     const cap = Math.floor(input.initialSeats.length * input.maxReplacementFractionPerEpoch);
     const capPassed = replacements.length <= cap;
     if (!capPassed) {
+      capViolations.push(index);
       history.push({ epoch: index, replacements: replacements.length, cap, capPassed });
       continue;
     }
@@ -384,6 +386,8 @@ function analyzeTurnover(input) {
     authorityConclusion: 'NO_AUTHORITY_CREATED_OR_TESTED',
     model: 'MULTI_EPOCH_TURNOVER_LIMIT',
     epochs: history,
+    allEpochCapsPassed: capViolations.length === 0,
+    capViolationEpochs: capViolations,
     finalSeatCount: current.size,
     originalSeatsRemaining: remainingOriginal,
     originalSeatsReplaced: original.size - remainingOriginal,
