@@ -1997,6 +1997,32 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
   const resolvedEvidenceRoot = evidenceRoot ||
     (typeof masterSpec.repositoryRoot === 'string'
       ? path.join(masterSpec.repositoryRoot, 'evidence') : null);
+  function reconcile() {
+    const imported = masterSpec.ingest();
+    if (!imported || !imported.canonicalArchitecture) {
+      throw Object.assign(new Error('canonical architecture import unavailable'), {
+        code: 'control_plane.canonical_import_unavailable',
+      });
+    }
+    if (imported.canonicalImportIntegrity &&
+        imported.canonicalImportIntegrity.completeSourceSet === false) {
+      throw Object.assign(new Error('canonical source set is incomplete'), {
+        code: 'control_plane.incomplete_source_set',
+        paths: imported.missingCanonicalDocuments || [],
+      });
+    }
+    const evidenceArtifactScan = scanStructuredEvidenceArtifacts(
+      resolvedEvidenceRoot,
+      (imported.canonicalArchitecture.features || []).map((feature) => feature.id),
+      evidenceScanLimits,
+    );
+    return reconcileArchitecture(imported.canonicalArchitecture, {
+      ...imported,
+      evidenceRoot: resolvedEvidenceRoot,
+      evidenceArtifactScan,
+    });
+  }
+
   return Object.freeze({
     async verifyCandidate(candidate) {
       const localValidation = validateEvidenceCandidate(
@@ -2026,38 +2052,14 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
         lifecyclePromotion: false,
       };
     },
-    reconcile() {
-      const imported = masterSpec.ingest();
-      if (!imported || !imported.canonicalArchitecture) {
-        throw Object.assign(new Error('canonical architecture import unavailable'), {
-          code: 'control_plane.canonical_import_unavailable',
-        });
-      }
-      if (imported.canonicalImportIntegrity &&
-          imported.canonicalImportIntegrity.completeSourceSet === false) {
-        throw Object.assign(new Error('canonical source set is incomplete'), {
-          code: 'control_plane.incomplete_source_set',
-          paths: imported.missingCanonicalDocuments || [],
-        });
-      }
-      const evidenceArtifactScan = scanStructuredEvidenceArtifacts(
-        resolvedEvidenceRoot,
-        (imported.canonicalArchitecture.features || []).map((feature) => feature.id),
-        evidenceScanLimits,
-      );
-      return reconcileArchitecture(imported.canonicalArchitecture, {
-        ...imported,
-        evidenceRoot: resolvedEvidenceRoot,
-        evidenceArtifactScan,
-      });
-    },
+    reconcile,
     reconcileIntoRoadmap(roadmapEngine) {
       if (!roadmapEngine || typeof roadmapEngine.ingestReconciliationProposals !== 'function') {
         throw Object.assign(new TypeError(
           'roadmapEngine.ingestReconciliationProposals is required',
         ), { code: 'control_plane.roadmap_intake_unavailable' });
       }
-      const report = this.reconcile();
+      const report = reconcile();
       const intake = roadmapEngine.ingestReconciliationProposals(report);
       return Object.freeze({
         status: 'RECONCILED_AND_INGESTED_PROPOSAL_ONLY',
