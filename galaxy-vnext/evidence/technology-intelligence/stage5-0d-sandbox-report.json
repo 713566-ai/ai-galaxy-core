@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "stage": "5.0-D",
+  "title": "Technology Intelligence Integration Sandbox",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED_WITH_MOCK_ONLY_EXECUTION_BOUNDARY",
+  "recordedAt": "2027-01-02T01:28:43Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "f457b7aaf6fe6ab1fe01c16eb44aea847752c6ce",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53229475024,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53229475024",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "tests": {
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "a1Targeted": {
+      "scriptsPassed": 5,
+      "scriptsFailed": 0
+    },
+    "stage5cEvaluation": {
+      "passed": 16,
+      "failed": 0
+    },
+    "stage5dSandbox": {
+      "passed": 20,
+      "failed": 0,
+      "file": "tests/phase5-0d-sandbox.js"
+    }
+  },
+  "implementation": {
+    "proposalLifecycle": [
+      "proposed",
+      "planning",
+      "validation_pending",
+      "validation_passed",
+      "validation_failed",
+      "simulated",
+      "awaiting_approval",
+      "approved",
+      "rejected",
+      "archived"
+    ],
+    "policyGuard": [
+      "no_external_code_execution",
+      "no_shell_commands",
+      "no_auto_dependency_install",
+      "no_network_package_download",
+      "no_direct_kernel_modification",
+      "no_secret_access",
+      "no_policy_bypass"
+    ],
+    "evaluationTraceability": {
+      "proposalBindsTopLevelEvaluationId": true,
+      "proposalBindsDetailedEvaluationId": true,
+      "proposalBindsInputFingerprint": true,
+      "sandboxReadsAuthoritativeDigestVerifiedReport": true,
+      "staleEvaluationRejected": true,
+      "policyBlockedDetailedReportRejected": true,
+      "evidenceRevalidatedImmediatelyBeforeSimulation": true
+    },
+    "persistence": {
+      "storeFormatVersion": 2,
+      "legacyVersion1ReadCompatibility": true,
+      "fullProposalContentSha256": true,
+      "tamperRejection": true,
+      "atomicTempFileRename": true,
+      "fileAndDirectoryFsync": true,
+      "failedPreRenameSaveRestoresLastDurableMemoryState": true,
+      "boundedProposalRetention": true
+    },
+    "simulation": {
+      "mode": "mock_only",
+      "executionMode": "simulated",
+      "externalCodeExecution": false,
+      "childProcessUse": false,
+      "realOSSandbox": false
+    }
+  },
+  "safetyBoundaries": {
+    "automaticApproval": false,
+    "automaticAdoption": false,
+    "realExternalCodeExecution": false,
+    "actualCodeApplication": false,
+    "simulationKernelWorldStateMutation": false,
+    "simulationIsNotProofOfOSIsolation": true
+  },
+  "limitations": [
+    {
+      "id": "TI-SANDBOX-OS-ISOLATION",
+      "status": "OPEN",
+      "description": "Current Integration Sandbox performs policy checks, compatibility validation and deterministic mock scenarios. It is not an OS-level filesystem/network/process sandbox and does not execute untrusted code.",
+      "nextAction": "Requires a separately authorized external runner design, OS isolation controls, resource quotas and adversarial validation before any real code execution."
+    },
+    {
+      "id": "TI-SANDBOX-LOCAL-STORE-AUTHENTICITY",
+      "status": "OPEN",
+      "description": "The store uses an unkeyed SHA-256 content digest for corruption/tamper detection. This is not an authenticated signature against an attacker with write access who can recompute the digest.",
+      "nextAction": "Bind integrity to a protected local key or trusted host audit log only after key custody and recovery design are approved."
+    },
+    {
+      "id": "TI-SANDBOX-INDEPENDENT-REVIEW",
+      "status": "OPEN",
+      "description": "CI evidence does not constitute independent architecture or governance acceptance.",
+      "nextAction": "Retain tested status until independent review is recorded."
+    }
+  ],
+  "protectedBoundaries": {
+    "simulationKernelRemainsSoleWorldStateOwner": true,
+    "galaxyNetworkRemainsIndependentFromSimulationKernel": true,
+    "noSimulationKernelOrWorldStateFilesChanged": true
+  }
+}
