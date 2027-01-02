@@ -1110,6 +1110,11 @@ for (const dependency of realReport.dependencies) {
     typeof item.originalDeclaration === 'string' && typeof item.reason === 'string'));
 }
 
+assert.ok(realReport.dependencyGraphInventory.visualDeclarationCount > 0);
+assert.ok(realReport.dependencyGraphInventory.visualSubsystemIds.includes('GAL-CORE'));
+assert.equal(realReport.dependencyGraphInventory.canonicalGraphModified, false);
+assert.equal(realReport.dependencyGraphInventory.typedGraphDirectionPolicy,
+  'Only explicit DEPENDS_ON / DEPENDENT_OF declarations create directed edges; visual hierarchy is never directional evidence.');
 const catalogDependencyProposal = realReport.catalogDependencyProposal;
 assert.equal(catalogDependencyProposal.status, 'PROPOSAL_ONLY_NOT_CANONICAL');
 assert.equal(catalogDependencyProposal.canonicalGraphModified, false);

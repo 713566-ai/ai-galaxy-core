@@ -2137,6 +2137,19 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       integrity: clone(domainRegisterIntegrity),
     },
     dependencies: dependencyRecords,
+    dependencyGraphInventory: {
+      source: clone(architecture.dependencyGraph && architecture.dependencyGraph.sourceRef || null),
+      typedEdgeCount: Array.isArray(architecture.dependencyGraph && architecture.dependencyGraph.edges)
+        ? architecture.dependencyGraph.edges.length : 0,
+      visualDeclarationCount: Array.isArray(architecture.dependencyGraph &&
+        architecture.dependencyGraph.visualDeclarations)
+        ? architecture.dependencyGraph.visualDeclarations.length : 0,
+      visualSubsystemIds: Array.from(new Set(
+        (architecture.dependencyGraph && architecture.dependencyGraph.visualDeclarations || [])
+          .map((item) => item.subsystemId).filter((id) => typeof id === 'string'))).sort(),
+      typedGraphDirectionPolicy: 'Only explicit DEPENDS_ON / DEPENDENT_OF declarations create directed edges; visual hierarchy is never directional evidence.',
+      canonicalGraphModified: false,
+    },
     catalogDependencyProposal,
     roadmap: {
       milestones: milestoneRecords,
