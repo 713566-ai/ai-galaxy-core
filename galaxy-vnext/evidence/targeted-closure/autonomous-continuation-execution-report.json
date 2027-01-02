@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-execution-report.v1",
-  "timestamp": "2027-01-02T08:51:45Z",
+  "timestamp": "2027-01-02T08:54:05Z",
   "status": "SAFE_AUTONOMOUS_IMPLEMENTATION_AND_CI_EXECUTION_COMPLETED; GOVERNANCE_AND_EXTERNAL_RUNNER_BLOCKERS_UNCHANGED",
   "executedChanges": [
     {
@@ -393,6 +393,26 @@
         "stage5e": "21/21",
         "stage5f": "33/33"
       }
+    },
+    {
+      "action": "Added repeated real canonical import comparison and stable reconciliation/source digest assertions.",
+      "files": [
+        "galaxy-vnext/tests/engineering-control-plane-reconciliation-r2-2.js"
+      ],
+      "changeType": "reconciliation-determinism-and-provenance-stability",
+      "reason": "Prove repeated canonical ingestion yields deeply identical structured output, stable digest and source provenance.",
+      "evidence": {
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274766380",
+        "headCommit": "63fc101f401860d6b98283890d9956c346ce6053",
+        "conclusion": "success",
+        "integratedSuite": "121/121",
+        "targetedA1": "5/5 scripts",
+        "stage5cExtended": "6/6",
+        "stage5c": "16/16",
+        "stage5d": "20/20",
+        "stage5e": "21/21",
+        "stage5f": "33/33"
+      }
     }
   ],
   "notExecuted": [
@@ -412,7 +432,7 @@
     "A1-GAP-03 abrupt-crash recovery remains unverified; only normal child-process exit is proven.",
     "A1-GAP-05 remains blocked on an externally established governance authority; APPROVED_SUITES remains unchanged.",
     "A1-GAP-06 historical live artifact remains unavailable.",
-    "DEV-008 R2.4-F repeated-import determinism and provenance stability remains next.",
+    "DEV-008 R2.5 feature-to-subsystem/domain coverage reconciliation is next.",
     "DEV-008 live public CI integration remains manual-dispatch-only and was not executed on push.",
     "DEV-007 independent review/acceptance and evidence acceptance receipt remain external governance prerequisites."
   ],
@@ -606,9 +626,17 @@
       "cycleAutoRepair": false,
       "acceptancePromotion": false,
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274565054"
+    },
+    "dev008R24f": {
+      "passed": true,
+      "repeatedRealImportDeepEqual": true,
+      "reconciliationDigestStable": true,
+      "sourceDocumentsStable": true,
+      "returnedReportMutationIsolation": true,
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274766380"
     }
   },
-  "blockerClassification": "A1_TARGETED_SCOPE_VERIFIED; TECHNOLOGY_INTELLIGENCE_5.0C_TO_5.0F_IMPLEMENTED_AND_CI_VERIFIED; DEV-008_R2.2_TO_R2.4E_IMPLEMENTED_AND_CI_VERIFIED; R2.4F_DETERMINISM_AND_PROVENANCE_STABILITY_NEXT; LIVE_PUBLIC_CI_TEST_MANUAL_DISPATCH_ONLY; GOVERNANCE_ACCEPTANCE_OPEN.",
+  "blockerClassification": "A1_TARGETED_SCOPE_VERIFIED; TECHNOLOGY_INTELLIGENCE_5.0C_TO_5.0F_IMPLEMENTED_AND_CI_VERIFIED; DEV-008_R2.2_TO_R2.4F_IMPLEMENTED_AND_CI_VERIFIED; R2.5_FEATURE_SUBSYSTEM_DOMAIN_COVERAGE_NEXT; LIVE_PUBLIC_CI_TEST_MANUAL_DISPATCH_ONLY; GOVERNANCE_ACCEPTANCE_OPEN.",
   "protectedArtifactVerification": {
     "status": "UNCHANGED_AND_CHECKSUM_VERIFIED",
     "verified": [
