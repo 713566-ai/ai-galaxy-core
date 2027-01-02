@@ -56,14 +56,10 @@ async function main() {
       throw new Error('GALAXY_NET_OWNER_PUBLIC_KEY_FILE must be a bounded regular file');
     }
     const ownerPublicKeyPem = fs.readFileSync(ownerKeyPath, 'utf8');
-    const consentStore = new NodeConsentStore({
-      filePath: path.resolve(process.env.GALAXY_NET_CONSENT_FILE ||
-        path.join(dataDir, 'node-consent.json')),
-      nodeId: identity.nodeId,
-      ownerPublicKeyPem,
-    });
-    if (relayEnabled) relay = { enabled: true, consentStore };
-    if (onionEnabled) onion = { enabled: true, consentStore };
+    // Validate all static tunnel configuration before opening the consent ledger.
+    // A bad target path must fail as a configuration error, not be masked by unrelated
+    // state (for example, a consent ledger bound to a different data directory).
+    let allowedTargets = null;
     if (tunnelGatewayEnabled) {
       const targetsFile = process.env.GALAXY_NET_TUNNEL_TARGETS_FILE;
       if (!targetsFile) throw new Error('GALAXY_NET_TUNNEL_GATEWAY_ENABLED=1 requires GALAXY_NET_TUNNEL_TARGETS_FILE');
@@ -73,9 +69,20 @@ async function main() {
           targetsStat.size > 64 * 1024) {
         throw new Error('GALAXY_NET_TUNNEL_TARGETS_FILE must be a bounded regular JSON file');
       }
-      const allowedTargets = JSON.parse(fs.readFileSync(targetsPath, 'utf8'));
-      tunnelGateway = { enabled: true, consentStore, allowedTargets };
+      allowedTargets = JSON.parse(fs.readFileSync(targetsPath, 'utf8'));
+      if (!Array.isArray(allowedTargets)) {
+        throw new Error('GALAXY_NET_TUNNEL_TARGETS_FILE must contain a JSON array');
+      }
     }
+    const consentStore = new NodeConsentStore({
+      filePath: path.resolve(process.env.GALAXY_NET_CONSENT_FILE ||
+        path.join(dataDir, 'node-consent.json')),
+      nodeId: identity.nodeId,
+      ownerPublicKeyPem,
+    });
+    if (relayEnabled) relay = { enabled: true, consentStore };
+    if (onionEnabled) onion = { enabled: true, consentStore };
+    if (tunnelGatewayEnabled) tunnelGateway = { enabled: true, consentStore, allowedTargets };
   }
   if (tunnelClientEnabled) tunnelClient = { enabled: true };
 
