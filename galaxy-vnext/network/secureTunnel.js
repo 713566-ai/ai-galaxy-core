@@ -132,9 +132,11 @@ class SecureTunnelGateway {
     };
     this.tunnels.set(state.tunnelId, state);
     this.peerCounts.set(event.from, peerCount + 1);
-    socket.setTimeout(IDLE_TIMEOUT_MS, () => this._closeState(state, 'idle_timeout'));
+    socket.setTimeout(OPEN_TIMEOUT_MS, () =>
+      this._closeState(state, state.opened ? 'idle_timeout' : 'open_timeout'));
     socket.on('connect', async () => {
       if (state.closed) return;
+      socket.setTimeout(IDLE_TIMEOUT_MS, () => this._closeState(state, 'idle_timeout'));
       if (!await this._send(state.peerId, { action: 'open-ok', tunnelId: state.tunnelId })) {
         return this._closeState(state, 'transport_send_failed');
       }
