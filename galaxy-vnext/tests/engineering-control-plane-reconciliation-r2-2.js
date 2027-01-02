@@ -54,6 +54,7 @@ const architecture = {
   subsystems: [
     {
       id: 'GAL-CORE',
+      name: 'Galaxy Core',
       dependencies: ['SHARED-INFRA'],
       catalogDerivedDependencies: ['SHARED-INFRA'],
       dependencyEvidence: {
@@ -67,6 +68,7 @@ const architecture = {
     },
     {
       id: 'GAL-NET',
+      name: 'Galaxy Network',
       dependencies: [],
       catalogDerivedDependencies: ['SHARED-INFRA'],
       dependencyEvidence: {
@@ -80,6 +82,7 @@ const architecture = {
     },
     {
       id: 'SHARED-INFRA',
+      name: 'Shared Infrastructure',
       dependencies: [],
       catalogDerivedDependencies: [],
       dependencyEvidence: {
@@ -229,6 +232,20 @@ assert.equal(first.summary.subsystemsWithoutDomainCount, 0);
 assert.equal(first.domainCoverage.domains.length, 3);
 assert.equal(first.domainCoverage.domains.find((item) =>
   item.domainId === 'GAL-CORE').status, 'MAPPED_BY_EXACT_ID');
+assert.equal(first.summary.domainNameMismatchCount, 0);
+assert.equal(first.summary.domainNameMissingCount, 0);
+assert.equal(first.domainCoverage.domains.find((item) =>
+  item.domainId === 'GAL-CORE').nameStatus, 'EXACT_NAME_MATCH');
+const nameMismatchArchitecture = JSON.parse(JSON.stringify(architecture));
+nameMismatchArchitecture.subsystems.find((item) => item.id === 'GAL-NET').name = 'Galaxy Mesh';
+const nameMismatchReport = reconcileArchitecture(nameMismatchArchitecture, metadata);
+assert.equal(nameMismatchReport.summary.domainNameMismatchCount, 1);
+assert.equal(nameMismatchReport.domainCoverage.domains.find((item) =>
+  item.domainId === 'GAL-NET').nameStatus, 'NAME_MISMATCH');
+assert.equal(nameMismatchReport.summary.domainCoverageStatus, 'CORE_DOMAIN_NAME_MAPPING_INCOMPLETE');
+assert.ok(nameMismatchReport.gaps.some((item) =>
+  item.kind === 'GLOBAL_DOMAIN_NAME_SUBSYSTEM_MISMATCH' && item.subjectId === 'GAL-NET'));
+
 assert.ok(first.gaps.some((item) => item.kind === 'GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH'));
 assert.ok(first.gaps.some((item) =>
   item.kind === 'SUBSYSTEM_WITHOUT_FEATURE_MAPPING' && item.subjectId === 'SHARED-INFRA'));
@@ -340,6 +357,11 @@ assert.equal(realReport.summary.externalEconomySubsystemCount, 1,
   'external economy remains a separate extension outside the eighteen core domains');
 assert.equal(realReport.domainCoverage.expectedDomainCount, 18);
 assert.equal(realReport.domainCoverage.domains.length, 18);
+assert.equal(realReport.summary.domainNameMismatchCount, 0,
+  'all eighteen canonical domain labels match subsystem catalog names exactly');
+assert.equal(realReport.summary.domainNameMissingCount, 0,
+  'all eighteen canonical domain/subsystem name pairs are present');
+assert.ok(realReport.domainCoverage.domains.every((item) => item.nameStatus === 'EXACT_NAME_MATCH'));
 assert.equal(realReport.domainCoverage.externalExtensions.length, 1);
 assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
