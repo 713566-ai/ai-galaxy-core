@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T08:36:25Z",
+  "timestamp": "2027-01-02T08:39:02Z",
   "priorities": [
     {
       "rank": 1,
@@ -127,21 +127,28 @@
       "status": "IMPLEMENTED_AND_SYNTAX_CI_VERIFIED; LIVE_STEP_SKIPPED_ON_PUSH; MANUAL_DISPATCH_REQUIRED",
       "evidence": "evidence/technology-intelligence/dev008-r2-3f-live-ci-integration-test.json",
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273023959"
+    },
+    {
+      "rank": 15,
+      "workstream": "DEV-008 R2.4 read-only roadmap milestone/workstream reconciliation",
+      "status": "IMPLEMENTED_AND_CI_VERIFIED; PROPOSAL_ONLY_GAPS_RETAINED",
+      "evidence": "evidence/technology-intelligence/dev008-r2-4-roadmap-reconciliation.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273317476"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
     "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
-    "Maintain deterministic feature/dependency traceability, evidence candidate discovery and proposal-only migration.",
-    "Implement DEV-008 R2.4 read-only roadmap milestone/workstream reconciliation from existing canonical import data; do not mutate roadmap or acceptance matrix.",
-    "Preserve source lines/digests and emit proposal-only gaps for missing or incomplete acceptance-matrix entries and unmatched workstream IDs.",
-    "Keep live public CI integration manual-dispatch-only; do not count SKIP as PASS.",
+    "Maintain deterministic feature/dependency/evidence traceability and proposal-only migration.",
+    "Reconcile exact canonical subsystem/milestone IDs in roadmap workstream dependency anchors; preserve raw text and report unknown/ambiguous references.",
+    "Do not rewrite DEVELOPMENT_ROADMAP or MILESTONE_AND_ACCEPTANCE_MATRIX; missing/ambiguous mappings remain proposal-only.",
+    "Keep live public CI verification manual-dispatch-only; do not count SKIP as PASS.",
     "Keep evidence acceptance proposal-only until an external governance receipt and trusted authority verifier exist.",
-    "Preserve canonical docs, FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
+    "Preserve FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
     "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 R2.4 read-only roadmap milestone/workstream reconciliation: bind canonical roadmap milestone IDs, acceptance-matrix records and subsystem workstream rows into deterministic traceability records and proposal-only gaps.",
+  "nextExecutablePriority": "DEV-008 R2.4-B dependency-anchor reconciliation: tokenize exact canonical subsystem/milestone IDs in workstream dependency anchors, preserve raw text, and emit proposal-only unknown/ambiguous reference gaps.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -232,6 +239,18 @@
       "stage5f": "33/33",
       "liveVerifierSyntaxCheck": "passed",
       "livePublicVerifier": "skipped on push event"
+    },
+    "dev008R24": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273317476",
+      "headCommit": "45b99a3886b20e3af3b2af3cd8a6cca24bbd2b2d",
+      "conclusion": "success",
+      "fullSuite": "121/121",
+      "targetedA1": "5/5",
+      "stage5cExtended": "6/6",
+      "stage5c": "16/16",
+      "stage5d": "20/20",
+      "stage5e": "21/21",
+      "stage5f": "33/33"
     }
   }
 }
