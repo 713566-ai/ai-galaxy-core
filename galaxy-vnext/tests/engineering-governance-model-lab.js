@@ -31,7 +31,7 @@ function run() {
     policy: {
       lane: 'synthetic-mixed',
       fixedDenominator: 8,
-      quorum: 6,
+      quorum: 7,
       yesThreshold: 6,
       yesDomainFloor: 4,
       reviewerCount: 2,
