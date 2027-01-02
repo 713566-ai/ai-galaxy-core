@@ -61,7 +61,57 @@ async function main() {
       runtimeEvidenceRef: 'node-permission-contract:0000000000000000',
     }), (error) => error.code === 'provider.adapter_activation_evidence_required');
 
-    console.log('A1 lifecycle rejected path: invalid source -> static rejection, no runtime runner, activation blocked ok');
+    const incompleteSource = [
+      "'use strict';",
+      "module.exports = { createAdapter() { return { identifyProvider() { return { providerId: 'rejected-test' }; } }; } };",
+      '',
+    ].join('\\n');
+    const incompletePath = path.join(stateRoot, 'generated', 'incomplete.cjs');
+    fs.writeFileSync(incompletePath, incompleteSource, { mode: 0o600 });
+    const incompleteSha = crypto.createHash('sha256').update(incompleteSource).digest('hex');
+    const incompleteId = `pag_${crypto.randomUUID()}`;
+    let incompleteRunnerCalled = false;
+    const incompleteLifecycle = createProviderAdapterLifecycle({
+      generator: {
+        async generate() {
+          return {
+            generationId: incompleteId,
+            providerId: 'rejected-test',
+            sourceUrls: ['https://example.com/incomplete-adapter'],
+            researchMaterialsSha256: 'e'.repeat(64),
+            contractVersion: 1,
+            generatorVersion: '1.0.0',
+            sourcePath: incompletePath,
+            sourceSha256: incompleteSha,
+            syntaxPassed: true,
+            validation: { syntaxPassed: true },
+            activationStatus: 'NOT_ACTIVATED',
+            generatedAt: new Date().toISOString(),
+          };
+        },
+      },
+      registry,
+      contractRunner: {
+        run() {
+          incompleteRunnerCalled = true;
+          throw new Error('contract runner must not run when required contract methods are missing');
+        },
+      },
+    });
+    const incompleteResult = await incompleteLifecycle.generateAndValidate({});
+    assert.equal(incompleteRunnerCalled, false,
+      'missing contract methods must skip isolated runtime validation');
+    assert.equal(incompleteResult.validation.syntaxPassed, true);
+    assert.equal(incompleteResult.validation.contractMethodsPresent, false);
+    assert.equal(incompleteResult.registryState, 'REJECTED');
+    assert.equal(incompleteResult.activationEligible, false);
+    assert.equal(registry.get(incompleteId).state, 'REJECTED');
+    assert.throws(() => incompleteLifecycle.activate(incompleteId, {
+      sourceSha256: incompleteSha,
+      runtimeEvidenceRef: 'node-permission-contract:0000000000000000',
+    }), (error) => error.code === 'provider.adapter_activation_evidence_required');
+
+    console.log('A1 lifecycle rejected path: syntax-invalid and missing-method sources are rejected; runtime runner skipped and activation blocked');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
