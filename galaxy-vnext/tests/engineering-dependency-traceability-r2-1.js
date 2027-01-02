@@ -138,7 +138,9 @@ assert.ok(catalog('Core, Core').dependencies.includes('GAL-CORE'));
 assert.equal(catalog('Core, Core').declarations.filter((item) =>
   item.subsystemId === 'GAL-CORE').length, 2);
 assert.ok(catalog('platform runtime').dependencies.includes('PLATFORM'));
-assert.ok(catalog('provider').dependencies.includes('AI-PROVIDER'));
+assert.ok(catalog('AI provider').dependencies.includes('AI-PROVIDER'));
+assert.ok(!catalog('provider').dependencies.includes('AI-PROVIDER'),
+  'generic provider wording remains unresolved without a canonical alias');
 assert.ok(!catalog('agents').dependencies.includes('AGENT-CIV'),
   'generic agent wording remains unresolved without a canonical alias');
 assert.ok(!catalog('network').dependencies.includes('GAL-NET'),
