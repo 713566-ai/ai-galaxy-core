@@ -524,3 +524,10 @@ or `git push` was performed.
 - While a task is in retry wait, neither another provider request nor an engineering controller step is issued.
 - Successful inference clears retry state. Regression coverage exercises quota failure, restart recovery, early retry suppression and successful retry after the deadline using a deterministic injected clock.
 - Provider retry behavior is tested with a controlled fake gateway; no live provider endpoint or paid inference is claimed.
+
+
+## 2027-01-02 — Integration CI contention and path-liveness stability
+
+- Added a per-ref GitHub Actions concurrency group for the Domain 4/Network workflow; newer commits cancel superseded runs on the same ref instead of running several full integration suites concurrently.
+- Removed duplicate path filters and raised the authenticated path-probe test timeout from 500 ms to 1,500 ms. The probe interval and two-miss failure threshold are unchanged; production network behavior is not altered.
+- The latest full workflow exposed a path-liveness test timeout while multiple full workflows were running concurrently. This is treated as CI contention until the serialized rerun confirms otherwise; no production transport defect is claimed from the test failure alone.
