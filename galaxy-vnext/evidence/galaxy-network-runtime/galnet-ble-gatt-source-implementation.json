@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GAL-NET / DOMAIN-11",
+  "stage": "NET-04-BLE-GATT-SOURCE",
+  "status": "SOURCE_IMPLEMENTED_AND_NODE_CI_VERIFIED; ANDROID_BUILD_AND_DEVICE_QUALIFICATION_PENDING",
+  "recordedAt": "2027-01-02",
+  "branch": "work/galnet-ble-gatt-transport-2027-01-02",
+  "headCommit": "cae121ec970a668e1a09446f7d6537a88dd73e7d",
+  "pullRequest": {
+    "number": 21,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/pull/21",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "workflow": {
+    "name": "Galaxy Android GATT Build",
+    "runId": 53320224649,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53320224649",
+    "event": "push",
+    "conclusion": "success",
+    "headSha": "cae121ec970a668e1a09446f7d6537a88dd73e7d",
+    "steps": [
+      "Android SDK API 36 setup",
+      "npm ci",
+      "Vite mobile shell build",
+      "Capacitor Android sync",
+      "Gradle assembleDebug",
+      "APK artifact upload"
+    ]
+  },
+  "sourceImplementation": {
+    "androidPlugin": "android/app/src/main/java/com/aigalaxy/game/GalaxyRadioPlugin.java",
+    "serviceUuid": "a16a0001-7135-5660-9a11-000000000001",
+    "rxCharacteristicUuid": "a16a0002-7135-5660-9a11-000000000002",
+    "txCharacteristicUuid": "a16a0003-7135-5660-9a11-000000000003",
+    "features": [
+      "BLE GATT server and connectable service advertising",
+      "GATT client connect, service discovery, MTU negotiation and CCCD notification subscription",
+      "RX writes and TX notifications",
+      "Serialized client writes and server notifications with bounded queues",
+      "Android 12+ scan/connect/advertise permissions and pre-Android-12 location permission",
+      "Disconnect, permission-revocation and plugin-destroy cleanup"
+    ],
+    "jsCodec": "agents/network/bleFrameCodec.js",
+    "frameProtocol": {
+      "headerBytes": 16,
+      "version": 1,
+      "maxMessageBytes": 32768,
+      "maxFragments": 512,
+      "maxFrameBytes": 512,
+      "maxMtu": 515,
+      "maxConcurrentReassemblies": 32,
+      "maxBufferedBytes": 262144,
+      "reassemblyTtlMs": 10000
+    },
+    "adapter": "agents/network/bleGattTransportAdapter.js",
+    "adapterSecurityContract": [
+      "Requires an injected authenticated GAL-NET secure-channel provider.",
+      "Requires explicit identityBindingVerified qualification.",
+      "Checks authenticated node ID/address binding on send and receive.",
+      "Remains unavailable without the secure identity provider."
+    ],
+    "mobileDiagnosticsShell": "mobile/ (Vite build output: www/), with BLE scan, GATT server start/stop, peer connect/disconnect controls, capability panel and bounded event log",
+    "buildCommands": {
+      "install": "npm ci",
+      "web": "npm run build:mobile",
+      "sync": "npx cap sync android",
+      "android": "cd android && ./gradlew --no-daemon assembleDebug",
+      "versions": {
+        "capacitor": "8.7.2",
+        "vite": "7.3.1",
+        "jdk": "21",
+        "androidCompileSdk": 36,
+        "androidBuildTools": "36.0.0"
+      }
+    }
+  },
+  "verification": {
+    "integratedSuite": "passed",
+    "bleRegression": "PASS Domain 11 BLE GATT fragmentation, bounded reassembly and identity-gated transport",
+    "realIdentityCryptoRegression": [
+      "Two persisted Ed25519 NodeIdentity instances",
+      "X25519 authenticated SecureChannel handshake and signed hello acknowledgements",
+      "AES-GCM encrypted outbound and inbound envelopes over fragmented BLE frames",
+      "Sender/recipient node ID binding",
+      "Replay rejection after reassembly"
+    ],
+    "frameRegression": [
+      "Out-of-order fragment reassembly",
+      "Duplicate fragment idempotency",
+      "Conflicting fragment rejection",
+      "Invalid header and length rejection",
+      "Reassembly TTL expiration",
+      "Concurrent-message and byte limits",
+      "MTU and fragment-count limits"
+    ],
+    "workflowSteps": [
+      "Canonical Galaxy VNext regression suite",
+      "Domain 4 composition/civilization integration",
+      "Agent Factory and Swarm integration",
+      "Domain 4 and Galaxy Network transport tests",
+      "Domain 11 authenticated loopback discovery and persistence tests"
+    ],
+    "allWorkflowSteps": "success",
+    "androidGradleBuild": "SUCCESS",
+    "capacitorSync": "SUCCESS",
+    "viteBuild": "SUCCESS",
+    "nodeRegressionRunId": 53318699189
+  },
+  "authorityAndQualification": {
+    "simulationKernelChanged": false,
+    "worldStateChanged": false,
+    "galaxyNetworkManifestChanged": false,
+    "galaxyNetworkManifestSha256": "bdbd034c647cd17e0aaa46fd207b822b9aa83960530d4d153a34c417a75e2bfc",
+    "manifestScope": "Protected architecture-only manifest under evidence/galaxy-network/ was not modified; implementation evidence is stored separately.",
+    "transportManagerBleRegistration": false,
+    "productionBleAvailable": false,
+    "ipUdpRemainsPrimary": true,
+    "androidGradleBuild": "SUCCESS: Capacitor sync and Gradle assembleDebug completed on GitHub Actions",
+    "physicalDeviceScan": "NOT_RUN",
+    "physicalGattInteroperability": "NOT_RUN",
+    "nativeAndroidNodeIdentityBinding": "NOT_IMPLEMENTED",
+    "independentAcceptance": "NOT_ESTABLISHED",
+    "androidBuildRunId": 53320224649,
+    "androidBuildHeadSha": "cae121ec970a668e1a09446f7d6537a88dd73e7d"
+  },
+  "nextRequiredWork": [
+    "Install the debug radio-console APK on a physical Android device and verify permissions, BLE scan, GATT advertising, client connection, notifications and disconnection.",
+    "Implement a native identity/session bridge cryptographically bound to the same GAL-NET NodeIdentity; Bluetooth addresses remain routing hints only.",
+    "Register BLE with TransportManager only after authenticated session binding and device qualification."
+  ],
+  "artifact": {
+    "workflowArtifactId": 18474738117,
+    "workflowRunId": 53320224649,
+    "archive": "ai-galaxy-android-debug-latest.zip",
+    "apk": "app-debug.apk",
+    "apkBytes": 4145370,
+    "apkSha256": "08d36bc28c0b305b2b2753e1d4e6199e0ff8cd8c737a0fe005d1ba1c8c8dc41d",
+    "qualification": "Debug APK for radio diagnostics only; not a production release."
+  }
+}

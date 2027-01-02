@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "main": "replit-deploy.js",
   "scripts": {
-    "start": "node replit-deploy.js"
+    "start": "node replit-deploy.js",
+    "build:mobile": "vite build",
+    "cap:sync:android": "npm run build:mobile && cap sync android",
+    "android:debug": "npm run cap:sync:android && cd android && ./gradlew --no-daemon assembleDebug"
   },
   "dependencies": {
     "@octokit/rest": "^20.0.0",
@@ -12,6 +15,12 @@
     "dotenv": "^16.0.0",
     "express": "^4.22.1",
     "simple-git": "^3.20.0",
-    "ws": "^8.20.0"
+    "ws": "^8.20.0",
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "vite": "7.3.1"
   }
 }

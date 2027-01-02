@@ -83,8 +83,15 @@ async function main() {
       },
       timestamp: new Date().toISOString(),
     };
-    const evidenceRoot = '/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence';
-    fs.mkdirSync(evidenceRoot, { recursive: true, mode: 0o700 });
+    let evidenceRoot = process.env.GALAXY_EVIDENCE_DIR ||
+      '/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence';
+    try {
+      fs.mkdirSync(evidenceRoot, { recursive: true, mode: 0o700 });
+    } catch (error) {
+      if (!error || !['EACCES', 'ENOENT', 'EPERM'].includes(error.code)) throw error;
+      evidenceRoot = path.join(root, 'evidence');
+      fs.mkdirSync(evidenceRoot, { recursive: true, mode: 0o700 });
+    }
     const json = JSON.stringify(trace, null, 2);
     const tracePath = path.join(evidenceRoot, 'c1-scheduler-3-cycles-recovery.json');
     fs.writeFileSync(tracePath, json, { mode: 0o600 });

@@ -452,3 +452,58 @@ or `git push` was performed.
   congestion control. It is not an OS-level VPN/TUN. No public listener was
   enabled.
 - PR #17 remains open and stacked on PR #16.
+
+## GAL-NET NET-04 — BLE GATT source implementation
+
+- Added an Android Capacitor Galaxy GATT service with server advertising,
+  client connection/service discovery, MTU negotiation, RX writes, TX
+  notifications, CCCD subscription, Android permission checks and lifecycle
+  cleanup. The plugin sends opaque frames only; Bluetooth addresses are never
+  treated as node identities.
+- Added a versioned 16-byte BLE frame codec with bounded fragmentation,
+  out-of-order reassembly, duplicate/conflict checks, TTL expiry, message and
+  byte caps. Native write/notification queues are serialized and bounded.
+- Added an optional `BleGattTransportAdapter` which remains unavailable unless
+  an authenticated GAL-NET secure-channel provider explicitly qualifies its
+  identity binding and authenticates node-ID/address pairs. The adapter is
+  deliberately not registered with TransportManager; IP/UDP remains primary.
+- Regression uses real NodeIdentity and SecureChannel instances: Ed25519
+  identity, X25519 handshake, signed hello acknowledgements, AES-GCM payloads,
+  fragmented bidirectional transfer and replay rejection all passed.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53318699189
+  on commit `1d8f64e0da92ec59c4052c81463281b2c3c273c6`: SUCCESS. Canonical
+  VNext, Domain 4, Agent Factory/Swarm, GAL-NET transport and Domain 11
+  authenticated loopback/persistence steps all passed.
+- Evidence:
+  `evidence/galaxy-network-runtime/galnet-ble-gatt-source-implementation.json`.
+- Restored a reproducible Android debug build path: pinned Capacitor
+  `8.7.2`, Vite `7.3.1`, JDK `21`, Android SDK/build-tools `36`; added a
+  Vite-based native radio diagnostics shell under `mobile/`, build scripts,
+  generated Capacitor sync and a dedicated Android CI workflow. The package
+  lock was generated and committed by the scoped CI lock step
+  (`1854f653848da2053490607eee7d787d2afbd0e8`).
+- The radio diagnostics shell includes BLE scan, GATT server start/stop,
+  discovered-peer connect/disconnect, manual address connect, capability
+  reporting and a bounded event log; it deliberately exposes no plaintext
+  frame-send control.
+- Latest Android GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53320224649
+  on commit `cae121ec970a668e1a09446f7d6537a88dd73e7d`: SUCCESS, including
+  `npm ci`, Vite build, `npx cap sync android`, and Gradle
+  `assembleDebug`. Debug APK artifact #18474738117 was uploaded
+  (4,145,370 bytes, SHA-256
+  `08d36bc28c0b305b2b2753e1d4e6199e0ff8cd8c737a0fe005d1ba1c8c8dc41d`).
+- The APK is a radio diagnostics shell, not a full Galaxy release. No physical
+  scan, GATT connection or BLE interoperability test is claimed. Native
+  Android NodeIdentity/SecureChannel binding is not implemented, so
+  `bleDataTransportAvailable` remains false and no BLE adapter is registered.
+- Protected architecture-only
+  `evidence/galaxy-network/galaxy-network-manifest.json` and its checksum were
+  not changed. Runtime implementation evidence is kept in a separate folder.
+- Draft PR #21 remains open and unmerged:
+  https://github.com/713566-ai/ai-galaxy-core/pull/21.
+- Next implementation dependency: install the debug radio-console APK on
+  physical Android hardware and verify scan/advertising/connect/notifications/
+  disconnect; then implement native NodeIdentity binding before enabling BLE
+  in TransportManager.

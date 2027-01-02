@@ -1,0 +1,28 @@
+name: Galaxy provider integration tests
+
+on:
+  push:
+    branches:
+      - work/performance-provider-integration-2027-01-02
+  pull_request:
+    branches: [main, work/galnet-ble-gatt-transport-2027-01-02]
+
+jobs:
+  provider-integration:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: galaxy-vnext
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run RunPod provider contract and registration tests
+        run: npm run test:runpod-provider
+      - name: Verify provider router behavior
+        run: node tests/engineering-provider-router.js
+      - name: Verify Galaxy inference gateway
+        run: node tests/galaxy-inference-gateway.js
+      - name: Verify autonomous provider scheduler
+        run: node tests/autonomous-provider-scheduler.js

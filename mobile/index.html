@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101820" />
+    <meta name="description" content="AI Galaxy Android radio diagnostics" />
+    <title>AI Galaxy · Radio Console</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">AI GALAXY · DOMAIN 11</p>
+        <h1>Radio Console</h1>
+        <p class="subhead">Local Android BLE discovery and GATT qualification.</p>
+      </header>
+
+      <section class="notice" role="status">
+        <strong>Secure transport is not enabled.</strong>
+        <span>BLE frames remain unavailable until the native bridge is bound to the GAL-NET NodeIdentity. Bluetooth addresses are discovery hints, never identities.</span>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Device capabilities</h2>
+          <button id="refresh" class="secondary">Refresh</button>
+        </div>
+        <pre id="capabilities" class="output" aria-live="polite">Loading…</pre>
+        <div class="actions">
+          <button id="permissions">Request radio permissions</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>BLE GATT server</h2>
+        <p class="muted">Advertise the Galaxy service UUID and accept GATT connections.</p>
+        <div class="actions">
+          <button id="start-server">Start GATT server</button>
+          <button id="stop-server" class="secondary">Stop server</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Discover and connect</h2>
+        <div class="actions">
+          <button id="start-scan">Scan for Galaxy peers · 15 s</button>
+          <button id="stop-scan" class="secondary">Stop scan</button>
+        </div>
+        <div id="peers" class="peer-list" aria-live="polite">
+          <p class="muted">No peers discovered yet.</p>
+        </div>
+        <form id="manual-connect" class="connect-form">
+          <label for="address">Connect by BLE address</label>
+          <input id="address" name="address" inputmode="text" autocomplete="off" spellcheck="false" placeholder="AA:BB:CC:DD:EE:FF" />
+          <button type="submit" class="secondary">Connect</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Radio event log</h2>
+          <button id="clear-log" class="secondary">Clear</button>
+        </div>
+        <ol id="log" class="log" aria-live="polite"></ol>
+      </section>
+
+      <footer>
+        <span>GAL-NET · IP/UDP remains the production transport.</span>
+        <span>Android GATT source qualification only.</span>
+      </footer>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
