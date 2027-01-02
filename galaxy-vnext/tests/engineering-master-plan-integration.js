@@ -303,6 +303,14 @@ async function main() {
   assert.equal(engine.ingestReconciliationProposals(nextReport).inserted, 1);
   const inboxAfterNextReport = engine.listReconciliationProposals();
   assert.equal(inboxAfterNextReport.length, 2);
+  assert.deepEqual(engine.state().reconciliationProposalSummary, {
+    total: 2,
+    latestInReport: 1,
+    supersededOrAbsentFromLatestReport: 1,
+    admitted: 0,
+    executed: 0,
+    lifecyclePromoted: 0,
+  });
   assert.equal(inboxAfterNextReport.find((item) =>
     item.sourceGapId === proposalCore.sourceGapId).latestInReport, false);
   assert.equal(inboxAfterNextReport.find((item) =>
