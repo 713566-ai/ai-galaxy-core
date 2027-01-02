@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T08:30:45Z",
+  "timestamp": "2027-01-02T08:33:39Z",
   "priorities": [
     {
       "rank": 1,
@@ -113,21 +113,28 @@
       "status": "IMPLEMENTED_AND_CI_VERIFIED; LIVE_PUBLIC_RUN_MANUALLY_CONFIRMED; OPT-IN",
       "evidence": "evidence/technology-intelligence/dev008-r2-3d-trusted-ci-verifier.json",
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272434514"
+    },
+    {
+      "rank": 13,
+      "workstream": "DEV-008 R2.3-E optional runtime CI verifier integration",
+      "status": "IMPLEMENTED_AND_CI_VERIFIED; LIVE_RUNTIME_CALL_NOT_CLAIMED",
+      "evidence": "evidence/technology-intelligence/dev008-r2-3e-runtime-ci-verifier-integration.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272784676"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
     "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
-    "Maintain deterministic feature/dependency traceability, candidate discovery and proposal-only migration.",
-    "Expose opt-in public GitHub Actions verifier configuration through Engineering Runtime Factory; require exact repository and workflow path.",
-    "Add a separate live-public-run integration test with strict timeout and no credentials; keep it separate from deterministic tests and report network-unavailable as skipped, not passed.",
-    "Keep private-repository verification behind a separately authorized adapter; never embed credentials.",
+    "Maintain deterministic feature/dependency traceability, evidence candidate discovery and proposal-only migration.",
+    "Add a separate opt-in live public GitHub Actions run integration test with bounded timeout and explicit SKIP when network/API is unavailable.",
+    "Keep live network tests separate from deterministic regression counts; do not label SKIP as PASS.",
+    "Keep private-repository verification behind separately authorized adapters; no embedded credentials.",
     "Keep evidence acceptance proposal-only until an external governance receipt and trusted authority verifier exist.",
     "Preserve canonical docs, FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
     "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 runtime integration: expose opt-in public GitHub Actions verifier configuration through Engineering Runtime Factory and add an isolated live-public-run integration test. Do not make network access or CI verification implicit.",
+  "nextExecutablePriority": "DEV-008 separate opt-in live public CI verification integration test: verify a completed public workflow run with bounded timeout and SKIP-on-network-unavailable semantics; keep deterministic CI suite independent.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -193,6 +200,18 @@
       "stage5e": "21/21",
       "stage5f": "33/33",
       "livePublicRunApiLookup": "Exact repository/workflow/run/head/status/conclusion/url matched during this continuation."
+    },
+    "dev008R23e": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272784676",
+      "headCommit": "0e1192295cee4f7952b51aff66f79a1807e39d8e",
+      "conclusion": "success",
+      "fullSuite": "121/121",
+      "targetedA1": "5/5",
+      "stage5c": "16/16",
+      "stage5d": "20/20",
+      "stage5e": "21/21",
+      "stage5f": "33/33",
+      "manualPublicApiLookup": "Exact fields matched."
     }
   }
 }
