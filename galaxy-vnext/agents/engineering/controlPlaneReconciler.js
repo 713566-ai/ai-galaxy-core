@@ -86,12 +86,6 @@ function remediationForGap(kind) {
       requiredEvidence: ['feature_id', 'subsystem_id', 'feature_registry_reference', 'subsystem_specification_reference'],
       completionCondition: 'The feature has an exact, source-backed subsystem mapping.',
     },
-    HISTORICAL_SPECIFICATION_UNRESOLVED: {
-      workType: 'SOURCE_RECONCILIATION',
-      action: 'Resolve the historical statement against an authoritative source or retain it explicitly as unresolved.',
-      requiredEvidence: ['authoritative_source_reference', 'source_line_or_section', 'content_digest', 'resolution_rationale'],
-      completionCondition: 'The statement is source-backed and reconciled, or remains explicitly unresolved with its provenance intact.',
-    },
   };
   return rules[kind] || {
     workType: 'ARCHITECTURE_RECONCILIATION',
