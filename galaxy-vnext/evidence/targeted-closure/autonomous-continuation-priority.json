@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T08:26:36Z",
+  "timestamp": "2027-01-02T08:30:45Z",
   "priorities": [
     {
       "rank": 1,
@@ -106,22 +106,28 @@
       "status": "IMPLEMENTED_AND_CI_VERIFIED_PARTIAL; TRUSTED_CI_AUTHENTICATION_OPEN",
       "evidence": "evidence/technology-intelligence/dev008-r2-3b-evidence-validation-migration.json",
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272038562"
+    },
+    {
+      "rank": 12,
+      "workstream": "DEV-008 R2.3-D trusted public GitHub Actions evidence verifier",
+      "status": "IMPLEMENTED_AND_CI_VERIFIED; LIVE_PUBLIC_RUN_MANUALLY_CONFIRMED; OPT-IN",
+      "evidence": "evidence/technology-intelligence/dev008-r2-3d-trusted-ci-verifier.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272434514"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
     "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
-    "Maintain deterministic feature/dependency traceability and explicit proposal-only gaps.",
-    "Validate exact sourceData paths and supplied sourceDigests under the repository root; leave descriptive/unhashed references unresolved.",
-    "Implement trusted CI verification through an injected authority adapter; require exact repository, workflow run ID, head commit and successful conclusion match.",
-    "Do not treat a locally claimed GitHub URL, run ID, head SHA or success string as authenticated CI evidence.",
-    "Keep candidate migration proposal-only until an independently authorized evidence-acceptance receipt exists.",
-    "Keep subsystem-level status separate from feature-scoped evidence; do not advance lifecycle from declarations alone.",
+    "Maintain deterministic feature/dependency traceability, candidate discovery and proposal-only migration.",
+    "Expose opt-in public GitHub Actions verifier configuration through Engineering Runtime Factory; require exact repository and workflow path.",
+    "Add a separate live-public-run integration test with strict timeout and no credentials; keep it separate from deterministic tests and report network-unavailable as skipped, not passed.",
+    "Keep private-repository verification behind a separately authorized adapter; never embed credentials.",
+    "Keep evidence acceptance proposal-only until an external governance receipt and trusted authority verifier exist.",
     "Preserve canonical docs, FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
     "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 trusted CI evidence verification: add a fail-closed verifier adapter contract that authenticates the exact workflow run, repository, commit SHA, workflow identity and conclusion. Keep it unconfigured until trusted credentials/authority are supplied.",
+  "nextExecutablePriority": "DEV-008 runtime integration: expose opt-in public GitHub Actions verifier configuration through Engineering Runtime Factory and add an isolated live-public-run integration test. Do not make network access or CI verification implicit.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -175,6 +181,18 @@
       "stage5d": "20/20",
       "stage5e": "21/21",
       "stage5f": "33/33"
+    },
+    "dev008R23d": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272434514",
+      "headCommit": "922e71a3848a4144d62a3132aebdc4866f3a616f",
+      "conclusion": "success",
+      "fullSuite": "121/121",
+      "targetedA1": "5/5",
+      "stage5c": "16/16",
+      "stage5d": "20/20",
+      "stage5e": "21/21",
+      "stage5f": "33/33",
+      "livePublicRunApiLookup": "Exact repository/workflow/run/head/status/conclusion/url matched during this continuation."
     }
   }
 }
