@@ -211,7 +211,7 @@ Galaxy Network has an opt-in onion packet mode in `network/onionRouter.js`.
 A node started with `onion: { enabled: true }` advertises a signed ephemeral
 X25519 onion endpoint key and the `onion-endpoint` capability. It advertises
 `onion-routing` only when its owner consent store grants role
-`onion-relay`, mode `onion/multi-hop`.
+`onion-relay`, mode `onion`.
 
 An origin calls `network.onionRouter.send(relayNodeIds, destinationNodeId,
 value, options)`. The route is explicit and bounded to four relays. Each hop

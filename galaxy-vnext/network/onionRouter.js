@@ -113,7 +113,7 @@ class OnionRouter extends EventEmitter {
   canRelay() {
     return !this.closed && Boolean(this.consentStore &&
       typeof this.consentStore.hasValidRole === 'function' &&
-      this.consentStore.hasValidRole('onion-relay', 'onion/multi-hop'));
+      this.consentStore.hasValidRole('onion-relay', 'onion'));
   }
 
   _reject(reason) {
@@ -227,7 +227,7 @@ class OnionRouter extends EventEmitter {
         circuitId: packet.circuitId, hopIndex: packet.hopIndex,
       }) : undefined;
       const consent = this.consentStore.authorize({
-        role: 'onion-relay', mode: 'onion/multi-hop', destination: layer.nextNodeId,
+        role: 'onion-relay', mode: 'onion', destination: layer.nextNodeId,
         dataClass: packet.dataClass, usage,
       });
       if (!consent || consent.allowed !== true) {

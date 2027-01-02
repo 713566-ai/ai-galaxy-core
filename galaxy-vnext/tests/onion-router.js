@@ -19,11 +19,11 @@ function createConsent(identity, destinations, filePath) {
   const store = new NodeConsentStore({ filePath, nodeId: identity.nodeId, ownerPublicKeyPem: ownerPem });
   const payload = {
     schemaVersion: 'galnet-consent-grant-v1',
-    grantId: 'og-' + crypto.randomBytes(16).toString('hex'),
+    grantId: 'cg-' + crypto.randomBytes(16).toString('hex'),
     sequence: 1,
     nodeId: identity.nodeId,
     ownerKeyFingerprint: consentKeyFingerprint(ownerPem),
-    roles: [{ role: 'onion-relay', mode: 'onion/multi-hop',
+    roles: [{ role: 'onion-relay', mode: 'onion',
       allowedDestinations: destinations, dataClasses: ['galaxy-internal'] }],
     validFrom: new Date(Date.now() - 1000).toISOString(),
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),

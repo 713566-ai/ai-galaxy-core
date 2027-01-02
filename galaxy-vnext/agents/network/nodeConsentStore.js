@@ -234,6 +234,8 @@ class NodeConsentStore {
           role.dataClasses.some((item) => typeof item !== 'string' || !item.trim()) ||
           (role.role === 'mesh-relay' && (!Array.isArray(role.allowedDestinations) ||
             role.allowedDestinations.length < 1)) ||
+          (role.role === 'onion-relay' && (!Array.isArray(role.allowedDestinations) ||
+            role.allowedDestinations.length < 1)) ||
           (role.role === 'vpn-gateway' && (!Array.isArray(role.allowedSegments) ||
             role.allowedSegments.length < 1 || typeof role.egressPolicy !== 'string')) ||
           (role.egressPolicy !== undefined && (typeof role.egressPolicy !== 'string' || role.egressPolicy.length > 128)) ||

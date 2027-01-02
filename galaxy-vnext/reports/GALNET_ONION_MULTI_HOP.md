@@ -5,7 +5,7 @@
 Galaxy Network now has an opt-in onion packet router integrated with the
 authenticated secure-message transport. Each node can advertise a signed,
 ephemeral X25519 onion endpoint key. Relay capability is advertised only when
-the local owner consent store grants `onion-relay` in `onion/multi-hop` mode.
+the local owner consent store grants `onion-relay` in `onion` mode.
 
 Origin packets are built as independent encrypted layers using ephemeral
 X25519 Diffie-Hellman, HKDF-SHA256 and ChaCha20-Poly1305. Per-hop circuit IDs
