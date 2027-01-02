@@ -230,6 +230,39 @@ async function main() {
   assert.equal(routerTimeoutCancellationConfirmed, true,
     'Provider Router must await adapter abort cleanup before recording timeout');
 
+  let fallbackProviderCalls = 0;
+  const uncertainSubmissionProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'uncertain-model',
+    fetch: async (url) => {
+      if (url.endsWith('/run')) throw new TypeError('socket closed after request dispatch');
+      throw new Error(`unexpected uncertain-submission URL: ${url}`);
+    },
+  });
+  const fallbackProvider = {
+    id: 'fallback',
+    async discover() {
+      return [{ id: 'fallback-model', capabilities: ['completion'], endpointAvailable: true }];
+    },
+    async execute() {
+      fallbackProviderCalls += 1;
+      return { content: 'must not execute after ambiguous submission' };
+    },
+  };
+  const uncertainRouter = createProviderRouter({ maxAttempts: 3 });
+  uncertainRouter.register(uncertainSubmissionProvider, 1);
+  uncertainRouter.register(fallbackProvider, 2);
+  await uncertainRouter.discover();
+  await assert.rejects(
+    () => uncertainRouter.run({ taskId: 'uncertain-task', title: 'ambiguous submit' }, 'prompt', ['completion']),
+    (error) => error && error.code === 'provider.uncertain_submission' &&
+      error.details.taskId === 'uncertain-task' &&
+      error.details.providerId === 'runpod',
+    'an ambiguous RunPod submission must surface as an uncertain attempt',
+  );
+  assert.equal(fallbackProviderCalls, 0,
+    'provider failover must not duplicate an inference whose submission outcome is unknown');
+  assert.equal(uncertainRouter.history().at(-1).outcome, 'uncertain_submission');
+
   const rateLimited = createRunPodProvider({
     endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
     fetch: async () => response({ error: 'rate limited' }, 429),
