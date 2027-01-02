@@ -448,11 +448,6 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
     if (/\b(?:DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\b/.test(declaration)) {
       addFinding('dependency.graph_malformed_declaration', index, declaration, section.heading,
         'A typed graph declaration is malformed and was not converted into an edge.');
-    } else if (/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*(?:→|↔)/.test(declaration)) {
-      const sourceId = declaration.match(/^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*(?:→|↔)/)[1];
-      if (known.has(sourceId)) entries.add(sourceId);
-      addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
-        'A freeform arrow identifies a graph entry but does not establish a typed dependency edge.');
     } else if (/[├└│]|→|↔/.test(declaration)) {
         addFinding('dependency.graph_ambiguous_declaration', index, declaration, section.heading,
           'Graph prose or visual structure does not explicitly establish dependency direction; operator reconciliation is required.');
