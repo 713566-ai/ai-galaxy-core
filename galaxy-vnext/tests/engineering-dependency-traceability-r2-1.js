@@ -185,6 +185,15 @@ assert.ok(architecture.findings.some((item) =>
 assert.ok(!architecture.findings.some((item) =>
   item.id === 'dependency.graph_subsystem_entry_missing'),
 'all 19 canonical subsystem IDs are represented in the imported graph');
+assert.deepEqual(architecture.dependencyGraph.relationships
+  .filter((item) => ['CREATES', 'PROPOSES_TO', 'COORDINATES'].includes(item.relationshipType))
+  .map(({ relationshipType, sourceId, targetId, targetScope }) =>
+    [relationshipType, sourceId, targetId, targetScope]), [
+  ['COORDINATES', 'SELF-DEV', null, 'ALL_SUBSYSTEMS'],
+  ['CREATES', 'AGENT-FACTORY', 'AGENT-CIV', null],
+  ['CREATES', 'AGENT-FACTORY', 'SWARM', null],
+  ['PROPOSES_TO', 'META-EVOL', null, 'ALL_SUBSYSTEMS'],
+]);
 assert.ok(architecture.dependencyGraph.mismatches.length > 0,
 'catalog/graph differences remain explicit until authoritative reconciliation');
 assert.ok(architecture.dependencyGraph.mismatches.every((item) =>
