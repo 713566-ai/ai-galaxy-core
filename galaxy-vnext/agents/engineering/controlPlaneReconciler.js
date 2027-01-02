@@ -671,7 +671,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
         subsystemId: item.id,
         subsystemName: item.name || null,
         role: item.id === 'GALAXY-ECON-EXT'
-          ? 'EXTERNAL_ECONOMY_EXTENSION' : 'CORE_DOMAIN_SUBSYSTEM_PROXY',
+          ? 'EXTERNAL_ECONOMY_EXTENSION' : 'CORE_DOMAIN_SUBSYSTEM',
         mappedFeatureIds,
         mappedFeatureCount: mappedFeatureIds.length,
         coverageStatus: mappedFeatureIds.length ? 'MAPPED' : 'NO_FEATURE_MAPPING',
@@ -679,7 +679,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       };
     }).sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
   for (const subsystem of featureSubsystemCoverage.filter((item) =>
-    item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY' && !item.mappedFeatureCount)) {
+    item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount)) {
     gaps.push(gap(
       `subsystem-feature-coverage-missing:${subsystem.subsystemId}`,
       'SUBSYSTEM_WITHOUT_FEATURE_MAPPING',
@@ -706,26 +706,92 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       [unknown.source].filter(Boolean),
     ));
   }
+  const domainRegister = Array.isArray(architecture.domainRegister)
+    ? architecture.domainRegister : [];
+  const externalExtensions = Array.isArray(architecture.externalExtensions)
+    ? architecture.externalExtensions : [];
   const coreDomainSubsystemCount = featureSubsystemCoverage.filter((item) =>
-    item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY').length;
+    item.role === 'CORE_DOMAIN_SUBSYSTEM').length;
   const externalEconomySubsystemCount = featureSubsystemCoverage.filter((item) =>
     item.role === 'EXTERNAL_ECONOMY_EXTENSION').length;
-  const expectedDomainCount = 18;
-  const domainCoverageStatus = coreDomainSubsystemCount !== expectedDomainCount
-    ? 'DOMAIN_COUNT_MISMATCH'
-    : featureSubsystemCoverage.some((item) =>
-      item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY' && !item.mappedFeatureCount)
-      ? 'CORE_SUBSYSTEM_FEATURE_COVERAGE_INCOMPLETE'
-      : 'CORE_SUBSYSTEM_FEATURE_COVERAGE_PRESENT';
-  if (coreDomainSubsystemCount !== expectedDomainCount) {
+  const expectedDomainCount = architecture.domainRegisterIntegrity &&
+    Number.isInteger(architecture.domainRegisterIntegrity.declaredDomainCount)
+    ? architecture.domainRegisterIntegrity.declaredDomainCount : 18;
+  const domainIds = new Set(domainRegister.map((item) => item.id).filter(Boolean));
+  const coreSubsystemIds = new Set(featureSubsystemCoverage
+    .filter((item) => item.role === 'CORE_DOMAIN_SUBSYSTEM')
+    .map((item) => item.subsystemId));
+  const domainIdsWithoutSubsystem = Array.from(domainIds)
+    .filter((id) => !coreSubsystemIds.has(id)).sort();
+  const subsystemsWithoutDomain = Array.from(coreSubsystemIds)
+    .filter((id) => !domainIds.has(id)).sort();
+  const domainRecords = domainRegister.map((domain) => {
+    const subsystem = featureSubsystemCoverage.find((item) =>
+      item.subsystemId === domain.id) || null;
+    return {
+      domainId: domain.id,
+      domainName: domain.domainName || null,
+      normativeArchitecture: domain.normativeArchitecture || null,
+      subsystemId: subsystem ? subsystem.subsystemId : null,
+      subsystemName: subsystem ? subsystem.subsystemName : null,
+      mappedFeatureIds: subsystem ? subsystem.mappedFeatureIds.slice() : [],
+      mappedFeatureCount: subsystem ? subsystem.mappedFeatureCount : 0,
+      status: !subsystem ? 'DOMAIN_WITHOUT_SUBSYSTEM'
+        : !subsystem.mappedFeatureCount ? 'DOMAIN_WITHOUT_FEATURE_MAPPING'
+          : 'MAPPED_BY_EXACT_ID',
+      source: sourceRef(domain.sourceRef),
+      subsystemSource: subsystem ? subsystem.source : null,
+    };
+  }).sort((a, b) => String(a.domainId).localeCompare(String(b.domainId)));
+  for (const id of domainIdsWithoutSubsystem) {
+    const domain = domainRecords.find((item) => item.domainId === id);
     gaps.push(gap(
-      'global-master-plan-domain-count',
-      'GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH',
-      'GLOBAL_MASTER_PLAN',
-      `Global Master Plan declares ${expectedDomainCount} core domains; canonical core subsystem catalog contains ${coreDomainSubsystemCount}.`,
-      [],
+      `domain-without-subsystem:${id}`,
+      'GLOBAL_DOMAIN_WITHOUT_SUBSYSTEM',
+      id,
+      'A Global Master Plan domain ID has no exact-ID match in the canonical subsystem catalog.',
+      domain ? [domain.source].filter(Boolean) : [],
     ));
   }
+  for (const id of subsystemsWithoutDomain) {
+    const subsystem = featureSubsystemCoverage.find((item) => item.subsystemId === id);
+    gaps.push(gap(
+      `subsystem-without-domain:${id}`,
+      'SUBSYSTEM_WITHOUT_GLOBAL_DOMAIN',
+      id,
+      'A core subsystem ID is absent from the explicit Global Master Plan domain register.',
+      subsystem ? [subsystem.source].filter(Boolean) : [],
+    ));
+  }
+  const domainRegisterIntegrity = architecture.domainRegisterIntegrity || {};
+  const domainCountMismatch = domainRegister.length !== expectedDomainCount ||
+    coreDomainSubsystemCount !== expectedDomainCount ||
+    domainIdsWithoutSubsystem.length > 0 || subsystemsWithoutDomain.length > 0 ||
+    (Array.isArray(domainRegisterIntegrity.duplicateDomainIds) &&
+      domainRegisterIntegrity.duplicateDomainIds.length > 0) ||
+    (Number.isInteger(domainRegisterIntegrity.malformedRowCount) &&
+      domainRegisterIntegrity.malformedRowCount > 0);
+  const domainCoverageStatus = domainCountMismatch
+    ? 'DOMAIN_REGISTER_COUNT_OR_ID_MISMATCH'
+    : domainRecords.some((item) => item.status === 'DOMAIN_WITHOUT_FEATURE_MAPPING')
+      ? 'CORE_DOMAIN_FEATURE_COVERAGE_INCOMPLETE'
+      : 'CORE_DOMAIN_FEATURE_COVERAGE_PRESENT';
+  if (domainCountMismatch) {
+    gaps.push(gap(
+      'global-master-plan-domain-register-mismatch',
+      'GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH',
+      'GLOBAL_MASTER_PLAN',
+      `Expected ${expectedDomainCount} explicit core domain IDs; register has ${domainRegister.length} rows and subsystem catalog has ${coreDomainSubsystemCount} core rows.`,
+      [sourceRef(domainRegisterIntegrity.sourceRef)].filter(Boolean),
+    ));
+  }
+  const externalExtensionRecords = externalExtensions.map((item) => ({
+    id: item.id,
+    domainName: item.domainName || null,
+    normativeArchitecture: item.normativeArchitecture || null,
+    source: sourceRef(item.sourceRef),
+  })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+
 
   const matrixMilestones = Array.isArray(architecture.milestones) ? architecture.milestones : [];
   const knownMilestoneIds = new Set([
@@ -1191,11 +1257,14 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     mappedFeatureCount: featureRecords.filter((item) => item.subsystemIds.length > 0).length,
     unmappedFeatureCount: unmappedFeatureIds.length,
     coreDomainSubsystemCount,
+    domainRegisterCount: domainRegister.length,
     expectedDomainCount,
     externalEconomySubsystemCount,
+    domainIdsWithoutSubsystemCount: domainIdsWithoutSubsystem.length,
+    subsystemsWithoutDomainCount: subsystemsWithoutDomain.length,
     domainCoverageStatus,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
-      item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY' && !item.mappedFeatureCount).length,
+      item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureRecords.filter((item) =>
       item.mappingStatus === 'EXACT_FEATURE_CONTRACT').length,
     implementationEvidenceEstablishedCount: featureRecords.filter((item) =>
@@ -1254,10 +1323,16 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     unknownFeatureSubsystemReferences,
     domainCoverage: {
       expectedDomainCount,
+      domainRegisterCount: domainRegister.length,
       coreDomainSubsystemCount,
       externalEconomySubsystemCount,
       status: domainCoverageStatus,
-      mappingBasis: 'Core subsystem catalog is reported as a coverage proxy; no separate domain-ID mapping is inferred.',
+      mappingBasis: 'Exact Global Master Plan domain ID to canonical subsystem ID equality; no alias inference.',
+      domains: domainRecords,
+      externalExtensions: externalExtensionRecords,
+      domainIdsWithoutSubsystem,
+      subsystemsWithoutDomain,
+      integrity: clone(domainRegisterIntegrity),
     },
     dependencies: dependencyRecords,
     roadmap: {
