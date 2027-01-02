@@ -907,7 +907,31 @@ assert.equal(realReport.summary.domainNameMismatchCount, 0,
 assert.equal(realReport.summary.domainNameMissingCount, 0,
   'all eighteen canonical domain/subsystem name pairs are present');
 assert.ok(realReport.domainCoverage.domains.every((item) => item.nameStatus === 'EXACT_NAME_MATCH'));
-assert.equal(realReport.domainCoverage.externalExtensions.length, 1);
+assert.equal(realReport.domainCoverage.externalExtensions.length, 1);const externalExtension = realReport.domainCoverage.externalExtensions[0];
+assert.equal(externalExtension.id, 'GALAXY-ECON-EXT');
+assert.equal(externalExtension.subsystemId, 'GALAXY-ECON-EXT');
+assert.equal(externalExtension.mappedFeatureCount, externalExtension.mappedFeatureIds.length);
+assert.deepEqual(externalExtension.mappedFeatures.map((item) => item.featureId),
+  externalExtension.mappedFeatureIds,
+  'external economy feature IDs and provenance records must agree');
+for (const feature of externalExtension.mappedFeatures) {
+  assert.ok(feature.featureRegistrySource &&
+    feature.featureRegistrySource.document === 'docs/FEATURE_REGISTRY.md' &&
+    feature.featureRegistrySource.digest === realReport.sourceDocuments['docs/FEATURE_REGISTRY.md'] &&
+    Number.isSafeInteger(feature.featureRegistrySource.line) && feature.featureRegistrySource.line > 0);
+}
+const allSubsystemFeaturePairs = [
+  ...actualDomainFeaturePairs,
+  ...externalExtension.mappedFeatures.map((feature) =>
+    `${externalExtension.id}:${feature.featureId}`),
+].sort();
+const expectedAllSubsystemFeaturePairs = realReport.features.flatMap((feature) =>
+  feature.subsystemIds.filter((id) => realReport.featureSubsystemCoverage
+    .some((subsystem) => subsystem.subsystemId === id))
+    .map((id) => `${id}:${feature.featureId}`)).sort();
+assert.deepEqual(allSubsystemFeaturePairs, expectedAllSubsystemFeaturePairs,
+  'core domains plus the separately classified external extension must account for every known subsystem-feature link');
+
 assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
 assert.ok(realReport.summary.subsystemCount >= 18,

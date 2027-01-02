@@ -1161,12 +1161,43 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       [sourceRef(domainRegisterIntegrity.sourceRef)].filter(Boolean),
     ));
   }
-  const externalExtensionRecords = externalExtensions.map((item) => ({
-    id: item.id,
-    domainName: item.domainName || null,
-    normativeArchitecture: item.normativeArchitecture || null,
-    source: sourceRef(item.sourceRef),
-  })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const externalExtensionRecords = externalExtensions.map((item) => {
+    const subsystem = featureSubsystemCoverage.find((record) =>
+      record.subsystemId === item.id) || null;
+    return {
+      id: item.id,
+      domainName: item.domainName || null,
+      normativeArchitecture: item.normativeArchitecture || null,
+      subsystemId: subsystem ? subsystem.subsystemId : null,
+      subsystemName: subsystem ? subsystem.subsystemName : null,
+      mappedFeatureIds: subsystem ? subsystem.mappedFeatureIds.slice() : [],
+      mappedFeatureCount: subsystem ? subsystem.mappedFeatureCount : 0,
+      mappedFeatures: featureRecords.filter((feature) =>
+        feature.subsystemIds.includes(item.id))
+        .map((feature) => ({
+          featureId: feature.featureId,
+          lifecycleState: feature.lifecycleState,
+          mappingStatus: feature.mappingStatus,
+          featureRegistrySource: sourceRef(feature.registrySource),
+          subsystemContractSources: feature.specificationSources
+            .filter((reference) => reference.subsystemIds.includes(item.id))
+            .map((reference) => ({
+              document: reference.document,
+              digest: reference.digest || null,
+              line: reference.line || null,
+              heading: reference.heading || null,
+              sectionLine: reference.sectionLine || null,
+              subsectionHeading: reference.subsectionHeading || null,
+              subsectionLine: reference.subsectionLine || null,
+              contractLines: reference.contractLines.slice(),
+              contractKind: reference.contractKind || null,
+            })),
+        }))
+        .sort((a, b) => a.featureId.localeCompare(b.featureId)),
+      source: sourceRef(item.sourceRef),
+      subsystemSource: subsystem ? subsystem.source : null,
+    };
+  }).sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
 
   const matrixMilestones = Array.isArray(architecture.milestones) ? architecture.milestones : [];
