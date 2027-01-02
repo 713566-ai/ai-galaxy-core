@@ -359,6 +359,12 @@ assert.ok(featureContractProposal.roadmapTrace.workstreams.some((item) =>
 assert.ok(featureContractProposal.roadmapTrace.subsystemDependencyEdges.some((item) =>
   item.from === 'GAL-CORE' && item.to === 'GAL-NET' &&
   item.source.document === 'docs/DEVELOPMENT_ROADMAP.md'));
+assert.ok(featureContractProposal.roadmapTrace.dependencyContracts.some((item) =>
+  item.subsystemId === 'GAL-CORE' &&
+  item.graphDeclared.includes('SHARED-INFRA') &&
+  item.catalogDeclared.includes('SHARED-INFRA') &&
+  item.source.digest === 'c'.repeat(64)),
+'proposal trace must retain the subsystem dependency graph and catalog source records');
 const milestoneProposal = first.taskProposals.find((item) =>
   item.subjectId === 'DEV-009' && item.roadmapTrace.milestoneIds.includes('DEV-009'));
 assert.ok(milestoneProposal,
