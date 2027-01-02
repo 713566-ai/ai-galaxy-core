@@ -977,6 +977,30 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
 
   const subsystemIds = new Set(subsystems
     .filter((item) => item && typeof item.id === 'string').map((item) => item.id));
+  const interactionRecords = (Array.isArray(architecture.interactions) ? architecture.interactions : [])
+    .filter((item) => item && typeof item.producer === 'string' &&
+      typeof item.consumer === 'string')
+    .map((item) => {
+      const endpointSubsystemIds = Array.isArray(item.endpointSubsystemIds)
+        ? Array.from(new Set(item.endpointSubsystemIds.filter((id) =>
+          typeof id === 'string' && subsystemIds.has(id)))).sort() : [];
+      return {
+        producer: item.producer,
+        consumer: item.consumer,
+        contract: item.contract || null,
+        authorityRule: item.authorityRule || null,
+        endpointSubsystemIds,
+        endpointMappingStatus: endpointSubsystemIds.length >= 2
+          ? 'EXPLICIT_SUBSYSTEM_ENDPOINTS'
+          : endpointSubsystemIds.length === 1
+            ? 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS'
+            : 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS',
+        source: sourceRef(item.sourceRef),
+      };
+    })
+    .sort((a, b) => String(a.source && a.source.line || 0) -
+      String(b.source && b.source.line || 0) ||
+      a.producer.localeCompare(b.producer) || a.consumer.localeCompare(b.consumer));
   const workstreamRecords = roadmapWorkstreams
     .filter((item) => item && typeof item.subsystemId === 'string' && item.subsystemId)
     .map((item) => {
@@ -1335,6 +1359,13 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     evidenceMigrationAcceptedCount: evidenceMigrationPlan.acceptedCount,
     unknownEvidenceReferenceCount: (evidenceScan.candidates || []).filter((item) =>
       item.classification === 'UNKNOWN_FEATURE_REFERENCE').length,
+    interactionCount: interactionRecords.length,
+    interactionsWithExplicitEndpointIds: interactionRecords.filter((item) =>
+      item.endpointMappingStatus === 'EXPLICIT_SUBSYSTEM_ENDPOINTS').length,
+    interactionsWithPartialEndpointIds: interactionRecords.filter((item) =>
+      item.endpointMappingStatus === 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS').length,
+    interactionsWithNameOnlyOrUnresolvedEndpoints: interactionRecords.filter((item) =>
+      item.endpointMappingStatus === 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS').length,
     roadmapMilestoneCount: milestoneRecords.length,
     roadmapMilestoneReconciledCount: milestoneRecords.filter((item) =>
       item.reconciliationState === 'RECONCILED' && item.acceptanceMatrixPresent &&
@@ -1379,6 +1410,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     features: featureRecords,
     featureContractCoverage,
     featureSubsystemCoverage,
+    interactions: interactionRecords,
     unknownFeatureSubsystemReferences,
     domainCoverage: {
       expectedDomainCount,
