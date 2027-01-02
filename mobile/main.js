@@ -4,6 +4,7 @@ import './style.css';
 const GalaxyRadio = registerPlugin('GalaxyRadio');
 const $ = (id) => document.getElementById(id);
 const peers = new Map();
+const connectedPeers = new Set();
 const listeners = [];
 const isNative = Capacitor.isNativePlatform();
 
@@ -38,12 +39,14 @@ function renderPeers() {
     const name = document.createElement('strong');
     name.textContent = peer.name || 'Unnamed BLE device';
     const meta = document.createElement('small');
-    meta.textContent = peer.address + ' · RSSI ' + peer.rssi;
+    meta.textContent = peer.address + (Number.isFinite(peer.rssi) ? ' · RSSI ' + peer.rssi : '');
     info.append(name, meta);
     const connect = document.createElement('button');
     connect.className = 'secondary';
-    connect.textContent = 'Connect';
-    connect.addEventListener('click', () => connectPeer(peer.address));
+    const connected = connectedPeers.has(peer.address);
+    connect.textContent = connected ? 'Disconnect' : 'Connect';
+    connect.addEventListener('click', () => runAction(() =>
+      connected ? disconnectPeer(peer.address) : connectPeer(peer.address)));
     row.append(info, connect);
     root.append(row);
   }
@@ -99,7 +102,18 @@ async function connectPeer(address) {
   const permission = await requestPermissions();
   if (permission && permission.granted === false) throw new Error('Bluetooth permissions were not granted.');
   const result = await callRadio('connectGatt', { address });
+  connectedPeers.add(address);
+  if (!peers.has(address)) peers.set(address, { address, name: 'Manual connection' });
+  renderPeers();
   log('GATT peer ready', result);
+  await refreshCapabilities();
+}
+
+async function disconnectPeer(address) {
+  const result = await callRadio('disconnectGatt', { address });
+  connectedPeers.delete(address);
+  renderPeers();
+  log('GATT peer disconnected by operator', result);
   await refreshCapabilities();
 }
 
@@ -144,8 +158,17 @@ if (isNative) {
     gattServerStarted: (event) => log('GATT server advertising', event),
     gattServerError: (event) => log('GATT server error', event),
     gattPeerConnected: (event) => log('GATT peer connected', event),
-    gattPeerReady: (event) => log('GATT peer ready', event),
-    gattPeerDisconnected: (event) => log('GATT peer disconnected', event),
+    gattPeerReady: (event) => {
+      connectedPeers.add(event.address);
+      if (!peers.has(event.address)) peers.set(event.address, { address: event.address, name: 'Connected peer' });
+      renderPeers();
+      log('GATT peer ready', event);
+    },
+    gattPeerDisconnected: (event) => {
+      connectedPeers.delete(event.address);
+      renderPeers();
+      log('GATT peer disconnected', event);
+    },
     gattFrameReceived: (event) => log('Opaque GATT frame received', {
       address: event.address,
       mtu: event.mtu,
