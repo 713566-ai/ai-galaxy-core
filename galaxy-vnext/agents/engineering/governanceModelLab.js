@@ -1,0 +1,312 @@
+'use strict';
+
+// Synthetic governance model lab only. It creates no identities, credentials,
+// keys, council records, authority, policy defaults, or production artifacts.
+const LABEL = 'NON-AUTHORITATIVE';
+const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+
+function requireObject(value, name) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError(name + ' must be an object');
+  }
+}
+function requireId(value, name) {
+  if (typeof value !== 'string' || !ID.test(value)) throw new TypeError(name + ' is invalid');
+}
+function unique(values, name) {
+  const set = new Set(values);
+  if (set.size !== values.length) throw new TypeError(name + ' must be unique');
+  return set;
+}
+function unionFind(ids) {
+  const parent = new Map(ids.map((id) => [id, id]));
+  function root(id) {
+    let value = id;
+    while (parent.get(value) !== value) value = parent.get(value);
+    let cursor = id;
+    while (parent.get(cursor) !== cursor) {
+      const next = parent.get(cursor);
+      parent.set(cursor, value);
+      cursor = next;
+    }
+    return value;
+  }
+  return {
+    join(a, b) {
+      const ra = root(a); const rb = root(b);
+      if (ra !== rb) parent.set(ra < rb ? rb : ra, ra < rb ? ra : rb);
+    },
+    root,
+  };
+}
+
+function analyzeBallotScenario(input) {
+  requireObject(input, 'scenario');
+  requireObject(input.policy, 'policy');
+  if (!Array.isArray(input.seats) || !input.seats.length || input.seats.length > 64) {
+    throw new TypeError('seats must be a non-empty bounded array');
+  }
+  const policy = input.policy;
+  requireId(policy.lane, 'policy.lane');
+  const countFields = ['fixedDenominator', 'quorum', 'yesThreshold', 'yesDomainFloor',
+    'reviewerCount', 'reviewerDomainFloor'];
+  for (const field of countFields) {
+    if (!Number.isSafeInteger(policy[field]) || policy[field] < 0) {
+      throw new TypeError('policy.' + field + ' must be a non-negative integer');
+    }
+  }
+  if (policy.fixedDenominator !== input.seats.length ||
+      policy.quorum > policy.fixedDenominator ||
+      policy.yesThreshold > policy.fixedDenominator ||
+      policy.yesDomainFloor > policy.yesThreshold ||
+      policy.reviewerCount > 32 || policy.reviewerDomainFloor > policy.reviewerCount) {
+    throw new TypeError('policy counts are inconsistent with the fixed seat slots');
+  }
+  unique(input.seats.map((seat) => {
+    requireObject(seat, 'seat');
+    requireId(seat.seatId, 'seat.seatId');
+    if (!['ACTIVE', 'UNAVAILABLE', 'SUSPENDED', 'RECUSED'].includes(seat.state)) {
+      throw new TypeError('seat.state is invalid');
+    }
+    if (!['YES', 'NO', 'ABSTAIN', null].includes(seat.vote === undefined ? null : seat.vote)) {
+      throw new TypeError('seat.vote is invalid');
+    }
+    return seat.seatId;
+  }), 'seat IDs');
+
+  const laneLockedBeforeAgenda = input.laneSelection &&
+    input.laneSelection.lockedBeforeAgenda === true;
+  const activeVoters = input.seats.filter((seat) =>
+    seat.state === 'ACTIVE' && ['YES', 'NO', 'ABSTAIN'].includes(seat.vote));
+  const yesVoters = activeVoters.filter((seat) => seat.vote === 'YES');
+  const eligibleSlots = input.seats.filter((seat) => seat.state === 'ACTIVE').length;
+  const suspendedOrRecused = input.seats.filter((seat) =>
+    seat.state === 'SUSPENDED' || seat.state === 'RECUSED').length;
+
+  const uf = unionFind(input.seats.map((seat) => seat.seatId));
+  const knownDomainGroups = new Map();
+  const unknownDomainSeats = [];
+  const unknownControllerSeats = [];
+  for (const seat of input.seats) {
+    if (seat.independenceEvidence === 'VERIFIED' &&
+        typeof seat.domainId === 'string' && seat.domainId.trim()) {
+      const members = knownDomainGroups.get(seat.domainId) || [];
+      members.push(seat.seatId);
+      knownDomainGroups.set(seat.domainId, members);
+    } else {
+      unknownDomainSeats.push(seat.seatId);
+    }
+    if (typeof seat.controllerId !== 'string' || !seat.controllerId.trim()) {
+      unknownControllerSeats.push(seat.seatId);
+    }
+  }
+  for (const members of knownDomainGroups.values()) {
+    for (let i = 1; i < members.length; i += 1) uf.join(members[0], members[i]);
+  }
+  for (let i = 1; i < unknownDomainSeats.length; i += 1) {
+    uf.join(unknownDomainSeats[0], unknownDomainSeats[i]);
+  }
+  for (let i = 1; i < unknownControllerSeats.length; i += 1) {
+    uf.join(unknownControllerSeats[0], unknownControllerSeats[i]);
+  }
+  const correlations = input.correlationEdges === undefined ? [] : input.correlationEdges;
+  if (!Array.isArray(correlations) || correlations.length > 4096) {
+    throw new TypeError('correlationEdges must be a bounded array');
+  }
+  for (const edge of correlations) {
+    if (!Array.isArray(edge) || edge.length !== 2 ||
+        !input.seats.some((seat) => seat.seatId === edge[0]) ||
+        !input.seats.some((seat) => seat.seatId === edge[1])) {
+      throw new TypeError('correlation edge must reference two known seat IDs');
+    }
+    uf.join(edge[0], edge[1]);
+  }
+  const yesDomains = new Set(yesVoters.map((seat) => uf.root(seat.seatId)));
+  const yesControllers = new Map();
+  for (const seat of yesVoters) {
+    const controller = typeof seat.controllerId === 'string' && seat.controllerId.trim()
+      ? seat.controllerId : 'UNKNOWN-CONTROLLER';
+    yesControllers.set(controller, (yesControllers.get(controller) || 0) + 1);
+  }
+  const controllerCap = policy.maxYesPerController === undefined
+    ? null : policy.maxYesPerController;
+  if (controllerCap !== null &&
+      (!Number.isSafeInteger(controllerCap) || controllerCap < 1)) {
+    throw new TypeError('maxYesPerController must be a positive integer');
+  }
+  const controllerCapPassed = controllerCap === null ||
+    Array.from(yesControllers.values()).every((count) => count <= controllerCap);
+
+  const reviewers = input.reviewers === undefined ? [] : input.reviewers;
+  if (!Array.isArray(reviewers) || reviewers.length > 32) {
+    throw new TypeError('reviewers must be a bounded array');
+  }
+  unique(reviewers.map((reviewer) => {
+    requireObject(reviewer, 'reviewer');
+    requireId(reviewer.reviewerId, 'reviewer.reviewerId');
+    requireId(reviewer.seatId, 'reviewer.seatId');
+    if (!input.seats.some((seat) => seat.seatId === reviewer.seatId)) {
+      throw new TypeError('reviewer references an unknown seat');
+    }
+    return reviewer.reviewerId;
+  }), 'reviewer IDs');
+  const reviewerSeatIds = new Set(reviewers.map((reviewer) => reviewer.seatId));
+  const reviewerOverlap = yesVoters.some((seat) => reviewerSeatIds.has(seat.seatId));
+  const reviewerDomains = new Set(reviewers.filter((reviewer) => {
+    const seat = input.seats.find((item) => item.seatId === reviewer.seatId);
+    return seat && seat.independenceEvidence === 'VERIFIED' &&
+      typeof seat.domainId === 'string' && seat.domainId.trim();
+  }).map((reviewer) => uf.root(reviewer.seatId)));
+  const reviewersQualified = reviewers.length >= policy.reviewerCount &&
+    reviewerDomains.size >= policy.reviewerDomainFloor && !reviewerOverlap;
+
+  const checks = {
+    fixedDenominatorPreserved: policy.fixedDenominator === input.seats.length,
+    lanePrecommitted: laneLockedBeforeAgenda,
+    quorumReached: activeVoters.length >= policy.quorum,
+    yesThresholdReached: yesVoters.length >= policy.yesThreshold,
+    affirmativeDomainFloorReached: yesDomains.size >= policy.yesDomainFloor,
+    controllerCapRespected: controllerCapPassed,
+    reviewersIndependent: reviewersQualified,
+  };
+  return {
+    label: LABEL,
+    model: 'SYNTHETIC_BALLOT_SCENARIO',
+    lane: policy.lane,
+    checks,
+    result: Object.values(checks).every(Boolean) ? 'SCENARIO_PASSES_DECLARED_INPUTS' : 'DEFER_OR_BLOCK',
+    counts: {
+      fixedDenominator: policy.fixedDenominator,
+      activeSlots: eligibleSlots,
+      submittedVotes: activeVoters.length,
+      yesVotes: yesVoters.length,
+      yesIndependentDomains: yesDomains.size,
+      suspendedOrRecusedSlots: suspendedOrRecused,
+      reviewers: reviewers.length,
+      reviewerIndependentDomains: reviewerDomains.size,
+    },
+    diagnostics: {
+      unknownDomainSeats: unknownDomainSeats.sort(),
+      unknownControllerSeats: unknownControllerSeats.sort(),
+      correlatedYesGroups: Array.from(yesDomains).sort(),
+      reviewerOverlap,
+      laneSelectionAfterAgendaOrUnproven: !laneLockedBeforeAgenda,
+    },
+    limitations: [
+      'Input evidence flags are synthetic assertions, not authenticated attestations.',
+      'This scenario does not select or endorse thresholds or a constitutional lane.',
+      'Passing arithmetic does not establish legitimacy, identity, independence, protocol safety, or authority.',
+    ],
+  };
+}
+
+function analyzeBftQuorumIntersection(input) {
+  requireObject(input, 'BFT scenario');
+  const n = input.replicaCount;
+  const q = input.quorumSize;
+  if (!Number.isSafeInteger(n) || n < 1 || n > 20 ||
+      !Number.isSafeInteger(q) || q < 1 || q > n) {
+    throw new TypeError('replicaCount and quorumSize are invalid');
+  }
+  const certificates = input.certificates === undefined ? [] : input.certificates;
+  if (!Array.isArray(certificates) || certificates.length > 128) {
+    throw new TypeError('certificates must be a bounded array');
+  }
+  const normalized = certificates.map((certificate) => {
+    if (!Array.isArray(certificate) || certificate.length !== q) {
+      throw new TypeError('each certificate must contain exactly quorumSize replicas');
+    }
+    unique(certificate.map((id) => {
+      requireId(id, 'replica ID');
+      return id;
+    }), 'certificate replica IDs');
+    return new Set(certificate);
+  });
+  const intersections = [];
+  for (let i = 0; i < normalized.length; i += 1) {
+    for (let j = i + 1; j < normalized.length; j += 1) {
+      let overlap = 0;
+      for (const id of normalized[i]) if (normalized[j].has(id)) overlap += 1;
+      intersections.push({ first: i, second: j, overlap });
+    }
+  }
+  return {
+    label: LABEL,
+    model: 'QUORUM_SET_INTERSECTION_ONLY',
+    replicaCount: n,
+    quorumSize: q,
+    theoreticalMinimumIntersection: Math.max(0, 2 * q - n),
+    certificatePairs: intersections.length,
+    intersections,
+    protocolSafetyConclusion: 'NOT_EVALUATED_PROTOCOL_REQUIRED',
+    limitations: [
+      'Set intersection is arithmetic only; it is not a consensus protocol.',
+      'No locking, view-change, commit, reconfiguration, persistence, or recovery rules are modeled.',
+      'No production replica identities, keys, signatures, or certificates are created.',
+    ],
+  };
+}
+
+function analyzeTurnover(input) {
+  requireObject(input, 'turnover scenario');
+  if (!Array.isArray(input.initialSeats) || !input.initialSeats.length ||
+      !Array.isArray(input.epochs) || input.epochs.length > 256 ||
+      !Number.isFinite(input.maxReplacementFractionPerEpoch) ||
+      input.maxReplacementFractionPerEpoch <= 0 ||
+      input.maxReplacementFractionPerEpoch > 1) {
+    throw new TypeError('turnover scenario is invalid');
+  }
+  unique(input.initialSeats.map((id) => { requireId(id, 'initial seat'); return id; }), 'initial seats');
+  let current = new Set(input.initialSeats);
+  const original = new Set(current);
+  const history = [];
+  for (let index = 0; index < input.epochs.length; index += 1) {
+    const epoch = input.epochs[index];
+    requireObject(epoch, 'epoch');
+    if (!Array.isArray(epoch.replacements)) throw new TypeError('epoch replacements must be an array');
+    const replacements = epoch.replacements.map((item) => {
+      requireObject(item, 'replacement');
+      requireId(item.from, 'replacement.from');
+      requireId(item.to, 'replacement.to');
+      if (!current.has(item.from) || current.has(item.to) || item.from === item.to) {
+        throw new TypeError('replacement must remove a current seat and add a new seat');
+      }
+      return item;
+    });
+    unique(replacements.map((item) => item.from), 'replacement sources');
+    unique(replacements.map((item) => item.to), 'replacement targets');
+    const cap = Math.floor(input.initialSeats.length * input.maxReplacementFractionPerEpoch);
+    const capPassed = replacements.length <= cap;
+    if (!capPassed) {
+      history.push({ epoch: index, replacements: replacements.length, cap, capPassed });
+      continue;
+    }
+    for (const item of replacements) {
+      current.delete(item.from);
+      current.add(item.to);
+    }
+    history.push({ epoch: index, replacements: replacements.length, cap, capPassed });
+  }
+  const remainingOriginal = Array.from(current).filter((id) => original.has(id)).length;
+  return {
+    label: LABEL,
+    model: 'MULTI_EPOCH_TURNOVER_LIMIT',
+    epochs: history,
+    finalSeatCount: current.size,
+    originalSeatsRemaining: remainingOriginal,
+    originalSeatsReplaced: original.size - remainingOriginal,
+    allOriginalSeatsReplaced: remainingOriginal === 0,
+    antiCaptureGuarantee: 'NONE',
+    limitations: [
+      'A per-epoch turnover cap does not prevent cumulative replacement across epochs.',
+      'No legitimacy, nominator independence, appointment authority, or constitutional protection is modeled.',
+    ],
+  };
+}
+
+module.exports = {
+  analyzeBallotScenario,
+  analyzeBftQuorumIntersection,
+  analyzeTurnover,
+  NON_AUTHORITATIVE: LABEL,
+};
