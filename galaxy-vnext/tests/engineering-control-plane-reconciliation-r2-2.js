@@ -1,8 +1,10 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { createControlPlaneReconciler, reconcileArchitecture } =
+const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts } =
   require('../agents/engineering/controlPlaneReconciler');
+const fs = require('node:fs');
+const os = require('node:os');
 const { createMasterSpecIngestor } = require('../agents/engineering/masterSpecIngestor');
 const path = require('node:path');
 
@@ -163,5 +165,58 @@ assert.ok(realReport.gaps.some((item) =>
   item.id === 'feature-contract:F-CORE-001'));
 assert.ok(Object.keys(realReport.sourceDocuments).includes('docs/FEATURE_REGISTRY.md'));
 assert.equal(realReport.authorityBoundary.canonicalSourcesAreReadOnly, true);
+
+
+const evidenceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-evidence-scan-'));
+try {
+  fs.mkdirSync(path.join(evidenceRoot, 'nested'));
+  fs.writeFileSync(path.join(evidenceRoot, 'nested', 'explicit.json'), JSON.stringify({
+    evidence: {
+      canonicalFeatureIds: ['F-CORE-001'],
+      status: 'VERIFIED',
+      passed: true,
+    },
+  }));
+  fs.writeFileSync(path.join(evidenceRoot, 'free-text-only.json'), JSON.stringify({
+    note: 'This narrative mentions F-CORE-001 but does not bind it structurally.',
+  }));
+  fs.writeFileSync(path.join(evidenceRoot, 'unknown.json'), JSON.stringify({
+    featureId: 'F-UNKNOWN-999',
+    status: 'PASS',
+  }));
+  fs.writeFileSync(path.join(evidenceRoot, 'invalid.json'), '{invalid');
+  try {
+    fs.symlinkSync(path.join(evidenceRoot, 'nested'), path.join(evidenceRoot, 'linked'),
+      'dir');
+  } catch (_) {}
+  const scan = scanStructuredEvidenceArtifacts(evidenceRoot, ['F-CORE-001']);
+  assert.equal(scan.status, 'PARTIAL_BOUNDED_SCAN');
+  assert.ok(scan.skipped.some((item) => item.reason === 'INVALID_JSON'));
+  assert.ok(scan.skipped.some((item) => item.reason === 'SYMLINK_NOT_FOLLOWED') ||
+    !fs.existsSync(path.join(evidenceRoot, 'linked')));
+  assert.equal(scan.candidates.length, 2,
+    'only explicit structured feature ID fields are candidate bindings');
+  const knownCandidate = scan.candidates.find((item) => item.featureId === 'F-CORE-001');
+  assert.equal(knownCandidate.classification, 'EXPLICIT_FEATURE_REFERENCE_CANDIDATE');
+  assert.equal(knownCandidate.verificationState, 'NOT_VERIFIED_BY_DISCOVERY');
+  assert.ok(knownCandidate.declaredStatusSignals.some((item) =>
+    item.key === 'status' && item.value === 'VERIFIED'));
+  assert.ok(knownCandidate.declaredStatusSignals.some((item) =>
+    item.key === 'passed' && item.value === true));
+  assert.equal(scan.candidates.find((item) => item.featureId === 'F-UNKNOWN-999')
+    .classification, 'UNKNOWN_FEATURE_REFERENCE');
+  assert.ok(!scan.candidates.some((item) => item.artifactPath.endsWith('free-text-only.json')));
+} finally {
+  fs.rmSync(evidenceRoot, { recursive: true, force: true });
+}
+
+assert.ok(realReport.features.every((item) =>
+  item.explicitEvidenceArtifactCandidates.every((candidate) =>
+    candidate.verificationState === 'NOT_VERIFIED_BY_DISCOVERY')),
+'discovery must never promote evidence candidates to verified feature evidence');
+assert.ok(realReport.gaps.every((item) =>
+  item.kind !== 'FEATURE_EVIDENCE_CANDIDATE_REQUIRES_VERIFICATION' ||
+  item.reason.includes('discovery alone')),
+'candidate gaps must retain their unverified boundary');
 
 console.log('DEV-008 R2.2 deterministic control-plane reconciliation: ok');
