@@ -27,9 +27,14 @@ async function main() {
     apiKey: 'test-secret',
     modelId: 'galaxy-model',
     timeoutMs: 1000,
+    pollIntervalMs: 50,
     fetch: async (url, init) => {
       calls.push({ url, init });
-      return response({ id: 'job-1', status: 'COMPLETED', output: { response: 'GPU inference result' } });
+      if (url.endsWith('/run')) return response({ id: 'job-1', status: 'IN_QUEUE' });
+      if (url.endsWith('/status/job-1')) {
+        return response({ id: 'job-1', status: 'COMPLETED', output: { response: 'GPU inference result' } });
+      }
+      throw new Error(`unexpected RunPod URL: ${url}`);
     },
   });
   const models = await provider.discover();
@@ -43,9 +48,13 @@ async function main() {
   assert.equal(result.providerId, 'runpod');
   assert.equal(result.content, 'GPU inference result');
   assert.equal(router.status()[0].models[0].inferenceVerified, true);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, 'https://api.runpod.ai/v2/endpoint_123/runsync');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].url, 'https://api.runpod.ai/v2/endpoint_123/run');
   assert.equal(calls[0].init.headers.authorization, 'Bearer test-secret');
+  assert.equal(calls[1].url, 'https://api.runpod.ai/v2/endpoint_123/status/job-1');
+  assert.equal(calls[1].init.method, 'GET');
+  assert.equal(result.jobId, 'job-1');
+  assert.equal(result.jobStatus, 'COMPLETED');
   const route = resolveModelRoute({ taskId: 'route-test', workflowState: {} }, [
     { providerId: 'runpod', modelId: 'galaxy-model', priority: 50, inferenceVerified: true },
   ]);
@@ -53,6 +62,52 @@ async function main() {
   assert.equal(route.providerId, 'runpod', 'configured RunPod is a default fallback when the GPT primary is unavailable');
 
   assert.equal(JSON.parse(calls[0].init.body).input.prompt, 'bounded test prompt');
+
+  let timeoutCancelConfirmed = false;
+  const timeoutProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
+    timeoutMs: 180, pollIntervalMs: 50, cancelTimeoutMs: 500,
+    fetch: async (url, init) => {
+      if (url.endsWith('/run')) return response({ id: 'slow-job', status: 'IN_QUEUE' });
+      if (url.endsWith('/status/slow-job')) {
+        return response({ id: 'slow-job', status: 'IN_PROGRESS' });
+      }
+      if (url.endsWith('/cancel/slow-job')) {
+        timeoutCancelConfirmed = init.method === 'POST';
+        return response({ id: 'slow-job', status: 'CANCELLED' });
+      }
+      throw new Error(`unexpected timeout-test URL: ${url}`);
+    },
+  });
+  await assert.rejects(
+    () => timeoutProvider.execute({ id: 'm' }, 'slow prompt'),
+    (error) => error && error.code === 'provider.timeout' &&
+      error.details.jobId === 'slow-job' &&
+      error.details.backendCancellationConfirmed === true,
+  );
+  assert.equal(timeoutCancelConfirmed, true, 'timed-out RunPod jobs must receive a backend cancellation request');
+
+  const failedJobProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
+    pollIntervalMs: 50,
+    fetch: async (url) => url.endsWith('/run')
+      ? response({ id: 'failed-job', status: 'IN_QUEUE' })
+      : response({ id: 'failed-job', status: 'FAILED', error: 'worker failed' }),
+  });
+  await assert.rejects(
+    () => failedJobProvider.execute({ id: 'm' }, 'failing prompt'),
+    (error) => error && error.code === 'provider.provider_error' &&
+      error.details.jobId === 'failed-job',
+  );
+
+  const invalidJobIdProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm',
+    fetch: async () => response({ id: '../escape', status: 'IN_QUEUE' }),
+  });
+  await assert.rejects(
+    () => invalidJobIdProvider.execute({ id: 'm' }, 'prompt'),
+    (error) => error && error.code === 'provider.invalid_response',
+  );
 
   let oversizedBodyCancelled = false;
   const oversized = createRunPodProvider({
