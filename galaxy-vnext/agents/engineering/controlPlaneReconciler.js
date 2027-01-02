@@ -1036,6 +1036,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
         consumer: item.consumer,
         contract: item.contract || null,
         authorityRule: item.authorityRule || null,
+        missingContract: !(typeof item.contract === 'string' && item.contract.trim()),
+        missingAuthorityRule: !(typeof item.authorityRule === 'string' && item.authorityRule.trim()),
         declaredEndpointSubsystemIds,
         endpointSubsystemIds,
         unknownEndpointSubsystemIds,
@@ -1069,6 +1071,16 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE',
       interaction.producer,
       'Canonical interaction does not bind both producer and consumer to explicit canonical subsystem endpoint IDs.',
+      [interaction.source].filter(Boolean),
+    ));
+  }
+  for (const interaction of interactionRecords.filter((item) =>
+    item.missingContract || item.missingAuthorityRule)) {
+    gaps.push(gap(
+      `interaction-contract-metadata-incomplete:${interaction.source && interaction.source.line || 'unknown'}`,
+      'INTERACTION_CONTRACT_METADATA_INCOMPLETE',
+      interaction.producer,
+      'Canonical interaction must declare both a contract/data description and an authority/evidence rule.',
       [interaction.source].filter(Boolean),
     ));
   }
@@ -1457,6 +1469,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     interactionsWithIncompleteEndpointMappings: interactionRecords.filter((item) =>
       item.endpointMappingStatus === 'PARTIAL_EXPLICIT_SUBSYSTEM_ENDPOINTS' ||
       item.endpointMappingStatus === 'NAME_ONLY_OR_UNRESOLVED_ENDPOINTS').length,
+    interactionsWithIncompleteContractMetadata: interactionRecords.filter((item) =>
+      item.missingContract || item.missingAuthorityRule).length,
     roadmapMilestoneCount: milestoneRecords.length,
     roadmapMilestoneReconciledCount: milestoneRecords.filter((item) =>
       item.reconciliationState === 'RECONCILED' && item.acceptanceMatrixPresent &&
@@ -1498,7 +1512,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.kind === 'DEPENDENCY_SOURCE_MISMATCH' ||
       item.kind === 'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION' ||
       item.kind === 'INTERACTION_UNKNOWN_SUBSYSTEM_ENDPOINT' ||
-      item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE').length,
+      item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE' ||
+      item.kind === 'INTERACTION_CONTRACT_METADATA_INCOMPLETE').length,
   };
   const body = {
     schemaVersion: 1,
