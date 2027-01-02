@@ -145,7 +145,8 @@ class AdoptionStore {
 
   get(id) {
     this._ensureLoaded();
-    return this._adoptions.get(String(id || '')) || null;
+    const rec = this._adoptions.get(String(id || ''));
+    return rec ? clone(rec) : null;
   }
 
   set(rec) {
@@ -180,7 +181,7 @@ class AdoptionStore {
     const limit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
       ? Math.min(this.maxAdoptions, Math.floor(Number(options.limit)))
       : out.length;
-    return out.slice(0, limit);
+    return out.slice(0, limit).map(clone);
   }
 
   save() {
