@@ -3,9 +3,9 @@
   "workstream": "GAL-NET / DOMAIN-11",
   "stage": "NET-04-BLE-GATT-SOURCE",
   "status": "SOURCE_IMPLEMENTED_AND_NODE_CI_VERIFIED; ANDROID_BUILD_AND_DEVICE_QUALIFICATION_PENDING",
-  "recordedAt": "2027-01-02T15:38:50Z",
+  "recordedAt": "2027-01-02",
   "branch": "work/galnet-ble-gatt-transport-2027-01-02",
-  "headCommit": "1d8f64e0da92ec59c4052c81463281b2c3c273c6",
+  "headCommit": "17718082b382319a5784ae2d962317c3c413277a",
   "pullRequest": {
     "number": 21,
     "url": "https://github.com/713566-ai/ai-galaxy-core/pull/21",
@@ -14,12 +14,20 @@
     "merged": false
   },
   "workflow": {
-    "name": "Galaxy Domain 4 + Network",
-    "runId": 53318699189,
-    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53318699189",
-    "event": "pull_request",
+    "name": "Galaxy Android GATT Build",
+    "runId": 53319804909,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53319804909",
+    "event": "push",
     "conclusion": "success",
-    "node": "24"
+    "headSha": "17718082b382319a5784ae2d962317c3c413277a",
+    "steps": [
+      "Android SDK API 36 setup",
+      "npm ci",
+      "Vite mobile shell build",
+      "Capacitor Android sync",
+      "Gradle assembleDebug",
+      "APK artifact upload"
+    ]
   },
   "sourceImplementation": {
     "androidPlugin": "android/app/src/main/java/com/aigalaxy/game/GalaxyRadioPlugin.java",
@@ -52,7 +60,21 @@
       "Requires explicit identityBindingVerified qualification.",
       "Checks authenticated node ID/address binding on send and receive.",
       "Remains unavailable without the secure identity provider."
-    ]
+    ],
+    "mobileDiagnosticsShell": "mobile/ (Vite build output: www/)",
+    "buildCommands": {
+      "install": "npm ci",
+      "web": "npm run build:mobile",
+      "sync": "npx cap sync android",
+      "android": "cd android && ./gradlew --no-daemon assembleDebug",
+      "versions": {
+        "capacitor": "8.7.2",
+        "vite": "7.3.1",
+        "jdk": "21",
+        "androidCompileSdk": 36,
+        "androidBuildTools": "36.0.0"
+      }
+    }
   },
   "verification": {
     "integratedSuite": "passed",
@@ -80,7 +102,10 @@
       "Domain 4 and Galaxy Network transport tests",
       "Domain 11 authenticated loopback discovery and persistence tests"
     ],
-    "allWorkflowSteps": "success"
+    "allWorkflowSteps": "success",
+    "androidGradleBuild": "SUCCESS",
+    "capacitorSync": "SUCCESS",
+    "viteBuild": "SUCCESS"
   },
   "authorityAndQualification": {
     "simulationKernelChanged": false,
@@ -91,15 +116,24 @@
     "transportManagerBleRegistration": false,
     "productionBleAvailable": false,
     "ipUdpRemainsPrimary": true,
-    "androidGradleBuild": "NOT_RUN; tracked Capacitor Gradle generation files and Capacitor package dependencies are absent",
+    "androidGradleBuild": "SUCCESS: Capacitor sync and Gradle assembleDebug completed on GitHub Actions",
     "physicalDeviceScan": "NOT_RUN",
     "physicalGattInteroperability": "NOT_RUN",
     "nativeAndroidNodeIdentityBinding": "NOT_IMPLEMENTED",
-    "independentAcceptance": "NOT_ESTABLISHED"
+    "independentAcceptance": "NOT_ESTABLISHED",
+    "androidBuildRunId": 53319804909
   },
   "nextRequiredWork": [
-    "Restore a reproducible Capacitor Android build toolchain and compile the native GATT plugin.",
-    "Implement a native identity/session bridge bound to the same GAL-NET NodeIdentity rather than treating Bluetooth addresses as identities.",
-    "Register BLE with TransportManager only after authenticated session binding and Android/device qualification."
-  ]
+    "Install the debug radio-console APK on a physical Android device and verify permissions, BLE scan, GATT advertising, client connection, notifications and disconnection.",
+    "Implement a native identity/session bridge cryptographically bound to the same GAL-NET NodeIdentity; Bluetooth addresses remain routing hints only.",
+    "Register BLE with TransportManager only after authenticated session binding and device qualification."
+  ],
+  "artifact": {
+    "workflowArtifactId": 18474941826,
+    "archive": "ai-galaxy-android-debug.zip",
+    "apk": "app-debug.apk",
+    "apkBytes": 4145206,
+    "apkSha256": "14d90d8401578928c22867add49fcd736fdb953f41e02452637e810bb31ca160",
+    "qualification": "Debug APK for radio diagnostics only; not a production release."
+  }
 }
