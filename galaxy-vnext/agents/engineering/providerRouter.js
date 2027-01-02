@@ -48,8 +48,10 @@ function complexity(task) {
 
 function createProviderRouter(options = {}) {
   const timeoutMs = options.timeoutMs === undefined ? 60000 : options.timeoutMs;
+  const abortGraceMs = options.abortGraceMs === undefined ? 5000 : options.abortGraceMs;
   const maxAttempts = options.maxAttempts === undefined ? 3 : options.maxAttempts;
   if (!Number.isInteger(timeoutMs) || timeoutMs < 50 || timeoutMs > 600000) throw new TypeError('timeoutMs is invalid');
+  if (!Number.isInteger(abortGraceMs) || abortGraceMs < 0 || abortGraceMs > 30000) throw new TypeError('abortGraceMs is invalid');
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 16) throw new TypeError('maxAttempts is invalid');
   const providers = new Map();
   const history = [];
@@ -384,23 +386,37 @@ function createProviderRouter(options = {}) {
       const controller = new AbortController();
       let timer;
       try {
+        const executionPromise = Promise.resolve().then(() => entry.adapter.execute(model, prompt, {
+          signal: controller.signal, task, requiredCapabilities: Array.from(required),
+          attemptId,
+          sessionId: typeof requestContext.sessionId === 'string' ? requestContext.sessionId : null,
+          accountRef: candidate.accountRef || null,
+          serviceProfileId: candidate.serviceProfileId || null,
+          routingPolicy: requestContext.routingPolicy || null,
+        }));
         const timedOut = new Promise((_, reject) => {
-          timer = setTimeout(() => {
-            controller.abort();
-            reject(Object.assign(new Error('provider execution timed out'), { code: 'provider.timeout' }));
+          timer = setTimeout(async () => {
+            controller.abort(Object.assign(new Error('provider execution timed out'), {
+              code: 'provider.timeout',
+            }));
+            let graceTimer;
+            const cleanup = await Promise.race([
+              executionPromise.then(
+                () => ({ resolved: true }),
+                (error) => ({ error }),
+              ),
+              new Promise((resolve) => {
+                graceTimer = setTimeout(() => resolve(null), abortGraceMs);
+              }),
+            ]);
+            if (graceTimer) clearTimeout(graceTimer);
+            if (cleanup && cleanup.error) reject(cleanup.error);
+            else reject(Object.assign(new Error('provider execution timed out'), {
+              code: 'provider.timeout',
+            }));
           }, timeoutMs);
         });
-        const result = await Promise.race([
-          entry.adapter.execute(model, prompt, {
-            signal: controller.signal, task, requiredCapabilities: Array.from(required),
-            attemptId,
-            sessionId: typeof requestContext.sessionId === 'string' ? requestContext.sessionId : null,
-            accountRef: candidate.accountRef || null,
-            serviceProfileId: candidate.serviceProfileId || null,
-            routingPolicy: requestContext.routingPolicy || null,
-          }),
-          timedOut,
-        ]);
+        const result = await Promise.race([executionPromise, timedOut]);
         if (!result || typeof result !== 'object' || typeof result.content !== 'string' ||
             !result.content.trim()) {
           throw Object.assign(new Error('provider returned invalid result'), { code: 'provider.invalid_response' });
