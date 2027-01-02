@@ -72,6 +72,12 @@ assert.deepEqual(typedDependencyGraph.edges.map((edge) => ({
 ]);
 assert.deepEqual(typedDependencyGraph.entries,
   ['AI-INTEL', 'GAL-CORE', 'GAL-NET', 'SHARED-INFRA']);
+assert.equal(typedDependencyGraph.visualDeclarations.length, 4);
+assert.ok(typedDependencyGraph.visualDeclarations.every((item) =>
+  item.classification === 'VISUAL_NODE_ONLY_NOT_A_TYPED_DEPENDENCY_EDGE' &&
+  Number.isSafeInteger(item.line) && item.sourceRef.document === 'docs/DEPENDENCY_GRAPH.md'));
+assert.equal(typedDependencyGraph.edges.length, 2,
+  'visual nodes must never be promoted to typed dependency edges');
 const unknownTypedGraph = parseDependencyGraph([
   '## Whole-ecosystem dependency graph',
   'DEPENDS_ON: GAL-CORE -> UNKNOWN-SUBSYSTEM',
@@ -1074,6 +1080,8 @@ assert.equal(realReport.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT',
   'GAL-NET identity authority remains separate from SHARED-INFRA key custody');
 for (const dependency of realReport.dependencies) {
+  assert.ok(dependency.graphSourceRefs.length > 0,
+    `visual or typed graph entry must retain source provenance for ${dependency.subsystemId}`);
   assert.ok(Array.isArray(dependency.catalogPositiveDeclarations));
   assert.ok(Array.isArray(dependency.catalogNegativeDeclarations));
   assert.ok(Array.isArray(dependency.unresolvedCatalogDeclarations));

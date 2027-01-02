@@ -329,6 +329,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
   const known = new Set(knownSubsystemIds);
   const edges = [];
   const entries = new Set();
+  const visualDeclarations = [];
   const findings = [];
   const addFinding = (id, lineIndex, declaration, sectionName, conclusion, evidence = {}) => {
     findings.push({
@@ -344,8 +345,26 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
     });
   };
   for (const section of sections) for (let index = section.start; index < section.end; index += 1) {
-    const declaration = lines[index].trim();
+    const rawLine = lines[index];
+    const declaration = rawLine.trim();
     if (!declaration) continue;
+    for (const subsystemId of known) {
+      if (!new RegExp('(^|[^A-Z0-9-])' + subsystemId + '($|[^A-Z0-9-])').test(rawLine)) continue;
+      entries.add(subsystemId);
+      visualDeclarations.push({
+        subsystemId,
+        section: section.heading,
+        line: index + 1,
+        indentation: rawLine.length - rawLine.trimStart().length,
+        marker: (rawLine.match(/[├└│]/) || [null])[0],
+        originalDeclaration: declaration,
+        sourceRef: {
+          document: sourceRef.document, section: section.heading,
+          line: index + 1, digest: sourceRef.digest,
+        },
+        classification: 'VISUAL_NODE_ONLY_NOT_A_TYPED_DEPENDENCY_EDGE',
+      });
+    }
     const explicit = declaration.match(
       /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
     if (explicit) {
@@ -389,6 +408,8 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
   return {
     edges: normalizedEdges,
     entries: Array.from(entries).sort(),
+    visualDeclarations: visualDeclarations.sort((a, b) =>
+      a.line - b.line || a.subsystemId.localeCompare(b.subsystemId)),
     findings: [...findings, ...cycleFindings].sort((a, b) => a.id.localeCompare(b.id)),
   };
 }
@@ -783,8 +804,15 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
         finding.id.startsWith('dependency.graph_ambiguous_declaration')).map((finding) => finding.evidence[0]),
       unresolvedCatalogDeclarations: item.unresolvedCatalogDependencies,
       catalogSourceRef: item.sourceRef,
-      graphSourceRefs: parsedDependencyGraph.edges
-        .filter((edge) => edge.dependentId === item.id).map((edge) => edge.sourceRef),
+      graphSourceRefs: [
+        ...parsedDependencyGraph.edges.filter((edge) => edge.dependentId === item.id)
+          .map((edge) => edge.sourceRef),
+        ...(parsedDependencyGraph.visualDeclarations || [])
+          .filter((entry) => entry.subsystemId === item.id)
+          .map((entry) => entry.sourceRef),
+      ].filter((source, index, all) => all.findIndex((candidate) =>
+        candidate.line === source.line && candidate.document === source.document) === index)
+        .sort((a, b) => a.line - b.line),
     };
     dependencyComparisons.push(comparison);
     if (graphEntryPresent && JSON.stringify(catalogDeclared) !== JSON.stringify(authoritative)) {
