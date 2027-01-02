@@ -47,6 +47,17 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     const refs = Array.isArray(traceability.subsystemSpecifications)
       ? traceability.subsystemSpecifications : [];
     const implementation = feature.implementationEvidence || {};
+    const subsystemStatusCandidates = (Array.isArray(implementation.reportedSubsystemStatus)
+      ? implementation.reportedSubsystemStatus : []).map((candidate) => ({
+      scope: 'SUBSYSTEM_ONLY',
+      status: candidate.status || null,
+      reportedEvidence: candidate.reportedEvidence || null,
+      exitEvidence: candidate.exitEvidence || null,
+      source: sourceRef(candidate.sourceRef),
+      evidenceClass: candidate.evidenceClass ||
+        'canonical_documentary_status_claim_not_direct_feature_verification',
+      featureBinding: 'NOT_ESTABLISHED',
+    }));
     const record = {
       featureId: feature.id,
       subsystemIds: Array.isArray(feature.subsystemIds) ? feature.subsystemIds.slice().sort() : [],
@@ -56,6 +67,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       specificationSources: refs.map(sourceRef).filter(Boolean),
       implementationEvidenceState: implementation.state || 'NOT_ESTABLISHED',
       implementationEvidenceReason: implementation.reason || null,
+      subsystemStatusCandidates,
     };
     featureRecords.push(record);
     if (record.mappingStatus !== 'EXACT_FEATURE_CONTRACT') {
@@ -151,6 +163,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.mappingStatus === 'EXACT_FEATURE_CONTRACT').length,
     implementationEvidenceEstablishedCount: featureRecords.filter((item) =>
       item.implementationEvidenceState === 'ESTABLISHED').length,
+    subsystemStatusCandidateCount: featureRecords.reduce((total, item) =>
+      total + item.subsystemStatusCandidates.length, 0),
     subsystemCount: dependencyRecords.length,
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
