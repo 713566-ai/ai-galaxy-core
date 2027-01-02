@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.a1-coverage-gaps.v1",
-  "timestamp": "2027-01-02T01:04:26Z",
+  "timestamp": "2027-01-02T01:09:03Z",
   "gaps": [
     {
       "id": "A1-GAP-01",
@@ -50,17 +50,21 @@
     {
       "id": "A1-GAP-04",
       "property": "Invalid lifecycle source/contract negative path",
-      "current": "Lifecycle-level invalid JavaScript fixture fails static syntax validation, records REJECTED, skips the runtime contract runner and blocks activation.",
-      "missing": "A separate lifecycle-level negative fixture for syntactically valid source with missing contract methods remains optional follow-up; existing validator tests cover forbidden ambient capabilities.",
+      "current": "Lifecycle-level tests cover both invalid JavaScript syntax and syntactically valid source missing required adapter methods. Both paths record REJECTED, skip isolated runtime contract execution and block activation.",
+      "missing": "No remaining gap for the two targeted static rejection paths; runtime behavior of a semantically incorrect but shape-complete provider adapter remains outside these static negative fixtures.",
       "impact": "Could clarify order behavior for invalid generated source.",
       "recommendedTest": "Generate forbidden/empty adapter source, call generateAndValidate, assert registryState REJECTED and activation throws.",
       "autonomous": true,
       "blocksGovernanceApproval": false,
-      "status": "VERIFIED_FOR_STATIC_SYNTAX_REJECTION",
+      "status": "VERIFIED_STATIC_SYNTAX_AND_MISSING_METHOD_REJECTION",
       "evidence": {
         "test": "tests/a1-lifecycle-rejected-path.js",
-        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
-        "commit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9"
+        "scenarios": [
+          "syntax_invalid",
+          "contract_methods_missing"
+        ],
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840",
+        "commit": "2e480dacf13a1d08c646b9cf179a49783821c844"
       }
     },
     {
@@ -90,10 +94,12 @@
   ],
   "blockerClassification": "IMPLEMENTATION_REQUIRED for optional test hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED for approved suite status.",
   "executionEvidence": {
-    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
-    "headCommit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9",
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53227382840",
+    "headCommit": "2e480dacf13a1d08c646b9cf179a49783821c844",
     "fullSuite": "121/121 passed",
     "targetedA1": "5/5 scripts passed",
+    "sourceExtractionTableCases": 8,
+    "rejectedLifecycleScenarios": 2,
     "node": "22",
     "runner": "ubuntu-latest"
   }
