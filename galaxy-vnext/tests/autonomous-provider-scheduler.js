@@ -171,7 +171,10 @@ async function main() {
       },
       timestamp: new Date().toISOString(),
     };
-    const evidenceRoot = '/data/data/com.termux/files/usr/tmp/opencode/ai-galaxy-evidence';
+    const evidenceRoot = typeof process.env.GALAXY_EVIDENCE_DIR === 'string' &&
+      process.env.GALAXY_EVIDENCE_DIR.trim()
+      ? path.resolve(process.env.GALAXY_EVIDENCE_DIR)
+      : path.join(root, 'evidence');
     fs.mkdirSync(evidenceRoot, { recursive: true, mode: 0o700 });
     const json = JSON.stringify(trace, null, 2);
     const tracePath = path.join(evidenceRoot, 'c1-scheduler-3-cycles-recovery.json');
