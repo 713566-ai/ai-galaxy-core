@@ -634,6 +634,99 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     }
   }
 
+  const featureSubsystemIds = new Set(subsystems
+    .filter((item) => item && typeof item.id === 'string').map((item) => item.id));
+  const featureIdsBySubsystem = new Map(Array.from(featureSubsystemIds, (id) => [id, []]));
+  const unmappedFeatureIds = [];
+  for (const feature of featureRecords) {
+    if (!feature.subsystemIds.length) {
+      unmappedFeatureIds.push(feature.featureId);
+      gaps.push(gap(
+        `feature-subsystem-unmapped:${feature.featureId}`,
+        'FEATURE_SUBSYSTEM_MAPPING_MISSING',
+        feature.featureId,
+        'The canonical feature row has no resolvable subsystem mapping.',
+        [feature.registrySource].filter(Boolean),
+      ));
+    }
+    for (const subsystemId of feature.subsystemIds) {
+      if (featureIdsBySubsystem.has(subsystemId)) {
+        featureIdsBySubsystem.get(subsystemId).push(feature.featureId);
+      } else {
+        gaps.push(gap(
+          `feature-subsystem-unknown:${feature.featureId}:${subsystemId}`,
+          'FEATURE_UNKNOWN_SUBSYSTEM_REFERENCE',
+          feature.featureId,
+          'The feature references a subsystem ID absent from the canonical subsystem catalog.',
+          [feature.registrySource].filter(Boolean),
+        ));
+      }
+    }
+  }
+  const featureSubsystemCoverage = subsystems
+    .filter((item) => item && typeof item.id === 'string')
+    .map((item) => {
+      const mappedFeatureIds = (featureIdsBySubsystem.get(item.id) || []).slice().sort();
+      return {
+        subsystemId: item.id,
+        subsystemName: item.name || null,
+        role: item.id === 'GALAXY-ECON-EXT'
+          ? 'EXTERNAL_ECONOMY_EXTENSION' : 'CORE_DOMAIN_SUBSYSTEM_PROXY',
+        mappedFeatureIds,
+        mappedFeatureCount: mappedFeatureIds.length,
+        coverageStatus: mappedFeatureIds.length ? 'MAPPED' : 'NO_FEATURE_MAPPING',
+        source: sourceRef(item.sourceRef),
+      };
+    }).sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
+  for (const subsystem of featureSubsystemCoverage.filter((item) =>
+    item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY' && !item.mappedFeatureCount)) {
+    gaps.push(gap(
+      `subsystem-feature-coverage-missing:${subsystem.subsystemId}`,
+      'SUBSYSTEM_WITHOUT_FEATURE_MAPPING',
+      subsystem.subsystemId,
+      'A core subsystem has no canonical feature-registry row mapped to it.',
+      [subsystem.source].filter(Boolean),
+    ));
+  }
+  const unknownSubsystemFindings = findings.filter((item) =>
+    typeof item.id === 'string' && item.id.startsWith('feature.unknown_subsystem.'));
+  const unknownFeatureSubsystemReferences = unknownSubsystemFindings.flatMap((item) =>
+    (item.evidence || []).flatMap((entry) => (entry.subsystemIds || []).map((subsystemId) => ({
+      featureId: (item.id.split('.').pop() || '').toUpperCase(),
+      subsystemId,
+      source: sourceRef(entry),
+    })))).sort((a, b) => a.featureId.localeCompare(b.featureId) ||
+      a.subsystemId.localeCompare(b.subsystemId));
+  for (const unknown of unknownFeatureSubsystemReferences) {
+    gaps.push(gap(
+      `feature-subsystem-unknown-reference:${unknown.featureId}:${unknown.subsystemId}`,
+      'FEATURE_UNKNOWN_SUBSYSTEM_REFERENCE',
+      unknown.featureId,
+      'A raw feature-registry subsystem reference is absent from the canonical subsystem catalog.',
+      [unknown.source].filter(Boolean),
+    ));
+  }
+  const coreDomainSubsystemCount = featureSubsystemCoverage.filter((item) =>
+    item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY').length;
+  const externalEconomySubsystemCount = featureSubsystemCoverage.filter((item) =>
+    item.role === 'EXTERNAL_ECONOMY_EXTENSION').length;
+  const expectedDomainCount = 18;
+  const domainCoverageStatus = coreDomainSubsystemCount !== expectedDomainCount
+    ? 'DOMAIN_COUNT_MISMATCH'
+    : featureSubsystemCoverage.some((item) =>
+      item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY' && !item.mappedFeatureCount)
+      ? 'CORE_SUBSYSTEM_FEATURE_COVERAGE_INCOMPLETE'
+      : 'CORE_SUBSYSTEM_FEATURE_COVERAGE_PRESENT';
+  if (coreDomainSubsystemCount !== expectedDomainCount) {
+    gaps.push(gap(
+      'global-master-plan-domain-count',
+      'GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH',
+      'GLOBAL_MASTER_PLAN',
+      `Global Master Plan declares ${expectedDomainCount} core domains; canonical core subsystem catalog contains ${coreDomainSubsystemCount}.`,
+      [],
+    ));
+  }
+
   const matrixMilestones = Array.isArray(architecture.milestones) ? architecture.milestones : [];
   const knownMilestoneIds = new Set([
     ...roadmapMilestones.filter((item) => item && typeof item.id === 'string').map((item) => item.id),
@@ -1095,6 +1188,14 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   const sourceDocuments = importMetadata.sourceDocuments || {};
   const summary = {
     featureCount: featureRecords.length,
+    mappedFeatureCount: featureRecords.filter((item) => item.subsystemIds.length > 0).length,
+    unmappedFeatureCount: unmappedFeatureIds.length,
+    coreDomainSubsystemCount,
+    expectedDomainCount,
+    externalEconomySubsystemCount,
+    domainCoverageStatus,
+    coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
+      item.role === 'CORE_DOMAIN_SUBSYSTEM_PROXY' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureRecords.filter((item) =>
       item.mappingStatus === 'EXACT_FEATURE_CONTRACT').length,
     implementationEvidenceEstablishedCount: featureRecords.filter((item) =>
@@ -1149,6 +1250,15 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     sourceDocuments: clone(sourceDocuments),
     summary,
     features: featureRecords,
+    featureSubsystemCoverage,
+    unknownFeatureSubsystemReferences,
+    domainCoverage: {
+      expectedDomainCount,
+      coreDomainSubsystemCount,
+      externalEconomySubsystemCount,
+      status: domainCoverageStatus,
+      mappingBasis: 'Core subsystem catalog is reported as a coverage proxy; no separate domain-ID mapping is inferred.',
+    },
     dependencies: dependencyRecords,
     roadmap: {
       milestones: milestoneRecords,
