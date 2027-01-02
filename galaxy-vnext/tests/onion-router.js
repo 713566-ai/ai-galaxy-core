@@ -157,6 +157,53 @@ async function runOnionRouterTests() {
     } });
     assert.equal(noConsent.health().lastError.reason, 'owner_onion_consent_missing');
 
+    // Real four-node UDP loopback integration: no direct origin-to-destination secure channel.
+    const realOriginId = NodeIdentity.loadOrCreate(path.join(root, 'real-origin-identity.json'));
+    const realRelayOneId = NodeIdentity.loadOrCreate(path.join(root, 'real-relay-one-identity.json'));
+    const realRelayTwoId = NodeIdentity.loadOrCreate(path.join(root, 'real-relay-two-identity.json'));
+    const realDestinationId = NodeIdentity.loadOrCreate(path.join(root, 'real-destination-identity.json'));
+    const realRelayOneConsent = createConsent(realRelayOneId, [realRelayTwoId.nodeId],
+      path.join(root, 'real-relay-one-consent.json'));
+    const realRelayTwoConsent = createConsent(realRelayTwoId, [realDestinationId.nodeId],
+      path.join(root, 'real-relay-two-consent.json'));
+    const realNetworks = [
+      new GalaxyNetwork({ identity: realOriginId, host: '127.0.0.1', port: 0,
+        onion: { enabled: true } }),
+      new GalaxyNetwork({ identity: realRelayOneId, host: '127.0.0.1', port: 0,
+        onion: { enabled: true, consentStore: realRelayOneConsent } }),
+      new GalaxyNetwork({ identity: realRelayTwoId, host: '127.0.0.1', port: 0,
+        onion: { enabled: true, consentStore: realRelayTwoConsent } }),
+      new GalaxyNetwork({ identity: realDestinationId, host: '127.0.0.1', port: 0,
+        onion: { enabled: true } }),
+    ];
+    try {
+      await Promise.all(realNetworks.map((network) => network.start()));
+      for (const local of realNetworks) {
+        for (const peer of realNetworks) {
+          if (peer === local) continue;
+          const accepted = local.directory.accept(peer.advertisement());
+          assert.equal(accepted.accepted, true, 'signed onion peer advertisement must be accepted');
+        }
+      }
+      const realMessage = { type: 'galaxy-net.onion.loopback', payload: { id: 'e2e-1', text: 'end-to-end' } };
+      const realDelivery = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('real UDP onion delivery timed out')), 5000);
+        realNetworks[3].onionRouter.once('message', (event) => { clearTimeout(timer); resolve(event); });
+      });
+      await realNetworks[0].onionRouter.send(
+        [realRelayOneId.nodeId, realRelayTwoId.nodeId], realDestinationId.nodeId, realMessage);
+      const realReceived = await realDelivery;
+      assert.deepEqual(realReceived.value, realMessage);
+      assert.equal(realReceived.from, realRelayTwoId.nodeId);
+      assert.equal(realNetworks[0].health().secureChannels, 1,
+        'origin establishes a secure channel only to the first relay');
+      assert.equal(realNetworks[1].health().onion.forwarded, 1);
+      assert.equal(realNetworks[2].health().onion.forwarded, 1);
+      assert.equal(realNetworks[3].health().onion.delivered, 1);
+    } finally {
+      await Promise.all(realNetworks.map((network) => network.stop()));
+    }
+
     const endpointOnly = new GalaxyNetwork({ onion: { enabled: true } });
     await endpointOnly.start();
     const advertisement = endpointOnly.advertisement();
