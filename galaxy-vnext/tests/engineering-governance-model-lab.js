@@ -197,6 +197,10 @@ function run() {
   });
   assert.equal(bft.label, NON_AUTHORITATIVE);
   assert.equal(bft.theoreticalMinimumIntersection, 3);
+  assert.equal(bft.exhaustiveEnumeration.quorumSetCount, 21);
+  assert.equal(bft.exhaustiveEnumeration.orderedPairCount, 441);
+  assert.equal(bft.exhaustiveEnumeration.minimumObservedIntersection, 3);
+  assert.equal(bft.exhaustiveEnumeration.matchesSetTheoreticBound, true);
   assert.equal(bft.intersections[0].overlap, 3);
   assert.equal(bft.pairIntersectionsMeetBound, true);
   assert.equal(bft.protocolSafetyConclusion, 'NOT_EVALUATED_PROTOCOL_REQUIRED');
