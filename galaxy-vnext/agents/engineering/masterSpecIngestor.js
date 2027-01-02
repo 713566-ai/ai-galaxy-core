@@ -360,15 +360,16 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
           /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
         if (fencedExplicit) {
           const [, relationshipType, left, right] = fencedExplicit;
-          if (!known.has(left) || !known.has(right)) {
+          const targetScope = right === 'ALL_SUBSYSTEMS' ? right : null;
+          if (!known.has(left) || (!targetScope && !known.has(right))) {
             addFinding('dependency.graph_unknown_subsystem', index, declaration, section.heading,
               'A structured graph declaration references a subsystem absent from the canonical catalog.',
               { ids: [left, right].filter((id) => !known.has(id)) });
           } else {
             entries.add(left);
-            entries.add(right);
+            if (!targetScope) entries.add(right);
             const relationship = {
-              sourceId: left, targetId: right, relationshipType,
+              sourceId: left, targetId: targetScope ? null : right, targetScope, relationshipType,
               sourceRef: { document: sourceRef.document, section: section.heading,
                 line: index + 1, digest: sourceRef.digest },
               originalDeclaration: declaration,
@@ -385,7 +386,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
           }
           continue;
         }
-        if (/\b(?:DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\b/.test(declaration)) {
+        if (/\b(?:DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH|PROPOSES_TO|COORDINATES)\b/.test(declaration)) {
           addFinding('dependency.graph_malformed_declaration', index, declaration, section.heading,
             'A typed graph declaration is malformed and was not converted into an edge.');
           continue;
@@ -436,16 +437,17 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
       /^(DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\s*:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*->\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*)\s*$/);
     if (explicit) {
       const [, relationshipType, left, right] = explicit;
-      if (!known.has(left) || !known.has(right)) {
+      const targetScope = right === 'ALL_SUBSYSTEMS' ? right : null;
+          if (!known.has(left) || (!targetScope && !known.has(right))) {
         addFinding('dependency.graph_unknown_subsystem', index, declaration, section.heading,
           'A structured graph declaration references a subsystem absent from the canonical catalog.',
           { ids: [left, right].filter((id) => !known.has(id)) });
         continue;
       }
       entries.add(left);
-      entries.add(right);
+      if (!targetScope) entries.add(right);
       const relationship = {
-        sourceId: left, targetId: right, relationshipType,
+        sourceId: left, targetId: targetScope ? null : right, targetScope, relationshipType,
         sourceRef: { document: sourceRef.document, section: section.heading,
           line: index + 1, digest: sourceRef.digest },
         originalDeclaration: declaration,
@@ -461,7 +463,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
       }
       continue;
     }
-    if (/\b(?:DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH)\b/.test(declaration)) {
+    if (/\b(?:DEPENDS_ON|DEPENDENT_OF|OWNS|CREATES|ASSOCIATED_WITH|PROPOSES_TO|COORDINATES)\b/.test(declaration)) {
       addFinding('dependency.graph_malformed_declaration', index, declaration, section.heading,
         'A typed graph declaration is malformed and was not converted into an edge.');
     } else if (/[├└│]|→|↔/.test(declaration)) {
