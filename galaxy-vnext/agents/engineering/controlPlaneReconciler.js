@@ -2051,6 +2051,23 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
         evidenceArtifactScan,
       });
     },
+    reconcileIntoRoadmap(roadmapEngine) {
+      if (!roadmapEngine || typeof roadmapEngine.ingestReconciliationProposals !== 'function') {
+        throw Object.assign(new TypeError(
+          'roadmapEngine.ingestReconciliationProposals is required',
+        ), { code: 'control_plane.roadmap_intake_unavailable' });
+      }
+      const report = this.reconcile();
+      const intake = roadmapEngine.ingestReconciliationProposals(report);
+      return Object.freeze({
+        status: 'RECONCILED_AND_INGESTED_PROPOSAL_ONLY',
+        report,
+        intake,
+        admissionState: 'NOT_ADMITTED',
+        executionState: 'NOT_EXECUTED',
+        lifecyclePromotion: false,
+      });
+    },
   });
 }
 
