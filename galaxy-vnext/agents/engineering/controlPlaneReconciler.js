@@ -1827,6 +1827,48 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     featureContractCoverage.totalFeatureCount
     ? 'ALL_FEATURES_HAVE_EXACT_CONTRACT_REFERENCES'
     : 'FEATURE_CONTRACT_TRACEABILITY_INCOMPLETE';
+  const catalogDependencyProposalBody = {
+    status: 'PROPOSAL_ONLY_NOT_CANONICAL',
+    sourceAuthority: 'docs/SUBSYSTEM_CATALOG.md Dependencies column',
+    directionRule: 'If subsystem A declares dependency on subsystem B, the proposed normalized edge is prerequisite B -> dependent A.',
+    edges: dependencyRecords.flatMap((dependency) =>
+      dependency.catalogDeclared.map((prerequisiteId) => ({
+        prerequisiteId,
+        dependentId: dependency.subsystemId,
+        relationshipType: 'DEPENDS_ON',
+        status: 'PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH',
+        source: clone(dependency.catalogDependencySource),
+        declarations: clone(dependency.catalogPositiveDeclarations.filter((item) =>
+          item.subsystemId === prerequisiteId)),
+      })))
+      .sort((a, b) => `${a.prerequisiteId}->${a.dependentId}`.localeCompare(
+        `${b.prerequisiteId}->${b.dependentId}`)),
+    negativeConstraints: dependencyRecords.flatMap((dependency) =>
+      dependency.catalogNegativeDeclarations.map((declaration) => ({
+        subsystemId: dependency.subsystemId,
+        declaration: clone(declaration),
+        source: clone(dependency.catalogDependencySource),
+      })))
+      .sort((a, b) => `${a.subsystemId}:${JSON.stringify(a.declaration)}`
+        .localeCompare(`${b.subsystemId}:${JSON.stringify(b.declaration)}`)),
+    unresolvedDeclarations: dependencyRecords.flatMap((dependency) =>
+      dependency.unresolvedCatalogDeclarations.map((declaration) => ({
+        subsystemId: dependency.subsystemId,
+        declaration: clone(declaration),
+        source: clone(dependency.catalogDependencySource),
+      })))
+      .sort((a, b) => `${a.subsystemId}:${a.declaration.originalDeclaration}`
+        .localeCompare(`${b.subsystemId}:${b.declaration.originalDeclaration}`)),
+    canonicalGraphModified: false,
+    lifecyclePromotion: false,
+    taskAdmission: false,
+    taskExecution: false,
+  };
+  const catalogDependencyProposal = {
+    ...catalogDependencyProposalBody,
+    digest: sha256(stable(catalogDependencyProposalBody)),
+  };
+
   const sourceDocuments = importMetadata.sourceDocuments || {};
   const roadmapTraceForGap = (item) => {
     const exactSubsystemIds = new Set();
@@ -2085,6 +2127,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       integrity: clone(domainRegisterIntegrity),
     },
     dependencies: dependencyRecords,
+    catalogDependencyProposal,
     roadmap: {
       milestones: milestoneRecords,
       milestonePrerequisiteReconciliation,

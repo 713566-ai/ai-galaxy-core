@@ -1067,6 +1067,35 @@ for (const dependency of realReport.dependencies) {
   assert.ok(dependency.unresolvedCatalogDeclarations.every((item) =>
     typeof item.originalDeclaration === 'string' && typeof item.reason === 'string'));
 }
+
+const catalogDependencyProposal = realReport.catalogDependencyProposal;
+assert.equal(catalogDependencyProposal.status, 'PROPOSAL_ONLY_NOT_CANONICAL');
+assert.equal(catalogDependencyProposal.canonicalGraphModified, false);
+assert.equal(catalogDependencyProposal.lifecyclePromotion, false);
+assert.equal(catalogDependencyProposal.taskAdmission, false);
+assert.equal(catalogDependencyProposal.taskExecution, false);
+assert.match(catalogDependencyProposal.digest, /^[a-f0-9]{64}$/);
+const expectedCatalogProposalEdges = realReport.dependencies.flatMap((dependency) =>
+  dependency.catalogDeclared.map((prerequisiteId) =>
+    `${prerequisiteId}->${dependency.subsystemId}`)).sort();
+const actualCatalogProposalEdges = catalogDependencyProposal.edges.map((edge) =>
+  `${edge.prerequisiteId}->${edge.dependentId}`).sort();
+assert.deepEqual(actualCatalogProposalEdges, expectedCatalogProposalEdges,
+  'every catalog dependency is represented once as a proposal edge with prerequisite-to-dependent direction');
+assert.ok(catalogDependencyProposal.edges.every((edge) =>
+  edge.relationshipType === 'DEPENDS_ON' &&
+  edge.status === 'PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH' &&
+  edge.source.document === 'docs/SUBSYSTEM_CATALOG.md' &&
+  edge.source.column === 'Dependencies' &&
+  edge.source.digest === realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md'] &&
+  Number.isSafeInteger(edge.source.line) && edge.source.line > 0 &&
+  edge.declarations.every((item) => item.subsystemId === edge.prerequisiteId)));
+assert.equal(catalogDependencyProposal.negativeConstraints.length,
+  realReport.dependencies.reduce((total, item) =>
+    total + item.catalogNegativeDeclarations.length, 0));
+assert.equal(catalogDependencyProposal.unresolvedDeclarations.length,
+  realReport.dependencies.reduce((total, item) =>
+    total + item.unresolvedCatalogDeclarations.length, 0));
 const realGalaxyNetworkDependencies = realReport.dependencies.find((item) =>
   item.subsystemId === 'GAL-NET');
 assert.ok(realGalaxyNetworkDependencies.catalogNegativeDeclarations.some((item) =>
