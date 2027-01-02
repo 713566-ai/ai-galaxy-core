@@ -91,7 +91,10 @@ class DevAgentBridge {
     const record = this.knowledgeStore.get(knowledgeId);
     const evaluation = record && record.analysis ? record.analysis.latestEvaluation : null;
     if (!record || !evaluation || !this.evaluationEngine ||
-        typeof this.evaluationEngine.getEvaluationReport !== 'function') return null;
+        typeof this.evaluationEngine.getEvaluationReport !== 'function' ||
+        evaluation.recommendation === 'not_recommended' ||
+        evaluation.recommendation === 'insufficient_information' ||
+        Number(evaluation.confidence) < 40) return null;
 
     const expectedEvaluationId = record.id + '@' + evaluation.evaluatedAt;
     if (references.evaluationId !== expectedEvaluationId) return null;
