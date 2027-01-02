@@ -232,6 +232,21 @@ try {
   assert.equal(scan.candidates.find((item) => item.featureId === 'F-UNKNOWN-999')
     .classification, 'UNKNOWN_FEATURE_REFERENCE');
   assert.ok(!scan.candidates.some((item) => item.artifactPath.endsWith('free-text-only.json')));
+  const evidenceAware = reconcileArchitecture(architecture, {
+    ...metadata,
+    evidenceRoot,
+    evidenceArtifactScan: scan,
+  });
+  assert.equal(evidenceAware.summary.explicitEvidenceArtifactCandidateCount, 1);
+  assert.equal(evidenceAware.summary.evidenceMigrationCandidateCount, 2);
+  assert.equal(evidenceAware.summary.evidenceMigrationAcceptedCount, 0);
+  assert.equal(evidenceAware.summary.unknownEvidenceReferenceCount, 1);
+  assert.ok(evidenceAware.gaps.some((item) =>
+    item.kind === 'FEATURE_EVIDENCE_CANDIDATE_REQUIRES_VERIFICATION'));
+  assert.ok(evidenceAware.gaps.some((item) =>
+    item.kind === 'UNKNOWN_FEATURE_EVIDENCE_REFERENCE'));
+  assert.equal(evidenceAware.features.find((item) => item.featureId === 'F-CORE-001')
+    .implementationEvidenceState, 'NOT_ESTABLISHED');
 } finally {
   fs.rmSync(evidenceRoot, { recursive: true, force: true });
 }
