@@ -182,9 +182,11 @@ function createRunPodProvider(options = {}) {
     }
     const timer = setTimeout(() => controller.abort(new Error('RunPod request timed out')), timeoutMs);
     let jobId = null;
+    let submissionStarted = false;
     let terminalObserved = false;
     let lastHttpStatus = null;
     try {
+      submissionStarted = true;
       const submittedResponse = await fetchImpl(`https://api.runpod.ai/v2/${endpointId}/run`, {
         method: 'POST',
         headers: {
@@ -303,6 +305,23 @@ function createRunPodProvider(options = {}) {
         httpStatus: lastHttpStatus,
       };
     } catch (error) {
+      if (!jobId && submissionStarted && (
+        controller.signal.aborted || error && (
+          error.name === 'TypeError' || error.status >= 500 ||
+          error.code === 'provider.unavailable'
+        )
+      )) {
+        throw Object.assign(new Error(
+          'RunPod submission outcome is unknown; automatic resubmission is unsafe',
+        ), {
+          code: 'provider.uncertain_submission',
+          details: {
+            requestOutcome: 'unknown',
+            endpointId,
+            backendCancellationConfirmed: false,
+          },
+        });
+      }
       if (jobId && !terminalObserved) {
         const cancellationConfirmed = await cancelBackendJob(jobId);
         if (!error.details || typeof error.details !== 'object') error.details = {};
