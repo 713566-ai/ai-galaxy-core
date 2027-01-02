@@ -101,8 +101,13 @@ the build rather than hand-maintained. The dedicated GitHub Actions build
 completed successfully:
 https://github.com/713566-ai/ai-galaxy-core/actions/runs/53319804909
 
-The workflow uploaded a debug APK artifact (`app-debug.apk`, 4,145,206 bytes).
-It is a radio diagnostics shell, not a production Galaxy release. The Android
+The latest workflow run
+https://github.com/713566-ai/ai-galaxy-core/actions/runs/53320224649
+uploaded debug APK artifact #18474738117 (`app-debug.apk`, 4,145,370 bytes,
+SHA-256 `08d36bc28c0b305b2b2753e1d4e6199e0ff8cd8c737a0fe005d1ba1c8c8dc41d`).
+The diagnostics shell supports scan, server start/stop, peer connect/disconnect,
+capability reporting and event logs. It is not a production Galaxy release.
+The Android
 plugin now has successful compile qualification, but physical phone scan,
 GATT server advertising, client connection, notification interoperability and
 disconnect behavior remain untested on hardware.
