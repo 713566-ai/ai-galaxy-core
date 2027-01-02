@@ -328,6 +328,14 @@ const metadata = {
 const first = reconcileArchitecture(architecture, metadata);
 const second = reconcileArchitecture(architecture, metadata);
 assert.deepEqual(first, second, 'reconciliation is deterministic');
+assert.ok(first.taskProposals.every((item) =>
+  item.remediation && typeof item.remediation.workType === 'string' &&
+  typeof item.remediation.action === 'string' &&
+  Array.isArray(item.remediation.requiredEvidence) &&
+  typeof item.remediation.completionCondition === 'string'));
+assert.ok(first.taskProposals.every((item) =>
+  item.status === 'PROPOSAL_ONLY' && item.admissionState === 'NOT_ADMITTED' &&
+  item.executionState === 'NOT_EXECUTED' && item.lifecyclePromotion === false));
 assert.equal(first.summary.featureCount, 2);
 assert.equal(first.summary.mappedFeatureCount, 2);
 assert.equal(first.summary.unmappedFeatureCount, 0);
@@ -643,6 +651,10 @@ assert.equal(realReport.summary.implementationStatusClaimsExactlyMappedCount +
   realReport.summary.implementationStatusClaimsAmbiguousCount +
   realReport.summary.implementationStatusClaimsUnmappedCount,
 realReport.summary.implementationStatusClaimCount);
+assert.ok(realReport.taskProposals.every((item) =>
+  item.remediation && item.remediation.requiredEvidence.length > 0 &&
+  item.status === 'PROPOSAL_ONLY' && item.admissionState === 'NOT_ADMITTED' &&
+  item.executionState === 'NOT_EXECUTED' && item.lifecyclePromotion === false));
 const featureContractProposal = realReport.taskProposals.find((item) =>
   item.kind === 'FEATURE_CONTRACT_TRACEABILITY');
 assert.ok(featureContractProposal);
