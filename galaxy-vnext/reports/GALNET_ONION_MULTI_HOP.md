@@ -1,6 +1,8 @@
 # GAL-NET — Consent-gated onion multi-hop forwarding
 
-**Status:** implementation and loopback regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions [run 53297327865](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53297327865), conclusion `success`, tested commit `e66474b6f77a728903f160acb4973cb68b4e0d8c`.
 
 Galaxy Network now has an opt-in onion packet router integrated with the
 authenticated secure-message transport. Each node can advertise a signed,
@@ -19,10 +21,14 @@ Bounds: 1–4 relays, 30-second maximum packet lifetime, 24 KiB plaintext per
 layer, bounded replay/rate/in-flight state. Each relay requires owner-signed
 consent scoped to its next hop and data class.
 
-The integration test covers X25519/ChaCha20-Poly1305 round-trip and tamper
-rejection, a real two-hop message flow over authenticated mock peer transport,
-adjacent-hop visibility, replay rejection, invalid layer authentication,
-missing owner consent, and signed endpoint advertisement.
+The integration tests cover X25519/ChaCha20-Poly1305 round-trip and tamper
+rejection, a two-hop mock transport test, and a real four-node UDP loopback
+flow across authenticated GalaxyNetwork peers. The real test verifies that
+the origin establishes a secure channel only to the first relay, each relay
+learns only its next hop, the destination sees the last relay, and the
+innermost payload is delivered. Additional cases cover replay rejection,
+invalid layer authentication, missing owner consent, signed endpoint
+advertisement and runtime opt-in/default-deny configuration.
 
 This is a Tor-like layered forwarding primitive, not Tor and not a complete
 anonymity system. Global traffic correlation, timing, packet-size analysis,

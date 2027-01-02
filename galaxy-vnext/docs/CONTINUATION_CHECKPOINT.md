@@ -422,3 +422,33 @@ or `git push` was performed.
   Domain 4 transport and Domain 11 authenticated discovery/persistence.
 - This is relay resource hardening only. It does not implement onion routing,
   anonymity or VPN tunneling. PR #16 remains open and stacked on PR #12.
+
+
+## GAL-NET — Consent-gated onion multi-hop implementation
+
+- Added `network/onionRouter.js` with ephemeral X25519 per-layer key agreement,
+  HKDF-SHA256 and ChaCha20-Poly1305. Every hop uses a separate random circuit
+  identifier. Origin sends only to relay 1; each relay decrypts only its own
+  layer and forwards to its immediate next hop; the destination decrypts the
+  innermost message and sees the last relay as its transport peer.
+- Signed advertisements carry the node's ephemeral onion endpoint public key.
+  `onion-endpoint` is opt-in; `onion-routing` is advertised only when a valid
+  owner-signed `onion-relay` grant in mode `onion` exists. Grants must scope
+  allowedDestinations; each forwarding hop checks the exact next-hop ID and
+  data class.
+- Standalone runtime supports `GALAXY_NET_ONION_ENABLED=1`, sharing the
+  owner-key and consent store with relay mode. It fails closed without the
+  owner public key; disabled by default.
+- Tests include a real four-node UDP loopback through two relays, in addition
+  to crypto tamper, replay, consent, signed advertisement and runtime
+  default-deny tests. The origin creates a secure channel only to the first
+  relay; the destination receives from the last relay.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53297327865 on commit `e66474b6f77a728903f160acb4973cb68b4e0d8c`: SUCCESS. Canonical
+  Galaxy VNext, composition/civilization, Agent Factory/Swarm, Domain 4
+  transport and Domain 11 authenticated discovery/persistence all passed.
+- This is a Tor-like onion forwarding primitive, not Tor or a complete
+  anonymity system; it does not implement global correlation resistance,
+  traffic padding, cover traffic, directory consensus, guard nodes or
+  congestion control. It is not an OS-level VPN/TUN. No public listener was
+  enabled.
+- PR #17 remains open and stacked on PR #16.
