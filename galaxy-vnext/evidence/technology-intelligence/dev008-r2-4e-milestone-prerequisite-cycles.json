@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.4-E",
+  "title": "Deterministic Milestone Prerequisite Cycle Detection",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; CYCLES_REMAIN_PROPOSAL_ONLY",
+  "recordedAt": "2027-01-02T08:51:45Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "0c412a681e5c73fdf06faadbe5db4273d3c200c1",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53274565054,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274565054",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "graph": "Roadmap-derived milestone -> prerequisite edges from exact canonical milestone IDs.",
+    "algorithm": "Deterministic depth-first directed-cycle detection with stable cycle IDs derived from normalized cycle paths.",
+    "output": "roadmap.milestonePrerequisiteCycles",
+    "gapKind": "ROADMAP_MILESTONE_PREREQUISITE_CYCLE",
+    "repairBehavior": "No automatic repair, edge removal, milestone approval or lifecycle promotion."
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "syntheticCycle": "DEV-009 -> DEV-010 -> DEV-009",
+    "assertions": [
+      "Two-node milestone prerequisite cycle is detected.",
+      "Cycle record is stable and surfaced as a proposal-only gap.",
+      "Prerequisite mismatch and missing acceptance-matrix states remain separately represented.",
+      "No canonical prerequisite or acceptance record is mutated."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5cExtended": "6/6",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33",
+    "controlPlaneRegression": "passed",
+    "liveVerifierSyntax": "passed",
+    "livePublicVerifierStep": "skipped on push event"
+  },
+  "limitations": [
+    "Cycle detection reports dependency structure only; it does not determine which prerequisite is authoritative.",
+    "External governance and DEV-007 review/acceptance remain required before any milestone acceptance or repair."
+  ],
+  "nextPermittedWork": "R2.4-F verify deterministic traceability output across repeated canonical imports and ensure all source-bound reconciliation arrays, gap IDs and digests remain stable."
+}
