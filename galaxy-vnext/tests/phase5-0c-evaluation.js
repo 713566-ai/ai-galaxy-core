@@ -385,6 +385,31 @@ async function run() {
     }
   }));
 
+  results.push(await test('15. evaluateAll enforces configured batch cap and reports truncation', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = createTechnologyIntelligence({
+        knowledgeStorePath: path.join(dir, 'k.json'),
+        networkEnabled: false,
+        maxBatchSize: 2,
+      });
+      for (let i = 1; i <= 4; i += 1) addFullTech(ti, `all-${i}`);
+
+      const batch = ti.evaluateAll({ onlyIndexed: true, nowMs: FIXED_NOW });
+      assert.equal(batch.requestedCount, 4);
+      assert.equal(batch.evaluatedCount, 2);
+      assert.equal(batch.truncated, true);
+      assert.equal(batch.results.length, 2);
+
+      const limited = ti.evaluateAll({ onlyIndexed: true, limit: 1, nowMs: FIXED_NOW });
+      assert.equal(limited.requestedCount, 2);
+      assert.equal(limited.evaluatedCount, 1);
+      assert.equal(limited.truncated, true);
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
   const failed = results.filter(r => !r.ok).length;
   console.log(`\nPhase 5.0-C Evaluation Tests: ${results.length - failed}/${results.length} passed`);
   if (failed) process.exitCode = 1;
