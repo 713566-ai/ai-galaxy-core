@@ -38,7 +38,11 @@ The node advertises `relay-forwarding` only while a valid owner grant for
 `mesh-relay` / `p2p/mesh` is active; revocation withdraws that capability.
 Relay state is
 available through `network.health().relay`; `network.stop()` removes the
-forwarding listener.
+forwarding listener. Per-peer fixed-window rate state is bounded to 4,096
+authenticated peer identities and expires after 60 seconds; new peers are
+rejected while the table is full rather than evicting active rate state.
+Concurrent forwarding/authorization work is capped at 1,024 in-flight packets
+and fails closed at capacity.
 
 ## Security boundary and current limitations
 

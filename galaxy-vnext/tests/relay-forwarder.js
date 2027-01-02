@@ -251,6 +251,33 @@ async function runRelayForwarderTests() {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(denied.health().rejected, 1, 'default policy denies forwarding');
 
+  // Peer rate buckets are bounded and expire at the fixed-window boundary.
+  relay.peerRates.clear();
+  const rateNow = Date.now();
+  for (let index = 0; index < 4096; index += 1) {
+    assert.equal(relay._rateAllowed(`peer-${index}`, rateNow), true);
+  }
+  assert.equal(relay._rateAllowed('peer-overflow', rateNow), false,
+    'new peers fail closed when the bounded rate table is full');
+  assert.equal(relay.health().trackedPeers, 4096);
+  relay._prune(rateNow + 60_001);
+  assert.equal(relay.health().trackedPeers, 0,
+    'expired peer buckets are reclaimed after the fixed window');
+
+  // Concurrent authorization/forwarding work is bounded independently of peer rate buckets.
+  const inFlightPacket = { ...packet, routeId: 'e'.repeat(32) };
+  inFlightPacket.originSignature = originIdentity.sign(unsignedPacket(inFlightPacket));
+  inFlightPacket.hopProof = {
+    routeIndex: 0, signerNodeId: originIdentity.nodeId,
+    signature: originIdentity.sign(hopPayload(inFlightPacket, 0, originIdentity.nodeId, relayIdentity.nodeId)),
+  };
+  relay.processing = new Set(Array.from({ length: 1024 }, (_, index) => `busy-${index}`));
+  const rejectedBeforeInFlight = relay.health().rejected;
+  await relay._handle({ from: originIdentity.nodeId, value: inFlightPacket });
+  assert.equal(relay.health().rejected, rejectedBeforeInFlight + 1);
+  assert.equal(relay.health().lastError.reason, 'in_flight_limit');
+  relay.processing.clear();
+
   relay.close();
   denied.close();
   assert.equal(relay.health().enabled, false);
