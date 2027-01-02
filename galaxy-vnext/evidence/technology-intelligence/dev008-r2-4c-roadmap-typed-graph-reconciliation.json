@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.4-C",
+  "title": "Roadmap Dependency Edge Reconciliation Against Typed Graph and Catalog",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; SOURCE_MISMATCHES_REMAIN_PROPOSAL_ONLY",
+  "recordedAt": "2027-01-02T08:46:45Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "2cc825d52390284a41c8edfc75686108ba87f2be",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53274080351,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274080351",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "comparisonSources": [
+      "Typed canonical Dependency Graph declarations imported by MasterSpec",
+      "Catalog-derived subsystem dependency declarations imported by MasterSpec",
+      "Roadmap whole-ecosystem workstream dependency anchors"
+    ],
+    "perSubsystemRecords": {
+      "typedGraphDependencies": true,
+      "catalogDependencies": true,
+      "roadmapDependencies": true,
+      "graphOnlyRoadmap": true,
+      "roadmapOnlyGraph": true,
+      "catalogOnlyRoadmap": true,
+      "roadmapOnlyCatalog": true,
+      "sourceReferencesForEachSource": true,
+      "missingWorkstreamState": true,
+      "unresolvedAnchorState": true
+    },
+    "gapKinds": [
+      "ROADMAP_TYPED_GRAPH_MISMATCH",
+      "ROADMAP_CATALOG_MISMATCH",
+      "ROADMAP_DEPENDENCY_ANCHOR_UNKNOWN_IDENTIFIERS",
+      "ROADMAP_DEPENDENCY_ANCHOR_UNRESOLVED_TEXT",
+      "ROADMAP_DEPENDENCY_CYCLE",
+      "ROADMAP_WORKSTREAM_MISSING"
+    ],
+    "authorityBoundary": {
+      "sourceDocumentsUnchanged": true,
+      "sourceGraphsNotMergedOrRewritten": true,
+      "mismatchesRemainProposalOnly": true,
+      "cycleAutoRepair": false,
+      "lifecyclePromotion": false,
+      "taskAdmissionOrExecution": false
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "conclusion": "success",
+    "assertions": [
+      "Every canonical subsystem gets a typed-graph/catalog/roadmap comparison record.",
+      "Synthetic typed-graph versus roadmap edge mismatches are detected.",
+      "Synthetic catalog versus roadmap edge mismatches are detected.",
+      "Missing workstream rows remain distinct from edge mismatches.",
+      "Roadmap dependency cycles remain explicit and deterministic.",
+      "Real canonical import reconciliation covers every subsystem row."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5cExtended": "6/6",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33"
+  },
+  "correctionHistory": [
+    "The first R2.4-C CI attempt exposed that source reconciliation was evaluated before dependency records were populated; it returned zero records and failed the targeted assertion.",
+    "The reconciliation block was moved after typed dependency records are populated; the subsequent full CI run passed."
+  ],
+  "limitations": [
+    "The reconciliation reports differences but does not choose which source is authoritative or rewrite any source.",
+    "Ambiguous descriptive dependency anchor text remains unresolved.",
+    "DEV-007 review/acceptance and external governance remain upstream prerequisites."
+  ],
+  "nextPermittedWork": "R2.4-D reconcile roadmap milestone prerequisite strings against canonical milestone IDs and acceptance-matrix prerequisite records, preserving unresolved text and source provenance."
+}
