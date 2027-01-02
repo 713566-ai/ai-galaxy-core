@@ -412,6 +412,24 @@ assert.deepEqual(first.implementationStatusClaims, []);
 assert.equal(first.summary.unresolvedHistoricalItemCount, 0);
 assert.equal(first.summary.lifecycleDefinitionCount, 0);
 assert.equal(first.summary.implementationStatusClaimCount, 0);
+const historicalGapArchitecture = structuredClone(architecture);
+historicalGapArchitecture.unresolvedHistorical = [{
+  line: 42,
+  text: 'UNRESOLVED historical implementation claim requires source evidence.',
+  sourceRef: {
+    document: 'docs/HISTORICAL_SPECIFICATION_RECONCILIATION.md',
+    line: 42,
+    digest: 'h'.repeat(64),
+  },
+}];
+const historicalGapReport = reconcileArchitecture(historicalGapArchitecture, metadata);
+assert.equal(historicalGapReport.summary.unresolvedHistoricalItemCount, 1);
+assert.ok(historicalGapReport.gaps.some((item) =>
+  item.kind === 'HISTORICAL_SPECIFICATION_UNRESOLVED' &&
+  item.id === 'historical-specification-unresolved:42'));
+assert.equal(historicalGapReport.summary.blockingGapCount,
+  first.summary.blockingGapCount + 1,
+  'unresolved historical claims must count as blocking reconciliation gaps');
 assert.equal(first.summary.canonicalMissingFeatureCount, 0);
 assert.equal(first.summary.subsystemOwnerMissingCount, 0);
 assert.equal(first.summary.networkIdentityAuthorityStatus,
