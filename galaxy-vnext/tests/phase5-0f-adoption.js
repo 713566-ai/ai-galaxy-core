@@ -611,7 +611,9 @@ async function run() {
       assert.equal(reopened.getAuditLog().length, saved.approvalAudit.length);
       assert.equal(reopened.stats().integrityStatus, 'verified');
 
-      const legacyPath = path.join(dir, 'adoption', 'legacy-v1.json');
+      const legacyDir = path.join(dir, 'adoption-store-test');
+      fs.mkdirSync(legacyDir, { recursive: true });
+      const legacyPath = path.join(legacyDir, 'legacy-v1.json');
       fs.writeFileSync(legacyPath, JSON.stringify({
         version: 1,
         adoptions: saved.adoptions,
@@ -621,7 +623,7 @@ async function run() {
       assert.equal(legacy.get(planned.adoption.adoptionId).adoptionId, planned.adoption.adoptionId);
       assert.equal(legacy.stats().integrityStatus, 'verified_legacy');
 
-      const tamperedPath = path.join(dir, 'adoption', 'tampered-v2.json');
+      const tamperedPath = path.join(legacyDir, 'tampered-v2.json');
       const tampered = JSON.parse(originalBytes);
       tampered.approvalAudit[0].action = 'tampered_without_digest_update';
       fs.writeFileSync(tamperedPath, JSON.stringify(tampered));
