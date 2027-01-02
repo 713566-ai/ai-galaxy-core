@@ -3,8 +3,7 @@ name: Galaxy Domain 4 + Network
 on:
   push:
     branches:
-      - work/domain4-domain11-runtime-integration
-      - work/sentry-runtime-entrypoints-2027-01-02
+      - work/**
     paths:
       - "galaxy-vnext/agents/**"
       - "galaxy-vnext/network/**"
