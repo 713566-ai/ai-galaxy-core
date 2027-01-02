@@ -807,3 +807,23 @@ or `git push` was performed.
   milestone and acceptance-matrix prerequisite records; keep unknown text
   unresolved.
 
+
+## DEV-008 R2.4-D — Milestone prerequisite reconciliation
+
+- Each roadmap milestone now compares exact prerequisite IDs from the Roadmap
+  against the corresponding acceptance-matrix milestone record.
+- Output preserves both raw prerequisite fields, resolved IDs, unknown ID
+  tokens, unresolved descriptive text and each source line/digest. Mismatch
+  and unresolved-reference conditions become proposal-only gaps.
+- Synthetic cases cover a matched milestone, a missing acceptance-matrix row
+  and a prerequisite mismatch. No acceptance row or lifecycle state is changed.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53274336558
+  commit `ebeda2c7ef93a6c1dad5674da591fe16a0c527f7`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C extended 6/6,
+  Stage 5.0-C 16/16, 5.0-D 20/20, 5.0-E 21/21, 5.0-F 33/33;
+  Control Plane regression and live verifier syntax check passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-4d-milestone-prerequisite-reconciliation.json`.
+- Next: add deterministic milestone prerequisite cycle detection. No automatic
+  prerequisite repair or milestone acceptance is permitted.
+
