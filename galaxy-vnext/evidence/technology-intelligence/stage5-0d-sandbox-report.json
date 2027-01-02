@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "stage": "5.0-D",
   "title": "Technology Intelligence Integration Sandbox",
-  "status": "IMPLEMENTED_AND_CI_VERIFIED_WITH_MOCK_ONLY_EXECUTION_BOUNDARY",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; OS_LEVEL_SANDBOX_ACCEPTANCE_PENDING",
   "recordedAt": "2027-01-02T01:28:43Z",
   "branch": "codex/a1-gap-hardening-2027-01-02",
-  "headCommit": "f457b7aaf6fe6ab1fe01c16eb44aea847752c6ce",
+  "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
   "workflow": {
     "name": "Galaxy VNext CI",
     "runId": 53229475024,
@@ -31,6 +31,18 @@
       "passed": 20,
       "failed": 0,
       "file": "tests/phase5-0d-sandbox.js"
+    },
+    "fullIntegratedSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": {
+      "scriptsPassed": 5,
+      "scriptsFailed": 0
+    },
+    "stage5d": {
+      "passed": 20,
+      "failed": 0
     }
   },
   "implementation": {
@@ -114,5 +126,13 @@
     "simulationKernelRemainsSoleWorldStateOwner": true,
     "galaxyNetworkRemainsIndependentFromSimulationKernel": true,
     "noSimulationKernelOrWorldStateFilesChanged": true
+  },
+  "timestamp": "2027-01-02T01:53:57Z",
+  "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+  "storeBoundary": {
+    "detachedReadSnapshots": true,
+    "sandboxStoreVersion2Integrity": true,
+    "atomicPersistenceAndRestart": true,
+    "noCallerMutationOfPersistedProposalObjects": true
   }
 }
