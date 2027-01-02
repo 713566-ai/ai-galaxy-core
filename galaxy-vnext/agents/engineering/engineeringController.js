@@ -471,33 +471,17 @@ function createEngineeringController(options = {}) {
   }
   async function runWorker(task, selection, resumeContext) {
     const taskId = task.taskId;
-    if (validateTaskAdmission) {
-      const admission = validateTaskAdmission(copy(task));
-      if (admission === false || (admission && admission.valid === false)) {
-        throw Object.assign(new Error('task admission validation rejected execution'), {
-          code: 'engineering.task_admission_rejected',
-          admissionCode: admission && admission.code || null,
-          reason: admission && admission.reason || 'task_admission_rejected',
-        });
-      }
-    }
     if (task.workerFence) {
       throw Object.assign(new Error('task worker uncertainty fence blocks this task'), {
         code: 'worker.task_fenced',
       });
     }
-    let workspace = workspaceManager.get(taskId);
-    if (!workspace) {
-      workspaceManager.create(
-        taskId, task.allowedFileScope,
-        task.assignedAgent || selection.agentId || workerAdapter.id || 'external-worker',
-      );
-    } else if (workspace.state === 'PAUSED') {
-      workspaceManager.resume(taskId, true);
-    } else if (workspace.state !== 'ACTIVE') {
-      throw new Error(`task workspace cannot run from state ${workspace.state}`);
-    }
     let current = ledger.get(taskId);
+    if (current.workerFence) {
+      throw Object.assign(new Error('task worker uncertainty fence blocks this task'), {
+        code: 'worker.task_fenced',
+      });
+    }
     if (current.status === 'RETRY_WAIT') {
       current = ledger.transition(taskId, current.assignedAgent ? 'ASSIGNED' : 'READY');
     }
@@ -520,9 +504,30 @@ function createEngineeringController(options = {}) {
       if (current.executionProvider && selectedProvider && selectedProvider !== current.executionProvider) {
         throw new Error('selected provider does not match task assignment');
       }
+      if (validateTaskAdmission) {
+        const admission = validateTaskAdmission(copy(current));
+        if (admission === false || (admission && admission.valid === false)) {
+          throw Object.assign(new Error('task admission validation rejected execution'), {
+            code: 'engineering.task_admission_rejected',
+            admissionCode: admission && admission.code || null,
+            reason: admission && admission.reason || 'task_admission_rejected',
+          });
+        }
+      }
       current = ledger.transition(taskId, 'RUNNING');
     }
     if (current.status !== 'RUNNING') throw new Error(`task cannot execute from ${current.status}`);
+    let workspace = workspaceManager.get(taskId);
+    if (!workspace) {
+      workspaceManager.create(
+        taskId, current.allowedFileScope,
+        current.assignedAgent || selection.agentId || workerAdapter.id || 'external-worker',
+      );
+    } else if (workspace.state === 'PAUSED') {
+      workspaceManager.resume(taskId, true);
+    } else if (workspace.state !== 'ACTIVE') {
+      throw new Error(`task workspace cannot run from state ${workspace.state}`);
+    }
     const teamEvidence = (current.featureEvidence || []).find((item) =>
       item && item.type === 'domain4.team-assignment' && item.version === 1);
     const teamPlan = teamEvidence && teamEvidence.teamPlan ? copy(teamEvidence.teamPlan) : null;
@@ -1247,7 +1252,7 @@ function createEngineeringController(options = {}) {
               } catch (_) { lifecyclePersistenceFailed = true; }
             }
           }
-          if (error && error.code === 'engineering.task_admission_rejected' && current.status === 'READY') {
+          if (error && error.code === 'engineering.task_admission_rejected' && current.status === 'ASSIGNED') {
             const rejected = ledger.transition(task.taskId, 'FAILED', {
               failureInfo: {
                 code: error.code,
