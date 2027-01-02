@@ -6,7 +6,7 @@
   "main": "kernel/index.js",
   "scripts": {
     "start": "node api/server.js",
-    "test": "node tests/run-tests.js && npm run test:runpod-provider && npm run test:autonomous-provider-scheduler",
+    "test": "node tests/run-tests.js && npm run test:runpod-provider && npm run test:autonomous-provider-scheduler && npm run test:engineering-controller",
     "tick": "node tick.js",
     "runtime": "node run-runtime.js",
     "test:phase1-2": "node tests/run-tests.js",
