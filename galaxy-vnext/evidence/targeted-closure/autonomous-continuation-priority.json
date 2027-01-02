@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T01:53:57Z",
+  "timestamp": "2027-01-02T08:14:50Z",
   "priorities": [
     {
       "rank": 1,
@@ -78,22 +78,28 @@
       "autonomousNow": false,
       "expectedArtifact": "Signed authority/approval record and runner boundary report.",
       "status": "BLOCKED_EXTERNAL_GOVERNANCE_AND_OS_RUNNER"
+    },
+    {
+      "rank": 8,
+      "workstream": "DEV-008 R2.2 Control Plane traceability reconciliation",
+      "status": "IMPLEMENTED_AND_CI_VERIFIED",
+      "evidence": "evidence/technology-intelligence/dev008-r2-2-control-plane-reconciliation.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53270810417"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
-    "After each code/test change, run the full GitHub Actions workflow and the relevant targeted suite.",
-    "Keep A1 assertion/property mapping and coverage gaps synchronized with exact CI evidence.",
-    "Preserve protected GAL-NET, persistent-storage, Step 1 and integrity manifests; verify checksums without rewriting them.",
-    "Do not modify APPROVED_SUITES until an external governance authority record exists.",
-    "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime; interface proposals remain non-operative.",
-    "Continue DEV-008 R2.2 Control Plane ingestion/reconciliation: improve machine-readable feature/dependency traceability and generate proposal-only gaps where canonical contracts are absent.",
-    "Do not invent missing feature contracts or modify canonical specifications/FEATURE_REGISTRY without governance authority.",
-    "When an external OS-isolated runner exists, execute its acceptance checklist before changing any sandbox execution boundary.",
-    "Keep user OAuth, live provider inference/generation and external DevAgent adapters disabled until their separate authorization gates are met."
+    "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
+    "Maintain deterministic feature/dependency traceability from canonical sources and keep proposal-only gaps explicit.",
+    "Implement DEV-008 status/evidence ingestion and migration with explicit feature-scoped bindings and source digests; never infer verification from file presence or test names.",
+    "Keep evidence candidates separate from independently verified feature evidence; no lifecycle advancement without complete provenance and acceptance.",
+    "Preserve canonical docs, FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
+    "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates.",
+    "When external OS-isolated runner and governance authority are established, verify their acceptance checklist before enabling controlled adoption execution.",
+    "Keep user OAuth, live provider inference/generation and external DevAgent adapters disabled until separate authorization gates are met."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 R2.2 Control Plane ingestion/reconciliation: implement deterministic feature/dependency traceability and proposal-only gap output using existing canonical sources. Preserve the full 18-domain scope. Do not invent or self-approve canonical feature contracts; do not start DEV-009/DEV-010 runtime.",
+  "nextExecutablePriority": "DEV-008 status/evidence ingestion and migration: discover and ingest only explicit feature-scoped implementation/test/evidence references with source digests; preserve candidates separately from verified evidence and do not infer lifecycle promotion.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -103,6 +109,15 @@
     "stage5c": "16/16",
     "stage5d": "20/20",
     "stage5e": "21/21",
-    "stage5f": "33/33"
+    "stage5f": "33/33",
+    "dev008R22": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53270810417",
+      "headCommit": "da07a53d95eb9777479525d91bc9073983e84d73",
+      "conclusion": "success",
+      "featureRegistryRows": 73,
+      "subsystemRowsAtLeast": 18,
+      "canonicalFCore001": "MISSING_SPECIFICATION preserved",
+      "report": "evidence/technology-intelligence/dev008-r2-2-control-plane-reconciliation.json"
+    }
   }
 }
