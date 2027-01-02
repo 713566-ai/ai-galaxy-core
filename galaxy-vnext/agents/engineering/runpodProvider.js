@@ -163,8 +163,38 @@ function createRunPodProvider(options = {}) {
   });
 }
 
+function registerRunPodProvider(providerRouter, config = {}) {
+  if (!providerRouter || typeof providerRouter.register !== 'function') {
+    throw new TypeError('providerRouter.register is required');
+  }
+  const apiKey = config.apiKey;
+  const endpointId = config.endpointId;
+  const modelId = config.modelId;
+  if (![apiKey, endpointId, modelId].some((value) =>
+    typeof value === 'string' && value.trim())) return null;
+  if (typeof apiKey !== 'string' || !apiKey.trim()) {
+    throw new TypeError('RUNPOD_API_KEY is required when RunPod is configured');
+  }
+  if (typeof endpointId !== 'string' || !endpointId.trim()) {
+    throw new TypeError('RUNPOD_ENDPOINT_ID is required when RunPod is configured');
+  }
+  if (typeof modelId !== 'string' || !modelId.trim()) {
+    throw new TypeError('RUNPOD_MODEL_ID is required when RunPod is configured');
+  }
+  const provider = createRunPodProvider({
+    apiKey,
+    endpointId,
+    modelId,
+    timeoutMs: config.timeoutMs,
+    fetch: config.fetch,
+  });
+  providerRouter.register(provider, Number.isFinite(config.priority) ? config.priority : 80);
+  return provider;
+}
+
 module.exports = {
   createRunPodProvider,
+  registerRunPodProvider,
   normalizeContent,
   DEFAULT_TIMEOUT_MS,
   MAX_RESPONSE_BYTES,
