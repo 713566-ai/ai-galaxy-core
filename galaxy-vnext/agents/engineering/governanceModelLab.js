@@ -233,6 +233,11 @@ function analyzeBallotScenario(input) {
       unknownControllerSeats: unknownControllerSeats.sort(),
       correlatedYesGroups: Array.from(yesDomains).sort(),
       reviewerOverlap,
+      reviewerSeatsEligible,
+      reviewerControllerUnique,
+      reviewerRoleControllerOverlap,
+      blindFirstPass,
+      reviewerImplementerDomainOverlap,
       laneSelectionAfterAgendaOrUnproven: !laneLockedBeforeAgenda,
     },
     limitations: [
