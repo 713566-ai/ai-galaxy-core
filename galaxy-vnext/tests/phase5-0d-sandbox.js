@@ -604,6 +604,81 @@ async function run() {
     }
   }));
 
+  results.push(await test('20. Sandbox proposal store verifies integrity, migrates v1 and rolls back failed writes', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = makeTi(dir);
+      seedEvaluatedTech(ti, 'store-integrity');
+      const { proposal } = ti.createIntegrationProposal('manual:store-integrity', {
+        targetSubsystem: 'agents/memory',
+        nowMs: FIXED_NOW,
+      });
+
+      const storePath = path.join(dir, 'sandbox-hardening', 'proposals.json');
+      const store = new SandboxStore(storePath);
+      assert.equal(store.set(proposal), true);
+      store.save();
+      const saved = JSON.parse(fs.readFileSync(storePath, 'utf8'));
+      assert.equal(saved.version, 2);
+      assert.equal(
+        saved.integrityDigest,
+        require('node:crypto').createHash('sha256').update(JSON.stringify(saved.proposals)).digest('hex'),
+      );
+
+      const reopened = new SandboxStore(storePath);
+      assert.equal(reopened.get(proposal.id).id, proposal.id);
+      assert.equal(reopened.stats().integrityStatus, 'verified');
+
+      const legacyPath = path.join(dir, 'sandbox-hardening', 'legacy-v1.json');
+      fs.writeFileSync(legacyPath, JSON.stringify({ version: 1, proposals: [proposal] }));
+      const legacy = new SandboxStore(legacyPath);
+      assert.equal(legacy.get(proposal.id).id, proposal.id);
+      assert.equal(legacy.stats().integrityStatus, 'verified_legacy');
+
+      const tamperedPath = path.join(dir, 'sandbox-hardening', 'tampered-v2.json');
+      const tampered = JSON.parse(fs.readFileSync(storePath, 'utf8'));
+      tampered.proposals[0].goal = 'tampered without digest update';
+      fs.writeFileSync(tamperedPath, JSON.stringify(tampered));
+      const rejected = new SandboxStore(tamperedPath);
+      assert.equal(rejected.get(proposal.id), null);
+      assert.equal(rejected.stats().corruptedSkipped, 1);
+      assert.equal(rejected.stats().integrityStatus, 'corrupt');
+
+      const originalBytes = fs.readFileSync(storePath, 'utf8');
+      const faultFs = {
+        ...fs,
+        renameSync() {
+          const error = new Error('injected sandbox rename failure');
+          error.code = 'EIO';
+          throw error;
+        },
+      };
+      const faulted = new SandboxStore(storePath, 200, { fs: faultFs });
+      const updated = { ...proposal, goal: 'updated but not durable', updatedAt: new Date(FIXED_NOW + 1000).toISOString() };
+      faulted.set(updated);
+      assert.throws(() => faulted.save(), (error) => error.code === 'EIO');
+      assert.equal(fs.readFileSync(storePath, 'utf8'), originalBytes);
+      assert.equal(faulted.get(proposal.id).goal, proposal.goal,
+        'failed persistence must restore the last durable proposal state');
+
+      const boundedPath = path.join(dir, 'sandbox-hardening', 'bounded.json');
+      const bounded = new SandboxStore(boundedPath, 1);
+      bounded.set(proposal);
+      const newer = {
+        ...proposal,
+        id: proposal.id + '_newer',
+        updatedAt: new Date(FIXED_NOW + 2000).toISOString(),
+      };
+      bounded.set(newer);
+      bounded.save();
+      assert.equal(bounded.stats().totalProposals, 1);
+      assert.equal(bounded.get(newer.id).id, newer.id);
+      assert.equal(bounded.get(proposal.id), null);
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
   const failed = results.filter(r => !r.ok).length;
   console.log(`\nPhase 5.0-D Integration Sandbox Tests: ${results.length - failed}/${results.length} passed`);
   if (failed) process.exitCode = 1;
