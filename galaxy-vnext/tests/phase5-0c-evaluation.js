@@ -410,6 +410,49 @@ async function run() {
     }
   }));
 
+  results.push(await test('16. Evaluation cache fingerprints knowledge-base inputs and scoring weights', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = createTechnologyIntelligence({
+        knowledgeStorePath: path.join(dir, 'k.json'),
+        networkEnabled: false,
+      });
+      addFullTech(ti, 'cache-fingerprint');
+
+      const first = ti.evaluateTechnology('manual:cache-fingerprint').detailedReport;
+      const second = ti.evaluateTechnology('manual:cache-fingerprint').detailedReport;
+      assert.equal(second.evaluationId, first.evaluationId,
+        'evaluation-only updatedAt changes must not invalidate an otherwise identical cache entry');
+
+      const customWeights = {
+        qualityScore: 0.50,
+        securityScore: 0.10,
+        architectureScore: 0.10,
+        compatibilityScore: 0.08,
+        licenseScore: 0.05,
+        dependencyScore: 0.04,
+        performanceScore: 0.04,
+        benefitScore: 0.04,
+        maintenanceScore: 0.03,
+        integrationCostScore: 0.02,
+      };
+      const weighted = ti.evaluateTechnology('manual:cache-fingerprint', {
+        weights: customWeights,
+      }).detailedReport;
+      assert.notEqual(weighted.inputFingerprint, first.inputFingerprint,
+        'scoring weight changes must invalidate the cached evaluation');
+      assert.notEqual(weighted.evaluationId, first.evaluationId);
+
+      const weightedAgain = ti.evaluateTechnology('manual:cache-fingerprint', {
+        weights: customWeights,
+      }).detailedReport;
+      assert.equal(weightedAgain.evaluationId, weighted.evaluationId,
+        'identical knowledge and scoring inputs must reuse the cache entry');
+    } finally {
+      rmrf(dir);
+    }
+  }));
+
   const failed = results.filter(r => !r.ok).length;
   console.log(`\nPhase 5.0-C Evaluation Tests: ${results.length - failed}/${results.length} passed`);
   if (failed) process.exitCode = 1;
