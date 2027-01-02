@@ -1738,6 +1738,9 @@ function createRoadmapEngine(options = {}) {
         item.latestInReport === true).length,
       supersededOrAbsentFromLatestReport: reconciliationProposalInbox.filter((item) =>
         item.latestInReport !== true).length,
+      staleSourceSnapshot: reconciliationProposalInbox.filter((item) =>
+        !SHA256.test(String(item.sourceSnapshotDigest || '')) ||
+        item.sourceSnapshotDigest !== hashJson(sourceDigests)).length,
       admitted: reconciliationProposalInbox.filter((item) =>
         item.admissionState !== 'NOT_ADMITTED').length,
       executed: reconciliationProposalInbox.filter((item) =>
