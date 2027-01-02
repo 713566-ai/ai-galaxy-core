@@ -8,6 +8,7 @@ const config = require('../config/config');
 const { computeDomainStateHash } = require('../domain/worldState');
 const { err } = require('../kernel/errors');
 const limits = require('../kernel/limits');
+const Sentry = require('@sentry/node');
 
 function sendJson(res, status, body) {
   const data = JSON.stringify(body);
@@ -178,6 +179,17 @@ function createServer(kernel, options = {}) {
         : (code.startsWith('schema.') || code.startsWith('command.') || code.startsWith('conflict.') ||
            code.startsWith('limit.') || code.startsWith('queue.') || code.startsWith('idempotency.') ||
            code.startsWith('tick.') ? 400 : 500);
+      if (status >= 500) {
+        try {
+          Sentry.withScope((scope) => {
+            scope.setTag('galaxy.component', 'api');
+            scope.setTag('galaxy.error_code', code);
+            Sentry.captureException(e);
+          });
+        } catch (_) {
+          // Monitoring must never prevent the API from returning its error response.
+        }
+      }
       return sendJson(res, status, { ok: false, error: { code, message: e.message, details: e.details || null } });
     }
   });
