@@ -142,3 +142,24 @@ passed on the same branch head in run
 This follow-up improves catalog parsing only. It does not close the dependency
 graph, the remaining feature-contract mappings, DEV-008 acceptance, or the
 independent review gate.
+
+## DEV-008 dependency-graph ingestion follow-up
+
+The dependency parser now reads the canonical fenced whole-ecosystem tree as
+structured hierarchy evidence. It resolves exact catalog subsystem IDs,
+normalizes each parent-to-child relationship as a `VISUAL_HIERARCHY` edge,
+retains line/digest/source references, and keeps freeform arrows outside the
+fenced tree unresolved rather than promoting them to dependencies. Typed
+`DEPENDS_ON` / `DEPENDENT_OF` declarations continue to work inside fenced
+blocks; malformed typed declarations remain blocking findings. Plain
+indentation without a branch marker is not treated as an edge.
+
+This enables the machine-readable graph to recover the explicit hierarchy
+already present in `docs/DEPENDENCY_GRAPH.md`, while retaining unresolved
+freeform governance/task arrows and catalog-vs-graph mismatches for review.
+It does not infer edges from ownership/creation/association relationships,
+does not close all graph-entry ambiguity, and does not close DEV-008.
+
+Engineering regression workflow on the current branch head passed:
+[Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220367713).
+The Agent Civilization workflow is still running at the time of this update.
