@@ -32,6 +32,7 @@ class BleGattTransportAdapter extends TransportAbstraction {
     });
     this.plugin = plugin;
     this.secureChannelProvider = secureChannelProvider;
+    this.identityBindingVerified = secureChannelProvider.identityBindingVerified === true;
     this.maxQueue = Number.isInteger(options.maxQueue)
       ? Math.max(1, Math.min(options.maxQueue, 4096)) : 256;
     this.reassembler = new BleFragmentReassembler({
@@ -76,12 +77,12 @@ class BleGattTransportAdapter extends TransportAbstraction {
     return {
       id: this.id,
       kind: this.kind,
-      available: !this.closed && nativeAvailable,
+      available: !this.closed && nativeAvailable && this.identityBindingVerified,
       cost: this.metrics.cost,
       speed: this.metrics.speed,
       reliability: this.metrics.reliability,
       secure: true,
-      identityBound: true,
+      identityBound: this.identityBindingVerified,
       gattAvailable: nativeAvailable,
       connectedPeers: this.nativeCapabilities &&
         Number.isInteger(this.nativeCapabilities.gattConnectedPeers)
@@ -105,6 +106,10 @@ class BleGattTransportAdapter extends TransportAbstraction {
   async send(nodeId, data) {
     if (this.closed) throw new Error('BLE GATT transport adapter is closed');
     await this.ready;
+    if (!this.identityBindingVerified) {
+      throw Object.assign(new Error('No verified GAL-NET identity binding is installed for BLE'),
+        { code: 'galaxy_net.ble_identity_binding_unavailable' });
+    }
     if (!this.capabilities().available) {
       throw Object.assign(new Error('BLE GATT is not active or qualified'), {
         code: 'galaxy_net.ble_gatt_unavailable',
@@ -152,6 +157,10 @@ class BleGattTransportAdapter extends TransportAbstraction {
       return;
     }
     if (!result.complete) return;
+    if (!this.identityBindingVerified) {
+      this.rejectedMessages += 1;
+      return;
+    }
     const decoded = await this.secureChannelProvider.decryptFromAddress(event.address, result.payload);
     if (!decoded || typeof decoded.nodeId !== 'string' ||
         this.secureChannelProvider.isPeerAuthenticated(decoded.nodeId, event.address) !== true) {
