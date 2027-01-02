@@ -4,13 +4,13 @@
   "stage": "R2.3-B",
   "title": "Feature Evidence Candidate Validation and Proposal-Only Migration",
   "status": "IMPLEMENTED_AND_CI_VERIFIED_PARTIAL; INDEPENDENT_ACCEPTANCE_NOT_ESTABLISHED",
-  "recordedAt": "2027-01-02T08:24:22Z",
+  "recordedAt": "2027-01-02T08:26:36Z",
   "branch": "codex/a1-gap-hardening-2027-01-02",
-  "headCommit": "3d38cfc7a9322384ca6dfce3dfe3b3b440f18536",
+  "headCommit": "252114ea639a65cd9fa64626f0c1ea7674762df7",
   "workflow": {
     "name": "Galaxy VNext CI",
-    "runId": 53271799855,
-    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271799855",
+    "runId": 53272038562,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272038562",
     "conclusion": "success",
     "runner": "ubuntu-latest",
     "node": "22"
@@ -30,7 +30,11 @@
       "headCommitShaFormatChecked": true,
       "workflowConclusionMustDeclareSuccess": true,
       "independentGitHubRunVerification": false,
-      "sourceDataPathAndDigestVerification": false
+      "sourceDataPathAndDigestVerification": false,
+      "sourceDataPathsMustBeRelativeAndContained": true,
+      "sourceDataContentDigestsRecomputedWhenProvided": true,
+      "missingSourceDigestsRemainUnresolved": true,
+      "descriptiveSourceDataStringsRemainUnresolved": true
     },
     "migration": {
       "proposalOnly": true,
@@ -38,7 +42,8 @@
       "acceptedCountAlwaysZero": true,
       "independentAcceptance": "NOT_ESTABLISHED",
       "lifecyclePromotion": false,
-      "sourceArtifactMutation": false
+      "sourceArtifactMutation": false,
+      "sourceReferenceValidation": "Included in each proposal-only migration record; no acceptance."
     },
     "unknownFeatureReferences": {
       "status": "UNKNOWN_FEATURE_EVIDENCE_REFERENCE",
@@ -62,7 +67,9 @@
       "Keep all migration records proposal-only with acceptedCount zero.",
       "Surface unknown feature references as explicit gaps.",
       "Ignore narrative-only feature ID mentions.",
-      "Do not advance feature implementation evidence state."
+      "Do not advance feature implementation evidence state.",
+      "Validate exact sourceData paths under repository root and recompute supplied sourceDigests.",
+      "Leave descriptive/non-path sourceData and missing source digests unresolved."
     ],
     "integratedKernelSuite": {
       "passed": 121,
@@ -72,11 +79,12 @@
     "stage5c": "16/16",
     "stage5d": "20/20",
     "stage5e": "21/21",
-    "stage5f": "33/33"
+    "stage5f": "33/33",
+    "workflowStepConclusion": "success"
   },
   "limitations": [
     "A well-formed workflow URL, run ID, head SHA and success string are artifact claims; this implementation does not independently query GitHub to authenticate them.",
-    "sourceData entries are required but their referenced paths/content digests are not yet independently validated.",
+    "Source references without exact relative paths and content digests remain unresolved.",
     "A candidate passing local structural/digest checks is not accepted implementation evidence.",
     "Independent review, governance acceptance and upstream DEV-007 acceptance remain outstanding."
   ],
