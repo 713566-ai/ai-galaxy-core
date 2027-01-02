@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2026-12-31T23:59:00Z",
+  "timestamp": "2027-01-02T01:04:26Z",
   "priorities": [
     {
       "rank": 1,
@@ -22,7 +22,7 @@
       "value": "Closes PARTIALLY_VERIFIED source extraction and invalid lifecycle path gaps.",
       "autonomousNow": true,
       "expectedArtifact": "Extended focused tests with assertion counts and logs.",
-      "status": "NEXT_RECOMMENDED"
+      "status": "DONE_CI_VERIFIED"
     },
     {
       "rank": 3,
@@ -66,7 +66,7 @@
       "value": "Closes survival-after-process-exit gap.",
       "autonomousNow": true,
       "expectedArtifact": "Focused test spawning lifecycle child and reopening registry/source.",
-      "status": "RECOMMENDED_AFTER_RANK_2"
+      "status": "DONE_NORMAL_CHILD_EXIT_VERIFIED"
     },
     {
       "rank": 7,
@@ -82,7 +82,7 @@
   ],
   "orderedExecutionPlan": [
     "Keep all changes inside galaxy-vnext and preserve evidence provenance.",
-    "After each test-only hardening change, run only the affected focused suite with the assertion hook.",
+    "After each test-only hardening change, run focused tests and the GitHub Actions regression workflow; preserve exact logs and honest execution boundaries.",
     "Update property mapping and coverage gaps with actual line numbers/counts.",
     "Regenerate persistent manifest hashes and verify sha256sum -c.",
     "Do not modify APPROVED_SUITES until an external authority record exists.",
@@ -90,5 +90,10 @@
     "When user completes G3 interactive auth, run isolated post-auth verification and update only G3 evidence.",
     "When external runner exists, execute acceptance checklist before changing osLevelSandbox."
   ],
-  "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock."
-}
+  "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
+  "nextExecutablePriority": "Maintain the verification-suite proposal with the new CI evidence, then address the optional lifecycle negative case for syntactically valid source with missing contract methods. Do not alter APPROVED_SUITES without an external authority record.",
+  "executionEvidence": {
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
+    "headCommit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9"
+  }
+}\n
