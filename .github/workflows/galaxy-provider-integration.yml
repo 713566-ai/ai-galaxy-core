@@ -18,10 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run RunPod provider contract tests
+      - name: Run RunPod provider contract and registration tests
         run: npm run test:runpod-provider
-      - name: Verify engineering runtime factory compatibility
-        run: node tests/engineering-runtime-factory.js
       - name: Verify provider router behavior
         run: node tests/engineering-provider-router.js
       - name: Verify Galaxy inference gateway
