@@ -13,6 +13,12 @@ on:
       - "galaxy-vnext/docs/**"
       - "galaxy-vnext/evidence/**"
   workflow_dispatch:
+    inputs:
+      live_public_ci_verifier:
+        description: "Run the opt-in live public GitHub Actions provenance check"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,3 +60,13 @@ jobs:
       - name: Run DEV-008 R2.2 control-plane reconciliation regressions
         working-directory: galaxy-vnext
         run: npm run test:engineering-r2-2
+      - name: Live public GitHub Actions evidence verification (opt-in)
+        if: github.event_name == 'workflow_dispatch' && inputs.live_public_ci_verifier
+        working-directory: galaxy-vnext
+        env:
+          GALAXY_LIVE_CI_VERIFIER: "1"
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GALAXY_CI_WORKFLOW_PATH: ".github/workflows/galaxy-vnext-ci.yml"
+        run: node tests/engineering-public-github-actions-live.js
