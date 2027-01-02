@@ -1664,12 +1664,28 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       ? evidence.catalogDeclaredDependencies.slice().sort()
       : Array.isArray(subsystem.catalogDerivedDependencies)
         ? subsystem.catalogDerivedDependencies.slice().sort() : [];
+    const graphComparison = Array.isArray(architecture.dependencyGraph &&
+      architecture.dependencyGraph.comparisons)
+      ? architecture.dependencyGraph.comparisons.find((item) =>
+        item && item.subsystemId === subsystem.id) || null
+      : null;
     const record = {
       subsystemId: subsystem.id,
       graphEntryPresent: evidence.graphEntryPresent === true,
       graphDeclared,
       catalogDeclared,
+      catalogPositiveDeclarations: clone(subsystem.catalogDependencyDeclarations || []),
       catalogNegativeDeclarations: clone(subsystem.catalogDependencyNegations || []),
+      catalogDependencySource: {
+        document: 'docs/SUBSYSTEM_CATALOG.md',
+        line: Number.isSafeInteger(subsystem.sourceRef && subsystem.sourceRef.line)
+          ? subsystem.sourceRef.line : null,
+        column: 'Dependencies',
+        digest: subsystem.sourceRef && subsystem.sourceRef.digest || null,
+        method: 'explicit subsystem IDs or exact documented aliases only; no fuzzy inference',
+      },
+      graphSourceRefs: (graphComparison && Array.isArray(graphComparison.graphSourceRefs)
+        ? graphComparison.graphSourceRefs : []).map(sourceRef).filter(Boolean),
       negativeGraphConflicts: clone(subsystem.catalogDependencyNegations || [])
         .filter((item) => item && typeof item.subsystemId === 'string' &&
           graphDeclared.includes(item.subsystemId)),

@@ -987,6 +987,32 @@ assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,
 assert.equal(realReport.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT',
   'GAL-NET identity authority remains separate from SHARED-INFRA key custody');
+for (const dependency of realReport.dependencies) {
+  assert.ok(Array.isArray(dependency.catalogPositiveDeclarations));
+  assert.ok(Array.isArray(dependency.catalogNegativeDeclarations));
+  assert.ok(Array.isArray(dependency.unresolvedCatalogDeclarations));
+  assert.equal(dependency.catalogDependencySource.document, 'docs/SUBSYSTEM_CATALOG.md');
+  assert.equal(dependency.catalogDependencySource.column, 'Dependencies');
+  assert.equal(dependency.catalogDependencySource.digest,
+    realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md']);
+  assert.ok(Number.isSafeInteger(dependency.catalogDependencySource.line) &&
+    dependency.catalogDependencySource.line > 0);
+  assert.ok(dependency.catalogPositiveDeclarations.every((item) =>
+    typeof item.subsystemId === 'string' &&
+    dependency.catalogDeclared.includes(item.subsystemId) &&
+    typeof item.originalDeclaration === 'string' &&
+    typeof item.method === 'string'));
+  assert.ok(dependency.catalogNegativeDeclarations.every((item) =>
+    typeof item.declaration === 'string' &&
+    (typeof item.subsystemId === 'string' ||
+      (Array.isArray(item.subsystemIds) && item.subsystemIds.length > 0))));
+  assert.ok(dependency.graphSourceRefs.every((source) =>
+    source.document === 'docs/DEPENDENCY_GRAPH.md' &&
+    source.digest === realReport.sourceDocuments['docs/DEPENDENCY_GRAPH.md'] &&
+    Number.isSafeInteger(source.line) && source.line > 0));
+  assert.ok(dependency.unresolvedCatalogDeclarations.every((item) =>
+    typeof item.originalDeclaration === 'string' && typeof item.reason === 'string'));
+}
 const realGalaxyNetworkDependencies = realReport.dependencies.find((item) =>
   item.subsystemId === 'GAL-NET');
 assert.ok(realGalaxyNetworkDependencies.catalogNegativeDeclarations.some((item) =>
