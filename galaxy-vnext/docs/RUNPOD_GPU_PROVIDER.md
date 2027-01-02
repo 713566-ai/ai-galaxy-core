@@ -10,7 +10,7 @@ Set all three values in the environment of the Galaxy engineering runtime:
 
 - `RUNPOD_API_KEY`: RunPod API key. Keep it in a secret manager/environment;
   never commit it or place it in task prompts.
-- `RUNPOD_ENDPOINT_ID`: ID of an already-created RunPod Serverless endpoint.
+- `RUNPOD_ENDPOINT_ID`: ID of an already-created RunPod Serverless endpoint, or a public Model API endpoint slug (public endpoints require no deployment).
 - `RUNPOD_MODEL_ID`: model identifier expected by that endpoint's worker.
 
 Optional runtime settings:
