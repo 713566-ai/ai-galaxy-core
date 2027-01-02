@@ -1,6 +1,7 @@
 'use strict';
 
 const { fs, path, assert, mkTmp, rmrf, test, sysAuth } = require('./harness');
+const crypto = require('node:crypto');
 const { createTechnologyIntelligence } = require('../technology-intelligence/engine');
 const { validateEngineeringTask, validateChangeProposal } = require('../technology-intelligence/devagent/devAgentIntegrationSchema');
 const { DevAgentStore } = require('../technology-intelligence/devagent/devAgentStore');
@@ -428,6 +429,73 @@ async function run() {
       assert.ok(!/require\([^)]*persistence\//.test(src), `${rel} must not import persistence`);
       assert.ok(!/require\([^)]*domain\/worldState/.test(src), `${rel} must not import domain/worldState`);
       assert.ok(!/require\([^)]*child_process/.test(src), `${rel} must not use child_process`);
+    }
+  }));
+
+  results.push(await test('19. DevAgent store verifies task/proposal integrity and rolls back failed writes', async () => {
+    const dir = mkTmp();
+    try {
+      const ti = makeTi(dir);
+      seedPipeline(ti, 'dev-store-integrity');
+      const { tasks } = ti.createEngineeringTasks({ nowMs: FIXED_NOW });
+      const task = tasks[0];
+      assert.ok(task);
+      const { proposal } = ti.createChangeProposal(task.taskId, { nowMs: FIXED_NOW + 100 });
+      const storePath = ti.devAgentStore.storePath;
+      const originalBytes = fs.readFileSync(storePath, 'utf8');
+      const saved = JSON.parse(originalBytes);
+      assert.equal(saved.version, 2);
+      assert.equal(
+        saved.integrityDigest,
+        crypto.createHash('sha256')
+          .update(JSON.stringify({ tasks: saved.tasks, proposals: saved.proposals }))
+          .digest('hex'),
+      );
+
+      const reopened = new DevAgentStore(storePath, 200, 200);
+      assert.equal(reopened.getTask(task.taskId).taskId, task.taskId);
+      assert.equal(reopened.getProposal(proposal.proposalId).proposalId, proposal.proposalId);
+      assert.equal(reopened.stats().integrityStatus, 'verified');
+
+      const legacyPath = path.join(dir, 'devagent', 'legacy-v1.json');
+      fs.writeFileSync(legacyPath, JSON.stringify({
+        version: 1,
+        tasks: saved.tasks,
+        proposals: saved.proposals,
+      }));
+      const legacy = new DevAgentStore(legacyPath, 200, 200);
+      assert.equal(legacy.getTask(task.taskId).taskId, task.taskId);
+      assert.equal(legacy.stats().integrityStatus, 'verified_legacy');
+
+      const tamperedPath = path.join(dir, 'devagent', 'tampered-v2.json');
+      const tampered = JSON.parse(originalBytes);
+      tampered.tasks[0].goal = 'tampered without digest update';
+      fs.writeFileSync(tamperedPath, JSON.stringify(tampered));
+      const rejected = new DevAgentStore(tamperedPath, 200, 200);
+      assert.equal(rejected.getTask(task.taskId), null);
+      assert.equal(rejected.stats().corruptedSkipped, 1);
+      assert.equal(rejected.stats().integrityStatus, 'corrupt');
+
+      const faultFs = {
+        ...fs,
+        renameSync() {
+          const error = new Error('injected DevAgent rename failure');
+          error.code = 'EIO';
+          throw error;
+        },
+      };
+      const faulted = new DevAgentStore(storePath, 200, 200, { fs: faultFs });
+      faulted.setTask({
+        ...task,
+        goal: 'updated but not durably saved',
+        updatedAt: new Date(FIXED_NOW + 500).toISOString(),
+      });
+      assert.throws(() => faulted.save(), (error) => error.code === 'EIO');
+      assert.equal(fs.readFileSync(storePath, 'utf8'), originalBytes);
+      assert.equal(faulted.getTask(task.taskId).goal, task.goal,
+        'failed persistence must restore the last durable task state');
+    } finally {
+      rmrf(dir);
     }
   }));
 
