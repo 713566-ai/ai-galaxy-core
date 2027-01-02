@@ -39,6 +39,17 @@ for (const relationship of ['OWNS', 'CREATES', 'ASSOCIATED_WITH']) {
 }
 assert.equal(parse(['GAL-CORE', '  AI-INTEL']).edges.length, 0,
   'plain indentation without a graph branch marker is not dependency evidence');
+const scopedRelations = parse([
+  'PROPOSES_TO: META-EVOL -> ALL_SUBSYSTEMS',
+  'COORDINATES: SELF-DEV -> ALL_SUBSYSTEMS',
+]);
+assert.equal(scopedRelations.edges.length, 0);
+assert.deepEqual(scopedRelations.relationships.map((item) =>
+  [item.relationshipType, item.sourceId, item.targetScope, item.targetId]), [
+  ['COORDINATES', 'SELF-DEV', 'ALL_SUBSYSTEMS', null],
+  ['PROPOSES_TO', 'META-EVOL', 'ALL_SUBSYSTEMS', null],
+]);
+assert.deepEqual(scopedRelations.entries, ['META-EVOL', 'SELF-DEV']);
 assert.ok(parse(['DEPENDS_ON: AI-INTEL ->']).findings
   .some((item) => item.id.startsWith('dependency.graph_malformed_declaration')));
 assert.ok(parse(['AGENT-FACTORY → AGENT-CIV and SWARM']).findings
@@ -76,6 +87,13 @@ assert.deepEqual(canonicalParsed.relationships
   .filter((item) => item.relationshipType === 'CREATES')
   .map(({ sourceId, targetId }) => [sourceId, targetId]),
 [['AGENT-FACTORY', 'AGENT-CIV'], ['AGENT-FACTORY', 'SWARM']]);
+assert.deepEqual(canonicalParsed.relationships
+  .filter((item) => ['PROPOSES_TO', 'COORDINATES'].includes(item.relationshipType))
+  .map(({ relationshipType, sourceId, targetScope }) =>
+    [relationshipType, sourceId, targetScope]), [
+  ['COORDINATES', 'SELF-DEV', 'ALL_SUBSYSTEMS'],
+  ['PROPOSES_TO', 'META-EVOL', 'ALL_SUBSYSTEMS'],
+]);
 assert.ok(!canonicalParsed.edges.some((edge) =>
   edge.prerequisiteId === 'AGENT-FACTORY' &&
   ['AGENT-CIV', 'SWARM'].includes(edge.dependentId)),
