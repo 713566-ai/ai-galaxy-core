@@ -1560,7 +1560,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       item.kind === 'DEPENDENCY_NEGATION_GRAPH_CONTRADICTION' ||
       item.kind === 'INTERACTION_UNKNOWN_SUBSYSTEM_ENDPOINT' ||
       item.kind === 'INTERACTION_ENDPOINT_MAPPING_INCOMPLETE' ||
-      item.kind === 'INTERACTION_CONTRACT_METADATA_INCOMPLETE').length,
+      item.kind === 'INTERACTION_CONTRACT_METADATA_INCOMPLETE' ||
+      item.kind === 'HISTORICAL_SPECIFICATION_UNRESOLVED').length,
   };
   const body = {
     schemaVersion: 1,
