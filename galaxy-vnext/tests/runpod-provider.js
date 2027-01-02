@@ -24,6 +24,7 @@ async function main() {
   assert.equal(normalizeContent({ output: { choices: [{ message: { content: 'chat output' } }] } }), 'chat output');
   assert.equal(normalizeContent({ choices: [{ text: 'completion output' }] }), 'completion output');
   assert.equal(normalizeContent({ output: { status: 'empty' } }), null);
+  assert.equal(normalizeContent({ output: [{ text: 'array output' }] }), 'array output');
 
   const calls = [];
   const provider = createRunPodProvider({
