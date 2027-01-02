@@ -55,6 +55,8 @@ async function main() {
   assert.equal(calls[1].init.method, 'GET');
   assert.equal(result.jobId, 'job-1');
   assert.equal(result.jobStatus, 'COMPLETED');
+  assert.equal(router.history().at(-1).backendJobId, 'job-1');
+  assert.equal(router.history().at(-1).backendJobStatus, 'COMPLETED');
   const route = resolveModelRoute({ taskId: 'route-test', workflowState: {} }, [
     { providerId: 'runpod', modelId: 'galaxy-model', priority: 50, inferenceVerified: true },
   ]);
