@@ -14,6 +14,7 @@ const { createGalaxyInferenceGateway } = require('./galaxyInferenceGateway');
 const { createInternetModelDiscovery } = require('./internetModelDiscovery');
 const { createInternetSourceResearcher } = require('./internetSourceResearcher');
 const { createOllamaProvider, validateLoopbackUrl } = require('./ollamaProvider');
+const { registerRunPodProvider } = require('./runpodProvider');
 const { createOpenCodeCliProviders } = require('./openCodeCliProvider');
 const { createOpenCodeAccountManager } = require('./openCodeAccountManager');
 const { createOpenCodeAgentAdapter, resolveOpenCodeService } = require('./openCodeAgentAdapter');
@@ -37,6 +38,7 @@ const crypto = require('node:crypto');
 
 const OPENCODE_AGENT_ID = 'external-opencode-worker';
 const OLLAMA_PROVIDER_ID = 'ollama-local';
+const RUNPOD_PROVIDER_ID = 'runpod';
 const DEFAULT_PRIMARY_MODEL = 'openai/gpt-6-luna';
 const DEFAULT_GPT_FALLBACK_MODELS = Object.freeze([
   'openai/gpt-6-astra',
@@ -144,6 +146,7 @@ function resolveModelRoute(task, candidates, policyInput = DEFAULT_PRIMARY_MODEL
       (entry.providerId === primary.providerId &&
        policyModelRefs.has(`${entry.providerId}/${entry.modelId}`)) ||
       entry.providerId === OLLAMA_PROVIDER_ID ||
+      entry.providerId === RUNPOD_PROVIDER_ID ||
       allowSecondaryProviders);
     const savedOrder = [
       ...saved.fallbackOrder,
@@ -193,7 +196,7 @@ function resolveModelRoute(task, candidates, policyInput = DEFAULT_PRIMARY_MODEL
         candidate.providerId === parsed.providerId && candidate.modelId === parsed.modelId);
     }).filter(Boolean);
     policyCandidates.push(...available.filter((candidate) =>
-      candidate.providerId === OLLAMA_PROVIDER_ID &&
+      [OLLAMA_PROVIDER_ID, RUNPOD_PROVIDER_ID].includes(candidate.providerId) &&
       !policyCandidates.some((listed) =>
         listed.providerId === candidate.providerId && listed.modelId === candidate.modelId &&
         listed.accountRef === candidate.accountRef)));
@@ -549,6 +552,15 @@ async function createEngineeringRuntime(options = {}) {
       modelPriorities: options.modelPriorities || {},
       serviceLifecycle: ollamaLifecycle,
     }), 100);
+    const providerEnv = options.env || process.env;
+    registerRunPodProvider(providerRouter, {
+      apiKey: options.runpodApiKey || providerEnv.RUNPOD_API_KEY,
+      endpointId: options.runpodEndpointId || providerEnv.RUNPOD_ENDPOINT_ID,
+      modelId: options.runpodModelId || providerEnv.RUNPOD_MODEL_ID,
+      timeoutMs: options.runpodTimeoutMs,
+      fetch: options.runpodFetch,
+      priority: options.runpodPriority,
+    });
     const registeredRouterProviders = new Set(
       providerRouter.status().map((entry) => entry.providerId),
     );
@@ -1027,6 +1039,7 @@ module.exports = {
   createEngineeringRuntime,
   OPENCODE_AGENT_ID,
   OLLAMA_PROVIDER_ID,
+  RUNPOD_PROVIDER_ID,
   DEFAULT_PRIMARY_MODEL,
   DEFAULT_GPT_FALLBACK_MODELS,
   parseReviewOutput,
