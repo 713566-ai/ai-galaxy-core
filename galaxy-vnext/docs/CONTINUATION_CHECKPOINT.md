@@ -713,3 +713,23 @@ or `git push` was performed.
   and SKIP semantics for unavailable network/API. Governance evidence
   acceptance and lifecycle promotion remain disabled.
 
+
+## DEV-008 R2.3-F — Opt-in live public CI integration test
+
+- Added `tests/engineering-public-github-actions-live.js` with bounded 10-second
+  API requests, no credentials, exact run verification and explicit SKIP
+  behavior when the public API or a prior successful run is unavailable.
+- Added a manual `workflow_dispatch` boolean input
+  `live_public_ci_verifier` (default false). The live step only runs when
+  explicitly enabled; ordinary push/PR deterministic runs remain network-free.
+- The test script is syntax-checked in every workflow run. The deterministic
+  workflow run 53273023959 passed 121/121, A1 5/5, Stage 5.0-C 16/16,
+  5.0-D 20/20, 5.0-E 21/21 and 5.0-F 33/33. The live step was SKIPPED as
+  expected because the event was a push, not workflow_dispatch.
+- The current run's public API record was separately fetched and matched its
+  repository, workflow path, run ID, head SHA, completed status, success
+  conclusion and URL.
+- Evidence: `evidence/technology-intelligence/dev008-r2-3f-live-ci-integration-test.json`.
+- Live execution remains available through manual workflow dispatch with
+  `live_public_ci_verifier=true`; it is not claimed as executed in this turn.
+
