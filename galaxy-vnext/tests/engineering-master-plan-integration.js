@@ -527,6 +527,56 @@ async function main() {
     'historical provenance outside the current canonical file set must be preserved');
   assert.equal(historicalInboxItem.status, 'PROPOSAL_ONLY');
   assert.equal(historicalInboxItem.admissionState, 'NOT_ADMITTED');
+  assert.deepEqual(engine.state().reconciliationProposalSummary, {
+    total: 3,
+    latestInReport: 1,
+    supersededOrAbsentFromLatestReport: 2,
+    supersededByNewGapRevision: 1,
+    absentFromLatestReportUnresolved: 1,
+    staleSourceSnapshot: 0,
+    admitted: 0,
+    executed: 0,
+    lifecyclePromoted: 0,
+  });
+  const emptyReportBody = {
+    schemaVersion: 1,
+    specificationVersion: state.specificationVersion,
+    sourceDocuments: state.sourceDocuments,
+    gaps: [],
+    taskProposals: [],
+  };
+  const emptyReport = {
+    ...emptyReportBody,
+    reconciliationDigest: sha256(stableStringify(emptyReportBody)),
+  };
+  const emptyIntake = engine.ingestReconciliationProposals(emptyReport);
+  assert.equal(emptyIntake.inserted, 0);
+  assert.equal(emptyIntake.total, 3);
+  assert.equal(emptyIntake.idempotent, true);
+  const afterGapDisappearance = engine.listReconciliationProposals();
+  assert.equal(afterGapDisappearance.every((item) => item.latestInReport === false), true);
+  assert.equal(afterGapDisappearance.every((item) =>
+    item.sourceGapPresentInLatestReport === false), true);
+  assert.equal(afterGapDisappearance.find((item) =>
+    item.proposalDigest === proposalOnly.proposalDigest).reconciliationStatus,
+  'SUPERSEDED_BY_NEW_GAP_REVISION');
+  assert.equal(afterGapDisappearance.find((item) =>
+    item.proposalDigest === nextProposal.proposalDigest).reconciliationStatus,
+  'ABSENT_FROM_LATEST_REPORT_UNRESOLVED');
+  assert.equal(afterGapDisappearance.find((item) =>
+    item.sourceGapId === historicalGap.id).reconciliationStatus,
+  'ABSENT_FROM_LATEST_REPORT_UNRESOLVED');
+  assert.deepEqual(engine.state().reconciliationProposalSummary, {
+    total: 3,
+    latestInReport: 0,
+    supersededOrAbsentFromLatestReport: 3,
+    supersededByNewGapRevision: 1,
+    absentFromLatestReportUnresolved: 2,
+    staleSourceSnapshot: 0,
+    admitted: 0,
+    executed: 0,
+    lifecyclePromoted: 0,
+  });
   assert.equal(ledger.list().length, 1,
     'proposal intake must not admit a task into the execution ledger');
   assert.equal(executionCalls, 0,
