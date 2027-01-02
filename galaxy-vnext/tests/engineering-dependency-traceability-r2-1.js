@@ -16,6 +16,12 @@ const parse = (declarations) => parseDependencyGraph([
   '## Whole-ecosystem dependency graph', '```text', ...declarations, '```',
   '## End',
 ].join('\n'), EXPECTED_SUBSYSTEM_IDS, sourceRef);
+const missingGraph = parseDependencyGraph('## Not the dependency graph', EXPECTED_SUBSYSTEM_IDS, sourceRef);
+assert.deepEqual(missingGraph.edges, []);
+assert.deepEqual(missingGraph.relationships, []);
+assert.deepEqual(missingGraph.entries, []);
+assert.ok(missingGraph.findings.some((item) =>
+  item.id === 'dependency.graph_section_missing'));
 
 const directed = parse(['DEPENDS_ON: AI-INTEL -> GAL-CORE']);
 assert.deepEqual(directed.edges.map(({ prerequisiteId, dependentId }) =>
