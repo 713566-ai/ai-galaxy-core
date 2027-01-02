@@ -335,6 +335,51 @@ assert.ok(realReport.gaps.every((item) =>
     expectedWorkflowRunUrl: 'https://github.com/example/repo/actions/runs/12345',
   });
   assert.equal(publicResult.verified, true);
+  const runtimeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-ci-verify-'));
+  try {
+    const runtimeEvidenceRoot = path.join(runtimeRoot, 'evidence');
+    fs.mkdirSync(runtimeEvidenceRoot);
+    fs.mkdirSync(path.join(runtimeRoot, 'tests'));
+    fs.writeFileSync(path.join(runtimeRoot, 'tests', 'source.js'), 'module.exports = 2;');
+    const runtimeSourceDigest = require('node:crypto').createHash('sha256')
+      .update(fs.readFileSync(path.join(runtimeRoot, 'tests', 'source.js'))).digest('hex');
+    fs.writeFileSync(path.join(runtimeEvidenceRoot, 'candidate.json'), JSON.stringify({
+      schema: 'ai-galaxy.feature-evidence.v1',
+      sourceData: ['tests/source.js'],
+      sourceDigests: { 'tests/source.js': runtimeSourceDigest },
+      workflowRunId: 12345,
+      workflowRun: 'https://github.com/example/repo/actions/runs/12345',
+      headCommit: 'f'.repeat(40),
+      workflow: { conclusion: 'success' },
+      evidence: { featureIds: ['F-CORE-001'] },
+    }));
+    const runtimeCandidate = scanStructuredEvidenceArtifacts(runtimeEvidenceRoot,
+      ['F-CORE-001']).candidates[0];
+    const runtimeMasterSpec = {
+      repositoryRoot: runtimeRoot,
+      ingest: () => ({
+        canonicalArchitecture: { features: [{ id: 'F-CORE-001' }], subsystems: [], findings: [] },
+        sourceDocuments: {},
+      }),
+    };
+    const runtimeReconciler = createControlPlaneReconciler({
+      masterSpec: runtimeMasterSpec,
+      evidenceRoot: runtimeEvidenceRoot,
+      ciEvidenceVerifier: trustedVerifier,
+    });
+    const runtimeVerification = await runtimeReconciler.verifyCandidate(runtimeCandidate);
+    assert.equal(runtimeVerification.status, 'VERIFIED_CI_RUN_PROVENANCE');
+    assert.equal(runtimeVerification.independentAcceptance, 'NOT_ESTABLISHED');
+    assert.equal(runtimeVerification.lifecyclePromotion, false);
+    const noCiReconciler = createControlPlaneReconciler({
+      masterSpec: runtimeMasterSpec,
+      evidenceRoot: runtimeEvidenceRoot,
+    });
+    assert.equal((await noCiReconciler.verifyCandidate(runtimeCandidate)).status,
+      'TRUSTED_CI_VERIFIER_NOT_CONFIGURED');
+  } finally {
+    fs.rmSync(runtimeRoot, { recursive: true, force: true });
+  }
   assert.equal(trustedResult.status, 'VERIFIED_CI_RUN_PROVENANCE');
   assert.equal(trustedResult.independentAcceptance, 'NOT_ESTABLISHED');
   assert.equal(trustedResult.lifecyclePromotion, false);
