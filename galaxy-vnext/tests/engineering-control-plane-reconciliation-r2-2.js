@@ -204,6 +204,16 @@ const first = reconcileArchitecture(architecture, metadata);
 const second = reconcileArchitecture(architecture, metadata);
 assert.deepEqual(first, second, 'reconciliation is deterministic');
 assert.equal(first.summary.featureCount, 2);
+assert.equal(first.summary.mappedFeatureCount, 2);
+assert.equal(first.summary.unmappedFeatureCount, 0);
+assert.equal(first.summary.coreDomainSubsystemCount, 3);
+assert.equal(first.summary.expectedDomainCount, 18);
+assert.equal(first.summary.externalEconomySubsystemCount, 0);
+assert.equal(first.summary.domainCoverageStatus, 'DOMAIN_COUNT_MISMATCH');
+assert.equal(first.summary.coreSubsystemsWithoutFeatureMapping, 1);
+assert.ok(first.gaps.some((item) => item.kind === 'GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH'));
+assert.ok(first.gaps.some((item) =>
+  item.kind === 'SUBSYSTEM_WITHOUT_FEATURE_MAPPING' && item.subjectId === 'SHARED-INFRA'));
 assert.equal(first.summary.exactFeatureContractCount, 1);
 assert.equal(first.summary.implementationEvidenceEstablishedCount, 1);
 assert.equal(first.summary.subsystemStatusCandidateCount, 1);
@@ -303,6 +313,12 @@ assert.deepEqual(repeatedRealReport.sourceDocuments, realReport.sourceDocuments,
   'canonical source digests remain stable across repeated imports');
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
+assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
+  'all eighteen Global Master Plan core domain subsystem slots remain represented');
+assert.equal(realReport.summary.expectedDomainCount, 18);
+assert.equal(realReport.summary.externalEconomySubsystemCount, 1,
+  'external economy remains a separate extension outside the eighteen core domains');
+assert.equal(realReport.domainCoverage.expectedDomainCount, 18);
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.ok(realReport.summary.roadmapMilestoneCount > 0,
