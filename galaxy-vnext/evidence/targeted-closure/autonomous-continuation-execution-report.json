@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-execution-report.v1",
-  "timestamp": "2027-01-02T08:24:22Z",
+  "timestamp": "2027-01-02T08:26:36Z",
   "status": "SAFE_AUTONOMOUS_IMPLEMENTATION_AND_CI_EXECUTION_COMPLETED; GOVERNANCE_AND_EXTERNAL_RUNNER_BLOCKERS_UNCHANGED",
   "executedChanges": [
     {
@@ -202,6 +202,26 @@
         "stage5f": "33/33",
         "evidence": "galaxy-vnext/evidence/technology-intelligence/dev008-r2-3b-evidence-validation-migration.json"
       }
+    },
+    {
+      "action": "Extended evidence candidate validation to resolve sourceData paths under the repository root and recompute supplied source content digests.",
+      "files": [
+        "galaxy-vnext/agents/engineering/controlPlaneReconciler.js",
+        "galaxy-vnext/tests/engineering-control-plane-reconciliation-r2-2.js"
+      ],
+      "changeType": "evidence-source-reference-validation",
+      "reason": "Prevent missing, descriptive, escaped, symlinked or digest-mismatched source references from being treated as evidence provenance.",
+      "evidence": {
+        "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272038562",
+        "headCommit": "252114ea639a65cd9fa64626f0c1ea7674762df7",
+        "conclusion": "success",
+        "integratedSuite": "121/121",
+        "targetedA1": "5/5 scripts",
+        "stage5c": "16/16",
+        "stage5d": "20/20",
+        "stage5e": "21/21",
+        "stage5f": "33/33"
+      }
     }
   ],
   "notExecuted": [
@@ -221,7 +241,7 @@
     "A1-GAP-03 abrupt-crash recovery remains unverified; only normal child-process exit is proven.",
     "A1-GAP-05 remains blocked on an externally established governance authority; APPROVED_SUITES remains unchanged.",
     "A1-GAP-06 historical live artifact remains unavailable.",
-    "DEV-008 independent evidence provenance verification remains open: authenticate GitHub Actions run claims and validate sourceData references/digests.",
+    "DEV-008 trusted CI evidence verification remains open: authenticate exact workflow run/repository/commit/conclusion through an authorized verifier.",
     "DEV-007 independent review/acceptance remains an upstream prerequisite for full DEV-008 acceptance."
   ],
   "externalBlockers": [
@@ -324,9 +344,19 @@
       "acceptedCount": 0,
       "lifecyclePromotion": false,
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53271799855"
+    },
+    "dev008R23c": {
+      "passed": true,
+      "exactSourcePathsChecked": true,
+      "sourceContentDigestsRecomputedWhenProvided": true,
+      "missingOrDescriptiveReferencesRemainUnresolved": true,
+      "unsafePathsAndSymlinksRejected": true,
+      "migrationAcceptedCount": 0,
+      "lifecyclePromotion": false,
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272038562"
     }
   },
-  "blockerClassification": "A1_TARGETED_SCOPE_VERIFIED; TECHNOLOGY_INTELLIGENCE_5.0C_TO_5.0F_IMPLEMENTED_AND_CI_VERIFIED; DEV-008_R2.2_IMPLEMENTED_AND_CI_VERIFIED; DEV-008_R2.3A_CANDIDATE_INGESTION_CI_VERIFIED; DEV-008_R2.3B_CANDIDATE_VALIDATION_AND_PROPOSAL_MIGRATION_CI_VERIFIED; INDEPENDENT_PROVENANCE_AUTHENTICATION_AND_GOVERNANCE_ACCEPTANCE_OPEN.",
+  "blockerClassification": "A1_TARGETED_SCOPE_VERIFIED; TECHNOLOGY_INTELLIGENCE_5.0C_TO_5.0F_IMPLEMENTED_AND_CI_VERIFIED; DEV-008_R2.2_IMPLEMENTED_AND_CI_VERIFIED; DEV-008_R2.3A_CANDIDATE_INGESTION_CI_VERIFIED; DEV-008_R2.3B_CANDIDATE_VALIDATION_AND_PROPOSAL_MIGRATION_CI_VERIFIED; DEV-008_R2.3C_SOURCE_REFERENCE_DIGEST_VALIDATION_CI_VERIFIED; TRUSTED_CI_AUTHENTICATION_AND_GOVERNANCE_ACCEPTANCE_OPEN.",
   "protectedArtifactVerification": {
     "status": "UNCHANGED_AND_CHECKSUM_VERIFIED",
     "verified": [
