@@ -412,7 +412,7 @@ function createProviderRouter(options = {}) {
             let graceTimer;
             const cleanup = await Promise.race([
               executionPromise.then(
-                () => ({ resolved: true }),
+                (result) => ({ result }),
                 (error) => ({ error }),
               ),
               new Promise((resolve) => {
@@ -421,8 +421,18 @@ function createProviderRouter(options = {}) {
             ]);
             if (graceTimer) clearTimeout(graceTimer);
             if (cleanup && cleanup.error) reject(cleanup.error);
-            else reject(Object.assign(new Error('provider execution timed out'), {
-              code: 'provider.timeout',
+            else if (cleanup && cleanup.result) resolve(cleanup.result);
+            else reject(Object.assign(new Error(
+              'Provider execution did not confirm its terminal outcome after abort; automatic failover is unsafe',
+            ), {
+              code: 'provider.uncertain_submission',
+              details: {
+                requestOutcome: 'unknown',
+                taskId: typeof task.taskId === 'string' ? task.taskId : null,
+                attemptId,
+                providerId: candidate.providerId,
+                modelId: candidate.modelId,
+              },
             }));
           }, providerTimeouts[candidate.providerId] || timeoutMs);
         });
