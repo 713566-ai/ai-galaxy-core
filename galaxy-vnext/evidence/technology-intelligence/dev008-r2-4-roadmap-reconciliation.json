@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.4",
+  "title": "Read-only Canonical Roadmap Milestone and Workstream Reconciliation",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED; PROPOSAL_ONLY_GAPS_RETAINED",
+  "recordedAt": "2027-01-02T08:39:02Z",
+  "branch": "codex/a1-gap-hardening-2027-01-02",
+  "headCommit": "45b99a3886b20e3af3b2af3cd8a6cca24bbd2b2d",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53273317476,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273317476",
+    "conclusion": "success",
+    "runner": "ubuntu-latest",
+    "node": "22"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "sources": [
+      "docs/DEVELOPMENT_ROADMAP.md — Program milestones and Whole-ecosystem workstream registry",
+      "docs/MILESTONE_AND_ACCEPTANCE_MATRIX.md — canonical acceptance records imported by MasterSpec"
+    ],
+    "milestoneRecords": {
+      "fields": [
+        "milestoneId",
+        "objective",
+        "prerequisites",
+        "deliverables",
+        "acceptanceCriteria",
+        "blockers",
+        "next",
+        "roadmapSource",
+        "acceptanceMatrixPresent",
+        "acceptanceMatrixSource",
+        "matrixParseState",
+        "reconciliationState"
+      ],
+      "duplicateIdsDetected": true,
+      "missingAcceptanceMatrixDetected": true,
+      "incompleteMatrixRecordsDetected": true,
+      "missingReconciliationRecordDetected": true
+    },
+    "workstreamRecords": {
+      "fields": [
+        "subsystemId",
+        "objective",
+        "dependencyAnchor",
+        "statusClaim",
+        "source",
+        "subsystemKnown"
+      ],
+      "duplicateSubsystemRowsDetected": true,
+      "unknownSubsystemReferencesDetected": true,
+      "missingSubsystemWorkstreamsDetected": true,
+      "statusClaimsRemainUnverified": true
+    },
+    "gaps": {
+      "stableIds": true,
+      "sourceLineAndDigestPreserved": true,
+      "proposalOnly": true,
+      "noRoadmapMutation": true,
+      "noAcceptanceMatrixMutation": true,
+      "noMilestoneAcceptanceCreated": true,
+      "noFeatureLifecyclePromotion": true,
+      "noTaskAdmissionOrExecution": true
+    }
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "workflowStep": "Run DEV-008 R2.2 control-plane reconciliation regressions",
+    "conclusion": "success",
+    "assertions": [
+      "Synthetic reconciled and missing acceptance-matrix milestone cases.",
+      "Unknown roadmap workstream subsystem reference.",
+      "Canonical subsystem with no roadmap workstream.",
+      "Real canonical roadmap milestone and workstream ingestion.",
+      "Deterministic reconciliation and source-bound proposal-only gap behavior."
+    ],
+    "integratedKernelSuite": {
+      "passed": 121,
+      "failed": 0
+    },
+    "targetedA1": "5/5 scripts passed",
+    "stage5cExtended": "6/6",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33"
+  },
+  "liveCi": {
+    "livePublicVerifierSyntax": "passed",
+    "livePublicVerifierStep": "skipped on push event; manual dispatch required"
+  },
+  "limitations": [
+    "Roadmap statusText and dependencyAnchor are preserved as canonical claims; they are not interpreted as evidence of task completion or dependency acceptance.",
+    "No roadmap milestone or acceptance record is approved by this reconciliation.",
+    "DEV-007 review/acceptance and external governance remain upstream prerequisites for full DEV-008 acceptance."
+  ],
+  "nextPermittedWork": "Continue R2.4 dependency-anchor reconciliation: tokenize only exact canonical subsystem/milestone IDs in workstream dependency anchors, preserve unmatched raw text, and emit proposal-only unknown/ambiguous dependency gaps. Do not rewrite canonical roadmap."
+}
