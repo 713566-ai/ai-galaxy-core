@@ -125,6 +125,17 @@
     "simulationKernelRemainsSoleWorldStateOwner": true,
     "galaxyNetworkRemainsIndependentFromSimulationKernel": true,
     "noSimulationKernelOrWorldStateFilesChanged": true,
-    "noProtectedManifestOrExistingProtectedEvidenceChanged": true
+    "verifiedProtectedManifestAndArtifactFilesUnchanged": [
+      "galaxy-vnext/evidence/galaxy-network/galaxy-network-manifest.json",
+      "galaxy-vnext/evidence/galaxy-network/galaxy-network-architecture.md",
+      "galaxy-vnext/evidence/galaxy-network/galaxy-network-components.json",
+      "galaxy-vnext/evidence/galaxy-network/galaxy-network-protocols.json",
+      "galaxy-vnext/evidence/galaxy-network/galaxy-network-limitations.json",
+      "galaxy-vnext/evidence/galaxy-network/galaxy-network-node-consent.json",
+      "galaxy-vnext/evidence/galaxy-network/galaxy-network-roadmap.json",
+      "galaxy-vnext/evidence/persistent-storage-manifest.v8.json",
+      "galaxy-vnext/evidence/step1-automation/step1-automation-manifest.json"
+    ],
+    "nonProtectedTargetedClosureEvidenceUpdated": true
   }
 }
