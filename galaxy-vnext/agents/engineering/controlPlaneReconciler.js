@@ -1277,6 +1277,25 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
   featureRecords.sort((a, b) => a.featureId.localeCompare(b.featureId));
   dependencyRecords.sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
   gaps.sort((a, b) => a.id.localeCompare(b.id));
+  const featureContractCoverage = {
+    totalFeatureCount: featureRecords.length,
+    exactFeatureContractIds: featureRecords.filter((item) =>
+      item.mappingStatus === 'EXACT_FEATURE_CONTRACT').map((item) => item.featureId),
+    ambiguousFeatureContractIds: featureRecords.filter((item) =>
+      item.mappingStatus === 'AMBIGUOUS_MAPPING').map((item) => item.featureId),
+    wrongSubsystemReferenceIds: featureRecords.filter((item) =>
+      item.mappingStatus === 'WRONG_SUBSYSTEM').map((item) => item.featureId),
+    groupedReferenceIds: featureRecords.filter((item) =>
+      item.mappingStatus === 'GROUPED_REFERENCE').map((item) => item.featureId),
+    contextualMentionIds: featureRecords.filter((item) =>
+      item.mappingStatus === 'CONTEXTUAL_MENTION').map((item) => item.featureId),
+    missingSpecificationIds: featureRecords.filter((item) =>
+      item.mappingStatus === 'MISSING_SPECIFICATION').map((item) => item.featureId),
+  };
+  featureContractCoverage.status = featureContractCoverage.exactFeatureContractIds.length ===
+    featureContractCoverage.totalFeatureCount
+    ? 'ALL_FEATURES_HAVE_EXACT_CONTRACT_REFERENCES'
+    : 'FEATURE_CONTRACT_TRACEABILITY_INCOMPLETE';
   const sourceDocuments = importMetadata.sourceDocuments || {};
   const summary = {
     featureCount: featureRecords.length,
@@ -1293,8 +1312,13 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     domainCoverageStatus,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
-    exactFeatureContractCount: featureRecords.filter((item) =>
-      item.mappingStatus === 'EXACT_FEATURE_CONTRACT').length,
+    exactFeatureContractCount: featureContractCoverage.exactFeatureContractIds.length,
+    ambiguousFeatureContractCount: featureContractCoverage.ambiguousFeatureContractIds.length,
+    wrongSubsystemFeatureReferenceCount: featureContractCoverage.wrongSubsystemReferenceIds.length,
+    groupedFeatureReferenceCount: featureContractCoverage.groupedReferenceIds.length,
+    contextualFeatureMentionCount: featureContractCoverage.contextualMentionIds.length,
+    missingFeatureSpecificationReferenceCount: featureContractCoverage.missingSpecificationIds.length,
+    featureContractCoverageStatus: featureContractCoverage.status,
     implementationEvidenceEstablishedCount: featureRecords.filter((item) =>
       item.implementationEvidenceState === 'ESTABLISHED').length,
     subsystemStatusCandidateCount: featureRecords.reduce((total, item) =>
@@ -1347,6 +1371,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     sourceDocuments: clone(sourceDocuments),
     summary,
     features: featureRecords,
+    featureContractCoverage,
     featureSubsystemCoverage,
     unknownFeatureSubsystemReferences,
     domainCoverage: {
