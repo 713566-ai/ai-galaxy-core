@@ -195,7 +195,7 @@ function createAutonomousProviderScheduler(options = {}) {
               retryInMs: retryAtMs - currentTimeMs,
               lastInferenceError: active.lastInferenceError || null,
             });
-            continue;
+            break;
           }
         }
         let checkpointRef = null;
@@ -295,7 +295,19 @@ function createAutonomousProviderScheduler(options = {}) {
           }
         }
         if (controller && typeof controller.step === 'function' && !inferenceFailed) {
-          const step = await controller.step();
+          const step = await controller.step(task.taskId);
+          if (step && step.status === 'TASK_SELECTION_MISMATCH') {
+            inferenceErrorForCycle = true;
+            trace.actions.push(`controller_task_selection_mismatch:${task.taskId}:${step.actualTaskId || 'none'}`);
+            trace.errors.push({
+              code: 'scheduler.controller_task_selection_mismatch',
+              taskId: task.taskId,
+              actualTaskId: step.actualTaskId || null,
+              message: 'Controller selected a different task; no controller work was advanced.',
+            });
+            trace.tasksProcessed.push({ taskId: task.taskId, state: 'controller_task_mismatch' });
+            break;
+          }
           if (step && step.status === 'COMPLETED') {
             if (!state.completedTaskIds.includes(task.taskId)) state.completedTaskIds.push(task.taskId);
             delete state.activeTasks[task.taskId];
@@ -342,6 +354,7 @@ function createAutonomousProviderScheduler(options = {}) {
             });
           }
         }
+        if (inferenceFailed) break;
       }
       trace.actions.push('provider_router_ready');
     } catch (error) {
