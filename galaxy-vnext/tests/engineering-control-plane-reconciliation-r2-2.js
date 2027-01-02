@@ -693,12 +693,12 @@ assert.ok(realReport.taskProposals.every((item) =>
   item.remediation && item.remediation.requiredEvidence.length > 0 &&
   item.status === 'PROPOSAL_ONLY' && item.admissionState === 'NOT_ADMITTED' &&
   item.executionState === 'NOT_EXECUTED' && item.lifecyclePromotion === false));
-const featureContractProposal = realReport.taskProposals.find((item) =>
+const realFeatureContractProposal = realReport.taskProposals.find((item) =>
   item.kind === 'FEATURE_CONTRACT_TRACEABILITY');
-assert.ok(featureContractProposal);
-assert.equal(featureContractProposal.remediation.workType, 'FEATURE_CONTRACT_RECONCILIATION');
-assert.ok(featureContractProposal.remediation.requiredEvidence.includes('exact_contract_section'));
-assert.equal(featureContractProposal.status, 'PROPOSAL_ONLY');
+assert.ok(realFeatureContractProposal);
+assert.equal(realFeatureContractProposal.remediation.workType, 'FEATURE_CONTRACT_RECONCILIATION');
+assert.ok(realFeatureContractProposal.remediation.requiredEvidence.includes('exact_contract_section'));
+assert.equal(realFeatureContractProposal.status, 'PROPOSAL_ONLY');
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
 assert.equal(realReport.summary.domainRegisterCount, 18,
