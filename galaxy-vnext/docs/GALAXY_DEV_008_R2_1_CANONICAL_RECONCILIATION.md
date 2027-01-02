@@ -162,4 +162,4 @@ does not close all graph-entry ambiguity, and does not close DEV-008.
 
 Engineering regression workflow on the current branch head passed:
 [Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220367713).
-The Agent Civilization workflow is still running at the time of this update.
+The complete Agent Civilization suite plus DEV-008 regression suite also passed on the same commit: [Agent Civilization Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53220469176).
