@@ -296,6 +296,11 @@ async function main() {
   ledger = createPersistentTaskLedger(ledgerPath);
   assert.equal(ledger.getProjectState().nextDevelopmentObjective.recommendationId,
     state.nextDevelopmentObjective.recommendationId);
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox.length, 1,
+    'proposal-only inbox must survive closing and reopening the persistent ledger');
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].status, 'PROPOSAL_ONLY');
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].admissionState, 'NOT_ADMITTED');
+  assert.equal(ledger.getProjectState().reconciliationProposalInbox[0].executionState, 'NOT_EXECUTED');
   assert.ok(ledger.getProjectState().history.some((item) =>
     item.event === 'next_development_objective_recalculated'));
   assert.deepEqual(ledger.get('dev008-feature-link').canonicalFeatureIds, ['F-NODE-002']);
