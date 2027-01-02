@@ -718,6 +718,15 @@ public final class GalaxyRadioPlugin extends Plugin {
                         publishGattFrame(address, characteristic.getValue());
                     }
                 }
+
+                @Override
+                public void onCharacteristicChanged(BluetoothGatt gatt,
+                        BluetoothGattCharacteristic characteristic, byte[] value) {
+                    if (clientConnections.get(address) == gatt &&
+                        GALAXY_TX_CHARACTERISTIC_UUID.equals(characteristic.getUuid())) {
+                        publishGattFrame(address, value);
+                    }
+                }
             };
             BluetoothGatt gatt;
             if (Build.VERSION.SDK_INT >= 23) {
