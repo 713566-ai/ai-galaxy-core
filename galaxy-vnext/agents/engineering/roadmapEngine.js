@@ -2515,6 +2515,14 @@ function createRoadmapEngine(options = {}) {
         code: 'roadmap.reconciliation_proposal_contract_invalid',
       });
     }
+    if (new Set(acceptedProposals.map((proposal) => proposal.proposalDigest)).size !==
+        acceptedProposals.length ||
+        new Set(acceptedProposals.map((proposal) => proposal.sourceGapId)).size !==
+        acceptedProposals.length) {
+      throw Object.assign(new Error('reconciliation report contains duplicate proposal or source-gap identities'), {
+        code: 'roadmap.reconciliation_proposal_duplicate',
+      });
+    }
     const currentState = state();
     if (report.schemaVersion !== 1 ||
         report.specificationVersion !== currentState.specificationVersion ||
