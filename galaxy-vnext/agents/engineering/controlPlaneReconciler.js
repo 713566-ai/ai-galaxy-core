@@ -170,6 +170,66 @@ function remediationForGap(kind) {
       requiredEvidence: ['raw_subsystem_reference', 'canonical_subsystem_id_or_unresolved_decision', 'roadmap_source'],
       completionCondition: 'The workstream references a canonical subsystem ID or remains explicitly unresolved.',
     },
+    ROADMAP_DEPENDENCY_ANCHOR_MISSING: {
+      workType: 'ROADMAP_DEPENDENCY_RECONCILIATION',
+      action: 'Declare the authoritative dependency anchor for the subsystem workstream or document why no anchor applies.',
+      requiredEvidence: ['subsystem_id', 'dependency_anchor_source_or_explicit_exemption'],
+      completionCondition: 'The workstream has a source-backed dependency anchor or an explicit exemption.',
+    },
+    ROADMAP_DEPENDENCY_ANCHOR_UNKNOWN_IDENTIFIERS: {
+      workType: 'ROADMAP_DEPENDENCY_RECONCILIATION',
+      action: 'Resolve unknown identifiers in the roadmap dependency anchor against canonical subsystem and milestone registries.',
+      requiredEvidence: ['raw_dependency_anchor', 'canonical_ids_or_unresolved_decision', 'roadmap_source'],
+      completionCondition: 'All dependency identifiers resolve to canonical IDs or remain explicitly unresolved.',
+    },
+    ROADMAP_DEPENDENCY_ANCHOR_UNRESOLVED_TEXT: {
+      workType: 'ROADMAP_DEPENDENCY_RECONCILIATION',
+      action: 'Reconcile descriptive dependency text into explicit edges only when the source identifies the dependency unambiguously.',
+      requiredEvidence: ['raw_dependency_text', 'explicit_dependency_edge_or_unresolved_decision', 'roadmap_source'],
+      completionCondition: 'Dependency text is represented by source-backed edges or preserved as unresolved text.',
+    },
+    ROADMAP_DEPENDENCY_CYCLE: {
+      workType: 'ROADMAP_DEPENDENCY_RECONCILIATION',
+      action: 'Resolve the directed workstream dependency cycle while preserving the source declarations and audit trail.',
+      requiredEvidence: ['cycle_member_subsystem_ids', 'dependency_source_references', 'explicit_resolution'],
+      completionCondition: 'The roadmap dependency graph is acyclic or the cycle remains explicitly unresolved.',
+    },
+    ROADMAP_TYPED_GRAPH_MISMATCH: {
+      workType: 'DEPENDENCY_RECONCILIATION',
+      action: 'Reconcile roadmap-derived dependencies with the typed canonical Dependency Graph.',
+      requiredEvidence: ['roadmap_dependency_source', 'typed_graph_source', 'explicit_resolution_record'],
+      completionCondition: 'The two dependency representations agree or their conflict remains visible.',
+    },
+    ROADMAP_CATALOG_MISMATCH: {
+      workType: 'DEPENDENCY_RECONCILIATION',
+      action: 'Reconcile roadmap-derived dependencies with the subsystem catalog declarations.',
+      requiredEvidence: ['roadmap_dependency_source', 'catalog_dependency_source', 'explicit_resolution_record'],
+      completionCondition: 'The roadmap and catalog dependency declarations agree or remain explicitly unresolved.',
+    },
+    DEPENDENCY_DECLARATION_UNRESOLVED: {
+      workType: 'DEPENDENCY_RECONCILIATION',
+      action: 'Resolve ambiguous dependency declarations without converting descriptive text into unsupported graph edges.',
+      requiredEvidence: ['catalog_dependency_source', 'resolved_subsystem_ids_or_unresolved_decision'],
+      completionCondition: 'Every dependency declaration is resolved or explicitly preserved as unresolved.',
+    },
+    DEPENDENCY_GRAPH_ENTRY: {
+      workType: 'DEPENDENCY_RECONCILIATION',
+      action: 'Add or locate the subsystem entry in the canonical typed Dependency Graph.',
+      requiredEvidence: ['subsystem_id', 'dependency_graph_entry_or_explicit_exemption', 'source_reference'],
+      completionCondition: 'Every in-scope subsystem has a canonical dependency-graph entry or explicit exemption.',
+    },
+    GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH: {
+      workType: 'DOMAIN_SUBSYSTEM_RECONCILIATION',
+      action: 'Reconcile the explicit Global Master Plan domain register against the canonical subsystem catalog and approved extensions.',
+      requiredEvidence: ['global_domain_register', 'subsystem_catalog', 'extension_classification_or_resolution'],
+      completionCondition: 'Domain and subsystem counts reconcile under the canonical inclusion rules.',
+    },
+    CANONICAL_IMPORT_FINDING: {
+      workType: 'CANONICAL_SOURCE_RECONCILIATION',
+      action: 'Resolve the canonical ingestor finding at its authoritative source location.',
+      requiredEvidence: ['finding_id', 'authoritative_source_reference', 'source_digest', 'resolution_record'],
+      completionCondition: 'The finding is resolved at source or remains explicitly blocking with provenance.',
+    },
   };
   return rules[kind] || {
     workType: 'ARCHITECTURE_RECONCILIATION',
