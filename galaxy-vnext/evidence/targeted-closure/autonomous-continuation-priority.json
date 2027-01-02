@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T01:04:26Z",
+  "timestamp": "2027-01-02T01:53:57Z",
   "priorities": [
     {
       "rank": 1,
@@ -22,7 +22,7 @@
       "value": "Closes PARTIALLY_VERIFIED source extraction and invalid lifecycle path gaps.",
       "autonomousNow": true,
       "expectedArtifact": "Extended focused tests with assertion counts and logs.",
-      "status": "DONE_CI_VERIFIED"
+      "status": "DONE_CI_VERIFIED; 5/5 TARGETED SCRIPTS; 2 REJECTION SCENARIOS"
     },
     {
       "rank": 3,
@@ -33,7 +33,7 @@
       "value": "Makes future approval decision concrete without self-approval.",
       "autonomousNow": true,
       "expectedArtifact": "verification-suite-approval-proposal.json kept current with hashes/counts.",
-      "status": "DONE_PROPOSAL_ONLY"
+      "status": "DONE_PROPOSAL_ONLY; UPDATED_WITH_FINAL_CI_EVIDENCE"
     },
     {
       "rank": 4,
@@ -66,7 +66,7 @@
       "value": "Closes survival-after-process-exit gap.",
       "autonomousNow": true,
       "expectedArtifact": "Focused test spawning lifecycle child and reopening registry/source.",
-      "status": "DONE_NORMAL_CHILD_EXIT_VERIFIED"
+      "status": "DONE_NORMAL_CHILD_EXIT_VERIFIED; ABRUPT_CRASH_NOT_CLAIMED"
     },
     {
       "rank": 7,
@@ -77,23 +77,32 @@
       "value": "Unblocks approved verification and OS-level DEV-009 execution boundary.",
       "autonomousNow": false,
       "expectedArtifact": "Signed authority/approval record and runner boundary report.",
-      "status": "BLOCKED_EXTERNAL"
+      "status": "BLOCKED_EXTERNAL_GOVERNANCE_AND_OS_RUNNER"
     }
   ],
   "orderedExecutionPlan": [
-    "Keep all changes inside galaxy-vnext and preserve evidence provenance.",
-    "After each test-only hardening change, run focused tests and the GitHub Actions regression workflow; preserve exact logs and honest execution boundaries.",
-    "Update property mapping and coverage gaps with actual line numbers/counts.",
-    "Regenerate persistent manifest hashes and verify sha256sum -c.",
-    "Do not modify APPROVED_SUITES until an external authority record exists.",
-    "Do not implement DEV-009/010 runtime components; interface proposals remain non-operative.",
-    "When user completes G3 interactive auth, run isolated post-auth verification and update only G3 evidence.",
-    "When external runner exists, execute acceptance checklist before changing osLevelSandbox."
+    "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
+    "After each code/test change, run the full GitHub Actions workflow and the relevant targeted suite.",
+    "Keep A1 assertion/property mapping and coverage gaps synchronized with exact CI evidence.",
+    "Preserve protected GAL-NET, persistent-storage, Step 1 and integrity manifests; verify checksums without rewriting them.",
+    "Do not modify APPROVED_SUITES until an external governance authority record exists.",
+    "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime; interface proposals remain non-operative.",
+    "Continue DEV-008 R2.2 Control Plane ingestion/reconciliation: improve machine-readable feature/dependency traceability and generate proposal-only gaps where canonical contracts are absent.",
+    "Do not invent missing feature contracts or modify canonical specifications/FEATURE_REGISTRY without governance authority.",
+    "When an external OS-isolated runner exists, execute its acceptance checklist before changing any sandbox execution boundary.",
+    "Keep user OAuth, live provider inference/generation and external DevAgent adapters disabled until their separate authorization gates are met."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "Maintain the verification-suite proposal with the new CI evidence, then address the optional lifecycle negative case for syntactically valid source with missing contract methods. Do not alter APPROVED_SUITES without an external authority record.",
+  "nextExecutablePriority": "DEV-008 R2.2 Control Plane ingestion/reconciliation: implement deterministic feature/dependency traceability and proposal-only gap output using existing canonical sources. Preserve the full 18-domain scope. Do not invent or self-approve canonical feature contracts; do not start DEV-009/DEV-010 runtime.",
   "executionEvidence": {
-    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53226852318",
-    "headCommit": "33d2de92bc61c1f4815d8a7192604a0573fdbee9"
+    "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
+    "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
+    "conclusion": "success",
+    "fullSuite": "121/121",
+    "targetedA1": "5/5",
+    "stage5c": "16/16",
+    "stage5d": "20/20",
+    "stage5e": "21/21",
+    "stage5f": "33/33"
   }
 }
