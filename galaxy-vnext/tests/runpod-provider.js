@@ -59,7 +59,7 @@ async function main() {
   assert.equal(calls[0].init.headers.authorization, 'Bearer test-secret');
   assert.equal(calls[1].url, 'https://api.runpod.ai/v2/endpoint_123/status/job-1');
   assert.equal(calls[1].init.method, 'GET');
-  assert.equal(result.jobId, 'job-1');
+  assert.equal(result.backendJobId, 'job-1');
   assert.equal(result.jobStatus, 'COMPLETED');
   assert.equal(router.history().at(-1).backendJobId, 'job-1');
   assert.equal(router.history().at(-1).backendJobStatus, 'COMPLETED');
