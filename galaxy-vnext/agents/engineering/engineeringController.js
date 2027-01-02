@@ -1077,13 +1077,24 @@ function createEngineeringController(options = {}) {
       }
       return state.history.map((entry) => ({ ...entry }));
     },
-    async step() {
+    async step(expectedTaskId = null) {
       if (state.status !== 'RUNNING') throw new Error('engineering controller is not running');
       if (inFlight) throw new Error('controller step already in flight');
       inFlight = true;
       activeAbortController = new AbortController();
       try {
         const task = chooseTask();
+        if (expectedTaskId !== null && (typeof expectedTaskId !== 'string' || !expectedTaskId.trim())) {
+          throw new TypeError('expectedTaskId must be a non-empty string');
+        }
+        if (expectedTaskId !== null && (!task || task.taskId !== expectedTaskId)) {
+          return {
+            status: 'TASK_SELECTION_MISMATCH',
+            expectedTaskId,
+            actualTaskId: task ? task.taskId : null,
+            controller: statusSnapshot(),
+          };
+        }
         if (!task) {
           const unresolvedAttempt = workerLifecycle && workerLifecycle.list()
             .find((attempt) => ['STARTING', 'RUNNING', 'UNCERTAIN'].includes(attempt.state));
