@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GAL-NET / DOMAIN-11",
+  "stage": "NET-04-BLE-GATT-SOURCE",
+  "status": "SOURCE_IMPLEMENTED_AND_NODE_CI_VERIFIED; ANDROID_BUILD_AND_DEVICE_QUALIFICATION_PENDING",
+  "recordedAt": "2027-01-02T15:38:50Z",
+  "branch": "work/galnet-ble-gatt-transport-2027-01-02",
+  "headCommit": "1d8f64e0da92ec59c4052c81463281b2c3c273c6",
+  "pullRequest": {
+    "number": 21,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/pull/21",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "workflow": {
+    "name": "Galaxy Domain 4 + Network",
+    "runId": 53318699189,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53318699189",
+    "event": "pull_request",
+    "conclusion": "success",
+    "node": "24"
+  },
+  "sourceImplementation": {
+    "androidPlugin": "android/app/src/main/java/com/aigalaxy/game/GalaxyRadioPlugin.java",
+    "serviceUuid": "a16a0001-7135-5660-9a11-000000000001",
+    "rxCharacteristicUuid": "a16a0002-7135-5660-9a11-000000000002",
+    "txCharacteristicUuid": "a16a0003-7135-5660-9a11-000000000003",
+    "features": [
+      "BLE GATT server and connectable service advertising",
+      "GATT client connect, service discovery, MTU negotiation and CCCD notification subscription",
+      "RX writes and TX notifications",
+      "Serialized client writes and server notifications with bounded queues",
+      "Android 12+ scan/connect/advertise permissions and pre-Android-12 location permission",
+      "Disconnect, permission-revocation and plugin-destroy cleanup"
+    ],
+    "jsCodec": "agents/network/bleFrameCodec.js",
+    "frameProtocol": {
+      "headerBytes": 16,
+      "version": 1,
+      "maxMessageBytes": 32768,
+      "maxFragments": 512,
+      "maxFrameBytes": 512,
+      "maxMtu": 515,
+      "maxConcurrentReassemblies": 32,
+      "maxBufferedBytes": 262144,
+      "reassemblyTtlMs": 10000
+    },
+    "adapter": "agents/network/bleGattTransportAdapter.js",
+    "adapterSecurityContract": [
+      "Requires an injected authenticated GAL-NET secure-channel provider.",
+      "Requires explicit identityBindingVerified qualification.",
+      "Checks authenticated node ID/address binding on send and receive.",
+      "Remains unavailable without the secure identity provider."
+    ]
+  },
+  "verification": {
+    "integratedSuite": "passed",
+    "bleRegression": "PASS Domain 11 BLE GATT fragmentation, bounded reassembly and identity-gated transport",
+    "realIdentityCryptoRegression": [
+      "Two persisted Ed25519 NodeIdentity instances",
+      "X25519 authenticated SecureChannel handshake and signed hello acknowledgements",
+      "AES-GCM encrypted outbound and inbound envelopes over fragmented BLE frames",
+      "Sender/recipient node ID binding",
+      "Replay rejection after reassembly"
+    ],
+    "frameRegression": [
+      "Out-of-order fragment reassembly",
+      "Duplicate fragment idempotency",
+      "Conflicting fragment rejection",
+      "Invalid header and length rejection",
+      "Reassembly TTL expiration",
+      "Concurrent-message and byte limits",
+      "MTU and fragment-count limits"
+    ],
+    "workflowSteps": [
+      "Canonical Galaxy VNext regression suite",
+      "Domain 4 composition/civilization integration",
+      "Agent Factory and Swarm integration",
+      "Domain 4 and Galaxy Network transport tests",
+      "Domain 11 authenticated loopback discovery and persistence tests"
+    ],
+    "allWorkflowSteps": "success"
+  },
+  "authorityAndQualification": {
+    "simulationKernelChanged": false,
+    "worldStateChanged": false,
+    "galaxyNetworkManifestChanged": false,
+    "galaxyNetworkManifestSha256": "bdbd034c647cd17e0aaa46fd207b822b9aa83960530d4d153a34c417a75e2bfc",
+    "manifestScope": "Protected architecture-only manifest under evidence/galaxy-network/ was not modified; implementation evidence is stored separately.",
+    "transportManagerBleRegistration": false,
+    "productionBleAvailable": false,
+    "ipUdpRemainsPrimary": true,
+    "androidGradleBuild": "NOT_RUN; tracked Capacitor Gradle generation files and Capacitor package dependencies are absent",
+    "physicalDeviceScan": "NOT_RUN",
+    "physicalGattInteroperability": "NOT_RUN",
+    "nativeAndroidNodeIdentityBinding": "NOT_IMPLEMENTED",
+    "independentAcceptance": "NOT_ESTABLISHED"
+  },
+  "nextRequiredWork": [
+    "Restore a reproducible Capacitor Android build toolchain and compile the native GATT plugin.",
+    "Implement a native identity/session bridge bound to the same GAL-NET NodeIdentity rather than treating Bluetooth addresses as identities.",
+    "Register BLE with TransportManager only after authenticated session binding and Android/device qualification."
+  ]
+}
