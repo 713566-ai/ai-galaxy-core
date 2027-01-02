@@ -5,7 +5,7 @@
   "status": "SOURCE_IMPLEMENTED_AND_NODE_CI_VERIFIED; ANDROID_BUILD_AND_DEVICE_QUALIFICATION_PENDING",
   "recordedAt": "2027-01-02",
   "branch": "work/galnet-ble-gatt-transport-2027-01-02",
-  "headCommit": "17718082b382319a5784ae2d962317c3c413277a",
+  "headCommit": "cae121ec970a668e1a09446f7d6537a88dd73e7d",
   "pullRequest": {
     "number": 21,
     "url": "https://github.com/713566-ai/ai-galaxy-core/pull/21",
@@ -15,11 +15,11 @@
   },
   "workflow": {
     "name": "Galaxy Android GATT Build",
-    "runId": 53319804909,
-    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53319804909",
+    "runId": 53320224649,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53320224649",
     "event": "push",
     "conclusion": "success",
-    "headSha": "17718082b382319a5784ae2d962317c3c413277a",
+    "headSha": "cae121ec970a668e1a09446f7d6537a88dd73e7d",
     "steps": [
       "Android SDK API 36 setup",
       "npm ci",
@@ -61,7 +61,7 @@
       "Checks authenticated node ID/address binding on send and receive.",
       "Remains unavailable without the secure identity provider."
     ],
-    "mobileDiagnosticsShell": "mobile/ (Vite build output: www/)",
+    "mobileDiagnosticsShell": "mobile/ (Vite build output: www/), with BLE scan, GATT server start/stop, peer connect/disconnect controls, capability panel and bounded event log",
     "buildCommands": {
       "install": "npm ci",
       "web": "npm run build:mobile",
@@ -105,7 +105,8 @@
     "allWorkflowSteps": "success",
     "androidGradleBuild": "SUCCESS",
     "capacitorSync": "SUCCESS",
-    "viteBuild": "SUCCESS"
+    "viteBuild": "SUCCESS",
+    "nodeRegressionRunId": 53318699189
   },
   "authorityAndQualification": {
     "simulationKernelChanged": false,
@@ -121,7 +122,8 @@
     "physicalGattInteroperability": "NOT_RUN",
     "nativeAndroidNodeIdentityBinding": "NOT_IMPLEMENTED",
     "independentAcceptance": "NOT_ESTABLISHED",
-    "androidBuildRunId": 53319804909
+    "androidBuildRunId": 53320224649,
+    "androidBuildHeadSha": "cae121ec970a668e1a09446f7d6537a88dd73e7d"
   },
   "nextRequiredWork": [
     "Install the debug radio-console APK on a physical Android device and verify permissions, BLE scan, GATT advertising, client connection, notifications and disconnection.",
@@ -129,11 +131,12 @@
     "Register BLE with TransportManager only after authenticated session binding and device qualification."
   ],
   "artifact": {
-    "workflowArtifactId": 18474941826,
-    "archive": "ai-galaxy-android-debug.zip",
+    "workflowArtifactId": 18474738117,
+    "workflowRunId": 53320224649,
+    "archive": "ai-galaxy-android-debug-latest.zip",
     "apk": "app-debug.apk",
-    "apkBytes": 4145206,
-    "apkSha256": "14d90d8401578928c22867add49fcd736fdb953f41e02452637e810bb31ca160",
+    "apkBytes": 4145370,
+    "apkSha256": "08d36bc28c0b305b2b2753e1d4e6199e0ff8cd8c737a0fe005d1ba1c8c8dc41d",
     "qualification": "Debug APK for radio diagnostics only; not a production release."
   }
 }
