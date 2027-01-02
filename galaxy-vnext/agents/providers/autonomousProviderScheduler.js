@@ -26,6 +26,19 @@ function createAutonomousProviderScheduler(options = {}) {
   }
   const fsApi = options.fs || fs;
   const intervalMs = Number.isSafeInteger(options.intervalMs) ? options.intervalMs : 30_000;
+  const inferenceRetryBaseMs = Number.isSafeInteger(options.inferenceRetryBaseMs) && options.inferenceRetryBaseMs > 0
+    ? options.inferenceRetryBaseMs : 5_000;
+  const inferenceRetryMaxMs = Number.isSafeInteger(options.inferenceRetryMaxMs) && options.inferenceRetryMaxMs > 0
+    ? Math.max(inferenceRetryBaseMs, options.inferenceRetryMaxMs) : 300_000;
+  const nowMs = typeof options.now === 'function' ? options.now : Date.now;
+
+  function recordInferenceFailure(active, code, message) {
+    active.inferenceFailureCount = (active.inferenceFailureCount || 0) + 1;
+    const exponent = Math.min(active.inferenceFailureCount - 1, 30);
+    const delayMs = Math.min(inferenceRetryMaxMs, inferenceRetryBaseMs * (2 ** exponent));
+    active.nextInferenceAt = new Date(nowMs() + delayMs).toISOString();
+    active.lastInferenceError = { code, message: String(message || '').slice(0, 2048) };
+  }
   const target = path.resolve(statePath);
   let timer = null;
   let running = false;
@@ -154,6 +167,9 @@ function createAutonomousProviderScheduler(options = {}) {
             attemptId: `${task.taskId}:${attemptCount}`,
             attemptCount,
             inferenceCount: 0,
+            inferenceFailureCount: 0,
+            nextInferenceAt: null,
+            lastInferenceError: null,
             inferenceRefs: [],
             startedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -161,6 +177,20 @@ function createAutonomousProviderScheduler(options = {}) {
           trace.actions.push(`started:${task.taskId}`);
         }
         const active = state.activeTasks[task.taskId];
+        if (inferenceGateway && typeof active.nextInferenceAt === 'string') {
+          const retryAtMs = Date.parse(active.nextInferenceAt);
+          if (Number.isFinite(retryAtMs) && retryAtMs > nowMs()) {
+            trace.actions.push(`inference_retry_wait:${task.taskId}:${active.nextInferenceAt}`);
+            trace.tasksProcessed.push({
+              taskId: task.taskId,
+              state: 'retry_wait',
+              retryAt: active.nextInferenceAt,
+              retryInMs: retryAtMs - nowMs(),
+              lastInferenceError: active.lastInferenceError || null,
+            });
+            continue;
+          }
+        }
         let checkpointRef = null;
         if (checkpointManager && typeof checkpointManager.write === 'function') {
           const cp = checkpointManager.write({
@@ -226,26 +256,34 @@ function createAutonomousProviderScheduler(options = {}) {
             active.updatedAt = new Date().toISOString();
             if (result.status === 'SUCCEEDED') {
               active.inferenceCount = (active.inferenceCount || 0) + 1;
+              active.inferenceFailureCount = 0;
+              active.nextInferenceAt = null;
+              active.lastInferenceError = null;
               trace.actions.push(`inference_succeeded:${task.taskId}:${ref.responseRef || ref.attemptId}`);
             } else {
               inferenceFailed = true;
               inferenceErrorForCycle = true;
+              const failureCode = result.error || 'scheduler.inference_failed';
+              const failureMessage = `Inference status ${result.status || 'UNKNOWN'}`;
+              recordInferenceFailure(active, failureCode, failureMessage);
               trace.actions.push(`inference_failed:${task.taskId}:${result.status || 'UNKNOWN'}`);
               trace.errors.push({
-                code: result.error || 'scheduler.inference_failed',
+                code: failureCode,
                 taskId: task.taskId,
-                message: `Inference status ${result.status || 'UNKNOWN'}`,
+                message: failureMessage,
               });
             }
           } catch (error) {
             inferenceFailed = true;
             inferenceErrorForCycle = true;
             const code = error && typeof error.code === 'string' ? error.code : 'scheduler.inference_error';
+            const message = String(error && error.message || error).slice(0, 2048);
+            recordInferenceFailure(active, code, message);
             trace.actions.push(`inference_error:${task.taskId}:${code}`);
             trace.errors.push({
               code,
               taskId: task.taskId,
-              message: String(error && error.message || error).slice(0, 2048),
+              message,
             });
           }
         }
