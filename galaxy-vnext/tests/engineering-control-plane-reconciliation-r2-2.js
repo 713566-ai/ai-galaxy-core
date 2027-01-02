@@ -613,6 +613,28 @@ const reconciler = createControlPlaneReconciler({
   },
 });
 assert.deepEqual(reconciler.reconcile(), reconcileArchitecture(architecture, metadata));
+let bridgedReportDigest = null;
+const bridged = reconciler.reconcileIntoRoadmap({
+  ingestReconciliationProposals(report) {
+    bridgedReportDigest = report.reconciliationDigest;
+    return {
+      status: 'INGESTED_PROPOSAL_ONLY',
+      received: report.taskProposals.length,
+      inserted: report.taskProposals.length,
+      admissionState: 'NOT_ADMITTED',
+      executionState: 'NOT_EXECUTED',
+      lifecyclePromotion: false,
+    };
+  },
+});
+assert.equal(bridged.status, 'RECONCILED_AND_INGESTED_PROPOSAL_ONLY');
+assert.equal(bridgedReportDigest, bridged.report.reconciliationDigest);
+assert.equal(bridged.intake.status, 'INGESTED_PROPOSAL_ONLY');
+assert.equal(bridged.admissionState, 'NOT_ADMITTED');
+assert.equal(bridged.executionState, 'NOT_EXECUTED');
+assert.equal(bridged.lifecyclePromotion, false);
+assert.throws(() => reconciler.reconcileIntoRoadmap({}),
+  (error) => error.code === 'control_plane.roadmap_intake_unavailable');
 assert.equal(ingestCount, 1);
 
 assert.throws(() => createControlPlaneReconciler({}), /masterSpec\.ingest is required/);
