@@ -1,15 +1,37 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   getAuthorizationBoundaryMap,
   validateAuthorizationBoundaryMap,
   NON_AUTHORITATIVE,
 } = require('../agents/engineering/authorizationBoundaryMap');
 
+function assertSourceAnchors(entries) {
+  const repositoryRoot = path.resolve(__dirname, '..', '..');
+  for (const entry of entries) {
+    for (const source of entry.sourceRefs) {
+      const absolutePath = path.resolve(repositoryRoot, source.path);
+      const relativePath = path.relative(repositoryRoot, absolutePath);
+      assert.ok(relativePath && relativePath !== '..' &&
+        !relativePath.startsWith('..' + path.sep) && !path.isAbsolute(relativePath),
+      `source reference escapes repository root: ${source.path}`);
+      assert.ok(fs.existsSync(absolutePath), `source reference does not exist: ${source.path}`);
+      const sourceText = fs.readFileSync(absolutePath, 'utf8');
+      for (const symbol of source.symbols) {
+        assert.ok(sourceText.includes(symbol),
+          `missing source anchor ${symbol} in ${source.path}`);
+      }
+    }
+  }
+}
+
 function run() {
   const entries = getAuthorizationBoundaryMap();
   const validation = validateAuthorizationBoundaryMap(entries);
+  assertSourceAnchors(entries);
   assert.equal(validation.label, NON_AUTHORITATIVE);
   assert.equal(validation.authorityConclusion, 'NO_GOVERNANCE_AUTHORITY_ESTABLISHED');
   assert.equal(validation.enforcement, 'NONE_INVENTORY_ONLY');
@@ -61,6 +83,15 @@ function run() {
   const mutable = getAuthorizationBoundaryMap();
   mutable[0].component = 'tampered';
   assert.notEqual(getAuthorizationBoundaryMap()[0].component, 'tampered');
+  const missingAnchor = entries.map((entry, index) => index === 0
+    ? { ...entry, sourceRefs: entry.sourceRefs.map((source, sourceIndex) =>
+      sourceIndex === 0 ? { ...source, symbols: ['__missing_authorization_anchor__'] } : source) }
+    : entry);
+  assert.throws(() => assertSourceAnchors(missingAnchor), /missing source anchor/);
+  const escapingPath = entries.map((entry, index) => index === 0
+    ? { ...entry, sourceRefs: [{ path: '../../outside.js', symbols: ['run'] }] }
+    : entry);
+  assert.throws(() => assertSourceAnchors(escapingPath), /escapes repository root/);
 
   console.log('PASS non-authoritative authorization boundary inventory');
 }

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-B",
+  "title": "Explicit 18-domain to subsystem and feature traceability",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "branch": "codex/authorization-source-anchor-regressions-2027-01-02",
+  "testedCommit": "f9638df90f0538ed1559fa5b8b833c7768b76a25",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53289706372,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53289706372",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "sourceParser": "agents/engineering/masterSpecIngestor.js",
+    "coreDomainCount": 18,
+    "externalEconomyExtensionCount": 1,
+    "matching": "Exact domain ID to subsystem ID equality; no alias inference.",
+    "perDomainFeatureIdsAndCounts": true,
+    "reverseFeatureRegistryResolution": true,
+    "sourceProvenance": {
+      "globalMasterPlan": true,
+      "subsystemCatalog": true,
+      "lineNumbers": true,
+      "documentDigests": true
+    },
+    "canonicalDocumentsModified": false,
+    "lifecyclePromotion": false,
+    "taskAdmission": false,
+    "taskExecution": false
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "checks": [
+      "18 unique domain IDs",
+      "Exact Domain ID to Subsystem ID equality",
+      "Per-domain feature ID/count equality with canonical subsystem coverage",
+      "Every mapped feature ID resolves to a canonical feature record with the same subsystem ID",
+      "Global Master Plan and Subsystem Catalog source document, line and digest",
+      "Aggregate domain and core-subsystem feature mapping totals match"
+    ]
+  },
+  "limitations": [
+    "CI success verifies the regression assertions on the tested commit; it is not independent governance approval.",
+    "The opt-in external GitHub Actions API evidence verification step was skipped.",
+    "No lifecycle state was promoted and no task was admitted or executed."
+  ]
+}

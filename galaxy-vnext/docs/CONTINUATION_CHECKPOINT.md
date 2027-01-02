@@ -885,3 +885,48 @@ or `git push` was performed.
   reconcile domain names/IDs against subsystem and feature mappings. Do not
   infer aliases or create missing IDs.
 
+
+
+## 2027-01-02 continuation — R2.5-B traceability and authorization source anchors
+
+- The current Control Plane implementation parses the explicit domain register
+  from the canonical Global Master Plan table: eighteen core domains plus the
+  separate `GALAXY-ECON-EXT` extension. Duplicate IDs, malformed rows and
+  declared-count mismatches remain integrity findings.
+- Reconciliation maps each domain to its subsystem by exact ID equality only;
+  it does not infer aliases. Each domain record carries the exact mapped feature
+  IDs/count and source references to the Global Master Plan and Subsystem Catalog.
+- PR #13 extends the real-source regression to assert eighteen unique IDs,
+  exact domain/subsystem equality, per-domain feature ID/count equality,
+  reverse feature-registry links, document digests/line references and matching
+  aggregate totals. It also adds repository-root-bounded textual source-anchor
+  checks for all declared authorization-boundary references, with negative
+  tests for missing symbols and path traversal.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53289706372
+  on commit `f9638df90f0538ed1559fa5b8b833c7768b76a25`: SUCCESS. The integrated
+  regression, A1, Stage 5.0-C–F, R2.2, governance model, provider inventory,
+  authorization inventory and syntax-check steps passed. The opt-in external
+  GitHub Actions API evidence step was skipped and is not counted as verified.
+- PR #13 remains open and unmerged; the tests and report are on its branch until
+  the owner decides to integrate them. The inventory is textual source-anchor
+  validation, not AST/control-flow/runtime authorization proof or governance
+  approval.
+- Separate GAL-NET PR #12 adds bounded per-source-IP UDP ingress admission.
+  Its Domain 4 + Network workflow run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53288887788
+  completed SUCCESS. PR #12 also remains open and unmerged. UDP ingress
+  admission does not claim complete DDoS protection.
+- No canonical architecture, feature registry, subsystem catalog, governance
+  decision, protected GAL-NET manifest or protected evidence object was changed
+  by these two PRs. No lifecycle state was promoted and no task was admitted
+  or executed.
+
+### Next executable Control Plane work
+
+Continue with feature-to-contract traceability using the canonical subsystem
+specifications. Keep exact feature-level contract references separate from
+grouped references, contextual mentions, wrong-subsystem references and
+missing specifications. Do not create or rewrite canonical contracts; emit
+proposal-only gaps and verify every reference against the source document and
+digest. Do not promote lifecycle state or admit tasks.

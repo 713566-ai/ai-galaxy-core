@@ -739,6 +739,42 @@ assert.ok(realReport.domainCoverage.domains.every((item) => item.nameStatus === 
 assert.equal(realReport.domainCoverage.externalExtensions.length, 1);
 assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
 assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
+
+const realDomainIds = realReport.domainCoverage.domains.map((item) => item.domainId);
+assert.equal(new Set(realDomainIds).size, 18, 'all core domain IDs are unique');
+for (const domain of realReport.domainCoverage.domains) {
+  assert.equal(domain.subsystemId, domain.domainId,
+    `domain ${domain.domainId} must map to a subsystem by exact ID`);
+  const subsystem = realReport.featureSubsystemCoverage.find((item) =>
+    item.subsystemId === domain.domainId && item.role === 'CORE_DOMAIN_SUBSYSTEM');
+  assert.ok(subsystem, `missing exact core subsystem row for ${domain.domainId}`);
+  assert.deepEqual(domain.mappedFeatureIds, subsystem.mappedFeatureIds,
+    `domain ${domain.domainId} feature IDs must match the canonical subsystem coverage row`);
+  assert.equal(domain.mappedFeatureCount, subsystem.mappedFeatureCount);
+  assert.equal(domain.status, domain.mappedFeatureCount
+    ? 'MAPPED_BY_EXACT_ID' : 'DOMAIN_WITHOUT_FEATURE_MAPPING');
+  for (const featureId of domain.mappedFeatureIds) {
+    const feature = realReport.features.find((item) => item.featureId === featureId);
+    assert.ok(feature, `mapped feature ${featureId} must resolve to a canonical feature row`);
+    assert.ok(feature.subsystemIds.includes(domain.domainId),
+      `feature ${featureId} must reference exact subsystem ${domain.domainId}`);
+  }
+  assert.equal(domain.source.document, 'docs/GLOBAL_MASTER_PLAN.md');
+  assert.equal(domain.source.digest, realReport.sourceDocuments[domain.source.document]);
+  assert.ok(Number.isSafeInteger(domain.source.line) && domain.source.line > 0);
+  assert.equal(domain.subsystemSource.document, 'docs/SUBSYSTEM_CATALOG.md');
+  assert.equal(domain.subsystemSource.digest,
+    realReport.sourceDocuments[domain.subsystemSource.document]);
+  assert.ok(Number.isSafeInteger(domain.subsystemSource.line) && domain.subsystemSource.line > 0);
+}
+assert.equal(
+  realReport.domainCoverage.domains.reduce((total, item) => total + item.mappedFeatureCount, 0),
+  realReport.featureSubsystemCoverage
+    .filter((item) => item.role === 'CORE_DOMAIN_SUBSYSTEM')
+    .reduce((total, item) => total + item.mappedFeatureCount, 0),
+  'domain and core-subsystem feature mapping totals must reconcile exactly'
+);
+
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,
