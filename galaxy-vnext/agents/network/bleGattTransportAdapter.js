@@ -56,6 +56,7 @@ class BleGattTransportAdapter extends TransportAbstraction {
   async _initialize() {
     const capabilities = await this.plugin.capabilities();
     this.nativeCapabilities = capabilities && typeof capabilities === 'object' ? capabilities : {};
+    if (this.closed) return this.capabilities();
     const frameListener = await this.plugin.addListener('gattFrameReceived', this.onFrame);
     this.listenerHandles.push(frameListener);
     const disconnectListener = await this.plugin.addListener('gattPeerDisconnected', this.onDisconnect);
@@ -191,6 +192,7 @@ class BleGattTransportAdapter extends TransportAbstraction {
   }
 
   async receive(options = {}) {
+    await this.ready;
     if (this.queue.length) return this.queue.shift();
     if (this.closed) return null;
     const timeoutMs = Number.isInteger(options.timeoutMs)
