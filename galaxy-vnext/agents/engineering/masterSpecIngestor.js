@@ -598,6 +598,11 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
   const subsystemRows = firstTable(catalog);
   const specHeadings = headingIndex(specs);
   const specLines = specs.split(/\r?\n/);
+  const dncSectionHeading = specHeadings.find((item) =>
+    item.level === 3 && /^DNC-01\\b/.test(item.heading));
+  const dncSectionEndHeading = dncSectionHeading
+    ? specHeadings.find((item) => item.line > dncSectionHeading.line && item.level <= 3)
+    : null;
   const rawSubsystemIds = subsystemRows.map((row) => cleanCell(row.id)).filter(Boolean);
   const duplicateSubsystemIds = rawSubsystemIds.filter((id, index) =>
     rawSubsystemIds.indexOf(id) !== index);
@@ -831,8 +836,13 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
     for (const line of specificLines) {
       const section = specHeadings.filter((item) => item.level === 2 && item.line <= line)
         .sort((a, b) => b.line - a.line)[0];
-      const isDistributedContract = section && section.heading.includes('GAL-NET') &&
-        line >= (specLines.findIndex((item) => item.includes('### DNC-01')) + 1);
+      const subsection = specHeadings.filter((item) => item.level === 3 && item.line <= line)
+        .sort((a, b) => b.line - a.line)[0] || null;
+      const isWithinDncSection = Boolean(dncSectionHeading && subsection &&
+        subsection.line === dncSectionHeading.line &&
+        (!dncSectionEndHeading || line < dncSectionEndHeading.line));
+      const isDistributedContract = Boolean(section && section.heading.includes('GAL-NET') &&
+        isWithinDncSection);
       const mappedSubsystemIds = isDistributedContract
         ? subsystemIdsForFeature : subsystemIdsForFeature.filter((subsystemId) =>
           section && section.heading.startsWith(`\`${subsystemId}\``));
@@ -842,6 +852,8 @@ function parseCanonicalArchitecture(sourceText, sourceDocuments) {
         subsystemIds: mappedSubsystemIds,
         document: specsPath, line, contractLines: [], heading: section.heading,
         sectionLine: section.line,
+        subsectionHeading: subsection ? subsection.heading : null,
+        subsectionLine: subsection ? subsection.line : null,
         contractKind: isDistributedContract ? 'explicit cross-subsystem DNC-01 requirement rows'
           : 'feature-specific normative requirement rows',
         digest: sourceDocuments[specsPath],

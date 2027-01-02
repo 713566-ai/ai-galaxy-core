@@ -677,6 +677,53 @@ assert.ok(realReport.summary.subsystemSectionCandidateFeatureCount > 0,
 assert.ok(realReport.features.filter((item) => item.subsystemSectionCandidates.length > 0)
   .every((item) => item.subsystemSectionCandidates.every((candidate) =>
     candidate.candidateClass === 'SUBSYSTEM_SECTION_ONLY_NOT_FEATURE_CONTRACT')));
+
+const specificationLines = fs.readFileSync(
+  path.resolve(__dirname, '..', 'docs', 'SUBSYSTEM_SPECIFICATIONS.md'), 'utf8',
+).split(/\r?\n/);
+for (const feature of realReport.features.filter((item) =>
+  item.mappingStatus === 'EXACT_FEATURE_CONTRACT')) {
+  assert.equal(feature.specificationSources.length, 1,
+    `exact feature ${feature.featureId} must have one unambiguous contract source`);
+  const reference = feature.specificationSources[0];
+  assert.equal(reference.document, 'docs/SUBSYSTEM_SPECIFICATIONS.md');
+  assert.equal(reference.digest, realReport.sourceDocuments[reference.document]);
+  assert.ok(Number.isSafeInteger(reference.line) && reference.line > 0);
+  assert.ok(Number.isSafeInteger(reference.sectionLine) && reference.sectionLine > 0);
+  assert.ok(reference.contractLines.includes(reference.line));
+  assert.ok(reference.contractLines.length > 0);
+  assert.ok(reference.subsystemIds.length > 0);
+  assert.ok(reference.subsystemIds.every((id) => feature.subsystemIds.includes(id)));
+  assert.ok(specificationLines[reference.sectionLine - 1].includes(reference.heading));
+  if (reference.subsectionHeading) {
+    assert.ok(Number.isSafeInteger(reference.subsectionLine) && reference.subsectionLine > 0);
+    assert.ok(specificationLines[reference.subsectionLine - 1].includes(reference.subsectionHeading));
+  }
+  for (const lineNumber of reference.contractLines) {
+    const sourceLine = specificationLines[lineNumber - 1] || '';
+    assert.ok(sourceLine.trim().startsWith(`| \`${feature.featureId}\` |`),
+      `feature ${feature.featureId} contract line ${lineNumber} must be its exact table row`);
+  }
+}
+for (const id of ['F-NODE-001', 'F-NODE-002', 'F-NODE-003', 'F-NODE-004', 'F-NODE-005']) {
+  const feature = realReport.features.find((item) => item.featureId === id);
+  assert.ok(feature, `missing distributed-node feature ${id}`);
+  assert.equal(feature.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+  assert.ok(feature.specificationSources[0].subsectionHeading.startsWith('DNC-01'));
+  assert.equal(feature.specificationSources[0].contractKind,
+    'explicit cross-subsystem DNC-01 requirement rows');
+  assert.deepEqual(feature.specificationSources[0].subsystemIds, feature.subsystemIds);
+}
+for (const id of ['F-NET-001', 'F-NET-002', 'F-NET-003', 'F-NET-004']) {
+  const feature = realReport.features.find((item) => item.featureId === id);
+  assert.ok(feature, `missing Galaxy Network feature ${id}`);
+  assert.equal(feature.mappingStatus, 'EXACT_FEATURE_CONTRACT');
+  assert.ok(!feature.specificationSources[0].subsectionHeading.startsWith('DNC-01'),
+    `${id} NET-specific contract must not be misclassified as DNC-01`);
+  assert.equal(feature.specificationSources[0].contractKind,
+    'feature-specific normative requirement rows');
+}
+
 assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.deepEqual(realReport.canonicalIntegrity.missingFeatureIds, ['F-EXT-METRIC-001']);
