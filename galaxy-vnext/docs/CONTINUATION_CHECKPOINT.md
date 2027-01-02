@@ -915,3 +915,27 @@ or `git push` was performed.
   keep F-NET-001..004 and all other unresolved feature rows as visible
   proposal-only gaps until canonical feature-level contracts exist. Do not
   fabricate contract rows or infer closure from subsystem-level prose.
+
+
+## DEV-008 R2.5-D — Complete feature contract reference classification provenance
+
+- Reconciliation now retains exact feature-contract rows, grouped references,
+  contextual mentions and wrong-subsystem exact rows for every feature, together
+  with the canonical Subsystem Specifications digest.
+- Line arrays are normalized to unique, sorted, positive safe integers.
+  Regression tests assert disjoint classes, exact feature-ID presence on every
+  source line, source digest equality and consistency between mapped contract
+  rows and wrong-subsystem rows.
+- A CI failure exposed a classifier bug: for multiple exact rows grouped under
+  one DNC contract, the ingestor compared a candidate line only to the group's
+  first line. Later rows were falsely classified as wrong-subsystem. The
+  comparison now checks all `contractLines` in each reference.
+- GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53291541522
+  on commit `59c1b4c1105dee8d6024dd4ca40af7ed22b5181c`: SUCCESS. Integrated
+  suite, A1, Stage 5.0-C–F, R2.2, governance model, provider inventory,
+  authorization inventory and syntax-check steps passed. The opt-in public API
+  evidence step was skipped.
+- PR #14 remains open and unmerged. This work preserves unresolved contract
+  classes; it does not create canonical contracts, promote lifecycle states or
+  admit/execute tasks.

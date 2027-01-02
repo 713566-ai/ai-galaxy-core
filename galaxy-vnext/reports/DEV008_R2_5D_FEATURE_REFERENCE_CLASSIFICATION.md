@@ -1,6 +1,10 @@
 # DEV-008 R2.5-D — Preserve all feature contract reference classifications
 
-**Status:** implementation and regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions run `53291541522`, conclusion `success`, tested commit `59c1b4c1105dee8d6024dd4ca40af7ed22b5181c`.
+
+The first regression run exposed a duplicate-line classification defect: grouped exact contract rows were compared only against each reference's first line, causing later rows in the same contract group to be falsely marked wrong-subsystem. The ingestor now compares against every `contractLines` entry.
 
 ControlPlaneReconciler now preserves the four source-derived feature reference
 classes from MasterSpec ingestion: exact feature-contract rows, grouped
