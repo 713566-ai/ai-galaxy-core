@@ -563,6 +563,8 @@ async function createEngineeringRuntime(options = {}) {
         modelId: runpodEnv.RUNPOD_MODEL_ID,
         fetch: options.runpodFetch,
         timeoutMs: options.runpodTimeoutMs || 60000,
+        pollIntervalMs: options.runpodPollIntervalMs === undefined ? 1000 : options.runpodPollIntervalMs,
+        cancelTimeoutMs: options.runpodCancelTimeoutMs === undefined ? 3000 : options.runpodCancelTimeoutMs,
       }), 50);
     }
     const registeredRouterProviders = new Set(
