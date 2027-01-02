@@ -483,12 +483,17 @@ or `git push` was performed.
   generated Capacitor sync and a dedicated Android CI workflow. The package
   lock was generated and committed by the scoped CI lock step
   (`1854f653848da2053490607eee7d787d2afbd0e8`).
-- Android GitHub Actions run
-  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53319804909
-  on commit `17718082b382319a5784ae2d962317c3c413277a`: SUCCESS, including
+- The radio diagnostics shell includes BLE scan, GATT server start/stop,
+  discovered-peer connect/disconnect, manual address connect, capability
+  reporting and a bounded event log; it deliberately exposes no plaintext
+  frame-send control.
+- Latest Android GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53320224649
+  on commit `cae121ec970a668e1a09446f7d6537a88dd73e7d`: SUCCESS, including
   `npm ci`, Vite build, `npx cap sync android`, and Gradle
-  `assembleDebug`. A debug APK artifact was uploaded (4,145,206 bytes,
-  SHA-256 `14d90d8401578928c22867add49fcd736fdb953f41e02452637e810bb31ca160`).
+  `assembleDebug`. Debug APK artifact #18474738117 was uploaded
+  (4,145,370 bytes, SHA-256
+  `08d36bc28c0b305b2b2753e1d4e6199e0ff8cd8c737a0fe005d1ba1c8c8dc41d`).
 - The APK is a radio diagnostics shell, not a full Galaxy release. No physical
   scan, GATT connection or BLE interoperability test is claimed. Native
   Android NodeIdentity/SecureChannel binding is not implemented, so
