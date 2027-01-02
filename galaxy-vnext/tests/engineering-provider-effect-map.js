@@ -16,7 +16,7 @@ function run() {
   assert.equal(validation.scope, 'SELECTED_PROVIDER_ROUTING_AND_ADAPTER_PATHS');
   assert.equal(validation.completeness,
     'COMPLETE_ONLY_FOR_DECLARED_ENTRIES_NOT_ALL_REPOSITORY_ADAPTERS');
-  assert.equal(validation.entryCount, 6);
+  assert.equal(validation.entryCount, 12);
 
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const ollama = byId.get('ollama-local-provider');
@@ -52,6 +52,33 @@ function run() {
   const routed = byId.get('routed-opencode-agent-adapter');
   assert.equal(routed.credentials.accountBinding, 'OPTIONAL_ACCOUNT_REFERENCE');
   assert.ok(routed.unknowns.length > 0);
+
+  const accounts = byId.get('opencode-account-manager');
+  assert.equal(accounts.filesystem.servicePasswordFileMode, '0600');
+  assert.equal(accounts.credentials.galaxyRegistryStoresProviderSecretMaterial, false);
+  assert.equal(accounts.credentials.localHealthCheckUsesBasicAuthorization, true);
+
+  const localService = byId.get('managed-local-service');
+  assert.equal(localService.network.externalInternetByAdapter,
+    'CONFIGURATION_DEPENDENT; NOT RESTRICTED TO LOOPBACK HERE');
+  assert.equal(localService.process.foreignHealthyProcessSignalled, false);
+
+  const resultStore = byId.get('inference-result-store');
+  assert.equal(resultStore.filesystem.storage, 'PLAINTEXT_JSON_WITH_CHECKSUM');
+  assert.equal(resultStore.credentials.encryptionAtRest, 'NOT_OBSERVED');
+  assert.equal(resultStore.data.sensitiveResponseResiduePossible, true);
+
+  const generator = byId.get('provider-adapter-generator');
+  assert.equal(generator.data.activationStatusOnGeneration, 'NOT_ACTIVATED');
+  assert.equal(generator.filesystem.fileMode, '0600');
+
+  const lifecycle = byId.get('provider-adapter-lifecycle');
+  assert.equal(lifecycle.process.nodePermissionFlags, true);
+  assert.equal(lifecycle.data.activationRequiresExactSourceDigest, true);
+
+  const executionEvidence = byId.get('provider-execution-evidence');
+  assert.equal(executionEvidence.credentials.signatureCryptographyImplementedHere, false);
+  assert.equal(executionEvidence.credentials.proofVerifierSuppliedByCaller, true);
 
   assert.throws(() => validateProviderEffectMap(entries.slice(0, -1)), /complete bounded inventory/);
   const substituted = entries.map((entry, index) => index === 0
