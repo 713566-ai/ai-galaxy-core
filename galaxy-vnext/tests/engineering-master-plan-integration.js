@@ -338,7 +338,7 @@ async function main() {
     [featureGap.evidence[0].digest]);
   const nextGapBody = {
     ...featureGapBody,
-    id: 'feature-contract:F-CORE-001:rev2',
+    id: 'feature-contract:F-CORE-001',
     reason: 'The feature contract remains unmapped after the latest source reconciliation.',
   };
   const nextGap = {
@@ -378,15 +378,22 @@ async function main() {
     total: 2,
     latestInReport: 1,
     supersededOrAbsentFromLatestReport: 1,
+    supersededByNewGapRevision: 1,
+    absentFromLatestReportUnresolved: 0,
     staleSourceSnapshot: 0,
     admitted: 0,
     executed: 0,
     lifecyclePromoted: 0,
   });
-  assert.equal(inboxAfterNextReport.find((item) =>
-    item.sourceGapId === proposalCore.sourceGapId).latestInReport, false);
-  assert.equal(inboxAfterNextReport.find((item) =>
-    item.sourceGapId === nextProposalCore.sourceGapId).latestInReport, true);
+  const supersededProposal = inboxAfterNextReport.find((item) =>
+    item.proposalDigest === proposalOnly.proposalDigest);
+  const currentRevision = inboxAfterNextReport.find((item) =>
+    item.proposalDigest === nextProposal.proposalDigest);
+  assert.equal(supersededProposal.latestInReport, false);
+  assert.equal(supersededProposal.reconciliationStatus, 'SUPERSEDED_BY_NEW_GAP_REVISION');
+  assert.equal(supersededProposal.supersededByProposalDigest, nextProposal.proposalDigest);
+  assert.equal(currentRevision.latestInReport, true);
+  assert.equal(currentRevision.reconciliationStatus, 'CURRENT_IN_LATEST_REPORT');
   assert.throws(() => engine.ingestReconciliationProposals({
     ...report, taskProposals: [{ ...proposalOnly, lifecyclePromotion: true }],
   }), /digest mismatch/);
