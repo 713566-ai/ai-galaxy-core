@@ -1,0 +1,173 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {
+  analyzeBallotScenario,
+  analyzeBftQuorumIntersection,
+  analyzeTurnover,
+  NON_AUTHORITATIVE,
+} = require('../agents/engineering/governanceModelLab');
+
+function seats(count, options = {}) {
+  return Array.from({ length: count }, (_, index) => ({
+    seatId: `seat-${index + 1}`,
+    state: 'ACTIVE',
+    vote: index < (options.yes || 0) ? 'YES' : 'NO',
+    domainId: `domain-${index + 1}`,
+    independenceEvidence: 'VERIFIED',
+    controllerId: `controller-${index + 1}`,
+  }));
+}
+
+function run() {
+  assert.equal(NON_AUTHORITATIVE, 'NON-AUTHORITATIVE');
+
+  const fixed = seats(8, { yes: 6 });
+  fixed[6].state = 'RECUSED';
+  fixed[7].state = 'SUSPENDED';
+  fixed[6].vote = null;
+  fixed[7].vote = null;
+  const fixedResult = analyzeBallotScenario({
+    policy: {
+      lane: 'synthetic-mixed',
+      fixedDenominator: 8,
+      quorum: 6,
+      yesThreshold: 6,
+      yesDomainFloor: 4,
+      reviewerCount: 2,
+      reviewerDomainFloor: 2,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: fixed,
+    reviewers: [
+      { reviewerId: 'reviewer-a', seatId: 'seat-7' },
+      { reviewerId: 'reviewer-b', seatId: 'seat-8' },
+    ],
+  });
+  assert.equal(fixedResult.label, NON_AUTHORITATIVE);
+  assert.equal(fixedResult.counts.fixedDenominator, 8);
+  assert.equal(fixedResult.counts.suspendedOrRecusedSlots, 2);
+  assert.equal(fixedResult.checks.fixedDenominatorPreserved, true);
+  assert.equal(fixedResult.checks.quorumReached, false);
+  assert.equal(fixedResult.result, 'DEFER_OR_BLOCK',
+    'recusal/suspension must not shrink the fixed denominator or quorum');
+
+  const unknown = seats(4, { yes: 4 });
+  unknown[2].domainId = null;
+  unknown[2].independenceEvidence = 'UNKNOWN';
+  unknown[3].domainId = null;
+  unknown[3].independenceEvidence = 'UNKNOWN';
+  const unknownResult = analyzeBallotScenario({
+    policy: {
+      lane: 'synthetic-lane',
+      fixedDenominator: 4,
+      quorum: 4,
+      yesThreshold: 4,
+      yesDomainFloor: 3,
+      reviewerCount: 0,
+      reviewerDomainFloor: 0,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: unknown,
+    reviewers: [],
+  });
+  assert.equal(unknownResult.counts.yesIndependentDomains, 3,
+    'unknown domains must collapse into one correlated domain');
+  assert.equal(unknownResult.checks.affirmativeDomainFloorReached, true);
+  assert.deepEqual(unknownResult.diagnostics.unknownDomainSeats, ['seat-3', 'seat-4']);
+
+  const laneLate = analyzeBallotScenario({
+    policy: {
+      lane: 'agenda-selected',
+      fixedDenominator: 1,
+      quorum: 1,
+      yesThreshold: 1,
+      yesDomainFloor: 1,
+      reviewerCount: 0,
+      reviewerDomainFloor: 0,
+    },
+    laneSelection: { lockedBeforeAgenda: false },
+    seats: seats(1, { yes: 1 }),
+    reviewers: [],
+  });
+  assert.equal(laneLate.checks.lanePrecommitted, false);
+  assert.equal(laneLate.result, 'DEFER_OR_BLOCK');
+
+  const reviewerOverlap = analyzeBallotScenario({
+    policy: {
+      lane: 'synthetic',
+      fixedDenominator: 3,
+      quorum: 3,
+      yesThreshold: 2,
+      yesDomainFloor: 2,
+      reviewerCount: 1,
+      reviewerDomainFloor: 1,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: seats(3, { yes: 2 }),
+    reviewers: [{ reviewerId: 'reviewer-a', seatId: 'seat-1' }],
+  });
+  assert.equal(reviewerOverlap.checks.reviewersIndependent, false);
+  assert.equal(reviewerOverlap.diagnostics.reviewerOverlap, true);
+
+  const cap = analyzeBallotScenario({
+    policy: {
+      lane: 'synthetic',
+      fixedDenominator: 3,
+      quorum: 3,
+      yesThreshold: 2,
+      yesDomainFloor: 2,
+      reviewerCount: 0,
+      reviewerDomainFloor: 0,
+      maxYesPerController: 1,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: [
+      { ...seats(1, { yes: 1 })[0], controllerId: 'shared-controller' },
+      { ...seats(1, { yes: 1 })[0], seatId: 'seat-2', domainId: 'domain-2', controllerId: 'shared-controller' },
+      { ...seats(1, { yes: 0 })[0], seatId: 'seat-3', domainId: 'domain-3' },
+    ],
+    reviewers: [],
+  });
+  assert.equal(cap.checks.controllerCapRespected, false);
+
+  const bft = analyzeBftQuorumIntersection({
+    replicaCount: 7,
+    quorumSize: 5,
+    certificates: [
+      ['r1', 'r2', 'r3', 'r4', 'r5'],
+      ['r3', 'r4', 'r5', 'r6', 'r7'],
+    ],
+  });
+  assert.equal(bft.label, NON_AUTHORITATIVE);
+  assert.equal(bft.theoreticalMinimumIntersection, 3);
+  assert.equal(bft.intersections[0].overlap, 3);
+  assert.equal(bft.protocolSafetyConclusion, 'NOT_EVALUATED_PROTOCOL_REQUIRED');
+
+  const turnover = analyzeTurnover({
+    initialSeats: ['original-1', 'original-2', 'original-3', 'original-4'],
+    maxReplacementFractionPerEpoch: 0.25,
+    epochs: [
+      { replacements: [{ from: 'original-1', to: 'replacement-1' }] },
+      { replacements: [{ from: 'original-2', to: 'replacement-2' }] },
+      { replacements: [{ from: 'original-3', to: 'replacement-3' }] },
+      { replacements: [{ from: 'original-4', to: 'replacement-4' }] },
+    ],
+  });
+  assert.equal(turnover.epochs.every((epoch) => epoch.capPassed), true);
+  assert.equal(turnover.allOriginalSeatsReplaced, true);
+  assert.equal(turnover.antiCaptureGuarantee, 'NONE',
+    'per-epoch cap must not be misrepresented as permanent anti-capture');
+
+  assert.throws(() => analyzeBftQuorumIntersection({ replicaCount: 7, quorumSize: 8 }),
+    /invalid/);
+  assert.throws(() => analyzeTurnover({
+    initialSeats: ['seat-a'], maxReplacementFractionPerEpoch: 0.5,
+    epochs: [{ replacements: [{ from: 'seat-a', to: 'seat-b' }, { from: 'seat-a', to: 'seat-c' }] }],
+  }), /unique/);
+
+  console.log('PASS non-authoritative governance model lab');
+}
+
+if (require.main === module) run();
+module.exports = { run };
