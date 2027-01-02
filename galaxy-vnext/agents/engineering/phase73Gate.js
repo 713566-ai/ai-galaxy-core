@@ -92,6 +92,14 @@ function evaluatePhase73Gate(options = {}) {
     }
     const references = record && Array.isArray(record.references) ? record.references : [];
     if (!references.length) errors.push('at least one evidence reference is required');
+    const expectedPaths = EXPECTED_EVIDENCE[criterionId] || [];
+    const suppliedPaths = new Set(references.map((reference) =>
+      reference && typeof reference.path === 'string' ? reference.path : null).filter(Boolean));
+    for (const expectedPath of expectedPaths) {
+      if (!suppliedPaths.has(expectedPath)) {
+        errors.push(`required criterion evidence is missing: ${expectedPath}`);
+      }
+    }
     if (typeof root !== 'string' || !path.isAbsolute(root)) {
       errors.push('canonical repository root is unavailable');
     } else if (typeof verifier !== 'function') {
@@ -217,4 +225,4 @@ function validateReference(root, reference, verifier, criterionId, record) {
   return { ok: true };
 }
 
-module.exports = { REQUIRED_CRITERIA, evaluatePhase73Gate };
+module.exports = { REQUIRED_CRITERIA, EXPECTED_EVIDENCE, evaluatePhase73Gate };

@@ -14,21 +14,22 @@ function digest(bytes) {
 
 function completeEvidence() {
   const evidence = {};
+  const { EXPECTED_EVIDENCE } = require('../agents/engineering/phase73Gate');
   for (const criterionId of REQUIRED_CRITERIA) {
-    const relative = path.join('evidence', `${criterionId}.txt`);
-    const file = path.join(root, relative);
-    const bytes = Buffer.from(`reviewed evidence for ${criterionId}\n`);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, bytes);
-    evidence[criterionId] = {
-      status: 'satisfied',
-      references: [{
+    const references = [];
+    for (const relative of EXPECTED_EVIDENCE[criterionId]) {
+      const file = path.join(root, relative);
+      const bytes = Buffer.from(`reviewed evidence for ${criterionId}: ${relative}\n`);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, bytes);
+      references.push({
         path: relative,
         kind: criterionId === 'independent_gate_review' ? 'signed_review' : 'verification',
         sha256: digest(bytes),
         signature: `fixture:${criterionId}`,
-      }],
-    };
+      });
+    }
+    evidence[criterionId] = { status: 'satisfied', references };
   }
   evidence.independent_gate_review.implementerId = 'implementation-owner';
   evidence.independent_gate_review.reviewerId = 'independent-reviewer';
@@ -77,6 +78,32 @@ try {
   assert.equal(pass.acceptanceStatus, 'accepted');
   assert.equal(pass.autonomousExecutionAuthorized, false, 'gate acceptance is not execution authorization');
   assert.match(pass.decisionId, /^[a-f0-9]{64}$/);
+
+  const substituted = { ...evidence,
+    kernel_journal_and_event_integrity: {
+      ...evidence.kernel_journal_and_event_integrity,
+      references: [{
+        path: 'evidence/substituted-kernel-proof.txt',
+        kind: 'verification',
+        sha256: digest(Buffer.from('substituted evidence\\n')),
+        signature: 'fixture:kernel_journal_and_event_integrity',
+      }],
+    },
+  };
+  fs.writeFileSync(path.join(root, 'evidence/substituted-kernel-proof.txt'),
+    'substituted evidence\\n');
+  const substitutedResult = evaluatePhase73Gate({
+    repositoryRoot: root,
+    evidence: substituted,
+    verifyEvidence: verifier,
+    implementationStatus: 'complete',
+    verificationStatus: 'independently_verified',
+  });
+  assert.equal(substitutedResult.decision, 'NO_GO',
+    'arbitrary verifier-approved files cannot replace criterion-specific evidence');
+  assert.ok(substitutedResult.blockers.some((item) =>
+    item.criterionId === 'kernel_journal_and_event_integrity' &&
+    item.reasons.some((reason) => reason.includes('required criterion evidence is missing'))));
 
   const incomplete = { ...evidence };
   delete incomplete.coordinated_backup_and_restore_consistency;
