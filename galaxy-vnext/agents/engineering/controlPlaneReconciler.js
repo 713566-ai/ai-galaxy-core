@@ -780,6 +780,62 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     ));
   }
 
+  const dependencySourceReconciliation = dependencyRecords.map((dependency) => {
+    const workstream = workstreamRecords.find((item) =>
+      item.subsystemId === dependency.subsystemId) || null;
+    const graphDeclared = dependency.graphDeclared.slice().sort();
+    const catalogDeclared = dependency.catalogDeclared.slice().sort();
+    const roadmapDeclared = workstream
+      ? workstream.resolvedSubsystemDependencies.slice().sort() : [];
+    const graphOnlyRoadmap = graphDeclared.filter((id) => !roadmapDeclared.includes(id));
+    const roadmapOnlyGraph = roadmapDeclared.filter((id) => !graphDeclared.includes(id));
+    const catalogOnlyRoadmap = catalogDeclared.filter((id) => !roadmapDeclared.includes(id));
+    const roadmapOnlyCatalog = roadmapDeclared.filter((id) => !catalogDeclared.includes(id));
+    const unresolvedAnchor = Boolean(workstream &&
+      (workstream.unresolvedText || workstream.unknownIdentifierTokens.length ||
+       !workstream.dependencyAnchor));
+    const status = !workstream ? 'MISSING_WORKSTREAM'
+      : unresolvedAnchor ? 'UNRESOLVED_ROADMAP_ANCHOR'
+        : graphOnlyRoadmap.length || roadmapOnlyGraph.length ||
+          catalogOnlyRoadmap.length || roadmapOnlyCatalog.length
+          ? 'SOURCE_MISMATCH' : 'MATCHED';
+    return {
+      subsystemId: dependency.subsystemId,
+      status,
+      typedGraphDependencies: graphDeclared,
+      catalogDependencies: catalogDeclared,
+      roadmapDependencies: roadmapDeclared,
+      graphOnlyRoadmap,
+      roadmapOnlyGraph,
+      catalogOnlyRoadmap,
+      roadmapOnlyCatalog,
+      unresolvedAnchor,
+      typedGraphSource: dependency.source,
+      catalogSource: dependency.catalogSource,
+      roadmapSource: workstream ? workstream.source : null,
+    };
+  }).sort((a, b) => a.subsystemId.localeCompare(b.subsystemId));
+  for (const item of dependencySourceReconciliation) {
+    if (item.graphOnlyRoadmap.length || item.roadmapOnlyGraph.length) {
+      gaps.push(gap(
+        `roadmap-typed-graph-mismatch:${item.subsystemId}`,
+        'ROADMAP_TYPED_GRAPH_MISMATCH',
+        item.subsystemId,
+        'Roadmap-derived subsystem dependencies differ from the typed canonical Dependency Graph.',
+        [item.typedGraphSource, item.roadmapSource].filter(Boolean),
+      ));
+    }
+    if (item.catalogOnlyRoadmap.length || item.roadmapOnlyCatalog.length) {
+      gaps.push(gap(
+        `roadmap-catalog-mismatch:${item.subsystemId}`,
+        'ROADMAP_CATALOG_MISMATCH',
+        item.subsystemId,
+        'Roadmap-derived subsystem dependencies differ from catalog-derived dependency declarations.',
+        [item.catalogSource, item.roadmapSource].filter(Boolean),
+      ));
+    }
+  }
+
   const milestoneIds = milestoneRecords.map((item) => item.milestoneId);
   const duplicateMilestoneIds = milestoneIds.filter((id, index) => milestoneIds.indexOf(id) !== index);
   for (const id of Array.from(new Set(duplicateMilestoneIds)).sort()) {
@@ -865,6 +921,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       catalogOnly: catalogDeclared.filter((id) => !graphDeclared.includes(id)),
       unresolvedCatalogDeclarations: clone(subsystem.unresolvedCatalogDependencies || []),
       source: sourceRef(evidence.document ? evidence : subsystem.sourceRef),
+      catalogSource: sourceRef(subsystem.sourceRef),
     };
     dependencyRecords.push(record);
     if (!record.graphEntryPresent) {
@@ -943,6 +1000,11 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     roadmapDependencyCycleCount: roadmapDependencyCycles.length,
     roadmapDependencyAnchorUnresolvedCount: workstreamRecords.filter((item) =>
       item.unresolvedText || item.unknownIdentifierTokens.length || !item.dependencyAnchor).length,
+    roadmapDependencySourceReconciliationCount: dependencySourceReconciliation.length,
+    roadmapTypedGraphMismatchCount: dependencySourceReconciliation.filter((item) =>
+      item.graphOnlyRoadmap.length || item.roadmapOnlyGraph.length).length,
+    roadmapCatalogMismatchCount: dependencySourceReconciliation.filter((item) =>
+      item.catalogOnlyRoadmap.length || item.roadmapOnlyCatalog.length).length,
     subsystemCount: dependencyRecords.length,
     dependencyGraphEntryCount: dependencyRecords.filter((item) => item.graphEntryPresent).length,
     dependencyMismatchCount: dependencyRecords.filter((item) =>
@@ -964,6 +1026,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       workstreams: workstreamRecords,
       dependencyEdges: roadmapDependencyEdges,
       dependencyCycles: roadmapDependencyCycles,
+      dependencySourceReconciliation,
     },
     evidenceArtifactScan: clone(evidenceScan),
     evidenceMigrationPlan: clone(evidenceMigrationPlan),
