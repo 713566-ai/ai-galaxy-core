@@ -1038,6 +1038,38 @@ assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.equal(realReport.summary.subsystemOwnerMissingCount, 0,
   'all canonical subsystems declare a primary state owner');
+
+for (const reconciliation of realReport.roadmap.dependencySourceReconciliation) {
+  assert.ok(['MATCHED', 'SOURCE_MISMATCH', 'UNRESOLVED_ROADMAP_ANCHOR', 'MISSING_WORKSTREAM']
+    .includes(reconciliation.status));
+  assert.ok(Array.isArray(reconciliation.typedGraphDependencies));
+  assert.ok(Array.isArray(reconciliation.catalogDependencies));
+  assert.ok(Array.isArray(reconciliation.roadmapDependencies));
+  assert.ok(Array.isArray(reconciliation.roadmapResolvedSubsystemDependencies));
+  assert.deepEqual(reconciliation.roadmapDependencies,
+    reconciliation.roadmapResolvedSubsystemDependencies);
+  assert.ok(Array.isArray(reconciliation.catalogPositiveDeclarations));
+  assert.ok(Array.isArray(reconciliation.catalogNegativeDeclarations));
+  assert.ok(Array.isArray(reconciliation.unresolvedCatalogDeclarations));
+  assert.ok(Array.isArray(reconciliation.graphSourceRefs));
+  assert.equal(reconciliation.catalogDependencySource.document, 'docs/SUBSYSTEM_CATALOG.md');
+  assert.equal(reconciliation.catalogDependencySource.digest,
+    realReport.sourceDocuments['docs/SUBSYSTEM_CATALOG.md']);
+  if (reconciliation.roadmapSource) {
+    assert.equal(reconciliation.roadmapSource.document, 'docs/DEVELOPMENT_ROADMAP.md');
+    assert.equal(reconciliation.roadmapSource.digest,
+      realReport.sourceDocuments['docs/DEVELOPMENT_ROADMAP.md']);
+    assert.ok(Number.isSafeInteger(reconciliation.roadmapSource.line) &&
+      reconciliation.roadmapSource.line > 0);
+    assert.equal(typeof reconciliation.roadmapDependencyAnchor, 'string');
+    assert.ok(Array.isArray(reconciliation.roadmapUnknownIdentifierTokens));
+    assert.ok(reconciliation.roadmapUnresolvedText === null ||
+      typeof reconciliation.roadmapUnresolvedText === 'string');
+  } else {
+    assert.equal(reconciliation.status, 'MISSING_WORKSTREAM');
+    assert.equal(reconciliation.roadmapDependencyAnchor, null);
+  }
+}
 assert.equal(realReport.summary.networkIdentityAuthorityStatus,
   'GAL_NET_AUTHORITY_AND_SHARED_INFRA_CUSTODY_DISTINCT',
   'GAL-NET identity authority remains separate from SHARED-INFRA key custody');
