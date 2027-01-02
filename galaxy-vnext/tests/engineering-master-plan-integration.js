@@ -345,6 +345,16 @@ async function main() {
   };
   assert.throws(() => engine.ingestReconciliationProposals(mutatedProposalReport),
     /proposal-only contract/);
+  const duplicateReportBody = {
+    ...reportBody,
+    taskProposals: [proposalOnly, proposalOnly],
+  };
+  const duplicateReport = {
+    ...duplicateReportBody,
+    reconciliationDigest: sha256(stableStringify(duplicateReportBody)),
+  };
+  assert.throws(() => engine.ingestReconciliationProposals(duplicateReport),
+    (error) => error.code === 'roadmap.reconciliation_proposal_duplicate');
   assert.equal(ledger.list().length, 1,
     'proposal intake must not admit a task into the execution ledger');
   assert.equal(executionCalls, 0,
