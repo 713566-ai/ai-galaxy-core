@@ -224,6 +224,39 @@ async function main() {
     assert.equal(retriedCycle.after.activeTaskIds.includes('failed-inference-task'), false);
     await failedRecoveryScheduler.stop();
 
+    const mismatchScheduler = createAutonomousProviderScheduler({
+      providerRouter: gatewayRouter,
+      inferenceGateway: {
+        async submitInference() {
+          return {
+            status: 'SUCCEEDED',
+            providerId: 'scheduler-gateway',
+            modelId: 'scheduler-model',
+            responseRef: 'mismatch-response-ref',
+            responseHash: 'b'.repeat(64),
+          };
+        },
+      },
+      controller: {
+        listReadyTasks() {
+          return [{ taskId: 'scheduler-mismatch-task', title: 'Do not advance another task' }];
+        },
+        async step(expectedTaskId) {
+          assert.equal(expectedTaskId, 'scheduler-mismatch-task');
+          return { status: 'TASK_SELECTION_MISMATCH', actualTaskId: 'higher-priority-other-task' };
+        },
+      },
+      checkpointManager,
+      statePath: path.join(root, 'mismatch-scheduler.json'),
+      intervalMs: 0,
+    });
+    const mismatchCycle = await mismatchScheduler.start();
+    assert.equal(mismatchCycle.tasksProcessed[0].state, 'controller_task_mismatch');
+    assert.equal(mismatchCycle.errors[0].code, 'scheduler.controller_task_selection_mismatch');
+    assert.equal(mismatchCycle.after.activeTaskIds.includes('scheduler-mismatch-task'), true);
+    assert.equal(mismatchCycle.after.completedTaskIds.includes('scheduler-mismatch-task'), false);
+    await mismatchScheduler.stop();
+
     const trace = {
       traceKind: 'autonomous-provider-scheduler',
       cycles: status.cycles.map((cycle) => ({
