@@ -885,3 +885,23 @@ or `git push` was performed.
   reconcile domain names/IDs against subsystem and feature mappings. Do not
   infer aliases or create missing IDs.
 
+
+
+## 2027-01-02 — Phase 7.3-R gate and backup compatibility hardening
+
+- Phase 7.3-R gate now requires every criterion's declared evidence paths;
+  arbitrary verifier-approved files cannot substitute for the criterion-specific
+  evidence set. The required path registry and its nested arrays are immutable.
+- Verification: GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53301741710
+  completed successfully on `78eeb0d4486b45aee8b41ab163b2a75107a6179d`.
+- Backup restore treats manifests without an ingress point-in-time consistency
+  decision as unproven and requires explicit replay-reconciliation permission.
+  The permission reports reconciliation as required; it does not claim replay
+  has been performed.
+- Verification for the backup change: GitHub Actions run
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300905393
+  completed successfully on `a4f11dc253bdbe5a1bfe9f3fb35df30ea9823189`.
+- Remaining: make multi-file restore failure recovery transactional, qualify
+  the external OS-level DEV-009 runner, and preserve `osLevelSandbox=false`
+  until adversarial filesystem/network/credential/process/teardown tests pass.
