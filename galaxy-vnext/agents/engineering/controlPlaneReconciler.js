@@ -1724,8 +1724,13 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       for (const id of interaction.endpointSubsystemIds) exactSubsystemIds.add(id);
     }
     const subsystemIdsForGap = Array.from(exactSubsystemIds).sort();
-    const milestoneIdsForGap = Array.from(exactMilestoneIds).sort();
     const linkedWorkstreams = workstreamRecords.filter((record) =>
+      subsystemIdsForGap.includes(record.subsystemId));
+    const milestoneIdsForGap = Array.from(new Set([
+      ...exactMilestoneIds,
+      ...linkedWorkstreams.flatMap((record) => record.resolvedMilestoneDependencies),
+    ])).sort();
+    const linkedDependencyContracts = dependencyRecords.filter((record) =>
       subsystemIdsForGap.includes(record.subsystemId));
     const linkedSubsystemEdges = roadmapDependencyEdges.filter((edge) =>
       subsystemIdsForGap.includes(edge.from) || subsystemIdsForGap.includes(edge.to));
@@ -1733,6 +1738,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       milestoneIdsForGap.includes(edge.from) || milestoneIdsForGap.includes(edge.to));
     const sourceRefs = [
       ...linkedWorkstreams.map((record) => record.source),
+      ...linkedDependencyContracts.flatMap((record) => [record.source, record.catalogSource]),
       ...linkedSubsystemEdges.map((edge) => edge.source),
       ...linkedMilestoneEdges.map((edge) => edge.source),
     ].filter(Boolean);
@@ -1749,6 +1755,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       status,
       subsystemIds: subsystemIdsForGap,
       milestoneIds: milestoneIdsForGap,
+      dependencyContracts: linkedDependencyContracts,
       workstreams: linkedWorkstreams.map((record) => ({
         subsystemId: record.subsystemId,
         source: record.source,
