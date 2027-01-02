@@ -627,6 +627,9 @@ async function run() {
 
       const reopened = new SandboxStore(storePath);
       assert.equal(reopened.get(proposal.id).id, proposal.id);
+      const detachedProposal = reopened.get(proposal.id);
+      detachedProposal.goal = 'mutated outside the store';
+      assert.equal(reopened.get(proposal.id).goal, proposal.goal);
       assert.equal(reopened.stats().integrityStatus, 'verified');
 
       const legacyPath = path.join(dir, 'sandbox-hardening', 'legacy-v1.json');
