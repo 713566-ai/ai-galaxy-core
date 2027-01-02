@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {
   createMasterSpecIngestor,
+  CANONICAL_FILES,
   REQUIRED_CANONICAL_FILES,
   CAPABILITY_LIFECYCLE,
   EXPECTED_SUBSYSTEM_IDS,
@@ -24,6 +25,31 @@ async function main() {
   const ingestor = createMasterSpecIngestor(root);
   const spec = ingestor.ingest();
   const architecture = spec.canonicalArchitecture;
+
+  const malformedInteractionRoot = path.join(temp, 'malformed-interaction');
+  fs.mkdirSync(path.join(malformedInteractionRoot, 'docs'), { recursive: true });
+  for (const relative of CANONICAL_FILES) {
+    fs.copyFileSync(path.join(root, relative), path.join(malformedInteractionRoot, relative));
+  }
+  const malformedInteractionPath = path.join(malformedInteractionRoot,
+    'docs/INTERACTION_AND_INTEGRATION_MAP.md');
+  let malformedInteractionText = fs.readFileSync(malformedInteractionPath, 'utf8');
+  const missingEndpointRow = '| Agent, factory, API, external integration | Versioned command proposal with actor, policy context, idempotency key and schema | SimulationKernel | Kernel authenticates/authorizes and alone mutates canonical WorldState. |';
+  assert.ok(malformedInteractionText.includes(missingEndpointRow),
+    'canonical interaction fixture row must be present before mutation');
+  malformedInteractionText = malformedInteractionText.replace(missingEndpointRow,
+    '|  | Versioned command proposal with actor, policy context, idempotency key and schema | SimulationKernel | Kernel authenticates/authorizes and alone mutates canonical WorldState. |');
+  malformedInteractionText = malformedInteractionText.replace(
+    '\\n## Required external-economic event chain',
+    '\\n| malformed | row with | too few cells |\\n\\n## Required external-economic event chain');
+  fs.writeFileSync(malformedInteractionPath, malformedInteractionText);
+  const malformedInteractionSpec = createMasterSpecIngestor(malformedInteractionRoot).ingest();
+  assert.ok(malformedInteractionSpec.findings.some((finding) =>
+    finding.id.startsWith('interaction.endpoint_missing.line-')),
+  'a valid-width row missing producer/consumer must fail closed');
+  assert.ok(malformedInteractionSpec.findings.some((finding) =>
+    finding.id.startsWith('interaction.malformed_row.line-')),
+  'a malformed-width interaction row must fail closed');
 
   assert.equal(spec.masterPlanVersion, '1.2.0');
   assert.equal(architecture.subsystemSpecificationVersion, '1.2.0');
