@@ -567,11 +567,28 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     typeof importMetadata.canonicalImportIntegrity === 'object' &&
     !Array.isArray(importMetadata.canonicalImportIntegrity)
     ? importMetadata.canonicalImportIntegrity : null;
+  const unresolvedHistorical = Array.isArray(importMetadata.unresolvedHistorical)
+    ? importMetadata.unresolvedHistorical : [];
+  const lifecycleDefinitions = Array.isArray(importMetadata.lifecycle)
+    ? importMetadata.lifecycle : [];
   const integrityArrayCount = (key) => Array.isArray(canonicalIntegrity[key])
     ? canonicalIntegrity[key].length : 0;
   const featureRecords = [];
   const dependencyRecords = [];
   const gaps = [];
+  for (const item of unresolvedHistorical) {
+    const source = sourceRef(item && item.sourceRef);
+    const line = item && Number.isInteger(item.line) ? item.line : source && source.line;
+    gaps.push(gap(
+      `historical-specification-unresolved:${line || 'unknown'}`,
+      'HISTORICAL_SPECIFICATION_UNRESOLVED',
+      line ? `HISTORICAL_SPECIFICATION_RECONCILIATION.md:line-${line}`
+        : 'HISTORICAL_SPECIFICATION_RECONCILIATION.md',
+      item && typeof item.text === 'string' ? item.text
+        : 'Historical specification reconciliation contains an unresolved item.',
+      [source].filter(Boolean),
+    ));
+  }
   const evidenceScan = importMetadata.evidenceArtifactScan || {
     status: 'NOT_CONFIGURED', artifactsScanned: 0, bytesScanned: 0, skipped: [], candidates: [],
   };
@@ -1457,6 +1474,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       Array.isArray(canonicalImportIntegrity.requiredDocuments)
       ? canonicalImportIntegrity.requiredDocuments.length : 0,
     canonicalSourceDigestCount: Object.keys(sourceDocuments).length,
+    unresolvedHistoricalItemCount: unresolvedHistorical.length,
+    lifecycleDefinitionCount: lifecycleDefinitions.length,
     coreSubsystemsWithoutFeatureMapping: featureSubsystemCoverage.filter((item) =>
       item.role === 'CORE_DOMAIN_SUBSYSTEM' && !item.mappedFeatureCount).length,
     exactFeatureContractCount: featureContractCoverage.exactFeatureContractIds.length,
@@ -1545,6 +1564,11 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     summary,
     canonicalIntegrity: clone(canonicalIntegrity),
     canonicalImportIntegrity: clone(canonicalImportIntegrity),
+    historicalReconciliation: {
+      unresolvedCount: unresolvedHistorical.length,
+      unresolvedItems: clone(unresolvedHistorical),
+    },
+    lifecycleDefinitions: clone(lifecycleDefinitions),
     features: featureRecords,
     featureContractCoverage,
     featureSubsystemCoverage,
