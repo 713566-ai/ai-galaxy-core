@@ -13,6 +13,9 @@ function run() {
   assert.equal(validation.label, NON_AUTHORITATIVE);
   assert.equal(validation.authorityConclusion, 'NO_AUTHORITY_CREATED_OR_TESTED');
   assert.equal(validation.enforcement, 'NONE_INVENTORY_ONLY');
+  assert.equal(validation.scope, 'SELECTED_PROVIDER_ROUTING_AND_ADAPTER_PATHS');
+  assert.equal(validation.completeness,
+    'COMPLETE_ONLY_FOR_DECLARED_ENTRIES_NOT_ALL_REPOSITORY_ADAPTERS');
   assert.equal(validation.entryCount, 6);
 
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
