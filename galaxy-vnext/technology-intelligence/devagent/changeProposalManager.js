@@ -64,6 +64,8 @@ function buildChangeProposal(task, options = {}, maxHistory = 30) {
     sourceReferences: {
       knowledgeId: task.knowledgeId,
       evaluationId: task.evaluationId,
+      detailedEvaluationId: task.detailedEvaluationId,
+      evaluationInputFingerprint: task.evaluationInputFingerprint,
       integrationProposalId: task.integrationProposalId,
       provenance: task.provenance,
     },
