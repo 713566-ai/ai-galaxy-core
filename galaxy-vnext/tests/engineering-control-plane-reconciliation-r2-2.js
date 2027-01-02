@@ -148,7 +148,7 @@ const architecture = {
     {
       subsystemId: 'UNKNOWN-SUBSYSTEM',
       objective: 'Unknown workstream',
-      dependencyAnchor: 'UNKNOWN',
+      dependencyAnchor: 'UNKNOWN-ID',
       statusText: 'UNRESOLVED',
       sourceRef: { document: 'docs/DEVELOPMENT_ROADMAP.md', line: 23, digest: 'd'.repeat(64) },
     },
@@ -195,13 +195,14 @@ assert.equal(first.summary.roadmapDependencyCycleCount, 1);
 assert.equal(first.summary.roadmapDependencyAnchorUnresolvedCount, 1);
 assert.equal(first.roadmap.dependencyCycles.length, 1);
 assert.ok(first.gaps.some((item) => item.kind === 'ROADMAP_DEPENDENCY_CYCLE'));
+assert.ok(first.gaps.some((item) => item.kind === 'ROADMAP_DEPENDENCY_ANCHOR_UNKNOWN_IDENTIFIERS'));
 assert.ok(first.gaps.some((item) =>
   item.kind === 'ROADMAP_MILESTONE_ACCEPTANCE_RECONCILIATION' &&
   item.subjectId === 'DEV-009'));
 assert.ok(first.gaps.some((item) =>
   item.kind === 'ROADMAP_WORKSTREAM_UNKNOWN_SUBSYSTEM'));
 assert.ok(first.gaps.some((item) =>
-  item.kind === 'ROADMAP_WORKSTREAM_MISSING' && item.subjectId === 'GAL-NET'));
+  item.kind === 'ROADMAP_WORKSTREAM_MISSING' && item.subjectId === 'SHARED-INFRA'));
 assert.equal(first.summary.dependencyMismatchCount, 1);
 assert.ok(first.gaps.some((item) => item.id === 'feature-contract:F-CORE-001'));
 assert.ok(first.gaps.some((item) => item.id === 'feature-evidence:F-CORE-001'));
