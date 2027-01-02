@@ -167,7 +167,8 @@ class DevAgentStore {
 
   getTask(taskId) {
     this._ensureLoaded();
-    return this._tasks.get(String(taskId || '')) || null;
+    const task = this._tasks.get(String(taskId || ''));
+    return task ? clone(task) : null;
   }
 
   setTask(task) {
@@ -187,12 +188,13 @@ class DevAgentStore {
     const limit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
       ? Math.min(this.maxTasks, Math.floor(Number(options.limit)))
       : list.length;
-    return list.slice(0, limit);
+    return list.slice(0, limit).map(clone);
   }
 
   getProposal(proposalId) {
     this._ensureLoaded();
-    return this._proposals.get(String(proposalId || '')) || null;
+    const proposal = this._proposals.get(String(proposalId || ''));
+    return proposal ? clone(proposal) : null;
   }
 
   setProposal(proposal) {
@@ -212,7 +214,7 @@ class DevAgentStore {
     const limit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0
       ? Math.min(this.maxProposals, Math.floor(Number(options.limit)))
       : list.length;
-    return list.slice(0, limit);
+    return list.slice(0, limit).map(clone);
   }
 
   save() {
