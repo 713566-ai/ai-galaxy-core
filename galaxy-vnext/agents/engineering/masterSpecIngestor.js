@@ -318,7 +318,7 @@ function parseDependencyGraph(markdown, knownSubsystemIds, sourceRef) {
         : lines.findIndex((line, index) => index > item.index && /^##\s+/.test(line)),
     }));
   if (!sections.some((item) => item.heading === 'Whole-ecosystem dependency graph')) {
-    return { edges: [], entries: [], findings: [{
+    return { edges: [], relationships: [], entries: [], findings: [{
       id: 'dependency.graph_section_missing',
       severity: 'blocking_for_dependency_integrity',
       status: 'unresolved',
