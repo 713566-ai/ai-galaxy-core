@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const HISTORY_LIMIT = 512;
 const ERROR_CLASSES = Object.freeze([
   'quota_exhausted', 'rate_limited', 'timeout', 'unavailable',
-  'auth_expired', 'invalid_request', 'response_too_large', 'provider_error',
+  'auth_expired', 'invalid_request', 'response_too_large', 'provider_error', 'uncertain_submission',
 ]);
 const COOLDOWN_MS = Object.freeze({
   quota_exhausted: 15 * 60 * 1000,
@@ -23,6 +23,7 @@ const COOLDOWN_MS = Object.freeze({
 function classifyProviderError(error) {
   if (!error) return 'provider_error';
   const code = String(error.code || '');
+  if (code.includes('uncertain_submission')) return 'uncertain_submission';
   const status = Number(error.status);
   if (code.includes('quota') || status === 402) return 'quota_exhausted';
   if (code.includes('rate_limit') || status === 429) return 'rate_limited';
@@ -501,6 +502,18 @@ function createProviderRouter(options = {}) {
           errorDetails: error && typeof error.message === 'string'
             ? JSON.stringify({ message: error.message, details: error.details || null }) : errorClass,
         });
+        if (error && error.code === 'provider.uncertain_submission') {
+          throw Object.assign(new Error(error.message || 'Provider submission outcome is uncertain'), {
+            code: 'provider.uncertain_submission',
+            details: {
+              ...(error.details || {}),
+              taskId: typeof task.taskId === 'string' ? task.taskId : null,
+              attemptId,
+              providerId: candidate.providerId,
+              modelId: candidate.modelId,
+            },
+          });
+        }
       } finally {
         if (timer) clearTimeout(timer);
       }
