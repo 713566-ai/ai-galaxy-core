@@ -219,6 +219,28 @@ function run() {
     reviewers: [],
   }), /bounded to 12/);
 
+  const sharedControllerDomain = analyzeBallotScenario({
+    policy: {
+      lane: 'synthetic',
+      fixedDenominator: 3,
+      quorum: 3,
+      yesThreshold: 2,
+      yesDomainFloor: 2,
+      reviewerCount: 0,
+      reviewerDomainFloor: 0,
+    },
+    laneSelection: { lockedBeforeAgenda: true },
+    seats: [
+      { ...seats(1, { yes: 1 })[0], controllerId: 'same-controller' },
+      { ...seats(1, { yes: 1 })[0], seatId: 'seat-2', domainId: 'domain-2', controllerId: 'same-controller' },
+      { ...seats(1, { yes: 0 })[0], seatId: 'seat-3', domainId: 'domain-3' },
+    ],
+    reviewers: [],
+  });
+  assert.equal(sharedControllerDomain.counts.yesIndependentDomains, 1,
+    'seats sharing a controller cannot inflate independent-domain count');
+  assert.equal(sharedControllerDomain.checks.affirmativeDomainFloorReached, false);
+
   const bft = analyzeBftQuorumIntersection({
     replicaCount: 7,
     quorumSize: 5,
