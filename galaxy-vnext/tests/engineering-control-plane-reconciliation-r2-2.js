@@ -1,7 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts } =
+const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts,
+  validateEvidenceCandidate, migrateEvidenceCandidates } =
   require('../agents/engineering/controlPlaneReconciler');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -171,6 +172,12 @@ const evidenceRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'galaxy-evidence-scan
 try {
   fs.mkdirSync(path.join(evidenceRoot, 'nested'));
   fs.writeFileSync(path.join(evidenceRoot, 'nested', 'explicit.json'), JSON.stringify({
+    schema: 'ai-galaxy.feature-evidence.v1',
+    sourceData: ['tests/phase1-kernel.js'],
+    workflowRunId: 12345,
+    workflowRun: 'https://github.com/example/repo/actions/runs/12345',
+    headCommit: 'f'.repeat(40),
+    workflow: { conclusion: 'success' },
     evidence: {
       canonicalFeatureIds: ['F-CORE-001'],
       status: 'VERIFIED',
@@ -203,6 +210,25 @@ try {
     item.key === 'status' && item.value === 'VERIFIED'));
   assert.ok(knownCandidate.declaredStatusSignals.some((item) =>
     item.key === 'passed' && item.value === true));
+  const validated = validateEvidenceCandidate(knownCandidate, evidenceRoot);
+  assert.equal(validated.migrationStatus,
+    'CANDIDATE_INTEGRITY_AND_RUN_PROVENANCE_VALID_REVIEW_REQUIRED');
+  assert.equal(validated.independentAcceptance, undefined);
+  assert.equal(validated.lifecyclePromotion, false);
+  const migrationPlan = migrateEvidenceCandidates(scan.candidates, evidenceRoot);
+  assert.equal(migrationPlan.status, 'PROPOSAL_ONLY_MIGRATION_PLAN');
+  assert.equal(migrationPlan.recordCount, 2);
+  assert.equal(migrationPlan.acceptedCount, 0);
+  assert.ok(migrationPlan.records.every((item) => item.independentAcceptance === 'NOT_ESTABLISHED' &&
+    item.lifecyclePromotion === false));
+  const unsafe = validateEvidenceCandidate({
+    ...knownCandidate,
+    artifactPath: 'evidence/../outside.json',
+  }, evidenceRoot);
+  assert.equal(unsafe.migrationStatus, 'REJECTED_UNSAFE_PATH');
+  fs.writeFileSync(path.join(evidenceRoot, 'nested', 'explicit.json'), '{"tampered":true}');
+  assert.equal(validateEvidenceCandidate(knownCandidate, evidenceRoot).migrationStatus,
+    'REJECTED_DIGEST_MISMATCH');
   assert.equal(scan.candidates.find((item) => item.featureId === 'F-UNKNOWN-999')
     .classification, 'UNKNOWN_FEATURE_REFERENCE');
   assert.ok(!scan.candidates.some((item) => item.artifactPath.endsWith('free-text-only.json')));
