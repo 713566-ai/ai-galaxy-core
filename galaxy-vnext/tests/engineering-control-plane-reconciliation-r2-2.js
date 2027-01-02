@@ -92,6 +92,18 @@ const architecture = {
       unresolvedCatalogDependencies: [],
     },
   ],
+  domainRegister: [
+    { id: 'GAL-CORE', domainName: 'Galaxy Core', normativeArchitecture: 'Kernel', sourceRef: { document: 'docs/GLOBAL_MASTER_PLAN.md', line: 40, digest: 'f'.repeat(64) } },
+    { id: 'GAL-NET', domainName: 'Galaxy Network', normativeArchitecture: 'Network', sourceRef: { document: 'docs/GLOBAL_MASTER_PLAN.md', line: 41, digest: 'f'.repeat(64) } },
+    { id: 'SHARED-INFRA', domainName: 'Shared Infrastructure', normativeArchitecture: 'Infrastructure', sourceRef: { document: 'docs/GLOBAL_MASTER_PLAN.md', line: 42, digest: 'f'.repeat(64) } },
+  ],
+  externalExtensions: [],
+  domainRegisterIntegrity: {
+    declaredDomainCount: 18,
+    duplicateDomainIds: [],
+    malformedRowCount: 0,
+    sourceRef: { document: 'docs/GLOBAL_MASTER_PLAN.md', digest: 'f'.repeat(64) },
+  },
   roadmapProgramMilestones: [
     {
       id: 'DEV-008',
@@ -209,8 +221,14 @@ assert.equal(first.summary.unmappedFeatureCount, 0);
 assert.equal(first.summary.coreDomainSubsystemCount, 3);
 assert.equal(first.summary.expectedDomainCount, 18);
 assert.equal(first.summary.externalEconomySubsystemCount, 0);
-assert.equal(first.summary.domainCoverageStatus, 'DOMAIN_COUNT_MISMATCH');
+assert.equal(first.summary.domainCoverageStatus, 'DOMAIN_REGISTER_COUNT_OR_ID_MISMATCH');
 assert.equal(first.summary.coreSubsystemsWithoutFeatureMapping, 1);
+assert.equal(first.summary.domainRegisterCount, 3);
+assert.equal(first.summary.domainIdsWithoutSubsystemCount, 0);
+assert.equal(first.summary.subsystemsWithoutDomainCount, 0);
+assert.equal(first.domainCoverage.domains.length, 3);
+assert.equal(first.domainCoverage.domains.find((item) =>
+  item.domainId === 'GAL-CORE').status, 'MAPPED_BY_EXACT_ID');
 assert.ok(first.gaps.some((item) => item.kind === 'GLOBAL_MASTER_PLAN_DOMAIN_COUNT_MISMATCH'));
 assert.ok(first.gaps.some((item) =>
   item.kind === 'SUBSYSTEM_WITHOUT_FEATURE_MAPPING' && item.subjectId === 'SHARED-INFRA'));
@@ -315,10 +333,16 @@ assert.equal(realReport.summary.featureCount, 73,
   'real canonical registry rows are ingested rather than copied from a fixture');
 assert.equal(realReport.summary.coreDomainSubsystemCount, 18,
   'all eighteen Global Master Plan core domain subsystem slots remain represented');
+assert.equal(realReport.summary.domainRegisterCount, 18,
+  'the explicit Global Master Plan domain register contains eighteen core rows');
 assert.equal(realReport.summary.expectedDomainCount, 18);
 assert.equal(realReport.summary.externalEconomySubsystemCount, 1,
   'external economy remains a separate extension outside the eighteen core domains');
 assert.equal(realReport.domainCoverage.expectedDomainCount, 18);
+assert.equal(realReport.domainCoverage.domains.length, 18);
+assert.equal(realReport.domainCoverage.externalExtensions.length, 1);
+assert.equal(realReport.domainCoverage.domainIdsWithoutSubsystem.length, 0);
+assert.equal(realReport.domainCoverage.subsystemsWithoutDomain.length, 0);
 assert.ok(realReport.summary.subsystemCount >= 18,
   'real canonical subsystem catalog is reconciled');
 assert.ok(realReport.summary.roadmapMilestoneCount > 0,
