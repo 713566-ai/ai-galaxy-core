@@ -33,11 +33,14 @@ function createAutonomousProviderScheduler(options = {}) {
   const nowMs = typeof options.now === 'function' ? options.now : Date.now;
 
   function recordInferenceFailure(active, code, message) {
-    active.inferenceFailureCount = (active.inferenceFailureCount || 0) + 1;
+    const priorFailures = Number.isSafeInteger(active.inferenceFailureCount) && active.inferenceFailureCount > 0
+      ? active.inferenceFailureCount : 0;
+    active.inferenceFailureCount = Math.min(priorFailures + 1, 31);
     const exponent = Math.min(active.inferenceFailureCount - 1, 30);
     const delayMs = Math.min(inferenceRetryMaxMs, inferenceRetryBaseMs * (2 ** exponent));
     active.nextInferenceAt = new Date(nowMs() + delayMs).toISOString();
     active.lastInferenceError = { code, message: String(message || '').slice(0, 2048) };
+    active.updatedAt = new Date().toISOString();
   }
   const target = path.resolve(statePath);
   let timer = null;
