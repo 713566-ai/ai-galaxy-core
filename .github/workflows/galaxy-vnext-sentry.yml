@@ -1,0 +1,30 @@
+name: Galaxy VNext Sentry instrumentation
+
+on:
+  push:
+    branches:
+      - codex/sentry-node-observability-2027-01-02
+  pull_request:
+    branches:
+      - main
+      - work/galnet-ble-gatt-transport-2027-01-02
+
+jobs:
+  sentry-instrumentation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: galaxy-vnext
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: galaxy-vnext/package.json
+      - name: Install VNext dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify Sentry configuration and privacy defaults
+        run: npm run test:sentry-instrumentation
+      - name: Verify API regression behavior
+        run: node tests/engineering-api.js
