@@ -640,3 +640,24 @@ or `git push` was performed.
   digests, then use an externally accepted evidence receipt. Candidate
   validation is not evidence acceptance and does not advance lifecycle.
 
+
+## DEV-008 R2.3-C — Source-reference content validation
+
+- Evidence migration now validates each `sourceData` entry as an exact safe
+  relative path beneath the configured repository root, rejects traversal and
+  symlinks, recomputes source content SHA-256 and compares it with an explicit
+  `sourceDigests` entry.
+- Descriptive source strings and missing digests remain unresolved; the
+  migration plan records their gaps instead of treating a source mention as
+  proof. This remains proposal-only.
+- GitHub Actions:
+  https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272038562
+  commit `252114ea639a65cd9fa64626f0c1ea7674762df7`, conclusion SUCCESS.
+  Integrated suite 121/121; A1 5/5 scripts; Stage 5.0-C 16/16;
+  5.0-D 20/20; 5.0-E 21/21; 5.0-F 33/33; control-plane step passed.
+- Updated evidence: `evidence/technology-intelligence/dev008-r2-3b-evidence-validation-migration.json`.
+- Remaining: independently authenticate the GitHub Actions run claims and
+  verify them against the exact repository commit before any evidence
+  acceptance. No independent acceptance receipt exists and no lifecycle
+  promotion is permitted.
+
