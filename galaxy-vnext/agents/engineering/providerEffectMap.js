@@ -180,18 +180,26 @@ function validateProviderEffectMap(entries = INVENTORY) {
   if (!Array.isArray(entries) || entries.length !== INVENTORY.length) {
     throw new TypeError('provider effect map must contain the complete bounded inventory');
   }
+  const expectedIds = new Set(INVENTORY.map((entry) => entry.id));
   const ids = new Set();
   for (const entry of entries) {
     if (!entry || typeof entry.id !== 'string' || ids.has(entry.id) ||
-        typeof entry.component !== 'string' || !entry.network || !entry.process ||
+        !expectedIds.has(entry.id) || typeof entry.component !== 'string' ||
+        typeof entry.operation !== 'string' || !entry.network || !entry.process ||
         !entry.filesystem || !entry.credentials || !entry.data ||
         !Array.isArray(entry.sourceRefs) || !entry.sourceRefs.length ||
+        entry.sourceRefs.some((source) => !source || typeof source.path !== 'string' ||
+          !Array.isArray(source.symbols) || !source.symbols.length) ||
         !Array.isArray(entry.unknowns) || !entry.unknowns.length ||
         !(typeof entry.publication === 'boolean' ||
           (typeof entry.publication === 'string' && entry.publication.length <= 128))) {
-      throw new TypeError('provider effect map entry is incomplete or duplicated');
+      throw new TypeError('provider effect map entry is incomplete, unknown, or duplicated');
     }
     ids.add(entry.id);
+  }
+  if (ids.size !== expectedIds.size ||
+      Array.from(expectedIds).some((id) => !ids.has(id))) {
+    throw new TypeError('provider effect map does not match the declared inventory');
   }
   return {
     label: LABEL,
