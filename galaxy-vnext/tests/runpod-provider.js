@@ -96,6 +96,21 @@ async function main() {
   );
   assert.equal(timeoutCancelConfirmed, true, 'timed-out RunPod jobs must receive a backend cancellation request');
 
+  let transientStatusReads = 0;
+  const transientStatusProvider = createRunPodProvider({
+    endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm', pollIntervalMs: 50,
+    fetch: async (url) => {
+      if (url.endsWith('/run')) return response({ id: 'transient-job', status: 'IN_QUEUE' });
+      transientStatusReads += 1;
+      if (transientStatusReads === 1) return response({ error: 'temporary gateway failure' }, 503);
+      return response({ id: 'transient-job', status: 'COMPLETED', output: { response: 'recovered after transient read failure' } });
+    },
+  });
+  const transientStatusResult = await transientStatusProvider.execute({ id: 'm' }, 'prompt');
+  assert.equal(transientStatusResult.content, 'recovered after transient read failure');
+  assert.equal(transientStatusReads, 2,
+    'transient status failures retry the same job rather than resubmitting inference');
+
   const mismatchedStatusProvider = createRunPodProvider({
     endpointId: 'endpoint_123', apiKey: 'secret', modelId: 'm', pollIntervalMs: 50,
     fetch: async (url) => url.endsWith('/run')
