@@ -188,7 +188,66 @@ function resolveJsonPointer(document, pointer) {
   }, document);
 }
 
-function validateEvidenceCandidate(candidate, evidenceRoot) {
+function validateSourceReferences(sourceData, sourceDigests, repositoryRoot) {
+  if (!Array.isArray(sourceData) || !sourceData.length) {
+    return { status: 'MISSING_SOURCE_DATA', records: [] };
+  }
+  if (typeof repositoryRoot !== 'string' || !path.isAbsolute(repositoryRoot) ||
+      !fs.existsSync(repositoryRoot)) {
+    return { status: 'REPOSITORY_ROOT_UNAVAILABLE', records: [] };
+  }
+  const root = fs.realpathSync(repositoryRoot);
+  const records = sourceData.map((entry) => {
+    if (typeof entry !== 'string' || !entry.trim()) {
+      return { reference: entry, status: 'INVALID_SOURCE_REFERENCE' };
+    }
+    const reference = entry.trim();
+    if (/\\s/.test(reference) || reference.includes('://') ||
+        path.isAbsolute(reference) || reference.includes('\\\\')) {
+      return { reference, status: 'DESCRIPTIVE_OR_UNSAFE_REFERENCE' };
+    }
+    const segments = reference.split('/');
+    if (segments.some((part) => !part || part === '.' || part === '..')) {
+      return { reference, status: 'UNSAFE_SOURCE_PATH' };
+    }
+    const filename = path.resolve(root, ...segments);
+    const relative = path.relative(root, filename);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      return { reference, status: 'SOURCE_PATH_ESCAPES_REPOSITORY' };
+    }
+    try {
+      const stat = fs.lstatSync(filename);
+      if (!stat.isFile() || stat.isSymbolicLink()) {
+        return { reference, status: 'SOURCE_NOT_REGULAR_FILE' };
+      }
+      const real = fs.realpathSync(filename);
+      const realRelative = path.relative(root, real);
+      if (realRelative.startsWith('..') || path.isAbsolute(realRelative)) {
+        return { reference, status: 'SOURCE_PATH_ESCAPES_REPOSITORY' };
+      }
+      const digest = sha256(fs.readFileSync(filename));
+      const expected = sourceDigests && typeof sourceDigests === 'object'
+        ? sourceDigests[reference] : null;
+      if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/i.test(expected)) {
+        return { reference, status: 'SOURCE_DIGEST_MISSING', actualDigest: digest };
+      }
+      if (expected.toLowerCase() !== digest) {
+        return { reference, status: 'SOURCE_DIGEST_MISMATCH', expectedDigest: expected, actualDigest: digest };
+      }
+      return { reference, status: 'SOURCE_DIGEST_VERIFIED', actualDigest: digest };
+    } catch (_) {
+      return { reference, status: 'SOURCE_NOT_FOUND' };
+    }
+  });
+  const statuses = new Set(records.map((item) => item.status));
+  return {
+    status: statuses.size === 1 && statuses.has('SOURCE_DIGEST_VERIFIED')
+      ? 'VERIFIED' : 'INCOMPLETE_OR_REJECTED',
+    records,
+  };
+}
+
+function validateEvidenceCandidate(candidate, evidenceRoot, repositoryRoot) {
   const problems = [];
   const missing = [];
   if (!candidate || typeof candidate !== 'object' ||
@@ -283,6 +342,8 @@ function validateEvidenceCandidate(candidate, evidenceRoot) {
   if (!Array.isArray(document.sourceData) || !document.sourceData.length) {
     missing.push('source_data_provenance');
   }
+  const sourceReferences = validateSourceReferences(document.sourceData, document.sourceDigests, repositoryRoot);
+  if (sourceReferences.status !== 'VERIFIED') missing.push('source_reference_paths_and_digests');
   const evidencePayloadPresent = Object.prototype.hasOwnProperty.call(document, 'evidence') ||
     Object.prototype.hasOwnProperty.call(document, 'assertions') ||
     Object.prototype.hasOwnProperty.call(document, 'passed');
@@ -330,6 +391,7 @@ function validateEvidenceCandidate(candidate, evidenceRoot) {
     workflowRunUrl: workflowUrl,
     headCommit,
     workflowConclusion: conclusion,
+    sourceReferences,
     problems,
     missing,
     independentAcceptance: 'NOT_ESTABLISHED',
@@ -337,10 +399,10 @@ function validateEvidenceCandidate(candidate, evidenceRoot) {
   };
 }
 
-function migrateEvidenceCandidates(candidates, evidenceRoot) {
+function migrateEvidenceCandidates(candidates, evidenceRoot, repositoryRoot) {
   const records = (Array.isArray(candidates) ? candidates : [])
     .map((candidate) => {
-      const validation = validateEvidenceCandidate(candidate, evidenceRoot);
+      const validation = validateEvidenceCandidate(candidate, evidenceRoot, repositoryRoot);
       const migrationBody = {
         featureId: validation.featureId,
         artifactPath: validation.artifactPath || null,
@@ -348,6 +410,7 @@ function migrateEvidenceCandidates(candidates, evidenceRoot) {
         migrationStatus: validation.migrationStatus,
         validationProblems: validation.problems,
         missingProvenance: validation.missing,
+        sourceReferences: validation.sourceReferences || null,
       };
       return {
         migrationId: sha256(stable(migrationBody)),
@@ -380,7 +443,8 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     status: 'NOT_CONFIGURED', artifactsScanned: 0, bytesScanned: 0, skipped: [], candidates: [],
   };
   const evidenceMigrationPlan = importMetadata.evidenceMigrationPlan ||
-    migrateEvidenceCandidates(evidenceScan.candidates || [], importMetadata.evidenceRoot || null);
+    migrateEvidenceCandidates(evidenceScan.candidates || [], importMetadata.evidenceRoot || null,
+      importMetadata.repositoryRoot || null);
   const evidenceByFeature = new Map();
   for (const candidate of evidenceScan.candidates || []) {
     if (!evidenceByFeature.has(candidate.featureId)) evidenceByFeature.set(candidate.featureId, []);
@@ -609,4 +673,4 @@ function createControlPlaneReconciler({ masterSpec, evidenceRoot, evidenceScanLi
   });
 }
 
-module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts, validateEvidenceCandidate, migrateEvidenceCandidates };
+module.exports = { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts, validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences };
