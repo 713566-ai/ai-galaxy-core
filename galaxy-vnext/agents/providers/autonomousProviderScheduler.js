@@ -249,7 +249,7 @@ function createAutonomousProviderScheduler(options = {}) {
             });
           }
         }
-        if (controller && typeof controller.step === 'function') {
+        if (controller && typeof controller.step === 'function' && !inferenceFailed) {
           const step = await controller.step();
           if (step && step.status === 'COMPLETED') {
             if (!state.completedTaskIds.includes(task.taskId)) state.completedTaskIds.push(task.taskId);
