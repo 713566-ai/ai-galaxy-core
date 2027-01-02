@@ -4,33 +4,33 @@ const assert = require('node:assert/strict');
 const { extractSource } = require('../agents/engineering/providerAdapterGenerator');
 
 function main() {
-  const plain = "'use strict';\nmodule.exports = { ok: true };\n";
-  assert.equal(extractSource(plain), plain);
+  const plain = "'use strict';\\nmodule.exports = { ok: true };\\n";
+  const noTrailingNewline = "'use strict';\\nmodule.exports = { ok: true };";
 
-  const jsFence = '```js\n' + plain + '```';
-  assert.equal(extractSource(jsFence), plain);
+  const cases = [
+    ['plain source without a fence', plain, plain],
+    ['js fence', '\x60\x60\x60js\\n' + plain + '\x60\x60\x60', plain],
+    ['javascript fence', '\x60\x60\x60javascript\\n' + plain + '\x60\x60\x60', plain],
+    ['cjs fence', '```cjs\\n' + plain + '```', plain],
+    ['generic fence', '```\\n' + plain + '```', plain],
+    ['outer whitespace around fence', ' \\n\\t' + '```js\\n' + plain + '```' + '\\n  ', plain],
+    ['fence language is case insensitive', '```JavaScript\\n' + plain + '```', plain],
+    ['missing final newline is normalized', noTrailingNewline, noTrailingNewline + '\\n'],
+  ];
 
-  const javaScriptFence = '```javascript\n' + plain + '```';
-  assert.equal(extractSource(javaScriptFence), plain);
-
-  const cjsFence = '```cjs\n' + plain + '```';
-  assert.equal(extractSource(cjsFence), plain);
-
-  const genericFence = '```\n' + plain + '```';
-  assert.equal(extractSource(genericFence), plain);
-
-  const noTrailingNewline = "'use strict';\nmodule.exports = { ok: true };";
-  assert.equal(extractSource(noTrailingNewline), `${noTrailingNewline}\n`,
-    'extracted source is normalized to one trailing newline');
+  for (const [label, input, expected] of cases) {
+    assert.equal(extractSource(input), expected, label);
+  }
 
   assert.throws(() => extractSource(null), TypeError);
   assert.throws(() => extractSource(123), TypeError);
-  assert.throws(() => extractSource('   \n  '), RangeError);
+  assert.throws(() => extractSource('   \\n  '), RangeError);
 
-  const oversized = `'use strict';\nconst value = ${JSON.stringify('x'.repeat(256 * 1024))};\n`;
+  const oversized = "'use strict';\\nconst value = " +
+    JSON.stringify('x'.repeat(256 * 1024)) + ';\\n';
   assert.throws(() => extractSource(oversized), RangeError);
 
-  console.log('A1 source extraction unit: plain/fenced normalization, type, empty, and size limits ok');
+  console.log(`A1 source extraction unit: ${cases.length} table cases plus type/empty/size rejection ok`);
 }
 
 main();
