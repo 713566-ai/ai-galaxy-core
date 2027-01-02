@@ -77,6 +77,7 @@ function createTechnologyIntelligence(configOverrides = {}, deps = {}) {
     config,
     sandboxStore,
     knowledgeStore,
+    evaluationEngine,
   });
   const devAgentStore = deps.devAgentStore || new DevAgentStore(
     config.devAgentStorePath,
