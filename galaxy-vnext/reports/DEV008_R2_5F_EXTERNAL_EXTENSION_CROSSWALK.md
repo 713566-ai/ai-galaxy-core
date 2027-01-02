@@ -1,6 +1,8 @@
 # DEV-008 R2.5-F — External economy extension feature crosswalk
 
-**Status:** implementation and regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions run `53292446026`, conclusion `success`, tested commit `b6182f47915147d15876c12d05a53068019502d3`.
 
 The domain coverage report now keeps the external economy subsystem
 GALAXY-ECON-EXT separate from the eighteen core domains while exposing its own

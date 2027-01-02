@@ -1,6 +1,8 @@
 # DEV-008 R2.5-E — Source-bound domain-to-feature crosswalk
 
-**Status:** implementation and regression added; CI verification pending.
+**Status:** IMPLEMENTED_AND_CI_VERIFIED.
+
+**Evidence:** GitHub Actions run `53292446026`, conclusion `success`, tested commit `b6182f47915147d15876c12d05a53068019502d3`.
 
 Each of the eighteen canonical Global Master Plan core domain records now
 contains its exact feature crosswalk. Every mapped feature carries its

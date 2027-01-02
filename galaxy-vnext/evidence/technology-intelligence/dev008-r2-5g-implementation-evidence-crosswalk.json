@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "workstream": "GALAXY-DEV-008",
+  "stage": "R2.5-G",
+  "title": "Domain feature implementation-evidence crosswalk",
+  "status": "IMPLEMENTED_AND_CI_VERIFIED",
+  "recordedAt": "2027-01-02",
+  "testedCommit": "b6182f47915147d15876c12d05a53068019502d3",
+  "workflow": {
+    "name": "Galaxy VNext CI",
+    "runId": 53292446026,
+    "url": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026",
+    "conclusion": "success"
+  },
+  "implementation": {
+    "module": "agents/engineering/controlPlaneReconciler.js",
+    "fields": [
+      "implementationEvidenceState",
+      "implementationEvidenceReason",
+      "evidenceArtifactCandidates[].artifactPath",
+      "evidenceArtifactCandidates[].artifactDigest"
+    ],
+    "semantics": "Discovered evidence artifacts remain candidates and are not accepted implementation proof."
+  },
+  "tests": {
+    "file": "tests/engineering-control-plane-reconciliation-r2-2.js",
+    "assertions": [
+      "Every mapped feature exposes explicit implementation evidence state.",
+      "Every evidence candidate exposes a non-empty artifact path.",
+      "Candidate digest is null or a 64-character lowercase SHA-256 digest."
+    ]
+  },
+  "limitations": [
+    "Source traceability is not semantic contract approval or implementation verification.",
+    "No lifecycle promotion, task admission or execution."
+  ]
+}

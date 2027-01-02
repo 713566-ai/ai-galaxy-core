@@ -939,3 +939,38 @@ or `git push` was performed.
 - PR #14 remains open and unmerged. This work preserves unresolved contract
   classes; it does not create canonical contracts, promote lifecycle states or
   admit/execute tasks.
+
+
+## DEV-008 R2.5-E — Source-bound domain-to-feature crosswalk
+
+- Each of the eighteen core domain records now exposes mapped feature rows with
+  canonical FEATURE_REGISTRY source line/digest, lifecycle/mapping status and
+  subsystem-specific contract references (document digest, line, section and
+  subsection anchors, exact contract rows and contract kind).
+- Tests verify exact domain/subsystem IDs, feature-ID/provenance equality,
+  registry and subsystem source digests, deterministic per-domain ordering,
+  unique domain-feature pairs, and complete mapping of all canonical feature
+  links. Legitimate multi-subsystem features are retained in each declared
+  subsystem rather than collapsed into a single domain.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
+
+## DEV-008 R2.5-F — External economy extension feature crosswalk
+
+- `GALAXY-ECON-EXT` remains separate from the eighteen core domains and now
+  has its own source-bound feature crosswalk with registry provenance and
+  extension-specific contract references.
+- Regression verifies extension identity, ID/count equality, registry source
+  provenance and complete reconciliation of known subsystem-feature pairs
+  across core domains plus the separate extension.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
+
+## DEV-008 R2.5-G — Domain feature implementation-evidence crosswalk
+
+- Core domain and external-extension feature rows now expose implementation
+  evidence state/reason and discovered evidence candidates (artifact path and
+  SHA-256 digest). Candidates remain unverified references and cannot promote
+  lifecycle state.
+- Regression checks explicit evidence state and bounded candidate provenance.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53292446026 on commit `b6182f47915147d15876c12d05a53068019502d3`: SUCCESS.
+- No canonical specifications, registries, protected manifests or lifecycle
+  states were changed; no task was admitted or executed.
