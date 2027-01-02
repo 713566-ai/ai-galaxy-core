@@ -30,7 +30,8 @@ const { createProductionCodeSandbox } = require('./productionCodeSandbox');
 const { createArchitectureModel } = require('./architectureModel');
 const { createOpenCodeArchitecturePlanner } = require('./openCodeTeamAdapters');
 const { createMasterSpecIngestor } = require('./masterSpecIngestor');
-const { createControlPlaneReconciler } = require('./controlPlaneReconciler');
+const { createControlPlaneReconciler, createTrustedCiEvidenceVerifier,
+  createPublicGitHubActionsVerifier } = require('./controlPlaneReconciler');
 const { createRoadmapEngine } = require('./roadmapEngine');
 const { createRepositoryAnalyzer } = require('./repositoryAnalyzer');
 const crypto = require('node:crypto');
@@ -839,9 +840,22 @@ async function createEngineeringRuntime(options = {}) {
     });
     const masterSpec = createMasterSpecIngestor(sourceRoot);
     const initialSpecification = masterSpec.ingest();
+    const publicCiEvidenceConfig = options.publicCiEvidenceVerification || null;
+    const ciEvidenceVerifier = options.ciEvidenceVerifier ||
+      (publicCiEvidenceConfig && publicCiEvidenceConfig.enabled === true
+        ? createTrustedCiEvidenceVerifier({
+          repositoryFullName: publicCiEvidenceConfig.repositoryFullName,
+          workflowPath: publicCiEvidenceConfig.workflowPath,
+          adapter: createPublicGitHubActionsVerifier({
+            repositoryFullName: publicCiEvidenceConfig.repositoryFullName,
+            workflowPath: publicCiEvidenceConfig.workflowPath,
+            fetchImpl: publicCiEvidenceConfig.fetchImpl,
+          }),
+        })
+        : null);
     const controlPlaneReconciler = createControlPlaneReconciler({
       masterSpec,
-      ciEvidenceVerifier: options.ciEvidenceVerifier || null,
+      ciEvidenceVerifier,
     });
     if ((initialSpecification.missingCanonicalDocuments || []).length === 0 &&
         initialSpecification.canonicalImportIntegrity &&
