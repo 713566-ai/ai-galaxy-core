@@ -1,6 +1,6 @@
 {
   "schema": "ai-galaxy.autonomous-continuation-priority.v1",
-  "timestamp": "2027-01-02T08:33:39Z",
+  "timestamp": "2027-01-02T08:36:25Z",
   "priorities": [
     {
       "rank": 1,
@@ -120,21 +120,28 @@
       "status": "IMPLEMENTED_AND_CI_VERIFIED; LIVE_RUNTIME_CALL_NOT_CLAIMED",
       "evidence": "evidence/technology-intelligence/dev008-r2-3e-runtime-ci-verifier-integration.json",
       "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53272784676"
+    },
+    {
+      "rank": 14,
+      "workstream": "DEV-008 R2.3-F opt-in live public CI integration test",
+      "status": "IMPLEMENTED_AND_SYNTAX_CI_VERIFIED; LIVE_STEP_SKIPPED_ON_PUSH; MANUAL_DISPATCH_REQUIRED",
+      "evidence": "evidence/technology-intelligence/dev008-r2-3f-live-ci-integration-test.json",
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273023959"
     }
   ],
   "orderedExecutionPlan": [
     "Keep implementation changes inside galaxy-vnext and permitted .github/workflows; preserve evidence provenance.",
     "After each code/test change, run the full GitHub Actions workflow and relevant targeted suite.",
     "Maintain deterministic feature/dependency traceability, evidence candidate discovery and proposal-only migration.",
-    "Add a separate opt-in live public GitHub Actions run integration test with bounded timeout and explicit SKIP when network/API is unavailable.",
-    "Keep live network tests separate from deterministic regression counts; do not label SKIP as PASS.",
-    "Keep private-repository verification behind separately authorized adapters; no embedded credentials.",
+    "Implement DEV-008 R2.4 read-only roadmap milestone/workstream reconciliation from existing canonical import data; do not mutate roadmap or acceptance matrix.",
+    "Preserve source lines/digests and emit proposal-only gaps for missing or incomplete acceptance-matrix entries and unmatched workstream IDs.",
+    "Keep live public CI integration manual-dispatch-only; do not count SKIP as PASS.",
     "Keep evidence acceptance proposal-only until an external governance receipt and trusted authority verifier exist.",
     "Preserve canonical docs, FEATURE_REGISTRY, APPROVED_SUITES and protected manifests pending governance.",
     "Do not implement DEV-009 executor or DEV-010 autonomous-loop runtime before their canonical prerequisites and approval gates."
   ],
   "blockerClassification": "MIXED: AUTONOMOUS_NEXT_STEP for test/evidence hardening; GOVERNANCE_AUTHORITY_NOT_ESTABLISHED and EXTERNAL_INFRASTRUCTURE_REQUIRED for milestone unblock.",
-  "nextExecutablePriority": "DEV-008 separate opt-in live public CI verification integration test: verify a completed public workflow run with bounded timeout and SKIP-on-network-unavailable semantics; keep deterministic CI suite independent.",
+  "nextExecutablePriority": "DEV-008 R2.4 read-only roadmap milestone/workstream reconciliation: bind canonical roadmap milestone IDs, acceptance-matrix records and subsystem workstream rows into deterministic traceability records and proposal-only gaps.",
   "executionEvidence": {
     "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53232258165",
     "headCommit": "41fafa1b3682cdd1a5950f1999fd78bebe6fc455",
@@ -212,6 +219,19 @@
       "stage5e": "21/21",
       "stage5f": "33/33",
       "manualPublicApiLookup": "Exact fields matched."
+    },
+    "dev008R23f": {
+      "workflowRun": "https://github.com/713566-ai/ai-galaxy-core/actions/runs/53273023959",
+      "headCommit": "6c7ea8b4384bb41d3d142f3468deb5c6697b2efb",
+      "conclusion": "success",
+      "fullSuite": "121/121",
+      "targetedA1": "5/5",
+      "stage5c": "16/16",
+      "stage5d": "20/20",
+      "stage5e": "21/21",
+      "stage5f": "33/33",
+      "liveVerifierSyntaxCheck": "passed",
+      "livePublicVerifier": "skipped on push event"
     }
   }
 }
