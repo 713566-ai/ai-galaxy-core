@@ -718,6 +718,54 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       to: prerequisiteId,
       source: item.roadmapSource,
     }))).sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  const milestoneAdjacency = new Map(
+    Array.from(knownMilestoneIds).sort().map((id) => [id, []]),
+  );
+  for (const edge of roadmapMilestonePrerequisiteEdges) {
+    if (milestoneAdjacency.has(edge.from)) milestoneAdjacency.get(edge.from).push(edge.to);
+  }
+  for (const values of milestoneAdjacency.values()) values.sort();
+  const milestoneVisited = new Set();
+  const milestoneActive = new Map();
+  const milestoneStack = [];
+  const milestoneCycleMap = new Map();
+  function visitMilestonePrerequisite(node) {
+    milestoneVisited.add(node);
+    milestoneActive.set(node, milestoneStack.length);
+    milestoneStack.push(node);
+    for (const target of milestoneAdjacency.get(node) || []) {
+      if (milestoneActive.has(target)) {
+        const ring = milestoneStack.slice(milestoneActive.get(target));
+        const rotations = ring.map((_, index) =>
+          ring.slice(index).concat(ring.slice(0, index)).join('>')).sort();
+        const key = rotations[0];
+        if (!milestoneCycleMap.has(key)) {
+          const normalized = key.split('>');
+          milestoneCycleMap.set(key, normalized.concat(normalized[0]));
+        }
+      } else if (!milestoneVisited.has(target)) visitMilestonePrerequisite(target);
+    }
+    milestoneStack.pop();
+    milestoneActive.delete(node);
+  }
+  for (const node of Array.from(milestoneAdjacency.keys()).sort()) {
+    if (!milestoneVisited.has(node)) visitMilestonePrerequisite(node);
+  }
+  const roadmapMilestonePrerequisiteCycles = Array.from(milestoneCycleMap.entries())
+    .map(([key, cycle]) => ({ id: sha256(key).slice(0, 16), cycle }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  for (const cycle of roadmapMilestonePrerequisiteCycles) {
+    gaps.push(gap(
+      `roadmap-milestone-prerequisite-cycle:${cycle.id}`,
+      'ROADMAP_MILESTONE_PREREQUISITE_CYCLE',
+      cycle.cycle[0],
+      'The canonical roadmap milestone prerequisite graph contains a directed cycle.',
+      cycle.cycle.map((id) => {
+        const milestone = milestoneRecords.find((item) => item.milestoneId === id);
+        return milestone ? milestone.roadmapSource : null;
+      }).filter(Boolean),
+    ));
+  }
   for (const item of milestonePrerequisiteReconciliation) {
     if (item.status === 'PREREQUISITE_MISMATCH') {
       gaps.push(gap(
@@ -1071,6 +1119,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
     roadmapMilestonePrerequisiteUnresolvedCount: milestonePrerequisiteReconciliation.filter((item) =>
       item.status === 'UNRESOLVED_PREREQUISITE_REFERENCE').length,
     roadmapMilestonePrerequisiteEdgeCount: roadmapMilestonePrerequisiteEdges.length,
+    roadmapMilestonePrerequisiteCycleCount: roadmapMilestonePrerequisiteCycles.length,
     roadmapWorkstreamCount: workstreamRecords.length,
     roadmapWorkstreamsUnknownSubsystemCount: workstreamRecords.filter((item) =>
       !item.subsystemKnown).length,
@@ -1105,6 +1154,7 @@ function reconcileArchitecture(architecture, importMetadata = {}) {
       milestones: milestoneRecords,
       milestonePrerequisiteReconciliation,
       milestonePrerequisiteEdges: roadmapMilestonePrerequisiteEdges,
+      milestonePrerequisiteCycles: roadmapMilestonePrerequisiteCycles,
       workstreams: workstreamRecords,
       dependencyEdges: roadmapDependencyEdges,
       dependencyCycles: roadmapDependencyCycles,
