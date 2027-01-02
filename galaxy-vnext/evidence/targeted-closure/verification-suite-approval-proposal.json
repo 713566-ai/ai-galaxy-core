@@ -159,4 +159,4 @@
   "proposalBoundary": "This file is a proposal only. APPROVED_SUITES remains unchanged, suite IDs are not activated, and no governance approval was created. The new CI run is execution evidence, not approval.",
   "requiredApprover": "Внешне учреждённый governance authority или уполномоченный им operator/security committee с проверяемым identity/authority record.",
   "blockerClassification": "GOVERNANCE_AUTHORITY_NOT_ESTABLISHED"
-}\n
+}
