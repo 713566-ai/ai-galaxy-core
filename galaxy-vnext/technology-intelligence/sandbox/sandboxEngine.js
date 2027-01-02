@@ -34,7 +34,6 @@ class SandboxEngine {
 
     const latestDetailedReport = this.evaluationEngine.getEvaluationReport(knowledgeRecord.id);
     const exactDetailedReport = this.evaluationEngine.getEvaluationReport(proposal.detailedEvaluationId);
-    const evaluationIsCurrent = proposal.evaluationId === expectedEvaluationId;
     const detailedReportIsCurrent = Boolean(
       latestDetailedReport &&
       exactDetailedReport &&
@@ -47,9 +46,6 @@ class SandboxEngine {
     return {
       ...evaluation,
       detailedReport: detailedReportIsCurrent ? exactDetailedReport : (latestDetailedReport || null),
-      // The compatibility validator compares the top-level reference and the
-      // detailed report identity independently; a stale reference remains fail-closed.
-      evaluationReferenceCurrent: evaluationIsCurrent,
     };
   }
 
