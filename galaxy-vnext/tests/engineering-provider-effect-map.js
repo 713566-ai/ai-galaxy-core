@@ -48,6 +48,9 @@ function run() {
   assert.ok(routed.unknowns.length > 0);
 
   assert.throws(() => validateProviderEffectMap(entries.slice(0, -1)), /complete bounded inventory/);
+  const substituted = entries.map((entry, index) => index === 0
+    ? { ...entry, id: 'unregistered-provider' } : entry);
+  assert.throws(() => validateProviderEffectMap(substituted), /unknown/);
   const duplicate = entries.concat([entries[0]]);
   assert.throws(() => validateProviderEffectMap(duplicate), /complete bounded inventory/);
   const mutableCopy = getProviderEffectMap();
