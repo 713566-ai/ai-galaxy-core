@@ -110,7 +110,8 @@ class SecureTunnelGateway {
       action: 'open-error', tunnelId: frame.tunnelId, reason: 'target_not_allowlisted',
     });
     const consent = this.consentStore.authorize({
-      role: 'vpn-gateway', mode: 'vpn', destination: event.from, dataClass: frame.dataClass,
+      role: 'vpn-gateway', mode: 'vpn', destination: event.from,
+      segment: target.host, dataClass: frame.dataClass,
     });
     if (!consent || consent.allowed !== true) return this._send(event.from, {
       action: 'open-error', tunnelId: frame.tunnelId, reason: 'owner_consent_denied',

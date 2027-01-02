@@ -20,6 +20,8 @@ function createVpnGatewayGrant(owner, nodeId, sequence = 3) {
     ownerKeyFingerprint: consentKeyFingerprint(owner.publicKey),
     roles: [{ role: 'vpn-gateway', mode: 'vpn',
       allowedDestinations: ['client-node'],
+      allowedSegments: ['127.0.0.1'],
+      egressPolicy: 'deny-all-except-declared-segments',
       dataClasses: ['galaxy-internal'] }],
     validFrom: new Date(Date.now() - 1000).toISOString(),
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
