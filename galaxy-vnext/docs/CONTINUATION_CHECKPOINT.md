@@ -1055,3 +1055,36 @@ or `git push` was performed.
 - DEV-008 remains NOT ACCEPTED: canonical visual graph direction, unresolved
   catalog/roadmap differences and independent review remain open. No canonical
   document was rewritten.
+
+## DEV-008 R2.6-F — Visual dependency graph node provenance
+
+- The canonical ingestor now records every recognized subsystem ID found in
+  the authoritative visual graph sections with section, exact line,
+  indentation, tree marker, original declaration and document SHA-256.
+  Each record is explicitly classified
+  `VISUAL_NODE_ONLY_NOT_A_TYPED_DEPENDENCY_EDGE`.
+- Control Plane dependency records preserve visual-node source references
+  alongside typed-edge references. Visual hierarchy never creates a directed
+  dependency edge; only explicit `DEPENDS_ON` / `DEPENDENT_OF` declarations do.
+- Regression verifies source provenance for every canonical subsystem and
+  keeps visual declarations distinct from typed edges.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300710595 on commit `8ef38912e47d1548a9cf33a6bb4adb508fb1544c`: SUCCESS; integrated suite
+  121/121 and all required regression steps passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-6f-visual-graph-provenance.json`.
+
+## DEV-008 R2.6-G — Dependency graph inventory reporting
+
+- Control Plane now exposes a bounded graph inventory containing source,
+  typed-edge count, visual-declaration count, visual subsystem IDs and the
+  explicit typed-edge direction policy.
+- The catalog-derived normalized graph remains SHA-256-bound and
+  `PROPOSAL_ONLY_NOT_PRESENT_IN_CANONICAL_GRAPH`; it does not rewrite the
+  canonical visual graph or promote lifecycle/task state.
+- Regression verifies the visual inventory, source references, explicit
+  direction policy and proposal-only authority boundary.
+- GitHub Actions run https://github.com/713566-ai/ai-galaxy-core/actions/runs/53300710595 on commit `8ef38912e47d1548a9cf33a6bb4adb508fb1544c`: SUCCESS; integrated suite
+  121/121 and all required regression steps passed.
+- Evidence: `evidence/technology-intelligence/dev008-r2-6g-graph-inventory-reporting.json`.
+- Remaining DEV-008 blocker: canonical visual graph direction and
+  catalog/roadmap differences still require an authoritative source decision;
+  independent DEV-007 review and DEV-008 acceptance remain open.
