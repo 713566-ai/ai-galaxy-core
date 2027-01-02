@@ -60,6 +60,9 @@ jobs:
       - name: Run DEV-008 R2.2 control-plane reconciliation regressions
         working-directory: galaxy-vnext
         run: npm run test:engineering-r2-2
+      - name: Syntax-check opt-in live CI verifier
+        working-directory: galaxy-vnext
+        run: node --check tests/engineering-public-github-actions-live.js
       - name: Live public GitHub Actions evidence verification (opt-in)
         if: github.event_name == 'workflow_dispatch' && inputs.live_public_ci_verifier
         working-directory: galaxy-vnext
