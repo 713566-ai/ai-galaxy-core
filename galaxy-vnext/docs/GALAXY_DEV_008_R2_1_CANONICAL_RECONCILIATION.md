@@ -212,3 +212,14 @@ direction, line provenance, and separation from dependency edges.
 The engineering suite passed on commit
 `d392b01c6e308b8dbe3cc0531cf79ccde54e60b2`:
 [Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53221128697).
+
+The graph now also represents the two explicitly scoped governance/task
+relationships as `PROPOSES_TO: META-EVOL -> ALL_SUBSYSTEMS` and
+`COORDINATES: SELF-DEV -> ALL_SUBSYSTEMS`. These remain non-dependency
+relationships with a typed target scope, not prerequisite edges. Tests cover
+the scope semantics and ensure the source subsystem IDs are registered without
+inventing individual edges to every subsystem.
+
+Engineering verification passed on commit
+`c80934d81bbc0886937b65a4e337d049146e042c`:
+[Galaxy Engineering Tests](https://github.com/713566-ai/ai-galaxy-core/actions/runs/53221336196).
