@@ -40,8 +40,8 @@ async function main() {
   malformedInteractionText = malformedInteractionText.replace(missingEndpointRow,
     '|  | Versioned command proposal with actor, policy context, idempotency key and schema | SimulationKernel | Kernel authenticates/authorizes and alone mutates canonical WorldState. |');
   malformedInteractionText = malformedInteractionText.replace(
-    '\\n## Required external-economic event chain',
-    '\\n| malformed | row with | too few cells |\\n\\n## Required external-economic event chain');
+    '\n## Required external-economic event chain',
+    '\n| malformed | row with | too few cells |\n\n## Required external-economic event chain');
   fs.writeFileSync(malformedInteractionPath, malformedInteractionText);
   const malformedInteractionSpec = createMasterSpecIngestor(malformedInteractionRoot).ingest();
   assert.ok(malformedInteractionSpec.findings.some((finding) =>
