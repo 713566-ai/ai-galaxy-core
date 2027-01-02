@@ -68,6 +68,11 @@ function run() {
   assert.equal(resultStore.filesystem.storage, 'PLAINTEXT_JSON_WITH_CHECKSUM');
   assert.equal(resultStore.credentials.encryptionAtRest, 'NOT_OBSERVED');
   assert.equal(resultStore.data.sensitiveResponseResiduePossible, true);
+  assert.equal(resultStore.credentials.redactionScope, 'RESPONSE_TEXT_ONLY');
+  assert.equal(resultStore.credentials.errorDetailsRedaction, 'NOT_OBSERVED');
+  assert.equal(resultStore.credentials.endpointUrlRedaction, 'NOT_OBSERVED');
+  assert.equal(resultStore.data.errorDetailsMayContainSensitiveText, true);
+  assert.equal(resultStore.data.endpointUrlMayContainSensitiveQueryOrUserInfo, true);
 
   const generator = byId.get('provider-adapter-generator');
   assert.equal(generator.data.activationStatusOnGeneration, 'NOT_ACTIVATED');
