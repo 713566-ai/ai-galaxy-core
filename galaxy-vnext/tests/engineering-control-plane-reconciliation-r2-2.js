@@ -2,7 +2,8 @@
 
 const assert = require('node:assert/strict');
 const { createControlPlaneReconciler, reconcileArchitecture, scanStructuredEvidenceArtifacts,
-  validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences } =
+  validateEvidenceCandidate, migrateEvidenceCandidates, validateSourceReferences,
+  createTrustedCiEvidenceVerifier } =
   require('../agents/engineering/controlPlaneReconciler');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -271,4 +272,66 @@ assert.ok(realReport.gaps.every((item) =>
   item.reason.includes('discovery alone')),
 'candidate gaps must retain their unverified boundary');
 
-console.log('DEV-008 R2.2 deterministic control-plane reconciliation: ok');
+(async () => {
+  const validationClaims = {
+    workflowRunId: 12345,
+    workflowRunUrl: 'https://github.com/example/repo/actions/runs/12345',
+    headCommit: 'f'.repeat(40),
+    workflowConclusion: 'success',
+  };
+  const trustedVerifier = createTrustedCiEvidenceVerifier({
+    repositoryFullName: 'example/repo',
+    workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
+    adapter: {
+      async verifyWorkflowRun(input) {
+        assert.deepEqual(input, {
+          repositoryFullName: 'example/repo',
+          workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
+          runId: 12345,
+          expectedHeadSha: 'f'.repeat(40),
+        });
+        return {
+          verified: true,
+          repositoryFullName: 'example/repo',
+          workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
+          runId: 12345,
+          headSha: 'f'.repeat(40),
+          conclusion: 'success',
+        };
+      },
+    },
+  });
+  const trustedResult = await trustedVerifier.verify(validationClaims);
+  assert.equal(trustedResult.status, 'VERIFIED_CI_RUN_PROVENANCE');
+  assert.equal(trustedResult.independentAcceptance, 'NOT_ESTABLISHED');
+  assert.equal(trustedResult.lifecyclePromotion, false);
+
+  const mismatchVerifier = createTrustedCiEvidenceVerifier({
+    repositoryFullName: 'example/repo',
+    workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
+    adapter: {
+      async verifyWorkflowRun() {
+        return {
+          verified: true,
+          repositoryFullName: 'example/repo',
+          workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
+          runId: 12345,
+          headSha: '0'.repeat(40),
+          conclusion: 'success',
+        };
+      },
+    },
+  });
+  assert.equal((await mismatchVerifier.verify(validationClaims)).status,
+    'CI_RUN_CLAIM_MISMATCH');
+
+  const unconfiguredVerifier = createTrustedCiEvidenceVerifier({
+    repositoryFullName: 'example/repo',
+    workflowPath: '.github/workflows/galaxy-vnext-ci.yml',
+  });
+  assert.equal((await unconfiguredVerifier.verify(validationClaims)).status, 'NOT_CONFIGURED');
+  console.log('DEV-008 R2.2 deterministic control-plane reconciliation: ok');
+})().catch((error) => {
+  console.error(error && error.stack ? error.stack : error);
+  process.exitCode = 1;
+});
