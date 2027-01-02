@@ -251,6 +251,33 @@ function analyzeBftQuorumIntersection(input) {
   if (!Array.isArray(certificates) || certificates.length > 128) {
     throw new TypeError('certificates must be a bounded array');
   }
+  const allQuorums = [];
+  function enumerate(start, selected) {
+    if (selected.length === q) {
+      allQuorums.push(selected.slice());
+      if (allQuorums.length > 256) {
+        throw new RangeError('quorum enumeration exceeds the bounded 256-set research limit');
+      }
+      return;
+    }
+    for (let index = start; index <= n - (q - selected.length); index += 1) {
+      selected.push(input.replicaIds[index]);
+      enumerate(index + 1, selected);
+      selected.pop();
+    }
+  }
+  enumerate(0, []);
+  let exhaustiveMinimumIntersection = q;
+  let exhaustiveOrderedPairs = 0;
+  for (const first of allQuorums) {
+    const firstSet = new Set(first);
+    for (const second of allQuorums) {
+      let overlap = 0;
+      for (const id of second) if (firstSet.has(id)) overlap += 1;
+      exhaustiveMinimumIntersection = Math.min(exhaustiveMinimumIntersection, overlap);
+      exhaustiveOrderedPairs += 1;
+    }
+  }
   const normalized = certificates.map((certificate) => {
     if (!Array.isArray(certificate) || certificate.length !== q) {
       throw new TypeError('each certificate must contain exactly quorumSize replicas');
@@ -276,6 +303,12 @@ function analyzeBftQuorumIntersection(input) {
     replicaCount: n,
     quorumSize: q,
     theoreticalMinimumIntersection: Math.max(0, 2 * q - n),
+    exhaustiveEnumeration: {
+      quorumSetCount: allQuorums.length,
+      orderedPairCount: exhaustiveOrderedPairs,
+      minimumObservedIntersection: exhaustiveMinimumIntersection,
+      matchesSetTheoreticBound: exhaustiveMinimumIntersection === Math.max(0, 2 * q - n),
+    },
     certificatePairs: intersections.length,
     pairIntersectionsMeetBound: intersections.every((pair) =>
       pair.overlap >= Math.max(0, 2 * q - n)),
